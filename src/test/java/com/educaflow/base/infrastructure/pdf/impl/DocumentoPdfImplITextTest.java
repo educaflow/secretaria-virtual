@@ -453,6 +453,18 @@ class DocumentoPdfImplITextTest {
     }
 
     @Test
+    void elCampoFirmaVacioSobreviveAlAnyadirleUnAnexoDetrasYSePuedeFirmarEnEl() {
+        DocumentoPdf anexo = DocumentoPdfFactory.getDocumentoPdf(getBytes(FILE_HOLA_MUNDO), FILE_HOLA_MUNDO);
+
+        DocumentoPdf unido = pdfConCampoFirmaVacio("firmaSolicitante").anyadirDocumentoPdf(anexo);
+
+        assertEquals(List.of("firmaSolicitante"), camposFirmaVacios(unido));
+        DocumentoPdf documentoPdfFirmado = firmarPdf(unido, new CampoFirma("firmaSolicitante"));
+        assertEquals(true, documentoPdfFirmado.getFirmasPdf().get(0).isCorrecta());
+        assertEquals(1, paginaDelCampo(documentoPdfFirmado, "firmaSolicitante"), "el campo sigue en su página, la primera");
+    }
+
+    @Test
     void alAnyadirUnDocumentoYaFirmadoSuFirmaNoPasaAlDocumentoUnido() {
         DocumentoPdf firmado = firmarPdf(pdfConCampoFirmaVacio("firmaSolicitante"), new CampoFirma("firmaSolicitante"));
         DocumentoPdf portada = DocumentoPdfFactory.getDocumentoPdf(getBytes(FILE_HOLA_MUNDO), FILE_HOLA_MUNDO);
