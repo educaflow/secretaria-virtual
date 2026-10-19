@@ -75,7 +75,7 @@ Clases de utilidad de **bajo nivel** del proyecto. Su objetivo es no repetir peq
 
 ### `ReflectionUtil` — reflexión
 - `hasMethod` — indica si existe un método que cumpla una combinación de nombre/retorno/anotación/parámetros.
-- `getMethod` — devuelve ese método (o `null`); lanza si hay ambigüedad.
+- `getMethod` — devuelve ese método como `Optional` buscándolo en la clase y, si no lo declara, en sus superclases (sin llegar a `Object`), parando en la primera que lo declare; lanza si hay ambigüedad.
 - `getEnumConstant` — resuelve una constante enum por nombre.
 - `getFieldValue` — lee un campo de un objeto por nombre (saltándose el `private`).
 

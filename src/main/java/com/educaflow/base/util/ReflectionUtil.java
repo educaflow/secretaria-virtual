@@ -15,19 +15,26 @@ public class ReflectionUtil {
         return getMethod(baseClass, methodName, returnClass, annotation, parameterTypes).isPresent();
     }
 
-    public static Optional<Method> getMethod(Class<?> baseClass, String methodName, Class<?> returnClass, Class<? extends Annotation> annotation, Class<?>[] parameterTypes) {
-        List<Method> matchingMethods = Arrays.stream(baseClass.getDeclaredMethods())
-                .filter(method -> methodName == null || method.getName().equals(methodName))
-                .filter(method -> returnClass == null || returnClass.isAssignableFrom(method.getReturnType()))
-                .filter(method -> annotation == null || method.isAnnotationPresent(annotation))
-                .filter(method -> parameterTypes == null || Arrays.equals(method.getParameterTypes(), parameterTypes))
-                .toList();
 
-        if (matchingMethods.size() > 1) {
-            throw new RuntimeException("Se encontró más de un método: " + methodName + " en la clase: " + baseClass.getName() + " con Nº parámetros: " + (parameterTypes != null ? parameterTypes.length : "N/A") + " y retorno: " + (returnClass != null ? returnClass.getName() : "N/A") + " y la anotación: " + (annotation != null ? annotation.getName() : "N/A"));
+    public static Optional<Method> getMethod(Class<?> baseClass, String methodName, Class<?> returnClass, Class<? extends Annotation> annotation, Class<?>[] parameterTypes) {
+        for (Class<?> clazz = baseClass; clazz != null && clazz != Object.class; clazz = clazz.getSuperclass()) {
+            List<Method> matchingMethods = Arrays.stream(clazz.getDeclaredMethods())
+                    .filter(method -> methodName == null || method.getName().equals(methodName))
+                    .filter(method -> returnClass == null || returnClass.isAssignableFrom(method.getReturnType()))
+                    .filter(method -> annotation == null || method.isAnnotationPresent(annotation))
+                    .filter(method -> parameterTypes == null || Arrays.equals(method.getParameterTypes(), parameterTypes))
+                    .toList();
+
+            if (matchingMethods.size() > 1) {
+                throw new RuntimeException("Se encontró más de un método: " + methodName + " en la clase: " + clazz.getName() + " con Nº parámetros: " + (parameterTypes != null ? parameterTypes.length : "N/A") + " y retorno: " + (returnClass != null ? returnClass.getName() : "N/A") + " y la anotación: " + (annotation != null ? annotation.getName() : "N/A"));
+            }
+
+            if (matchingMethods.size() == 1) {
+                return Optional.of(matchingMethods.get(0));
+            }
         }
 
-        return matchingMethods.stream().findFirst();
+        return Optional.empty();
     }
 
     public static Enum getEnumConstant(Class<? extends Enum> enumClass, String constantName) {

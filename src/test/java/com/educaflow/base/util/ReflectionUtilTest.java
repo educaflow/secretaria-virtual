@@ -62,6 +62,40 @@ class ReflectionUtilTest {
         }
     }
 
+    static class Base {
+        public String heredado() {
+            return "base";
+        }
+
+        public String sobrescrito() {
+            return "base";
+        }
+    }
+
+    static class Hija extends Base {
+        @Override
+        public String sobrescrito() {
+            return "hija";
+        }
+    }
+
+    @Test
+    void getMethod_conMetodoHeredadoDeLaSuperclase_loEncuentra() throws Exception {
+        Method method = ReflectionUtil.getMethod(Hija.class, "heredado", null, null, new Class<?>[]{}).orElseThrow();
+        assertEquals(Base.class.getDeclaredMethod("heredado"), method);
+    }
+
+    @Test
+    void getMethod_conMetodoSobrescrito_devuelveElDeLaClaseMasConcretaSinAmbiguedad() throws Exception {
+        Method method = ReflectionUtil.getMethod(Hija.class, "sobrescrito", null, null, null).orElseThrow();
+        assertEquals(Hija.class.getDeclaredMethod("sobrescrito"), method);
+    }
+
+    @Test
+    void getMethod_conNombreDeMetodoDeObject_devuelveVacio() {
+        assertTrue(ReflectionUtil.getMethod(Hija.class, "hashCode", null, null, null).isEmpty());
+    }
+
     @Test
     void getMethod_porNombreYParametros_devuelveElMetodoExacto() throws Exception {
         Method method = ReflectionUtil.getMethod(Fixture.class, "nombre", null, null, new Class<?>[]{int.class}).orElseThrow();
