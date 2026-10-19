@@ -10,6 +10,7 @@
 #    propiedad. Es el modo que usa producción (../secretaria-virtual-devops).
 #  - Con `ports.env` (modo worktree): cada worktree tiene su par de puertos fijo
 #    (APP_PORT/DB_PORT) y su propio contenedor de BD `educaflow-db-<DB_PORT>`.
+#    La rama develop usa siempre 8080/5432; las demás buscan otros.
 #    `./run.sh --new` crea el fichero buscando puertos libres; `--reset-db`
 #    vacía la BD. Detalle en agent_docs/deploy.md.
 
@@ -173,10 +174,25 @@ find_free_port() {
 
 collect_orphans
 
+# La rama develop tiene siempre los puertos por defecto (8080/5432): es la primera
+# y la de referencia. El resto de ramas/worktrees buscan otros y nunca se quedan
+# esos dos, aunque develop esté parada.
 if [ "$NEW" -eq 1 ]; then
   RESERVED=$(ports_of_other_worktrees)
-  APP_PORT=$(find_free_port 8080 "$RESERVED")
-  DB_PORT=$(find_free_port 5432 "$RESERVED")
+  if [ "$(git rev-parse --abbrev-ref HEAD)" = "develop" ]; then
+    APP_PORT=8080
+    DB_PORT=5432
+    if echo "$RESERVED" | grep -qxE "$APP_PORT|$DB_PORT"; then
+      echo "ERROR: develop usa siempre $APP_PORT/$DB_PORT, pero el ports.env de otro worktree los tiene asignados." >&2
+      echo "En ese worktree borra ports.env y ejecuta ./run.sh --new para que busque otros:" >&2
+      git worktree list >&2
+      exit 1
+    fi
+  else
+    RESERVED=$(printf '%s\n8080\n5432\n' "$RESERVED")
+    APP_PORT=$(find_free_port 8081 "$RESERVED")
+    DB_PORT=$(find_free_port 5433 "$RESERVED")
+  fi
   printf 'APP_PORT=%s\nDB_PORT=%s\n' "$APP_PORT" "$DB_PORT" > "$PORTS_FILE"
   echo "Escrito $PORTS_FILE (APP_PORT=$APP_PORT, DB_PORT=$DB_PORT)"
 fi

@@ -126,7 +126,11 @@ Los puertos viven en `ports.env` en la raíz del worktree (`APP_PORT=…` y `DB_
 Está en `.gitignore`: Git no lo copia al crear un worktree, así que cada uno acaba con el suyo.
 
 - **La primera vez** en un worktree: `./run.sh --new`.
-  Busca el primer puerto libre a partir de 8080 (app) y 5432 (BD), descartando los que ya tenga el `ports.env` de otro worktree aunque esté parado, escribe `ports.env` y arranca.
+  Escribe `ports.env` y arranca.
+  - En la rama **`develop`** los puertos son **siempre 8080 (app) y 5432 (BD)**: es la primera y la de referencia.
+    Si el `ports.env` de otro worktree los tiene asignados, falla y pide que ese otro worktree borre su `ports.env` y vuelva a hacer `./run.sh --new`.
+  - En **cualquier otra rama** busca el primer puerto libre a partir de **8081** (app) y **5433** (BD), descartando los que ya tenga el `ports.env` de otro worktree aunque esté parado.
+    Nunca se queda 8080 ni 5432, aunque `develop` esté parada: son de `develop`.
 - **Después**: `./run.sh` a secas. Usa los puertos del fichero, siempre; no vuelve a buscar.
 - **Al arrancar** imprime el modo, los puertos y el contenedor que usa.
   La app queda en `http://localhost:<APP_PORT>`.
