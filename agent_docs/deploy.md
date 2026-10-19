@@ -6,9 +6,13 @@ Cómo compilar, probar, arrancar la app y gestionar la base de datos en el entor
 > **CRITICAL — contenedor Docker `/build`: NO tocar.** Existe **otra** instancia de la app
 > corriendo en un contenedor Docker con el repo montado en `/build/secretaria-virtual` (es del
 > usuario). **MUST NOT** pararla, matar sus procesos ni interferir con ella. Tu gestión (arrancar
-> con `./run.sh`, parar por puerto) se limita **solo** a la instancia host. Antes de matar algo
-> por puerto (`fuser -k 8080/tcp`, `lsof`), confirma que el PID dueño del socket pertenece a la
-> ruta host (`/home/logongas/...`) y no a `/build/...` — matar por puerto es ciego.
+> con `./run.sh`, parar la app) se limita **solo** a la instancia host de **este** worktree.
+> Para parar la app usa **siempre** el bloque de [Parar la app](#parar-la-app): mata **solo** el PID
+> que escucha en el puerto que necesitas libre, y solo si es tuyo y de este worktree.
+> **MUST NOT** matar por nombre o línea de comandos (`pkill -f`, `killall`, `kill $(pgrep …)`):
+> el patrón coincide con los procesos del contenedor `/build`, con los de otros worktrees y hasta con
+> el propio shell que lanza el comando. Tampoco `fuser -k`/`lsof … | xargs kill` a pelo: matan lo
+> que haya en el puerto sin mirar de quién es.
 
 ## Compilar y arrancar la app
 
@@ -23,6 +27,33 @@ Cómo compilar, probar, arrancar la app y gestionar la base de datos en el entor
 - Si solo necesitas **compilar sin arrancar**: `./gradlew clean build --info`.
 - Compilar solo el código (sin tests): `./gradlew compileJava` (o `compileTestJava` para los tests).
 - **MUST** hacer siempre `clean` antes de `build` (`./gradlew clean build`): sin `clean` el build falla.
+
+## Parar la app
+
+La **única** forma de parar la app (o de liberar su puerto antes de arrancarla) es matar el proceso que **escucha en el puerto que necesitas libre** (`APP_PORT` de `ports.env`, o 8080 si no hay fichero), y **solo** si es del usuario actual y su directorio de trabajo es este worktree.
+Al morir la JVM de Tomcat, el `gradlew run` y el `./run.sh` que la lanzaron terminan solos: no hay que matarlos aparte.
+Si el puerto lo ocupa otra cosa (otro usuario, el contenedor `/build`, otro worktree, otro programa), **MUST NOT** tocarla: se informa de quién es y se para ahí.
+
+Ejecuta este bloque tal cual, desde la raíz del worktree:
+
+```bash
+[ -f ports.env ] && . ./ports.env
+PUERTO="${APP_PORT:-8080}"
+PID=$(ss -ltnpH "sport = :$PUERTO" | grep -oP 'pid=\K[0-9]+' | head -1)
+if ! ss -ltnH "sport = :$PUERTO" | grep -q .; then
+  echo "Puerto $PUERTO libre"
+elif [ -z "$PID" ]; then
+  echo "El puerto $PUERTO lo ocupa un proceso de otro usuario (¿contenedor /build?): NO se toca"
+elif [ "$(ps -o user= -p "$PID")" != "$USER" ] || { CWD=$(readlink "/proc/$PID/cwd"); [ "$CWD" != "$PWD" ] && [ "${CWD#"$PWD"/}" = "$CWD" ]; }; then
+  echo "El puerto $PUERTO lo ocupa el PID $PID ($(ps -o user=,args= -p "$PID" | cut -c1-150)), que no es de este worktree: NO se toca"
+else
+  kill "$PID"
+  timeout 60 bash -c "while ss -ltnH 'sport = :$PUERTO' | grep -q .; do sleep 1; done" && echo "Puerto $PUERTO libre (PID $PID parado)" || echo "El PID $PID no ha soltado el puerto $PUERTO en 60 s"
+fi
+```
+
+- Manda `SIGTERM` (`kill` sin `-9`) para que Tomcat cierre limpio; si a los 60 s no ha soltado el puerto, se informa y se decide, no se escala a `-9` por inercia.
+- Si se arrancó la app como tarea en segundo plano del agente, pararla con la herramienta de la tarea (p. ej. `TaskStop`) también vale: mata solo lo que esa tarea lanzó. Después, comprobar con este bloque que el puerto ha quedado libre.
 
 ## Probar los tests
 
@@ -105,7 +136,7 @@ Está en `.gitignore`: Git no lo copia al crear un worktree, así que cada uno a
   Si el repositorio tiene **más de un worktree**, el modo por defecto falla antes de compilar y pide `./run.sh --new`: evita arrancar sin querer contra la BD de otro worktree con `ddl = update`.
   Si el mensaje lista un worktree que ya no existe (se borró con `rm -rf`), `git worktree prune`.
 - **Puerto ocupado**: `run.sh` falla diciendo qué lo ocupa (contenedor, o PID y comando) y nunca mata procesos.
-  El puerto de la app falla siempre que esté ocupado, aunque sea una instancia anterior del mismo worktree: párala tú.
+  El puerto de la app falla siempre que esté ocupado, aunque sea una instancia anterior del mismo worktree: párala tú con el bloque de [Parar la app](#parar-la-app).
 
 En modo worktree `run.sh` sobrescribe al arrancar las propiedades que apuntan a recursos compartidos, sin tocar los ficheros de configuración:
 - `db.default.url` → `localhost:<DB_PORT>`.
