@@ -26,9 +26,6 @@ Clases de utilidad de **bajo nivel** del proyecto. Su objetivo es no repetir peq
 ### `AxelorUtil` — helpers sobre el framework Axelor
 - `existsView` — comprueba si una vista Axelor existe por nombre/tipo/modelo.
 
-### `CodigoVerificacionUtil` — códigos de verificación cortos
-- `generar` — devuelve un código de 8 caracteres hex en mayúsculas (basado en UUID).
-
 ### `Convert` — conversión y formateo de valores
 - `objectToLong` / `objectToInt` / `objectToBoolean` — convierte un `Object` numérico/booleano al tipo destino o lanza si no es compatible.
 - `coerceToLong` / `coerceToInt` — versión laxa que también acepta `String` y trata `null`/vacío como `0`.
@@ -96,8 +93,9 @@ Clases de utilidad de **bajo nivel** del proyecto. Su objetivo es no repetir peq
 
 ### `TokenUtil` — tokens
 - `generateGUID` — devuelve un UUID completo como `String`.
-- `generateCodigoVerificacionSeguro` — devuelve un código aleatorio de 26 caracteres (130 bits, `SecureRandom`), para lo que se protege solo con que no se pueda adivinar (p. ej. el CSV de un documento).
-- `isCodigoVerificacionSeguro` — `true` si el `String` tiene la forma de esos códigos. Para descartar, antes de buscarlo, el que llega del cliente.
+- `generateCodigoSeguroVerificacion` — devuelve un código aleatorio de 26 caracteres (130 bits, `SecureRandom`), para lo que se protege solo con que no se pueda adivinar (p. ej. el CSV de un documento).
+- `isCodigoSeguroVerificacion` — `true` si el `String` tiene la forma de esos códigos. Para descartar, antes de buscarlo, el que llega del cliente.
+- `generateCodigoVerificacionCorto` — devuelve un código aleatorio de 8 caracteres (40 bits, mismo `SecureRandom` y alfabeto) para que lo teclee el usuario (p. ej. el que se manda por email). Solo es seguro si además caduca y se limitan los intentos.
 
 ### `XMLUtil` — DOM XML
 - `getDocument(Path)` / `getDocument(byte[])` — parsea un XML desde fichero o bytes.

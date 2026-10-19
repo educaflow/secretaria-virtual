@@ -32,8 +32,8 @@ public class RegistroPendienteServiceImpl extends DefaultModelService<RegistroPe
         if (validation.isPresent()) {
             throw new BusinessException(validation.get());
         }
-        String codigo = CodigoVerificacionUtil.generar();
-        String token = TokenUtil.generar();
+        String codigo = TokenUtil.generateCodigoVerificacionCorto();
+        String token = TokenUtil.generateGUID();
         RegistroPendiente pendiente = new RegistroPendiente();
         pendiente.setEmail(registroPendiente.getEmail());
         pendiente.setDni(registroPendiente.getDni());

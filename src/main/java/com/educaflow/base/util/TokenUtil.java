@@ -12,12 +12,20 @@ public class TokenUtil {
     }
 
     private static final int LONGITUD_CODIGO_VERIFICACION_SEGURO = 26;
+    private static final int LONGITUD_CODIGO_VERIFICACION_CORTO = 8;
 
     /**
      * @return un código aleatorio de 26 caracteres (130 bits), para lo que se protege solo con que no se pueda adivinar
      */
     public static String generateCodigoSeguroVerificacion() {
         return generateCodigoSeguroVerificacion(LONGITUD_CODIGO_VERIFICACION_SEGURO);
+    }
+
+    /**
+     * @return un código aleatorio de 8 caracteres (40 bits), para que lo teclee el usuario; solo es seguro si además caduca y se limitan los intentos
+     */
+    public static String generateCodigoVerificacionCorto() {
+        return generateCodigoSeguroVerificacion(LONGITUD_CODIGO_VERIFICACION_CORTO);
     }
 
     /**
