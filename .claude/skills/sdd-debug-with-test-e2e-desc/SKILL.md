@@ -130,7 +130,7 @@ Reglas que el motor **MUST** cumplir (los comandos exactos están en el README):
 
 - **Arrancar** la app como **tarea tracked en segundo plano** (`Bash` con `run_in_background: true`), redirigiendo el log al fichero que indique el README, y **esperar** sondeando hasta que responda `200` (**LIMIT** de sondeo amplio; el arranque hace un `clean build`). **MUST NOT** dejar que un subagente arranque la app.
 - **CRITICAL — limpiar el puerto de verdad antes de arrancar**: una instancia previa colgada hace que el connector falle el bind en silencio y la app nunca dé `200`. Sigue el procedimiento de limpieza del README.
-- **Parar** siempre **por puerto**, nunca por handle de proceso.
+- **Parar** siempre con el bloque de «Parar la app» de [`agent_docs/deploy.md`](../../../agent_docs/deploy.md#parar-la-app): mata **solo** el PID que escucha en `<APP_PORT>`, y solo si es del usuario actual y de este worktree; nunca por handle de proceso. **MUST NOT** matar por nombre o línea de comandos (`pkill -f`, `killall`) ni con `fuser -k` a pelo: el patrón alcanza los procesos del contenedor `/build` y los de otros worktrees.
 - El arranque es **idempotente**: comprueba el `200` y arranca solo si no responde. **MUST NOT** levantar una segunda instancia.
 - Tras una corrección de código, el motor **para y rearranca** la app (el arranque recompila) antes de reejecutar el test.
 

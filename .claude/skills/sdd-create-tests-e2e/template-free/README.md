@@ -95,12 +95,9 @@ curl -s -o /dev/null -w "%{http_code}" "http://localhost:${APP_PORT:-8080}"
 
 ### 4.2 Limpiar el puerto `<APP_PORT>` (antes de arrancar)
 
-```bash
-[ -f ports.env ] && . ./ports.env   # APP_PORT del worktree; 8080 si no hay ports.env
-fuser -k "${APP_PORT:-8080}/tcp" 2>/dev/null || lsof -ti "tcp:${APP_PORT:-8080}" | xargs -r kill
-pkill -f "$PWD/.*(TomcatRunner|GradleWrapperMain.*run)" 2>/dev/null   # solo los de ESTE worktree
-ss -ltn | grep ":${APP_PORT:-8080} " || echo "puerto libre"
-```
+Ejecuta **tal cual** el bloque de «Parar la app» de [`agent_docs/deploy.md`](../../../../agent_docs/deploy.md#parar-la-app): mata **solo** el PID que escucha en `<APP_PORT>`, y solo si es del usuario actual y de este worktree, y espera a que el puerto quede libre.
+Si el puerto lo ocupa otra cosa (el contenedor `/build`, otro worktree, otro usuario u otro programa), el bloque no la toca y lo dice: el motor hace **STOP** e informa; **MUST NOT** buscar otra forma de liberarlo.
+**MUST NOT** matar por nombre o por línea de comandos (`pkill -f`, `killall`, `kill $(pgrep …)`): el patrón coincide con los procesos del contenedor `/build`, con los de otros worktrees y con el propio shell que lo lanza. Tampoco `fuser -k`/`lsof … | xargs kill` a pelo: matan lo que haya en el puerto sin mirar de quién es.
 
 **MUST NOT** tocar el contenedor Docker `secretaria-virtual-dev`.
 
@@ -124,10 +121,7 @@ Exit `0` = PASS. **CRITICAL — `--reporter=line` es obligatorio** (el reporter 
 
 ### 4.5 Parar
 
-```bash
-[ -f ports.env ] && . ./ports.env   # APP_PORT del worktree; 8080 si no hay ports.env
-fuser -k "${APP_PORT:-8080}/tcp" 2>/dev/null || lsof -ti "tcp:${APP_PORT:-8080}" | xargs -r kill
-```
+Ejecuta **tal cual** el bloque de «Parar la app» de [`agent_docs/deploy.md`](../../../../agent_docs/deploy.md#parar-la-app), con las mismas restricciones que al limpiar el puerto antes de arrancar: solo el PID que escucha en `<APP_PORT>`, solo si es tuyo y de este worktree, y **MUST NOT** `pkill -f`/`killall`/`fuser -k`.
 
 > `src/test/e2e/.app.log` es del motor; no se commitea.
 

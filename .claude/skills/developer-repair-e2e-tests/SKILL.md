@@ -173,8 +173,9 @@ git diff --name-only <foto A> <foto B> -- . ':!repair-e2e-test.md'   # ficheros 
 
 1. Comprueba si ya responde: `[ -f ports.env ] && . ./ports.env; curl -s -o /dev/null -w "%{http_code}" "http://localhost:${APP_PORT:-8080}"`.
    - `200` → **MUST NOT** arrancar otra instancia; pasa a la Fase 3.
-2. Libera el puerto `<APP_PORT>` **del host** (antes confirma que el proceso dueño es de la ruta host, no de `/build`): `[ -f ports.env ] && . ./ports.env; fuser -k "${APP_PORT:-8080}/tcp" 2>/dev/null || lsof -ti "tcp:${APP_PORT:-8080}" | xargs -r kill`.
-   - El dueño es la instancia de `/build` → **ERROR** (STOP conditions).
+2. Libera el puerto `<APP_PORT>` ejecutando **tal cual** el bloque de «Parar la app» de [`agent_docs/deploy.md`](../../../agent_docs/deploy.md#parar-la-app): mata **solo** el PID que escucha en ese puerto, y solo si es del usuario actual y de este worktree.
+   - El bloque dice que el puerto lo ocupa otra cosa (la instancia de `/build`, otro worktree, otro usuario) → **ERROR** (STOP conditions); **MUST NOT** buscar otra forma de liberarlo.
+   - **MUST NOT** matar por nombre o línea de comandos (`pkill -f`, `killall`, `kill $(pgrep …)`) ni con `fuser -k`/`lsof … | xargs kill` a pelo.
 3. Arranca con `Bash`, `run_in_background: true` y `dangerouslyDisableSandbox: true`, sin `&` ni `nohup`:
    ```bash
    exec ./run.sh > src/test/e2e/.app.log 2>&1
