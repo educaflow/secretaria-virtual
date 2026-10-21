@@ -116,6 +116,7 @@ public void triggerResolver(MiTramiteV1 expediente, MiTramiteV1 original, EventC
 |---|---|
 | `updateState(State)` | Fija el estado destino. Solo admite estados del `States` del propio tipo |
 | `getProfile()` | Perfil con el que actúa el usuario |
+| `getUidEstado()` | El `uidEstado` que conocía quien disparó el evento (la pantalla o un callback, §5.1); `TramitadorService` ya lo ha comparado con el del expediente antes de llegar al `trigger*` |
 | `createRegistroEntrada(MetaFile documentoPdf, List<MetaFile> anexos)` | Crea el registro de entrada (§6.2) y lo devuelve. **LIMIT**: uno por evento |
 | `createRegistroSalida(MetaFile documentoPdf, List<MetaFile> anexos)` | Crea el registro de salida (§6.3) y lo devuelve. **LIMIT**: uno por evento |
 | `getRegistroEntrada()` / `getRegistroSalida()` | El registro creado en este evento |
@@ -179,7 +180,7 @@ if (RegistroEntradaSalidaHelper.estaEn(original, States.Entrada.ENTRADA_DATOS)) 
 
 ### 5.1 Eventos de sistema: los dispara el servidor
 
-Un evento de `systemEvents` (`SKILL.md` §2.1) no tiene botón: lo dispara el propio código cuando ocurre lo que el expediente estaba esperando (p. ej. el callback de una `TareaFirma`, `recetas/firma.md` §3). Ese código hace de **controlador**: lo mismo que `TramitadorController` saca de la petición, él lo saca del hecho que ha ocurrido (el expediente, el evento y el `requestData`) y llama al mismo servicio, `TramitadorService`, sin devolver ninguna vista. Lo único especial es que `TramitadorController` rechaza el evento de sistema que llegue en una petición.
+Un evento de `systemEvents` (`SKILL.md` §2.1) no tiene botón: lo dispara el propio código cuando ocurre lo que el expediente estaba esperando (p. ej. el callback de una `TareaFirma`, `recetas/firma.md` §3). Ese código hace de **controlador**: lo mismo que `TramitadorController` saca de la petición, él lo saca del hecho que ha ocurrido (el expediente, el evento, el `requestData` y el `uidEstado` del `EventContext`) y llama al mismo servicio, `TramitadorService`, sin devolver ninguna vista. Lo único especial es que `TramitadorController` rechaza el evento de sistema que llegue en una petición.
 
 ```java
 @Inject
@@ -189,7 +190,7 @@ ModelServiceFactory modelServiceFactory;
 ...
 Map<String, Object> requestData = Map.of("pdfResolucionFirmada", Map.of("id", documentoFirmado.getId()));
 try {
-    tramitadorService.triggerEvent(expediente, "FIRMAR", requestData, new EventContext(expediente, getEstado(expediente).getProfile(), modelServiceFactory));
+    tramitadorService.triggerEvent(expediente, "FIRMAR", requestData, new EventContext(expediente, getEstado(expediente).getProfile(), referenciaEstadoExpediente.getUidEstado(), modelServiceFactory));
 } catch (BusinessException ex) {
     throw new IllegalStateException("No se ha podido disparar el evento FIRMAR del expediente " + expediente.getNumeroExpediente() + ": " + ex.getBusinessMessages(), ex);
 }
@@ -198,6 +199,7 @@ try {
 - El `requestData` lleva lo que el `trigger*` necesita de lo que ha ocurrido, con la forma del de una petición: clave = campo de la entidad; un escalar va tal cual y una referencia como `Map.of("id", <id>)`. Si no necesita nada, `Map.of()`.
 - El motor copia al expediente solo los campos con reglas en el validador de esa pareja (estado, evento): cada clave del `requestData` **MUST** tener ahí su `field(...) { +Required() }` (`validator.md` §1). Así el `trigger*` los lee del expediente y no llega sin ellos.
 - El perfil del `EventContext` es el del estado desde el que se dispara: `getEstado(expediente).getProfile()`, con `getEstado` un método privado del `PhaseEventManagerImpl` que resuelve el estado con `States.INSTANCE.getState(...)` (`recetas/firma.md` §3.4). **MUST NOT** poner un perfil a mano (`Profile.DIRECTOR`): un estado de solo eventos de sistema tiene `profile=""` (`SKILL.md` §2.1).
+- El `uidEstado` del `EventContext` (tercer parámetro) es el que tenía el expediente cuando se dejó esperando el hecho (`ReferenciaEstadoExpediente.getUidEstado()` del `callBackData`, `recetas/firma.md` §3.3): es lo que `TramitadorController` saca de la pantalla, y aquí lo saca el callback. **MUST** ir en el contexto, no en el `requestData`: sin él `TramitadorService` lanza un error, y si ya no es el del expediente rechaza el evento (otra persona lo ha tramitado entre medias).
 - El motor hace lo mismo que con cualquier evento (`SKILL.md` §1.6): comprueba el perfil del estado, llama al `trigger<Evento>`, añade la línea del historial y llama al `onEnter` del destino.
 - Un usuario no puede dispararlo a mano con una petición: `TramitadorController.triggerEvent` lanza `UnauthorizedException` si el evento está en `State.getSystemEvents()`.
 - **MUST NOT** guardar en el expediente una referencia a lo que dispara el evento (la `TareaFirma`…) para que el `trigger*` vuelva a por sus datos o a comprobarlo: el `trigger*` solo conoce el expediente.
