@@ -26,6 +26,8 @@
 
 
         <panel name="subsysExpedientes-template-footer-panel" colSpan="12" itemSpan="2" showFrame="false">
+            <!-- Va en el footer porque es donde están los botones de los eventos: TramitadorService lo compara con el del expediente para rechazar el evento de una pantalla obsoleta. -->
+            <field name="uidEstado" hidden="true"/>
             <field name="errorMessajesField" showTitle="false" readonly="true" colSpan="12">
                 <viewer depends="errorMensajes" ><![CDATA[
                     <>
