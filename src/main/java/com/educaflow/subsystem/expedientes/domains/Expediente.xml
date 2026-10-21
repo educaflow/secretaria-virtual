@@ -23,6 +23,7 @@
              sin recorrer la máquina de estados expediente a expediente. Nulo si el estado no declara perfil. -->
         <enum name="perfilEstado" ref="com.educaflow.subsystem.expedientes.db.Profile" title="Le toca a" help="Perfil que tiene que actuar en el estado actual del expediente" />
         <datetime name="fechaUltimoEstado" title="Fecha último estado" />
+        <string name="uidEstado" title="UID del estado" />
         <boolean name="abierto" title="Abierto" />
         <one-to-many name="historialEstados" ref="HistorialEstado" mappedBy="expediente" orderBy="fecha" />
         <many-to-one name="centro" ref="com.educaflow.subsystem.common.db.Centro"  />

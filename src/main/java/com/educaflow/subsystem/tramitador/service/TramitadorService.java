@@ -7,6 +7,7 @@ import com.axelor.db.modelservice.ModelServiceFactory;
 import com.axelor.i18n.I18n;
 import com.educaflow.base.infrastructure.validation.messages.BusinessException;
 import com.educaflow.base.util.SecurityUtil;
+import com.educaflow.base.util.TextUtil;
 import com.educaflow.subsystem.common.db.Centro;
 import com.educaflow.subsystem.expedientes.db.Expediente;
 import com.educaflow.subsystem.expedientes.db.Profile;
@@ -102,6 +103,12 @@ public class TramitadorService {
     public Optional<BusinessMessages> validateTriggerEvent(Expediente expediente, String eventName, Map<String, Object> requestData, EventContext eventContext) {
         BusinessMessages businessMessages = new BusinessMessages();
 
+        // Con la pantalla obsoleta el resto de comprobaciones se hacen contra un estado que el usuario no ha visto.
+        validateUidEstado(expediente, requestData, businessMessages);
+        if (!businessMessages.isValid()) {
+            return Optional.of(businessMessages);
+        }
+
         validatePerfilDelEstado(expediente, businessMessages);
 
         return businessMessages.isValid() ? Optional.empty() : Optional.of(businessMessages);
@@ -156,6 +163,28 @@ public class TramitadorService {
     private void validateRepresentacion(ContextoTramitacion contextoTramitacion, BusinessMessages businessMessages) {
         if (contextoTramitacion.presentadoEnRepresentacion() && !contextoTramitacion.tramite().getPermitidoPresentarEnRepresentacion()) {
             businessMessages.add(new BusinessMessage(I18n.get("Este trámite no permite presentar la solicitud en representación de otra persona")));
+        }
+    }
+
+    /**
+     * Dos personas con el mismo expediente abierto: la segunda tramitaría sobre una pantalla obsoleta, encima de lo que
+     * hizo la primera. El {@code @Version} de Hibernate no lo ve, porque el expediente se lee en la propia transacción,
+     * así que se compara con el {@code uidEstado} que conocía quien dispara el evento: la pantalla lo lleva en un campo
+     * oculto del footer y un callback (p. ej. el de una tarea de firma) lo guarda al crearse.
+     * Que falte cualquiera de los dos es un fallo de programación (una vista sin el footer, un callback que no lo
+     * manda), no un caso a dejar pasar: sin él no se puede saber si la pantalla está obsoleta.
+     */
+    private static void validateUidEstado(Expediente expediente, Map<String, Object> requestData, BusinessMessages businessMessages) {
+        String uidEstado = (String) requestData.get("uidEstado");
+        if (TextUtil.isNullOrBlank(uidEstado)) {
+            throw new IllegalStateException("La petición del evento sobre el expediente id=" + expediente.getId() + " no trae el uidEstado");
+        }
+        if (TextUtil.isNullOrBlank(expediente.getUidEstado())) {
+            throw new IllegalStateException("El expediente id=" + expediente.getId() + " no tiene uidEstado");
+        }
+
+        if (uidEstado.equals(expediente.getUidEstado()) == false) {
+            businessMessages.add(new BusinessMessage(I18n.get("Otra persona ha modificado el expediente mientras lo tenía abierto. Vuelva a abrirlo para ver los cambios antes de continuar")));
         }
     }
 

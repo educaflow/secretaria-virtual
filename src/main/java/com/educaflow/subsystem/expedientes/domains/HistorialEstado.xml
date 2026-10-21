@@ -13,6 +13,7 @@
         <many-to-one name="registroEntrada" ref="com.educaflow.subsystem.registroentradasalida.db.RegistroEntrada" required="false"/>
         <many-to-one name="registroSalida" ref="com.educaflow.subsystem.registroentradasalida.db.RegistroSalida" required="false"/>
         <datetime name="fecha" />
+        <string name="uidEstado" title="UID del estado" />
     </entity>
 
 </domain-models>

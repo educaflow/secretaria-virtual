@@ -64,6 +64,7 @@ public class Tramitador {
             expediente.setTipoExpediente(tipoExpediente);
             expediente.setCentro(centro);
             expediente.setUsuarioRegistrador(SecurityUtil.getUser());
+            expediente.setUidEstado(TokenUtil.generateGUID());
 
             updatePersonas(expediente, presentadoEnPapel, presentadoEnRepresentacion);
             updateIdioma(expediente, presentadoEnPapel, contextoTramitacion.idioma());
@@ -109,6 +110,10 @@ public class Tramitador {
             throw new RuntimeException("El evento '" + eventName + "' no es válido para el estado '"
                     + codePhaseOrigen + "/" + expediente.getCodeState() + "'");
         }
+
+        //Al empezar y no al acabar: el código del evento (p. ej. el que crea una tarea de firma) ya ve el
+        //uidEstado con el que se quedará el expediente.
+        expediente.setUidEstado(TokenUtil.generateGUID());
 
         if (!eventName.equals(CommonEvent.DELETE.name())) {
             BeanValidationRules beanValidationRules = getBeansValidationRules(stateEventValidator, expediente.getCodeState(), eventName);
@@ -197,6 +202,7 @@ public class Tramitador {
         historialEstado.setCodeEvent((eventName != null) ? eventName : "");
         historialEstado.setNameEvent((eventName != null) ? TextUtil.humanize(eventName) : "");
         historialEstado.setFecha(LocalDateTime.now(Convert.defaultZoneId));
+        historialEstado.setUidEstado(expediente.getUidEstado());
 
 
         if (eventContext.getRegistroEntrada()!=null) {
