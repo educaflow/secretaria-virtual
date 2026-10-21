@@ -40,3 +40,6 @@ key,message,comment,context
 "Fichero sin contraseña guardada","Fichero sin contraseña guardada","",""
 "Centro","Centro","",""
 "Nombre del campo de firma","Nombre del campo de firma","",""
+"Descripción del error","Descripción del error","",""
+"Errónea","Errónea","",""
+"Traza del error","Traza del error","",""

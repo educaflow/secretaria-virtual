@@ -11,6 +11,8 @@
         <enum name="estadoTareaFirma" ref="EstadoTareaFirma" title="Estado" />
         <string name="motivoFirma" required="true" />
         <string name="motivoRechazo" large="true" multiline="true" title="Motivo del rechazo de la firma de los documentos" />
+        <!-- Solo tiene sentido si estadoTareaFirma es ERRONEA: la traza de lo que falló al avisar a quien la puso a firmar. -->
+        <string name="stackTrace" large="true" multiline="true" title="Traza del error" />
         <string name="fqcnFirmaNotifier" title="FQCN donde notificar" />
         <string name="fqcnCallBackData" title="FQCN del datos de vuelta"  />
         <string name="callBackData" large="true" multiline="true" title="Datos de vuelta" />
@@ -29,6 +31,7 @@
         <item name="PENDIENTE" title="Pendiente de firmar" help="Está pendiente la firma de los documentos"/>
         <item name="FIRMADO" title="Firmado" help="Están firmados los documentos"/>
         <item name="RECHAZADO" title="Rechazada la firma" help="Se ha rechazado la firma de los documentos"/>
+        <item name="ERRONEA" title="Errónea" help="Se firmó o rechazó, pero falló el aviso al destinatario."/>
     </enum>
 
 

@@ -1,6 +1,7 @@
 package com.educaflow.subsystem.firmas.controller;
 
 import com.axelor.db.modelservice.ModelServiceFactory;
+import com.axelor.i18n.I18n;
 import com.axelor.meta.CallMethod;
 import com.axelor.rpc.ActionRequest;
 import com.axelor.rpc.ActionResponse;
@@ -10,10 +11,10 @@ import com.axelor.db.modelservice.BusinessMessages;
 import com.educaflow.base.infrastructure.axelorhelper.ActionRequestHelper;
 import com.educaflow.base.infrastructure.axelorhelper.ActionResponseHelper;
 import com.educaflow.subsystem.firmas.db.DocumentoFirma;
+import com.educaflow.subsystem.firmas.db.EstadoTareaFirma;
 import com.educaflow.subsystem.firmas.db.TareaFirma;
 import com.educaflow.subsystem.firmas.service.TareaFirmaService;
 import com.google.inject.Inject;
-import com.google.inject.persist.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -59,7 +60,6 @@ public class  TareaFirmaController {
     }
 
     @CallMethod
-    @Transactional
     public void marcarComoFirmada(ActionRequest actionRequest, ActionResponse actionResponse) {
         final TareaFirmaService tareaFirmaService = (TareaFirmaService) modelServiceFactory.resolve(TareaFirma.class);
 
@@ -68,12 +68,13 @@ public class  TareaFirmaController {
         TareaFirma tareaFirmaOriginal=actionRequestHelper.getOriginalModel();
         TareaFirma tareaFirma = actionRequestHelper.getModel(tareaFirmaService.allowPropertiesMarcarComoFirmada());
 
-        tareaFirmaService.marcarComoFirmada(tareaFirma, tareaFirmaOriginal);
+        TareaFirma tareaFirmaResuelta = tareaFirmaService.marcarComoFirmada(tareaFirma, tareaFirmaOriginal);
+
+        avisarSiHaQuedadoErronea(tareaFirmaResuelta, actionResponse);
 
     }
 
     @CallMethod
-    @Transactional
     public void marcarComoRechazada(ActionRequest actionRequest, ActionResponse actionResponse) {
         final TareaFirmaService tareaFirmaService = (TareaFirmaService) modelServiceFactory.resolve(TareaFirma.class);
 
@@ -82,12 +83,13 @@ public class  TareaFirmaController {
         TareaFirma tareaFirmaOriginal=actionRequestHelper.getOriginalModel();
         TareaFirma tareaFirma = actionRequestHelper.getModel(tareaFirmaService.allowPropertiesMarcarComoRechazada());
 
-        tareaFirmaService.marcarComoRechazada(tareaFirma, tareaFirmaOriginal);
+        TareaFirma tareaFirmaResuelta = tareaFirmaService.marcarComoRechazada(tareaFirma, tareaFirmaOriginal);
+
+        avisarSiHaQuedadoErronea(tareaFirmaResuelta, actionResponse);
 
     }
 
     @CallMethod
-    @Transactional
     public void firmarEnServidor(ActionRequest actionRequest, ActionResponse actionResponse) {
         final TareaFirmaService tareaFirmaService = (TareaFirmaService) modelServiceFactory.resolve(TareaFirma.class);
 
@@ -97,7 +99,9 @@ public class  TareaFirmaController {
         TareaFirma tareaFirma = actionRequestHelper.getModel(tareaFirmaService.allowPropertiesFirmarEnServidor());
         String claveCertificado = getClaveCertificado(actionRequestHelper);
 
-        tareaFirmaService.firmarEnServidor(tareaFirma, tareaFirmaOriginal, claveCertificado);
+        TareaFirma tareaFirmaResuelta = tareaFirmaService.firmarEnServidor(tareaFirma, tareaFirmaOriginal, claveCertificado);
+
+        avisarSiHaQuedadoErronea(tareaFirmaResuelta, actionResponse);
 
     }
 
@@ -163,6 +167,15 @@ public class  TareaFirmaController {
     /****************************************************************************/
     /***************************** Métodos privados *****************************/
     /****************************************************************************/
+
+    /**
+     * Info y no error: el action-group sigue con el force-back al cerrarlo, y la tarea ya no está en la bandeja.
+     */
+    private static void avisarSiHaQuedadoErronea(TareaFirma tareaFirmaResuelta, ActionResponse actionResponse) {
+        if (tareaFirmaResuelta.getEstadoTareaFirma() == EstadoTareaFirma.ERRONEA) {
+            actionResponse.setInfo(I18n.get("No se ha podido completar la firma debido a un error en el envío del aviso al destinatario. La tarea ha dejado de estar pendiente y el administrador revisará la incidencia."));
+        }
+    }
 
     /**
      * La clave de firma tecleada en el formulario (PIN del dispositivo o contraseña del fichero del

@@ -40,3 +40,6 @@ key,message,comment,context
 "Fichero sin contraseña guardada","Fitxer sense contrasenya guardada","",""
 "Centro","Centre","",""
 "Nombre del campo de firma","Nom del camp de signatura","",""
+"Descripción del error","Descripció de l'error","",""
+"Errónea","Errònia","",""
+"Traza del error","Traça de l'error","",""

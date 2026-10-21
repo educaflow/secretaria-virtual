@@ -28,6 +28,7 @@
             <field name="fechaSolicitud"   colSpan="4"  />
             <field name="fechaResolucion"  colSpan="4" showIf="fechaResolucion!=null" />
             <field name="motivoRechazo"    colSpan="12"  showIf="motivoRechazo!=null"/>
+            <field name="stackTrace"       colSpan="12"  showIf="estadoTareaFirma == 'ERRONEA'"/>
         </panel>
 
         <panel-related name="documentosFirma" title="Documentos" field="documentosFirma" colSpan="12" grid-view="subsysFirmas.Todos@TareaFirma.DocumentoFirma-grid" form-view="subsysFirmas.Todos@TareaFirma.DocumentoFirma-form" readonly="true" canNew="false" showFooter="false" canEdit="false" canRemove="false" forceEdit="true"/>

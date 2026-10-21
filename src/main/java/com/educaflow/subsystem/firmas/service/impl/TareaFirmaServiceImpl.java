@@ -2,6 +2,7 @@ package com.educaflow.subsystem.firmas.service.impl;
 
 import com.educaflow.base.util.SecurityUtil;
 import com.axelor.auth.db.User;
+import com.axelor.db.JPA;
 import com.axelor.db.Repository;
 import com.axelor.db.modelservice.DefaultModelService;
 import com.axelor.db.modelservice.ModelServiceFactory;
@@ -16,6 +17,7 @@ import com.educaflow.base.infrastructure.pdf.DocumentoPdfUtil;
 import com.axelor.db.modelservice.BusinessMessage;
 import com.axelor.db.modelservice.BusinessMessages;
 import com.axelor.db.modelservice.AllowProperties;
+import com.educaflow.base.util.ExceptionUtil;
 import com.educaflow.base.util.JsonUtil;
 import com.educaflow.base.util.MetaFileUtil;
 import com.educaflow.base.util.TextUtil;
@@ -103,39 +105,62 @@ public class TareaFirmaServiceImpl extends DefaultModelService<TareaFirma> imple
     public TareaFirma marcarComoFirmada(TareaFirma tareaFirma, TareaFirma tareaFirmaOriginal)  {
         validateMarcarComoFirmada(tareaFirma, tareaFirmaOriginal).ifPresent(BusinessMessages::throwIfInvalid);
 
-        fireActionRule_ResolverComoFirmada(tareaFirma);
+        // La tarea llega gestionada (el controlador la lee de BD), así que save la devuelve tal cual: no hace falta recogerla.
+        Optional<Exception> falloAviso = JPA.callInTransaction(() -> {
+            tareaFirma.setEstadoTareaFirma(EstadoTareaFirma.FIRMADO);
+            tareaFirma.setFechaResolucion(LocalDateTime.now(Convert.defaultZoneId));
+            repository.save(tareaFirma);
 
-        tareaFirma = repository.save(tareaFirma);
+            return fireActionRule_NotificarFirmaResuelta(tareaFirma);
+        });
 
-        fireActionRule_NotificarFirmaResuelta(tareaFirma);
+        if (falloAviso.isPresent()) {
+            return marcarComoErronea(tareaFirma, falloAviso.get());
+        }
 
         return tareaFirma;
     }
 
+    /** Mismo esqueleto que {@link #marcarComoFirmada}: resolver, guardar y avisar en una transacción del servicio. */
     @Override
     public TareaFirma marcarComoRechazada(TareaFirma tareaFirma, TareaFirma tareaFirmaOriginal)  {
         validateMarcarComoRechazada(tareaFirma, tareaFirmaOriginal).ifPresent(BusinessMessages::throwIfInvalid);
 
-        tareaFirma.setEstadoTareaFirma(EstadoTareaFirma.RECHAZADO);
-        tareaFirma.setFechaResolucion(LocalDateTime.now(Convert.defaultZoneId));
+        Optional<Exception> falloAviso = JPA.callInTransaction(() -> {
+            tareaFirma.setEstadoTareaFirma(EstadoTareaFirma.RECHAZADO);
+            tareaFirma.setFechaResolucion(LocalDateTime.now(Convert.defaultZoneId));
+            repository.save(tareaFirma);
 
-        tareaFirma = repository.save(tareaFirma);
+            return fireActionRule_NotificarFirmaResuelta(tareaFirma);
+        });
 
-        fireActionRule_NotificarFirmaResuelta(tareaFirma);
+        if (falloAviso.isPresent()) {
+            return marcarComoErronea(tareaFirma, falloAviso.get());
+        }
 
         return tareaFirma;
     }
+
 
     @Override
     public TareaFirma firmarEnServidor(TareaFirma tareaFirma, TareaFirma tareaFirmaOriginal, String claveCertificado) {
         validateFirmarEnServidor(tareaFirma, tareaFirmaOriginal, claveCertificado).ifPresent(BusinessMessages::throwIfInvalid);
 
-        fireActionRule_FirmarDocumentosEnServidor(tareaFirma, claveCertificado);
-        fireActionRule_ResolverComoFirmada(tareaFirma);
+        Optional<Exception> falloAviso = JPA.callInTransaction(() -> {
+            CampoFirma campoFirma = getCampoFirma(tareaFirma);
+            List<DocumentoFirmado> documentosFirmados = firmarDocumentosEnMemoria(tareaFirma, claveCertificado, campoFirma);
+            publicarDocumentosFirmados(documentosFirmados);
 
-        tareaFirma = repository.save(tareaFirma);
+            tareaFirma.setEstadoTareaFirma(EstadoTareaFirma.FIRMADO);
+            tareaFirma.setFechaResolucion(LocalDateTime.now(Convert.defaultZoneId));
+            repository.save(tareaFirma);
 
-        fireActionRule_NotificarFirmaResuelta(tareaFirma);
+            return fireActionRule_NotificarFirmaResuelta(tareaFirma);
+        });
+
+        if (falloAviso.isPresent()) {
+            return marcarComoErronea(tareaFirma, falloAviso.get());
+        }
 
         return tareaFirma;
     }
@@ -324,30 +349,13 @@ public class TareaFirmaServiceImpl extends DefaultModelService<TareaFirma> imple
     /***********************************************************************************/
 
     /**
-     * Trabaja en dos fases para garantizar el «todo o nada»: primero firma todos los documentos en memoria y
-     * solo si todos han salido bien crea sus {@code MetaFile} y los asigna. Si algo falla en la primera fase no
-     * se ha creado ningún fichero ni se ha tocado ningún {@code DocumentoFirma}, así que la tarea sigue
-     * pendiente y el firmante puede reintentar.
+     * La regla de negocio de resolver una tarea: se avisa a quien la puso a firmar.
+     * Si el aviso falla no lanza: devuelve la causa y marca la transacción para que se deshaga, y la acción deja la
+     * tarea ERRONEA en otra ({@link #marcarComoErronea}). Así se distingue de un fallo de la propia firma sin ninguna
+     * excepción propia.
      */
-    private void fireActionRule_FirmarDocumentosEnServidor(TareaFirma tareaFirma, String claveCertificado) {
-        CampoFirma campoFirma = getCampoFirma(tareaFirma);
-        List<DocumentoFirmado> documentosFirmados = firmarDocumentosEnMemoria(tareaFirma, claveCertificado, campoFirma);
-
-        publicarDocumentosFirmados(documentosFirmados);
-    }
-
-    /**
-     * Asignación incondicional: {@code estadoTareaFirma} y {@code fechaResolucion} son campos que dicta el
-     * servidor, así que una guarda por nulo permitiría al cliente dictar el estado o falsificar la fecha por el
-     * endpoint REST genérico. La comparten las dos acciones que resuelven una tarea como firmada.
-     */
-    private void fireActionRule_ResolverComoFirmada(TareaFirma tareaFirma) {
-        tareaFirma.setEstadoTareaFirma(EstadoTareaFirma.FIRMADO);
-        tareaFirma.setFechaResolucion(LocalDateTime.now(Convert.defaultZoneId));
-    }
-
     @SuppressWarnings("unchecked")
-    private void fireActionRule_NotificarFirmaResuelta(TareaFirma tareaFirma) {
+    private Optional<Exception> fireActionRule_NotificarFirmaResuelta(TareaFirma tareaFirma) {
         try {
             Class<? extends TareaFirmaNotifier> firmaNotifierClass = (Class<? extends TareaFirmaNotifier>) Class.forName(tareaFirma.getFqcnFirmaNotifier());
             TareaFirmaNotifier tareaFirmaNotifier = Beans.get(firmaNotifierClass);
@@ -359,14 +367,37 @@ public class TareaFirmaServiceImpl extends DefaultModelService<TareaFirma> imple
             }
 
             tareaFirmaNotifier.notify(tareaFirma, callBackData);
-        } catch (ClassNotFoundException e) {
-            throw new IllegalStateException("No se encontró la clase necesaria para notificar la firma resuelta: " + e.getMessage(), e);
+
+            return Optional.empty();
+        } catch (ClassNotFoundException | RuntimeException e) {
+            JPA.em().getTransaction().setRollbackOnly();
+
+            return Optional.of(e);
         }
     }
 
     /***********************************************************************************/
     /********************************* Otras funciones *********************************/
     /***********************************************************************************/
+
+    /**
+     * Mecánica de fallo del software, no una regla de negocio: en el negocio una tarea solo se firma o se rechaza.
+     * Ha fallado el aviso a quien la puso a firmar y la transacción se ha deshecho, así que la tarea deja de estar
+     * pendiente para el firmante y queda para el administrador con la causa. Tras el rollback Hibernate desconecta
+     * todas las entidades, por eso la tarea se vuelve a leer en otra transacción.
+     */
+    private TareaFirma marcarComoErronea(TareaFirma tareaFirma, Exception causa) {
+        log.error("La tarea de firma id={} queda ERRONEA: ha fallado el aviso a quien la puso a firmar", tareaFirma.getId(), causa);
+
+        return JPA.callInTransaction(() -> {
+            TareaFirma tareaFirmaReleida = repository.find(tareaFirma.getId());
+            tareaFirmaReleida.setEstadoTareaFirma(EstadoTareaFirma.ERRONEA);
+            tareaFirmaReleida.setFechaResolucion(LocalDateTime.now(Convert.defaultZoneId));
+            tareaFirmaReleida.setStackTrace(ExceptionUtil.getTraceAsString(causa));
+
+            return repository.save(tareaFirmaReleida);
+        });
+    }
 
     /**
      * Dónde se firma cada documento de la tarea: en su campo de firma {@code nombreCampoFirma} o, si la tarea
