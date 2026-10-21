@@ -1,5 +1,6 @@
 package com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1;
 
+import com.educaflow.tramites.shared.callback.ReferenciaEstadoExpediente;
 import com.axelor.auth.db.User;
 import com.axelor.db.JpaRepository;
 import com.axelor.db.modelservice.ModelServiceFactory;
@@ -104,7 +105,7 @@ public final class AnulacionMatriculaCicloFormativoV1Util {
     /**
      * Pone {@code pdfResolucion} a firmar a {@code firmante} en su bandeja de firmas, en el hueco {@code campoFirma}.
      * Cuando firme o rechace, el subsistema de firmas llama al notify del PhaseEventManagerImpl de la fase FIRMA,
-     * que recupera el expediente por su id ({@code callBackData}).
+     * que recupera el expediente del {@code callBackData} ({@link ReferenciaEstadoExpediente}).
      */
     public static void ponerResolucionAFirmar(AnulacionMatriculaCicloFormativoV1 expediente, User firmante, String campoFirma) {
         TareaFirmaService tareaFirmaService = (TareaFirmaService) Beans.get(ModelServiceFactory.class).resolve(TareaFirma.class);
@@ -115,7 +116,7 @@ public final class AnulacionMatriculaCicloFormativoV1Util {
                 I18n.get("Resolución de la solicitud de anulación de matrícula del expediente %s").formatted(expediente.getNumeroExpediente()),
                 campoFirma,
                 PhaseEventManagerImpl.class,
-                expediente.getId()));
+                ReferenciaEstadoExpediente.of(expediente)));
     }
 
     /* ------------------------------------------------------------------ */

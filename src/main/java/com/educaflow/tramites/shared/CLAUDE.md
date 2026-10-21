@@ -3,7 +3,7 @@
 Aquí vive lo que **más de un tipo de expediente** necesita y que **no es de ningún subsistema**: los paneles comunes, el modelo común y el código que trabaja con ellos.
 
 Cada carpeta es **un propósito** y junta lo suyo: sus paneles (`common-template-views.xml`), su modelo (`domains.xml`), sus traducciones y su código Java/Kotlin.
-Una carpeta puede tener solo XML (`presentadoenpapel/`), solo código (`notificaciones/`) o las dos cosas (`expedienteresoluble/`, `firma/`).
+Una carpeta puede tener solo XML (`presentadoenpapel/`), solo código (`notificaciones/`, `callback/`) o las dos cosas (`expedienteresoluble/`, `firma/`).
 En la raíz quedan los paneles que no son de ningún propósito (`common-template-views.xml`, `system-template-views.xml`).
 
 Es el único sitio de `tramites/` con código Java/Kotlin fuera de una carpeta de trámite.
@@ -39,6 +39,9 @@ La regla de arquitectura **C2** lo verifica para `base.infrastructure`.
 
 ## Contenido
 
+- **`callback/`** — lo que necesita quien dispara más tarde, fuera de la pantalla, un evento sobre un expediente (el `notify` de una tarea de firma, por ejemplo).
+  `ReferenciaEstadoExpediente`: el id del expediente y el `uidEstado` en que estaba al crearse (`ReferenciaEstadoExpediente.of(expediente)`, dentro del evento); el callback **MUST** pasar ese `uidEstado` al `EventContext` con el que dispara el evento (el constructor de cuatro parámetros), como hace `TramitadorController` con el de la pantalla, para que `TramitadorService` lo rechace si el expediente ya ha seguido adelante.
+  Vale para cualquier `Expediente`.
 - **`expedienteresoluble/`** — la entidad `ExpedienteResoluble` (`domains.xml`), que extienden los tipos que se tramitan con solicitud, verificación y resolución firmada, y sus paneles.
 - **`registro/`** — lo que hacen igual todos los `ExpedienteResoluble` al asentar sus documentos en el registro.
   `RegistroEntradaSalidaHelper`: asentar la solicitud firmada en el registro de entrada, guardar el resguardo, notificarlo y dar por atendida la subsanación (`registroEntradaSolicitud`); asentar la resolución firmada en el registro de salida, guardar el documento registrado y notificarlo (`registroSalidaResolucion`).

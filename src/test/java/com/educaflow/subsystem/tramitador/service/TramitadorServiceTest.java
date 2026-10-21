@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import com.axelor.auth.db.User;
 import com.axelor.db.modelservice.BusinessMessage;
 import com.axelor.db.modelservice.BusinessMessages;
+import com.axelor.db.modelservice.ModelServiceFactory;
 import com.axelor.i18n.I18n;
 import com.educaflow.base.util.SecurityUtil;
 import com.educaflow.subsystem.common.db.Centro;
@@ -20,9 +21,9 @@ import com.educaflow.subsystem.expedientes.db.Profile;
 import com.educaflow.subsystem.expedientes.db.Tramite;
 import com.educaflow.subsystem.security.service.PerfilesUsuarioService;
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.ContextoTramitacion;
+import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.EventContext;
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.State;
 import com.educaflow.subsystem.tramitador.tramitacion.util.ExpedienteUtil;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -146,25 +147,22 @@ class TramitadorServiceTest {
      * El estado del expediente no tiene perfil, así que {@code validatePerfilDelEstado} no añade nada y lo único que
      * puede salir es el aviso del uidEstado.
      */
-    private Optional<BusinessMessages> validateTriggerEventConUidEstado(String uidEstadoExpediente, String uidEstadoPeticion) {
+    private Optional<BusinessMessages> validateTriggerEventConUidEstado(String uidEstadoExpediente, String uidEstadoContexto) {
         Expediente expediente = mock(Expediente.class);
-        // Lenient: sin uidEstado en la petición no se llega a leer el del expediente.
+        // Lenient: sin uidEstado en el contexto no se llega a leer el del expediente.
         Mockito.lenient().when(expediente.getUidEstado()).thenReturn(uidEstadoExpediente);
         State state = mock(State.class);
-        Map<String, Object> requestData = new HashMap<>();
-        if (uidEstadoPeticion != null) {
-            requestData.put("uidEstado", uidEstadoPeticion);
-        }
+        EventContext eventContext = new EventContext(expediente, null, uidEstadoContexto, mock(ModelServiceFactory.class));
 
         try (MockedStatic<ExpedienteUtil> expedienteUtil = Mockito.mockStatic(ExpedienteUtil.class)) {
             expedienteUtil.when(() -> ExpedienteUtil.getState(expediente)).thenReturn(state);
 
-            return tramitadorService.validateTriggerEvent(expediente, "EVENTO", requestData, null);
+            return tramitadorService.validateTriggerEvent(expediente, "EVENTO", Map.of(), eventContext);
         }
     }
 
     @Test
-    void validateTriggerEvent_mismoUidEstadoQueLaPeticion_esValido() {
+    void validateTriggerEvent_mismoUidEstadoQueElContexto_esValido() {
         assertTrue(validateTriggerEventConUidEstado("uid-1", "uid-1").isEmpty());
     }
 
@@ -182,9 +180,10 @@ class TramitadorServiceTest {
     void validateTriggerEvent_otraPersonaHaTramitado_noCompruebaElPerfilDelEstadoNuevo() {
         Expediente expediente = mock(Expediente.class);
         when(expediente.getUidEstado()).thenReturn("uid-2");
+        EventContext eventContext = new EventContext(expediente, null, "uid-1", mock(ModelServiceFactory.class));
 
         try (MockedStatic<ExpedienteUtil> expedienteUtil = Mockito.mockStatic(ExpedienteUtil.class)) {
-            Optional<BusinessMessages> resultado = tramitadorService.validateTriggerEvent(expediente, "EVENTO", Map.of("uidEstado", "uid-1"), null);
+            Optional<BusinessMessages> resultado = tramitadorService.validateTriggerEvent(expediente, "EVENTO", Map.of(), eventContext);
 
             assertEquals(1, mensajes(resultado).size());
             expedienteUtil.verifyNoInteractions();
@@ -193,12 +192,12 @@ class TramitadorServiceTest {
     }
 
     @Test
-    void validateTriggerEvent_sinUidEstadoEnLaPeticion_esUnError() {
+    void validateTriggerEvent_sinUidEstadoEnElContexto_esUnError() {
         assertThrows(IllegalStateException.class, () -> validateTriggerEventConUidEstado("uid-2", null));
     }
 
     @Test
-    void validateTriggerEvent_uidEstadoDeLaPeticionEnBlanco_esUnError() {
+    void validateTriggerEvent_uidEstadoDelContextoEnBlanco_esUnError() {
         assertThrows(IllegalStateException.class, () -> validateTriggerEventConUidEstado("uid-2", "  "));
     }
 

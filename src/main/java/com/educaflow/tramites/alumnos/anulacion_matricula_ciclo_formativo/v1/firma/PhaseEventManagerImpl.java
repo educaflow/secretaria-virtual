@@ -25,6 +25,7 @@ import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.WhenEvent;
 import com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1.AnulacionMatriculaCicloFormativoV1Util;
 import com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1.States;
 
+import com.educaflow.tramites.shared.callback.ReferenciaEstadoExpediente;
 import com.educaflow.tramites.shared.firma.FirmaExpedienteHelper;
 import com.educaflow.tramites.shared.registro.RegistroEntradaSalidaExpedienteHelper;
 import com.google.inject.Inject;
@@ -138,22 +139,26 @@ public class PhaseEventManagerImpl extends PhaseEventManager<AnulacionMatriculaC
 
     /**
      * El secretario o el director ha firmado o rechazado la resolución en su bandeja de firmas. Hace de controlador
-     * del tramitador: de la tarea de firma saca el expediente ({@code callBackData} es su id, que es lo que
+     * del tramitador: de la tarea de firma saca el expediente (de la {@link ReferenciaEstadoExpediente} que
      * {@link AnulacionMatriculaCicloFormativoV1Util#ponerResolucionAFirmar} guardó en la tarea al crearla), el
      * evento de sistema y el {@code requestData}, y dispara el evento con el perfil del estado en que espera.
+     * El {@code EventContext} lleva el {@code uidEstado} de cuando se puso a firmar, como lo lleva la pantalla, para
+     * que el tramitador rechace la firma si el expediente ya ha seguido adelante.
      */
     @Override
     public void notify(TareaFirma tareaFirma, Object callBackData) {
-        AnulacionMatriculaCicloFormativoV1 expediente = getExpedienteDeLaTareaFirma(tareaFirma, callBackData);
+        ReferenciaEstadoExpediente referenciaEstadoExpediente = (ReferenciaEstadoExpediente) callBackData;
+        AnulacionMatriculaCicloFormativoV1 expediente = getExpedienteDeLaTareaFirma(tareaFirma, referenciaEstadoExpediente);
         String evento = getEventoDeSistema(tareaFirma);
         Map<String, Object> requestData = getRequestData(tareaFirma);
+        EventContext eventContext = new EventContext(expediente, getEstado(expediente).getProfile(), referenciaEstadoExpediente.getUidEstado(), modelServiceFactory);
 
         if (tareaFirma.getEstadoTareaFirma() == EstadoTareaFirma.RECHAZADO) {
             ExpedienteNotasUtil.addNote(expediente, I18n.get("Rechazo firmar la resolución: %s").formatted(getMotivoRechazoFirma(tareaFirma)));
         }
 
         try {
-            tramitadorService.triggerEvent(expediente, evento, requestData, new EventContext(expediente, getEstado(expediente).getProfile(), modelServiceFactory));
+            tramitadorService.triggerEvent(expediente, evento, requestData, eventContext);
         } catch (BusinessException ex) {
             throw new IllegalStateException("No se ha podido disparar el evento " + evento + " del expediente "
                     + expediente.getNumeroExpediente() + ": " + ex.getBusinessMessages(), ex);
@@ -166,10 +171,10 @@ public class PhaseEventManagerImpl extends PhaseEventManager<AnulacionMatriculaC
                         + expediente.getCodePhase() + "/" + expediente.getCodeState() + "', que no existe en este tipo de expediente."));
     }
 
-    private AnulacionMatriculaCicloFormativoV1 getExpedienteDeLaTareaFirma(TareaFirma tareaFirma, Object callBackData) {
-        AnulacionMatriculaCicloFormativoV1 expediente = repository.find(((Number) callBackData).longValue());
+    private AnulacionMatriculaCicloFormativoV1 getExpedienteDeLaTareaFirma(TareaFirma tareaFirma, ReferenciaEstadoExpediente callBackData) {
+        AnulacionMatriculaCicloFormativoV1 expediente = repository.find(callBackData.getIdExpediente());
         if (expediente == null) {
-            throw new IllegalStateException("No existe el expediente id=" + callBackData + " de la tarea de firma id=" + tareaFirma.getId());
+            throw new IllegalStateException("No existe el expediente id=" + callBackData.getIdExpediente() + " de la tarea de firma id=" + tareaFirma.getId());
         }
 
         return expediente;
@@ -203,7 +208,7 @@ public class PhaseEventManagerImpl extends PhaseEventManager<AnulacionMatriculaC
         return switch (tareaFirma.getEstadoTareaFirma()) {
             case FIRMADO -> EVENTO_FIRMAR;
             case RECHAZADO -> EVENTO_RECHAZAR_FIRMA;
-            case PENDIENTE -> throw new IllegalStateException("La tarea de firma id=" + tareaFirma.getId() + " sigue pendiente");
+            case PENDIENTE, ERRONEA -> throw new IllegalStateException("La tarea de firma id=" + tareaFirma.getId() + " no está ni firmada ni rechazada: " + tareaFirma.getEstadoTareaFirma());
         };
     }
 
