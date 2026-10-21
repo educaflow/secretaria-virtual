@@ -23,6 +23,19 @@ class TokenUtilTest {
     }
 
     @Test
+    void generateCodigoVerificacionCorto_devuelve8MayusculasODigitos() {
+        String codigo = TokenUtil.generateCodigoVerificacionCorto();
+
+        assertEquals(8, codigo.length());
+        assertTrue(codigo.matches("[0-9A-Z]+"));
+    }
+
+    @Test
+    void generateCodigoVerificacionCorto_noEsUnCodigoSeguroVerificacion() {
+        assertFalse(TokenUtil.isCodigoSeguroVerificacion(TokenUtil.generateCodigoVerificacionCorto()));
+    }
+
+    @Test
     void isCodigoSeguro_Verificacion_conNullOtraLongitudOCaracteresDeFueraDelAlfabeto_devuelveFalse() {
         assertFalse(TokenUtil.isCodigoSeguroVerificacion(null));
         assertFalse(TokenUtil.isCodigoSeguroVerificacion(""));
