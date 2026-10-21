@@ -104,7 +104,7 @@ public class TramitadorService {
         BusinessMessages businessMessages = new BusinessMessages();
 
         // Con la pantalla obsoleta el resto de comprobaciones se hacen contra un estado que el usuario no ha visto.
-        validateUidEstado(expediente, requestData, businessMessages);
+        validateUidEstado(expediente, eventContext, businessMessages);
         if (!businessMessages.isValid()) {
             return Optional.of(businessMessages);
         }
@@ -169,15 +169,16 @@ public class TramitadorService {
     /**
      * Dos personas con el mismo expediente abierto: la segunda tramitaría sobre una pantalla obsoleta, encima de lo que
      * hizo la primera. El {@code @Version} de Hibernate no lo ve, porque el expediente se lee en la propia transacción,
-     * así que se compara con el {@code uidEstado} que conocía quien dispara el evento: la pantalla lo lleva en un campo
-     * oculto del footer y un callback (p. ej. el de una tarea de firma) lo guarda al crearse.
-     * Que falte cualquiera de los dos es un fallo de programación (una vista sin el footer, un callback que no lo
-     * manda), no un caso a dejar pasar: sin él no se puede saber si la pantalla está obsoleta.
+     * así que se compara con el {@code uidEstado} que conocía quien dispara el evento, que viene en el
+     * {@code EventContext}: lo pone quien hace de controlador (la pantalla lo lleva en un campo oculto del footer y
+     * {@code TramitadorController} lo saca de la petición; un callback, p. ej. el de una tarea de firma, lo guardó al crearse).
+     * Que falte cualquiera de los dos es un fallo de programación (una vista sin el footer, un contexto construido sin
+     * él), no un caso a dejar pasar: sin él no se puede saber si la pantalla está obsoleta.
      */
-    private static void validateUidEstado(Expediente expediente, Map<String, Object> requestData, BusinessMessages businessMessages) {
-        String uidEstado = (String) requestData.get("uidEstado");
+    private static void validateUidEstado(Expediente expediente, EventContext eventContext, BusinessMessages businessMessages) {
+        String uidEstado = eventContext.getUidEstado();
         if (TextUtil.isNullOrBlank(uidEstado)) {
-            throw new IllegalStateException("La petición del evento sobre el expediente id=" + expediente.getId() + " no trae el uidEstado");
+            throw new IllegalStateException("El EventContext del evento sobre el expediente id=" + expediente.getId() + " no trae el uidEstado");
         }
         if (TextUtil.isNullOrBlank(expediente.getUidEstado())) {
             throw new IllegalStateException("El expediente id=" + expediente.getId() + " no tiene uidEstado");

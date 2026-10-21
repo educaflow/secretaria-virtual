@@ -21,20 +21,38 @@ public class EventContext {
 
     final private Expediente expediente;
     final private Profile profile;
+    final private String uidEstado;
     private RegistroEntrada registroEntrada=null;
     private RegistroSalida registroSalida=null;
     final private ModelServiceFactory modelServiceFactory;
 
     /**
-     * El {@code ModelServiceFactory} llega por parámetro y no de {@code Beans.get} porque un
+     * El contexto de un evento sobre un expediente que ya existe.
+     *
+     * <p>El {@code uidEstado} es el que conocía quien dispara el evento: el que tenía el expediente cuando lo vio
+     * (la pantalla lo manda en un campo oculto; un callback, p. ej. el de una tarea de firma, lo guardó al crearse).
+     * {@code TramitadorService} lo compara con el del expediente para rechazar el evento si otra persona lo ha
+     * tramitado entre medias. Es obligatorio: quien construye el contexto para disparar un evento lo pone aquí,
+     * no en el {@code requestData}.
+     *
+     * <p>El {@code ModelServiceFactory} llega por parámetro y no de {@code Beans.get} porque un
      * EventContext se construye a mano por cada evento (no lo crea Guice): así la dependencia es
      * explícita y la clase se puede instanciar sin contenedor. Lo pasa quien lo construye, que sí es
      * un bean y lo tiene inyectado.
      */
-    public EventContext(Expediente expediente,Profile profile, ModelServiceFactory modelServiceFactory) {
+    public EventContext(Expediente expediente, Profile profile, String uidEstado, ModelServiceFactory modelServiceFactory) {
         this.expediente = expediente;
         this.profile = profile;
+        this.uidEstado = uidEstado;
         this.modelServiceFactory=Objects.requireNonNull(modelServiceFactory, "modelServiceFactory no puede ser null");
+    }
+
+    /**
+     * El contexto cuando no hay ningún estado previo que comprobar: el alta del expediente y el cálculo de su vista.
+     * **MUST NOT** usarse para disparar un evento: sin {@code uidEstado} el tramitador lo rechaza.
+     */
+    public EventContext(Expediente expediente, Profile profile, ModelServiceFactory modelServiceFactory) {
+        this(expediente, profile, null, modelServiceFactory);
     }
 
 
@@ -42,9 +60,13 @@ public class EventContext {
         return profile;
     }
 
+    public String getUidEstado() {
+        return uidEstado;
+    }
+
     @Override
     public String toString() {
-        return "EventContext [expediente=" + expediente + ", profile=" + profile + "]";
+        return "EventContext [expediente=" + expediente + ", profile=" + profile + ", uidEstado=" + uidEstado + "]";
     }
 
     public void updateState(State state) {

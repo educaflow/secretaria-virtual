@@ -95,7 +95,9 @@ public class TramitadorController {
             String eventName = actionRequestHelper.getEventName();
             Map<String, Object> requestData = actionRequestHelper.getRequestData();
             Profile profile = Profile.valueOf(actionRequestHelper.getProfileName());
-            EventContext eventContext = new EventContext(expediente, profile, modelServiceFactory);
+            // El uidEstado que vio la pantalla (campo oculto del footer): va en el contexto, no en el requestData.
+            String uidEstado = (String) requestData.get("uidEstado");
+            EventContext eventContext = new EventContext(expediente, profile, uidEstado, modelServiceFactory);
 
             if (eventName.equals(CommonEvent.EXIT.name())) {
                 actionResponse.setSignal("refresh-app", null);
