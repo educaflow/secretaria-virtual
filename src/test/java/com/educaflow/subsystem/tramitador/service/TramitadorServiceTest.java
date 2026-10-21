@@ -1,6 +1,7 @@
 package com.educaflow.subsystem.tramitador.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -14,11 +15,16 @@ import com.axelor.db.modelservice.BusinessMessages;
 import com.axelor.i18n.I18n;
 import com.educaflow.base.util.SecurityUtil;
 import com.educaflow.subsystem.common.db.Centro;
+import com.educaflow.subsystem.expedientes.db.Expediente;
 import com.educaflow.subsystem.expedientes.db.Profile;
 import com.educaflow.subsystem.expedientes.db.Tramite;
 import com.educaflow.subsystem.security.service.PerfilesUsuarioService;
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.ContextoTramitacion;
+import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.State;
+import com.educaflow.subsystem.tramitador.tramitacion.util.ExpedienteUtil;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
@@ -134,5 +140,70 @@ class TramitadorServiceTest {
         Optional<BusinessMessages> resultado = tramitadorService.validateTriggerInitialEvent(contexto);
 
         assertTrue(resultado.isEmpty());
+    }
+
+    /**
+     * El estado del expediente no tiene perfil, así que {@code validatePerfilDelEstado} no añade nada y lo único que
+     * puede salir es el aviso del uidEstado.
+     */
+    private Optional<BusinessMessages> validateTriggerEventConUidEstado(String uidEstadoExpediente, String uidEstadoPeticion) {
+        Expediente expediente = mock(Expediente.class);
+        // Lenient: sin uidEstado en la petición no se llega a leer el del expediente.
+        Mockito.lenient().when(expediente.getUidEstado()).thenReturn(uidEstadoExpediente);
+        State state = mock(State.class);
+        Map<String, Object> requestData = new HashMap<>();
+        if (uidEstadoPeticion != null) {
+            requestData.put("uidEstado", uidEstadoPeticion);
+        }
+
+        try (MockedStatic<ExpedienteUtil> expedienteUtil = Mockito.mockStatic(ExpedienteUtil.class)) {
+            expedienteUtil.when(() -> ExpedienteUtil.getState(expediente)).thenReturn(state);
+
+            return tramitadorService.validateTriggerEvent(expediente, "EVENTO", requestData, null);
+        }
+    }
+
+    @Test
+    void validateTriggerEvent_mismoUidEstadoQueLaPeticion_esValido() {
+        assertTrue(validateTriggerEventConUidEstado("uid-1", "uid-1").isEmpty());
+    }
+
+    @Test
+    void validateTriggerEvent_otraPersonaHaTramitado_avisa() {
+        assertEquals(1, mensajes(validateTriggerEventConUidEstado("uid-2", "uid-1")).size());
+    }
+
+    @Test
+    void validateTriggerEvent_expedienteSinUidEstado_esUnError() {
+        assertThrows(IllegalStateException.class, () -> validateTriggerEventConUidEstado(null, "uid-1"));
+    }
+
+    @Test
+    void validateTriggerEvent_otraPersonaHaTramitado_noCompruebaElPerfilDelEstadoNuevo() {
+        Expediente expediente = mock(Expediente.class);
+        when(expediente.getUidEstado()).thenReturn("uid-2");
+
+        try (MockedStatic<ExpedienteUtil> expedienteUtil = Mockito.mockStatic(ExpedienteUtil.class)) {
+            Optional<BusinessMessages> resultado = tramitadorService.validateTriggerEvent(expediente, "EVENTO", Map.of("uidEstado", "uid-1"), null);
+
+            assertEquals(1, mensajes(resultado).size());
+            expedienteUtil.verifyNoInteractions();
+        }
+        verifyNoInteractions(perfilesUsuarioService);
+    }
+
+    @Test
+    void validateTriggerEvent_sinUidEstadoEnLaPeticion_esUnError() {
+        assertThrows(IllegalStateException.class, () -> validateTriggerEventConUidEstado("uid-2", null));
+    }
+
+    @Test
+    void validateTriggerEvent_uidEstadoDeLaPeticionEnBlanco_esUnError() {
+        assertThrows(IllegalStateException.class, () -> validateTriggerEventConUidEstado("uid-2", "  "));
+    }
+
+    @Test
+    void validateTriggerEvent_uidEstadoDelExpedienteVacio_esUnError() {
+        assertThrows(IllegalStateException.class, () -> validateTriggerEventConUidEstado("", "uid-1"));
     }
 }
