@@ -5,6 +5,7 @@ import com.axelor.db.JpaRepository;
 import com.axelor.db.modelservice.AllowProperties;
 import com.axelor.db.modelservice.BusinessMessages;
 import com.axelor.db.modelservice.ModelServiceFactory;
+import com.axelor.i18n.I18n;
 import com.axelor.rpc.ActionRequest;
 import com.axelor.rpc.ActionResponse;
 import com.educaflow.subsystem.firmas.db.EstadoTareaFirma;
@@ -19,6 +20,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.quality.Strictness;
 
 import java.lang.reflect.Field;
 import java.util.HashMap;
@@ -62,6 +64,9 @@ class TareaFirmaControllerTest {
     private JpaRepository<TareaFirma> tareaFirmaJpaRepository;
 
     private MockedStatic<JpaRepository> jpaRepositoryMock;
+
+    /** I18n lee las traducciones de base de datos: aquí devuelve la clave tal cual. */
+    private MockedStatic<I18n> i18nMock;
 
     /** Mapa `context` del ActionRequest; cada test puede añadirle claves antes de actuar. */
     private Map<String, Object> context;
@@ -108,6 +113,11 @@ class TareaFirmaControllerTest {
 
         jpaRepositoryMock = Mockito.mockStatic(JpaRepository.class);
         jpaRepositoryMock.when(() -> JpaRepository.of(TareaFirma.class)).thenReturn(tareaFirmaJpaRepository);
+
+        // Lenient: solo traduce el aviso de una tarea que queda ERRONEA.
+        i18nMock = Mockito.mockStatic(I18n.class, Mockito.withSettings().strictness(Strictness.LENIENT));
+        i18nMock.when(() -> I18n.get(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+
         Mockito.lenient().when(tareaFirmaJpaRepository.find(ID_TAREA)).thenReturn(tareaFirmaEnBaseDeDatos);
 
         Mockito.lenient().when(modelServiceFactory.resolve(TareaFirma.class)).thenReturn(tareaFirmaService);
@@ -123,6 +133,9 @@ class TareaFirmaControllerTest {
     void tearDown() {
         if (jpaRepositoryMock != null) {
             jpaRepositoryMock.close();
+        }
+        if (i18nMock != null) {
+            i18nMock.close();
         }
     }
 
@@ -381,6 +394,58 @@ class TareaFirmaControllerTest {
         when(tareaFirmaService.firmarEnServidor(any(), any(), any())).thenReturn(tareaFirmaEnBaseDeDatos);
 
         controller.firmarEnServidor(actionRequest, actionResponse);
+
+        verifyNoInteractions(actionResponse);
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* La tarea queda ERRONEA porque falló el aviso                       */
+    /* ------------------------------------------------------------------ */
+
+    /** Lo que devuelve el servicio cuando falló el aviso: la tarea releída, ya ERRONEA. */
+    private static TareaFirma tareaFirmaErronea() {
+        TareaFirma tareaFirmaErronea = new TareaFirma();
+        tareaFirmaErronea.setId(ID_TAREA);
+        tareaFirmaErronea.setEstadoTareaFirma(EstadoTareaFirma.ERRONEA);
+        return tareaFirmaErronea;
+    }
+
+    @Test
+    void firmarEnServidor_laTareaQuedaErronea_avisaAlFirmanteConUnInfoParaQueElGrupoSigaConElForceBack() {
+        when(tareaFirmaService.firmarEnServidor(any(), any(), any())).thenReturn(tareaFirmaErronea());
+
+        controller.firmarEnServidor(actionRequest, actionResponse);
+
+        verify(actionResponse).setInfo(anyString());
+        verify(actionResponse, never()).setError(anyString());
+    }
+
+    @Test
+    void marcarComoFirmada_laTareaQuedaErronea_avisaAlFirmanteConUnInfo() {
+        when(tareaFirmaService.marcarComoFirmada(any(), any())).thenReturn(tareaFirmaErronea());
+
+        controller.marcarComoFirmada(actionRequest, actionResponse);
+
+        verify(actionResponse).setInfo(anyString());
+        verify(actionResponse, never()).setError(anyString());
+    }
+
+    @Test
+    void marcarComoRechazada_laTareaQuedaErronea_avisaAlFirmanteConUnInfo() {
+        when(tareaFirmaService.marcarComoRechazada(any(), any())).thenReturn(tareaFirmaErronea());
+
+        controller.marcarComoRechazada(actionRequest, actionResponse);
+
+        verify(actionResponse).setInfo(anyString());
+        verify(actionResponse, never()).setError(anyString());
+    }
+
+    @Test
+    void marcarComoRechazada_laTareaQuedaRechazada_noAvisaDeNada() {
+        tareaFirmaEnBaseDeDatos.setEstadoTareaFirma(EstadoTareaFirma.RECHAZADO);
+        when(tareaFirmaService.marcarComoRechazada(any(), any())).thenReturn(tareaFirmaEnBaseDeDatos);
+
+        controller.marcarComoRechazada(actionRequest, actionResponse);
 
         verifyNoInteractions(actionResponse);
     }

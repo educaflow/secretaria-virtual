@@ -2,6 +2,7 @@ package com.educaflow.subsystem.firmas.service.impl;
 
 import com.educaflow.base.util.SecurityUtil;
 import com.axelor.auth.db.User;
+import com.axelor.db.JPA;
 import com.axelor.db.modelservice.AllowProperties;
 import com.axelor.db.modelservice.BusinessMessage;
 import com.axelor.db.modelservice.BusinessMessages;
@@ -36,7 +37,10 @@ import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.quality.Strictness;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityTransaction;
 import javax.security.auth.login.LoginException;
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -124,6 +128,13 @@ class TareaFirmaServiceImplTest {
     private MockedStatic<SecurityUtil> securityUtilMock;
     private MockedStatic<MetaFileHelper> metaFileHelperMock;
     private MockedStatic<Beans> beansMock;
+    /**
+     * Las acciones que resuelven una tarea abren ellas sus transacciones: aquí no hay base de datos, así que lo que se
+     * pasa a {@code JPA.callInTransaction} se ejecuta en el acto y la transacción es un mock que solo recuerda si se
+     * marcó para deshacerla.
+     */
+    private MockedStatic<JPA> jpaMock;
+    private EntityTransaction entityTransaction;
     /** Solo existe en los casos que validan documentos ya firmados: lo crea {@code stubDocumentosFirmados}. */
     private MockedStatic<DocumentoPdfUtil> documentoPdfUtilMock;
 
@@ -164,6 +175,14 @@ class TareaFirmaServiceImplTest {
         securityUtilMock = Mockito.mockStatic(SecurityUtil.class);
         metaFileHelperMock = Mockito.mockStatic(MetaFileHelper.class);
         beansMock = Mockito.mockStatic(Beans.class);
+
+        // Lenient: las validaciones y los AllowProperties no abren ninguna transacción.
+        entityTransaction = Mockito.mock(EntityTransaction.class);
+        EntityManager entityManager = Mockito.mock(EntityManager.class);
+        Mockito.lenient().when(entityManager.getTransaction()).thenReturn(entityTransaction);
+        jpaMock = Mockito.mockStatic(JPA.class, Mockito.withSettings().strictness(Strictness.LENIENT));
+        jpaMock.when(JPA::em).thenReturn(entityManager);
+        jpaMock.when(() -> JPA.callInTransaction(any())).thenAnswer(invocation -> invocation.getArgument(0, java.util.function.Supplier.class).get());
     }
 
     @AfterEach
@@ -171,6 +190,7 @@ class TareaFirmaServiceImplTest {
         // Defensivo: si setUp falla a mitad, @AfterEach se ejecuta igual y un close() sobre un nulo taparía
         // la causa real del fallo con una NullPointerException.
         cerrarSiNoEsNulo(documentoPdfUtilMock);
+        cerrarSiNoEsNulo(jpaMock);
         cerrarSiNoEsNulo(beansMock);
         cerrarSiNoEsNulo(metaFileHelperMock);
         cerrarSiNoEsNulo(securityUtilMock);
@@ -1086,14 +1106,13 @@ class TareaFirmaServiceImplTest {
     }
 
     @Test
-    void firmarEnServidor_firmaCompletada_devuelveLaTareaDevueltaPorElRepositorio() {
+    void firmarEnServidor_firmaCompletada_devuelveLaMismaTareaYaGuardada() {
         TareaFirma tareaFirma = arrangeFirmaEnServidor(1, SituacionFirma.FICHERO_CON_CLAVE);
-        TareaFirma tareaFirmaGuardada = tareaFirmaPendiente(1);
-        when(repository.save(any())).thenReturn(tareaFirmaGuardada);
 
         TareaFirma resultado = service.firmarEnServidor(tareaFirma, tareaFirmaOriginalIrrelevante(), claveCertificadoTecleada);
 
-        assertSame(tareaFirmaGuardada, resultado);
+        assertSame(tareaFirma, resultado);
+        verify(repository).save(tareaFirma);
     }
 
     @Test
@@ -1379,14 +1398,13 @@ class TareaFirmaServiceImplTest {
     }
 
     @Test
-    void marcarComoRechazada_tareaValida_devuelveLaTareaDevueltaPorElRepositorio() {
+    void marcarComoRechazada_tareaValida_devuelveLaMismaTareaYaGuardada() {
         TareaFirma tareaFirma = arrangeMarcarComoRechazada();
-        TareaFirma tareaFirmaGuardada = tareaFirmaPendiente(1);
-        when(repository.save(any())).thenReturn(tareaFirmaGuardada);
 
         TareaFirma resultado = service.marcarComoRechazada(tareaFirma, tareaFirmaOriginalIrrelevante());
 
-        assertSame(tareaFirmaGuardada, resultado);
+        assertSame(tareaFirma, resultado);
+        verify(repository).save(tareaFirma);
     }
 
     @Test
@@ -1478,6 +1496,109 @@ class TareaFirmaServiceImplTest {
         Optional<BusinessMessages> resultado = service.validateMarcarComoRechazada(tareaFirma, tareaFirmaOriginalIrrelevante());
 
         assertEquals(List.of(MENSAJE_SOLO_EL_ENCARGADO_RECHAZAR), mensajes(resultado));
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Fallo del aviso a quien puso la tarea a firmar                     */
+    /* ------------------------------------------------------------------ */
+
+    /**
+     * La tarea tal como la vuelve a leer el servicio tras deshacer la transacción: PENDIENTE, sin nada de lo que el caso
+     * hubiera cambiado en la que pasó a la acción.
+     */
+    private TareaFirma stubTareaReleida() {
+        TareaFirma tareaFirmaReleida = tareaFirmaPendiente(1);
+        when(repository.find(7L)).thenReturn(tareaFirmaReleida);
+        return tareaFirmaReleida;
+    }
+
+    private TareaFirma arrangeAvisoQueFalla(RuntimeException causa) {
+        TareaFirma tareaFirma = arrangeMarcarComoRechazada();
+        Mockito.doThrow(causa).when(tareaFirmaNotifier).notify(tareaFirma, null);
+        return tareaFirma;
+    }
+
+    @Test
+    void marcarComoRechazada_elAvisoFalla_marcaLaTransaccionParaDeshacerlaYNoLanza() {
+        TareaFirma tareaFirma = arrangeAvisoQueFalla(new IllegalStateException("El expediente ya ha seguido adelante"));
+        stubTareaReleida();
+
+        assertDoesNotThrow(() -> service.marcarComoRechazada(tareaFirma, tareaFirmaOriginalIrrelevante()));
+
+        verify(entityTransaction).setRollbackOnly();
+    }
+
+    @Test
+    void marcarComoRechazada_elAvisoFalla_dejaErroneaLaTareaReleidaConFechaDeResolucionYLaTrazaDeLaCausa() {
+        TareaFirma tareaFirma = arrangeAvisoQueFalla(new IllegalStateException("El expediente ya ha seguido adelante"));
+        TareaFirma tareaFirmaReleida = stubTareaReleida();
+
+        TareaFirma resultado = service.marcarComoRechazada(tareaFirma, tareaFirmaOriginalIrrelevante());
+
+        assertSame(tareaFirmaReleida, resultado);
+        assertEquals(EstadoTareaFirma.ERRONEA, tareaFirmaReleida.getEstadoTareaFirma());
+        assertNotNull(tareaFirmaReleida.getFechaResolucion());
+        assertTrue(tareaFirmaReleida.getStackTrace().contains("El expediente ya ha seguido adelante"));
+        // Por identidad y no por equals: la tarea releída tiene el mismo id que la que se deshizo.
+        ArgumentCaptor<TareaFirma> guardadas = ArgumentCaptor.forClass(TareaFirma.class);
+        verify(repository, times(2)).save(guardadas.capture());
+        assertSame(tareaFirmaReleida, guardadas.getAllValues().get(1));
+    }
+
+    @Test
+    void marcarComoRechazada_elAvisoFalla_resuelveYMarcaErroneaEnDosTransaccionesDistintas() {
+        TareaFirma tareaFirma = arrangeAvisoQueFalla(new IllegalStateException("Fallo"));
+        stubTareaReleida();
+
+        service.marcarComoRechazada(tareaFirma, tareaFirmaOriginalIrrelevante());
+
+        jpaMock.verify(() -> JPA.callInTransaction(any()), times(2));
+    }
+
+    @Test
+    void marcarComoRechazada_elAvisoFalla_noVuelveAAvisar() {
+        TareaFirma tareaFirma = arrangeAvisoQueFalla(new IllegalStateException("Fallo"));
+        stubTareaReleida();
+
+        service.marcarComoRechazada(tareaFirma, tareaFirmaOriginalIrrelevante());
+
+        verify(tareaFirmaNotifier, times(1)).notify(any(), any());
+    }
+
+    @Test
+    void marcarComoRechazada_laClaseNotificadoraNoExiste_dejaLaTareaErroneaConLaTrazaDeLaClaseQueFalta() {
+        TareaFirma tareaFirma = arrangeMarcarComoRechazada();
+        tareaFirma.setFqcnFirmaNotifier("com.educaflow.NoExiste");
+        TareaFirma tareaFirmaReleida = stubTareaReleida();
+
+        service.marcarComoRechazada(tareaFirma, tareaFirmaOriginalIrrelevante());
+
+        assertEquals(EstadoTareaFirma.ERRONEA, tareaFirmaReleida.getEstadoTareaFirma());
+        assertTrue(tareaFirmaReleida.getStackTrace().contains("ClassNotFoundException"));
+        verify(entityTransaction).setRollbackOnly();
+    }
+
+    @Test
+    void marcarComoRechazada_elAvisoFunciona_resuelveEnUnaSolaTransaccionSinReleerLaTarea() {
+        TareaFirma tareaFirma = arrangeMarcarComoRechazada();
+
+        service.marcarComoRechazada(tareaFirma, tareaFirmaOriginalIrrelevante());
+
+        jpaMock.verify(() -> JPA.callInTransaction(any()), times(1));
+        verify(entityTransaction, never()).setRollbackOnly();
+        verify(repository, never()).find(any());
+    }
+
+    @Test
+    void firmarEnServidor_laFirmaFalla_noDejaLaTareaErronea() {
+        TareaFirma tareaFirma = arrangeFirmaEnServidor(1, SituacionFirma.FICHERO_CON_CLAVE);
+        when(documentosPdfOriginales.get(0).firmar(any(), any())).thenThrow(new RuntimeException(MOTIVO_CLAVE_INCORRECTA));
+
+        assertThrows(ValidationException.class, () -> service.firmarEnServidor(tareaFirma, tareaFirmaOriginalIrrelevante(), claveCertificadoTecleada));
+
+        verify(entityTransaction, never()).setRollbackOnly();
+        verify(repository, never()).find(any());
+        verifyNoInteractions(tareaFirmaNotifier);
     }
 
     /* ------------------------------------------------------------------ */
