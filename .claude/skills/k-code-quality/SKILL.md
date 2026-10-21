@@ -23,6 +23,7 @@ Cuando dos reglas de este skill entren en conflicto, desempata por este orden:
 Consecuencias, que desarrollan los ficheros de abajo:
 
 - Un humano se olvida de que hay dos sitios que tocar; un LLM no. Por eso **la repetición pequeña y visible es aceptable** y la indirección que la evita (un genérico, un método «para no repetir dos líneas») no lo es.
+  Ha cambiado la prioridad: antes de la IA el coste era *modificar* (el humano se dejaba un sitio al cambiar un idiom repetido); ahora modifica el LLM, y el coste que importa es que el humano *entienda y verifique* leyendo cada método de arriba abajo.
 - Antes de abstraer, **dimensiona por el dominio real**: cuántos casos puede haber de verdad, no cuántos podría haber en teoría. Con pocos casos (**LIMIT**: hasta ~4) gana un método lineal por caso.
 - Lo que un lector no puede deducir leyendo (una invariante, una decisión) va en el **modelo** o en el **`CLAUDE.md` de la carpeta**, nunca en un comentario que repita el código.
 

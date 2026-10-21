@@ -56,6 +56,7 @@ public T insert(T entidad) {
 
 - Las `VAL-` viven en `validateInsert`/`validateUpdate`/`validateRemove`. Si **no** sobrescribes `insert/update/remove`, las dispara `DefaultModelService` (salvaguarda); si los sobrescribes, las disparas **tú** como primera línea con `validateXxx(...).ifPresent(throwIfInvalid)`. Si fallan, abortan la operación.
 - Las `RN-` viven en métodos `fireActionRule_<Nombre>` y se ejecutan alrededor de `repository.save/remove` (**nunca** `super.*`): antes si modifican el mismo registro, después si tienen efectos colaterales.
+  Solo lo que el negocio **añade** a la acción lleva el prefijo; el cuerpo de la acción (lo que la acción *es*) va inline, y la mecánica técnica nunca es una `RN-` (`reglas-negocio.md` §1.0).
 
 ---
 

@@ -154,11 +154,11 @@ public MiEntidad miAccion(MiEntidad entidad, MiEntidad entidadOriginal) {
 
 La implementación **MUST** ordenar sus métodos en estos cinco bloques, en este orden:
 
-1. **Acciones** (sin header) — métodos `public` que ejecutan la lógica de negocio: las acciones propias del subsistema y, **solo si se quieren sobrescribir**, `insert` / `update` / `remove`. **Toda** acción —propia o sobrescritura de `insert/update/remove`— **MUST** empezar con el patrón validate + throw (ver §"Patrón validate + throw") y persistir con `repository.save/remove`, **nunca** con `super.insert/update/remove` (ver §"Persistir: siempre `repository`, nunca `super.*`").
+1. **Acciones** (sin header) — métodos `public` que ejecutan la lógica de negocio: las acciones propias del subsistema y, **solo si se quieren sobrescribir**, `insert` / `update` / `remove`. **Toda** acción —propia o sobrescritura de `insert/update/remove`— **MUST** empezar con el patrón validate + throw (ver §"Patrón validate + throw") y persistir con `repository.save/remove`, **nunca** con `super.insert/update/remove` (ver §"Persistir: siempre `repository`, nunca `super.*`"). Entre el validate y el save la acción lleva **inline** lo que ella *es* (el estado que pone, los campos que fija, los pasos que la componen): quien la lee de arriba abajo sabe qué hace sin saltar a ningún privado.
 2. **Métodos de Validación** (con header) — métodos `public` que devuelven `Optional<BusinessMessages>`. Uno por cada acción propia del subsistema declarada en el interface. **NO** se sobrescriben `validateInsert/Update/Remove` salvo que se quieran añadir reglas: el default `Optional.empty()` ya viene de `DefaultModelService`.
 3. **AllowProperties** (con header) — métodos `public` que devuelven `AllowProperties`. Uno por cada acción propia del subsistema que **recibe la entidad construida desde el request** (ver §"`allowPropertiesXxx` y campos `servidor`"). **NO** se sobrescriben `allowPropertiesInsert/Update/Remove` salvo que se quieran restringir: los defaults vienen de `DefaultModelService`. Las reglas de qué forma usar (`createAllowProperties` vs `createAllowAllProperties`) y de cómo tratar los campos `servidor` en la acción están en `[[k-secure-coding]]` §3 — **CRITICAL**.
-4. **Action Rules** (con header) — métodos `private` cuyo nombre empieza por `fireActionRule_`. Encapsulan las reglas de negocio que ejecuta cada acción.
-5. **Otras funciones** (con header) — helpers `private` que no son ni validaciones, ni allow-properties, ni action rules: utilidades internas, conversiones, builders, métodos compartidos.
+4. **Action Rules** (con header) — métodos `private` cuyo nombre empieza por `fireActionRule_`. Encapsulan lo que el negocio exige **además** de la acción que los dispara (avisar, numerar, propagar); **nunca** el cuerpo de la acción ni mecánica técnica (transacciones, rollback, estados de error del software). Las dos pruebas que decide si un método lleva el prefijo están en `[[k-validaciones]]` `reglas-negocio.md` §1.0.
+5. **Otras funciones** (con header) — helpers `private` que no son ni validaciones, ni allow-properties, ni action rules: utilidades internas, conversiones, builders, métodos compartidos, y los trozos del cuerpo de una acción cuando de verdad hace falta trocearla.
 
 Dentro de los bloques 1, 2 y 3, los métodos **MUST** ir **en el mismo orden en que los declara la interfaz `*Service`**: la interfaz es la que fija el orden, y la `*Impl` y el controlador (ver `controladores.md` §"Orden de los métodos") lo siguen.
 
@@ -218,6 +218,7 @@ public class MiEntidadServiceImpl extends DefaultModelService<MiEntidad> impleme
     public MiEntidad hacerAlgoEspecial(MiEntidad entidad, MiEntidad entidadOriginal) {
         validateHacerAlgoEspecial(entidad, entidadOriginal).ifPresent(BusinessMessages::throwIfInvalid);
 
+        entidad.setEstado(Estado.ESPECIAL);   // cuerpo de la acción: lo que hacerAlgoEspecial ES, inline, nunca en un fireActionRule_
         fireActionRule_AsignarCampoCalculado(entidad);
         entidad = repository.save(entidad);   // acción propia → repository, NUNCA super.*
         fireActionRule_NotificarCambio(entidad);
@@ -518,6 +519,7 @@ Checklist única para desarrollar y revisar `*Service` / `*ServiceImpl`. Cada í
 - [ ] Los helpers privados que devuelven `Optional<BusinessMessages>` están en `Métodos de Validación`, no en `Otras funciones`.
 - [ ] Ningún método tiene `;` sobrante tras la `}` de cierre.
 - [ ] Nomenclatura `fireActionRule_<NombreEnPascalCase>` consistente (no `fireActionRule_asignarCosa` con minúscula tras el guion bajo).
+- [ ] Ningún `fireActionRule_` es el cuerpo de la acción que lo dispara (aunque dos acciones lo compartan) ni mecánica técnica (transacción, rollback, estado de error): pasa las dos pruebas de `[[k-validaciones]]` `reglas-negocio.md` §1.0.
 
 ### Seguridad — `allowPropertiesXxx` y campos `servidor`
 

@@ -71,6 +71,9 @@ Un skill se carga en contexto cada vez que se invoca. Cada línea **cuesta token
 
 **Regla práctica de duda**: ¿esta línea cambiaría la salida del modelo si la quito? Si la respuesta es **no**, sobra.
 
+**LIMIT**: 2.500 palabras por fichero (`SKILL.md` o auxiliar `.md`). Un fichero que lo supera se pasa por `/skill-compact` (misma salida, menos palabras) o, si de verdad tiene más de un tema, se parte por tema; `skill-reviewer` lo marca como `IMPORTANT`.
+Una regla vive en **un solo fichero** del skill; los demás la citan con un puntero de una línea («→ `servicios.md` §"Persistir"»), nunca la repiten.
+
 ---
 
 ## 3. Tipos de skill
@@ -119,7 +122,7 @@ Ejecutan un **proceso multi-fase**: leen artefactos, hacen preguntas, generan fi
 
 - `sdd-*` → pasos del pipeline SDD (ver `agent_docs/sdd-workflow.md`).
 - `developer-*` → producen o revisan código real en el árbol del proyecto.
-- `skill-*` → **meta**: ayudan a otros skills de forma **abstracta**, sin conocimiento del dominio ni del problema. Dos usos: motores de proceso reutilizables que otros skills invocan con su propio contrato (`skill-orquestador-reviewer`), y skills que evalúan o mejoran otros skills (`skill-eval`, `skill-reviewer`). El conocimiento de cómo se escribe un skill vive en este propio `k-skill`.
+- `skill-*` → **meta**: ayudan a otros skills de forma **abstracta**, sin conocimiento del dominio ni del problema. Dos usos: motores de proceso reutilizables que otros skills invocan con su propio contrato (`skill-orquestador-reviewer`), y skills que evalúan o mejoran otros skills (`skill-eval`, `skill-reviewer`, `skill-compact`). El conocimiento de cómo se escribe un skill vive en este propio `k-skill`.
 - `git-*` → operaciones sobre el repositorio Git.
 
 **Ejemplos**: `sdd-specification`, `sdd-designer`, `sdd-implementer`, `sdd-close`, `developer-code-implementer`, `developer-code-reviewer`, `skill-orquestador-reviewer`, `skill-eval`, `skill-reviewer`, `git-commit-planner`.
@@ -496,6 +499,7 @@ Aplica este checklist a cualquier `SKILL.md` que escribas o revises. **LIMIT**: 
 - [ ] ¿No mezcla tipo knowledge y tipo action en el mismo fichero?
 - [ ] ¿No depende de información volátil (fechas, versiones, IDs)?
 - [ ] ¿Si quito cualquier línea, cambiaría la salida del modelo? Si la respuesta para alguna es **no**, esa línea sobra.
+- [ ] ¿Ningún fichero del skill supera el **LIMIT** de 2.500 palabras (§2)? ¿Ninguna regla está escrita en dos ficheros (puntero, no copia)?
 
 ---
 

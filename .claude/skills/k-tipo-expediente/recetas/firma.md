@@ -286,7 +286,7 @@ public class PhaseEventManagerImpl extends PhaseEventManager<MiTramiteV1> implem
                 I18n.get("Resolución del expediente %s").formatted(expediente.getNumeroExpediente()),  // motivo
                 CAMPO_FIRMA_RESOLUCION,                // campoFirma de los PDFs: el campo de firma vacío en el que se firma (§4)
                 PhaseEventManagerImpl.class,           // clase TareaFirmaNotifier del callback
-                expediente.getId()));                  // callBackData: vuelve tal cual en notify
+                ReferenciaEstadoExpediente.of(expediente)));  // callBackData: vuelve en notify
 
         // 4. Se pasa al estado sin botones
         eventContext.updateState(States.Resolucion.PENDIENTE_FIRMA_DIRECTOR);
@@ -298,12 +298,15 @@ public class PhaseEventManagerImpl extends PhaseEventManager<MiTramiteV1> implem
 2. **El PDF** se genera sin firmar y se guarda en el expediente; es el que el firmante verá en su bandeja.
 3. **`TareaFirmaInsertDTO(firmante, centro, pdfs, motivo, nombreCampoFirma, notifier, callBackData)`**: todos los PDFs **MUST** tener ese campo de firma vacío (§4).
 4. El notifier se pasa como `PhaseEventManagerImpl.class`, **no** `this.getClass()`: lo que se guarda es su FQCN (ver el CRITICAL de abajo), y tiene que ser exactamente el de la clase.
-5. `callBackData` es el **id del expediente**: es todo lo que `notify` necesita para recuperarlo.
+5. `callBackData` es una `ReferenciaEstadoExpediente` (`tramites/shared/callback`), con el **id del expediente** y su **`uidEstado`**: con el id `notify` recupera el expediente, y el `uidEstado` lo devuelve al tramitador para que rechace una firma que llega cuando el expediente ya ha seguido adelante (§3.4).
+   El Tramitador genera el `uidEstado` al **empezar** el evento, así que el que se lee dentro del trigger es el que tendrá el expediente al acabar.
 
 - ✅ CORRECTO: `PhaseEventManagerImpl.class` como notifier
 - ❌ INCORRECTO: `this.getClass()` (lo que se congela en la fila es un FQCN: se escribe el de la clase, no el que tenga la instancia en runtime)
 - ❌ INCORRECTO: `userService.getByCentroAndCargo(...)` después de `tareaFirmaService.insert(...)` o de crear el `MetaFile` (la comprobación va antes de crear nada)
 - ❌ INCORRECTO: `expediente.setTareaFirmaResolucion(tareaFirma)` (el expediente no guarda la tarea: `notify` lo encuentra por el `callBackData`)
+- ❌ INCORRECTO: `expediente.getId()` como `callBackData` (sin `uidEstado`, una tarea vieja —p. ej. tras rechazar la firma y volver a ponerla— movería el expediente)
+- ❌ INCORRECTO: `expediente.getVersion()` en vez de `uidEstado` (la `version` sube a mitad del evento y en el commit: la que se lee en el trigger no es la final)
 
 ### 3.4 El callback y los eventos de sistema
 
@@ -312,26 +315,28 @@ public class PhaseEventManagerImpl extends PhaseEventManager<MiTramiteV1> implem
 private static final String EVENTO_FIRMAR = "FIRMAR";
 private static final String EVENTO_RECHAZAR_FIRMA = "RECHAZAR_FIRMA";
 
-/** El director ha firmado o rechazado en su bandeja de firmas. Hace de controlador del tramitador. callBackData es el id del expediente. */
+/** El director ha firmado o rechazado en su bandeja de firmas. Hace de controlador del tramitador. */
 @Override
 public void notify(TareaFirma tareaFirma, Object callBackData) {
     // 1. El expediente
-    MiTramiteV1 expediente = repository.find(((Number) callBackData).longValue());
+    ReferenciaEstadoExpediente referenciaEstadoExpediente = (ReferenciaEstadoExpediente) callBackData;
+    MiTramiteV1 expediente = repository.find(referenciaEstadoExpediente.getIdExpediente());
     if (expediente == null) {
-        throw new IllegalStateException("No existe el expediente id=" + callBackData + " de la tarea de firma id=" + tareaFirma.getId());
+        throw new IllegalStateException("No existe el expediente id=" + referenciaEstadoExpediente.getIdExpediente() + " de la tarea de firma id=" + tareaFirma.getId());
     }
 
     // 2. El evento
     String evento = switch (tareaFirma.getEstadoTareaFirma()) {
         case FIRMADO -> EVENTO_FIRMAR;
         case RECHAZADO -> EVENTO_RECHAZAR_FIRMA;
-        case PENDIENTE -> throw new IllegalStateException("La tarea de firma id=" + tareaFirma.getId() + " sigue pendiente");
+        case PENDIENTE, ERRONEA -> throw new IllegalStateException("La tarea de firma id=" + tareaFirma.getId() + " no está ni firmada ni rechazada: " + tareaFirma.getEstadoTareaFirma());
     };
 
-    // 3. El requestData: lo que el evento necesita de la tarea
-    Map<String, Object> requestData = Map.of();
+    // 3. El requestData: lo que el evento necesita de la tarea, y el uidEstado de cuando se puso a firmar
+    Map<String, Object> requestData = new HashMap<>();
+    requestData.put("uidEstado", referenciaEstadoExpediente.getUidEstado());
     if (tareaFirma.getEstadoTareaFirma() == EstadoTareaFirma.FIRMADO) {
-        requestData = Map.of("pdfResolucionFirmada", Map.of("id", tareaFirma.getDocumentosFirma().get(0).getDocumentoFirmado().getId()));
+        requestData.put("pdfResolucionFirmada", Map.of("id", tareaFirma.getDocumentosFirma().get(0).getDocumentoFirmado().getId()));
     }
 
     if (tareaFirma.getEstadoTareaFirma() == EstadoTareaFirma.RECHAZADO) {
@@ -388,6 +393,9 @@ fun getForStatePendienteFirmaDirectorInEventRechazarFirma(): BeanValidationRules
 ```
 
 1. **`notify(tareaFirma, callBackData)`** lo llama el subsistema de firmas tanto cuando la tarea se firma como cuando se rechaza. Hace de controlador del tramitador (`phaseeventmanager.md` §5.1): de la tarea saca el expediente (por el id del `callBackData`), el evento de sistema que corresponde al `EstadoTareaFirma` (`FIRMADO`, `RECHAZADO`) y el `requestData`.
+   **MUST** meter en el `requestData` el `uidEstado` del `callBackData`, igual que lo manda la pantalla: sin él el tramitador da un error, y si ya no es el del expediente, `TramitadorService.validateTriggerEvent` rechaza el evento.
+   Cualquier fallo de `notify` deshace la transacción entera (también la resolución de la tarea), y el subsistema de firmas marca la tarea como `ERRONEA` en otra: el firmante deja de verla y el administrador la ve con la traza en `stackTrace`.
+   Por eso `notify` **MUST** lanzar la excepción y **MUST NOT** tragársela: si la captura, la tarea queda firmada sin que el expediente se haya enterado.
 2. **El `requestData`** de `FIRMAR` lleva el documento firmado, que está en `tareaFirma.getDocumentosFirma().get(0).getDocumentoFirmado()` (la tarea tiene un `DocumentoFirma` por cada PDF; aquí solo hay uno). El de `RECHAZAR_FIRMA` va vacío.
 3. **El disparo**: `tramitadorService.triggerEvent(expediente, evento, requestData, new EventContext(expediente, getEstado(expediente).getProfile(), modelServiceFactory))`: el perfil es el del estado desde el que se dispara, que aquí está vacío (§3.1). `notify` no declara `BusinessException`, así que la envuelve en una `IllegalStateException`.
 4. **`triggerFirmar`** no conoce la `TareaFirma`: lee `pdfResolucionFirmada` del expediente, donde el motor ya lo ha copiado. El documento se **clona** con `MetaFileUtil.cloneMetaFile` antes de registrarlo de salida (`phaseeventmanager.md` §6.3): el que llega es de la tarea de firma, no del expediente.

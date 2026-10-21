@@ -18,6 +18,7 @@ Entran: el código Java/Kotlin escrito a mano bajo `src/main/java/**` y `src/tes
 
 - Los que indique el usuario en la invocación: a diferencia de los skills hermanos, este contrato **no tiene lista fija de conocimiento** y son el criterio principal. Si el usuario no aporta ninguno → **STOP**: sin criterio no hay revisión posible.
 - **REQUIRED** `k-secure-coding`: si la revisión toca entidades, servicios, controladores o cualquier endpoint nuevo, **MUST** añadirlo aunque la invocación no lo liste. Solo se omite si la revisión es estrictamente sobre código sin frontera de confianza (utilidad pura sin acceso a entidades, refactor de tests, etc.).
+- **REQUIRED** `k-validaciones`: si la revisión toca un `*ServiceImpl`, **MUST** añadirlo aunque la invocación no lo liste, y comprobar que todo `fireActionRule_` pasa las dos pruebas de `reglas-negocio.md` §1.0 (no es el cuerpo de la acción ni mecánica técnica).
 
 ## Ejes de revisión
 

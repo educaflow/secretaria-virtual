@@ -11,9 +11,33 @@ Este fichero cubre las dos materializaciones de servidor que la spec produce en 
 
 ## 1. ActionRules (`fireActionRule_*`)
 
+### 1.0 Qué es y qué no es una ActionRule
+
+`fireActionRule_X` significa «disparar la regla de negocio X»: lo que el negocio exige que ocurra **además** de lo que la acción pública *es*.
+El cuerpo de la acción (poner el estado, fijar la fecha, firmar los documentos) va **inline** en la propia acción, entre el `validate*` y el `repository.save`: sin él la acción no sería lo que dice su nombre.
+
+Un método lleva el prefijo solo si pasa **las dos** pruebas:
+
+- **Prueba del negocio**: ¿lo reconocería como regla alguien de secretaría que no sabe que esto es un programa? («se avisa a quien puso a firmar» → sí; «si falla el aviso la tarea pasa a ERRONEA con la traza» → no).
+- **Prueba de la resta**: si quito el método, ¿la acción sigue siendo lo que dice su nombre pero el negocio queda incompleto? (sin avisar, la tarea sigue rechazada → regla; sin poner `RECHAZADO`, ya no hay rechazo → cuerpo de la acción).
+
+**MUST NOT** usarse el prefijo para:
+
+- El **cuerpo de la acción**, aunque dos acciones compartan las mismas líneas: compartir dos líneas no las convierte en regla (ver `[[k-code-quality]]` «La máxima»: la repetición pequeña y visible gana a la indirección).
+- Los **trozos** en que se parte el cuerpo de una acción por motivos de programación (`firmarEnServidor` *es* firmar los documentos **y** dejar la tarea firmada: dos pasos, una acción). Si de verdad hace falta trocear, los trozos van a «Otras funciones» sin prefijo; si nadie más los llama, lo normal es no trocear.
+- La **mecánica informática**: transacciones, rollback, releer una entidad desconectada, reintentos, estados de error del software. En el negocio no existen.
+
+Ejemplos reales de `TareaFirmaServiceImpl`:
+
+- ✅ CORRECTO: `fireActionRule_NotificarFirmaResuelta(tareaFirma)` tras `repository.save` en `marcarComoRechazada` (el negocio exige avisar a quien la puso a firmar; sin él la tarea sigue rechazada).
+- ❌ INCORRECTO: `fireActionRule_ResolverComoRechazada` que solo hace `setEstadoTareaFirma(RECHAZADO)` + `setFechaResolucion(...)` (es el cuerpo de `marcarComoRechazada`: va inline).
+- ❌ INCORRECTO: `fireActionRule_ResolverComoFirmada` compartido por `marcarComoFirmada` y `firmarEnServidor` «para no repetir dos líneas» (cuerpo de cada acción; se repite inline en las dos).
+- ❌ INCORRECTO: `fireActionRule_FirmarDocumentosEnServidor` (firmar *es* `firmarEnServidor`; los pasos `firmarDocumentosEnMemoria`/`publicarDocumentosFirmados` van en «Otras funciones»).
+- ❌ INCORRECTO: `fireActionRule_MarcarComoErronea` que deja la tarea `ERRONEA` con el `stackTrace` tras un rollback (mecánica de fallo del software; es `marcarComoErronea` en «Otras funciones»).
+
 ### 1.1 Un método `fireActionRule_*` por regla
 
-Cada `RN-` se materializa como un método privado en el `*ServiceImpl` con el prefijo `fireActionRule_`. El nombre describe **la acción que realiza**, no la condición que la dispara.
+Cada `RN-` se materializa como un método privado en el `*ServiceImpl` con el prefijo `fireActionRule_`. El nombre describe **la acción que realiza**, no la condición que la dispara; y esa acción es siempre *extra* a la del método público que la dispara (§1.0).
 
 ```java
 private void fireActionRule_AsignarNumeracion(MiEntidad entidad) { ... }

@@ -67,6 +67,7 @@ Se extrae cuando el método nuevo cumple al menos una:
 - Una expresión que es un **idioma del proyecto**: la que se escribe igual en todo el código y cualquier desarrollador reconoce. Se escribe en línea, como en el resto del proyecto; que se repita no la convierte en duplicación.
 - Una condición o guarda de **una línea** cuyo nombre no dice más que el propio código, aunque se repita en varios métodos o clases: el nombre solo obliga a saltar para ver qué compara o qué lanza.
 - Un método genérico (`<T extends …>`) o un parámetro de tipo función cuyo único fin es no repetir una llamada de una o dos líneas en dos o tres sitios (ver «Pocos casos: un método lineal por caso»).
+- Un `fireActionRule_` (o cualquier privado) que solo existe para compartir el **cuerpo** de una acción entre dos acciones de un `*ServiceImpl`, o un helper con lambda en el que las acciones delegan su esqueleto: cada acción escribe el suyo aunque se repita (`[[k-validaciones]]` `reglas-negocio.md` §1.0).
 - Un método que envuelve una consulta que el dueño del concepto ya ofrece con otro nombre (ver «¿Hace falta el método?»).
 
 **MUST** comprobar cómo resuelven lo mismo las clases hermanas antes de dar a un código una forma distinta: la coherencia con el resto del proyecto gana a la preferencia genérica de estilo.
