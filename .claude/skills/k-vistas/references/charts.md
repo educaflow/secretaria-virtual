@@ -34,85 +34,46 @@ The chart view shows data as 2D graphs and is powered by [Apache ECharts](https:
 </chart>
 ```
 
-1. define a chart view
-2. define search fields (the input values can be used as query params)
-3. define the data source for the chart (jpql, sql or rpc)
-4. define the category axis
-5. define the series for the chart
+1. chart view
+2. search fields (the input values can be used as query params)
+3. data source (jpql, sql or rpc)
+4. category axis
+5. series
 
-The chart view is not bound to any object but depends on dataset retrieved with
-JPQL/SQL queries or the given rpc (method call).
-
-The optional `<search-fields>` can be used to define input fields to provide
-query parameter values or context for the rpc calls.
+The chart view is not bound to any object: it depends on the dataset (JPQL/SQL query or rpc method call).
+The optional `<search-fields>` provide query parameter values or context for the rpc calls.
 
 ## Chart types
 
-Following chart types are supported:
+Supported `type` values and the attributes of `<chart>`, `<category>` and `<series>` → `charts.md` §"Tipos de gráfica disponibles", §"Atributos del elemento `<chart>`", §"`<category>` — eje X" and §"`<series>` — eje Y / datos".
 
-- pie
-- bar
-- hbar
-- line
-- area
-- donut
-- funnel
-- radar
-- gauge
-- scatter
+Specific to this reference:
 
-A chart view requires following information:
-
-- `name` - unique name for the chart
-- `title` - chart title
-- `stacked` - whether to create stacked chart
-- `onInit` - action to call during chart init
-- `<dataset>` - JPQL/SQL select query with select name aliases
-- `<category>` - defines the X-Axis of the chart with
-  - `key` - the dataset field to be used to categorize the data (used as X-Axis data points)
-  - `type` - category type can be, numeric, date, time, month, year or text
-  - `title` - category title displayed on X-Axis
-- `<series>` - list of data series defines the Y-Axis (for the moment only one series is allowed)
-  - `key` - the dataset field to be used as Y-Axis data points
-  - `groupBy` - the dataset field use to group the related data
-  - `title` - the title for the Y-Axis
-  - `type` - graph type, (pie, bar, hbar, line, area)
-  - `side` - Y-Axis side (left or right)
-- `<config>` - custom configuration data
-  - `name` - name of the configuration item
-  - `value` - configuration value
+- `<series>` - for the moment only one series is allowed
+- `<config>` - custom configuration data: `name` (configuration item) and `value`
 - `<actions>` - add actions on chart menu
 
 ## Config
 
-Charts can be configured with specific config values. These configurations may
-not be applicable to all chart types.
+Config values may not apply to all chart types. Most important:
 
-Most important config values are:
-
-- `width` - width of the chart
-- `height` - height of the chart
+- `width` / `height` - size of the chart
 - `xFormat` - custom x-axis format, like `MM-YYYY` or `DD/MM/YYYY`
 - `percent` - used with pie chart, show labels in percent
-- `colors` - specify base colors for charts, each color is used to provide 4 gradient shades
+- `colors` - base colors for charts, each color is used to provide 4 gradient shades
 - `shades` - number of gradient shades used for colors
 - `hideLegend` - show/hide the legend
-- `axisScale` - used with radar chart, define the axis scales. Values can be:
-  - `fixed` : use a fixed scale for all axis. Value should be provided by `max` config.
-  - `distinct` : use a distinct scale by axis, based on the series values. This is the default.
-  - `unique` : use a unique scale for all axis, based on the series values.
-- `min/max` - used with gauge and radar chart (max support), define the minimum and maximum values.
+- `axisScale` - used with radar chart, define the axis scales:
+  - `fixed` : one fixed scale for all axis, given by the `max` config
+  - `distinct` : a distinct scale per axis, based on the series values (default)
+  - `unique` : one scale for all axis, based on the series values
+- `min/max` - used with gauge and radar chart (max support), minimum and maximum values
 - `onClick` - call specified action with clicked data in context
 
 ## Colors
 
-Colors can be specified with `colors` config value. It can be either:
-
-- a pre-defined palette name: `material`, `roma`, `chartjs`, `roma` or `macarons`
-- comma-separated list of named and/or hex colors
-
-If `shades` config value is provided (should be greater than `1`), it will generate a smooth range of variations for
-each color by adjusting the brightness.
+`colors` is either a pre-defined palette name (`material`, `roma`, `chartjs` or `macarons`) or a comma-separated list of named and/or hex colors.
+`shades` (greater than `1`) generates a smooth range of variations of each color by adjusting the brightness.
 
 ```xml
 <chart ...>
@@ -134,8 +95,7 @@ each color by adjusting the brightness.
 
 ## Actions
 
-Adding actions on chart menu (gear icon on the top right) is supported using
-following syntax:
+Actions on the chart menu (gear icon on the top right):
 
 ```xml
 <chart ...>
@@ -147,14 +107,12 @@ following syntax:
 </chart>
 ```
 
-where:
+- `name` : name of the action
+- `title` : title of the button displayed on chart menu
+- `action` : action to execute
 
-- `name` : Name of the action
-- `title` : Title of the button displayed on chart menu
-- `action` : Action to execute.
-
-`<actions>` should have at least one `<action>`.
-The action will get current chart name and data in context. Example:
+`<actions>` must have at least one `<action>`.
+The action gets in context the chart name (`_chart`), its dataset (`_data`), the dashlet action (`_domainAction`), the parent context (`_parent`), the `<search-fields>` values and the signal (`_signal`, the action name):
 
 ```json
 {
@@ -166,10 +124,3 @@ The action will get current chart name and data in context. Example:
   "_signal": "myBtn1"
 }
 ```
-
-1. Name of the chart
-2. Dataset of the chart
-3. Dashlet action
-4. Parent context
-5. Fields data defined in `<search-fields>`
-6. Action signal (ie, the name)

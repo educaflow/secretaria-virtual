@@ -1,18 +1,19 @@
 # Reglas de verificación del diseño de un tipo de expediente
 
-Define **qué cuenta como fallo en el diseño**: la **validación mecánica** de cada artefacto materializado (§1) y las **comprobaciones semánticas** de coherencia, cobertura y seguridad (§2).
+Define qué cuenta como fallo en el diseño: la **validación mecánica** de cada artefacto materializado (§1) y las **comprobaciones semánticas** de coherencia, cobertura y seguridad (§2).
+Lo aplica el **verificador** sobre `design/`; el **corrector** lee en cada comprobación por qué es fallo y cuál es la corrección esperada.
 
-Lo aplica el **verificador** sobre la carpeta `design/`; el **corrector** lo usa para saber por qué cada cosa es un fallo y **cuál es la corrección esperada** (cada comprobación la declara).
+**Contrato de salida del verificador** (lo fija el motor): sin nada que corregir responde **exactamente** `OK-CORRECTO`; si no, **solo** líneas JSONL, una por problema, con los campos `id` / `severidad` / `fichero` / `ubicacion` / `origen` / `problema` / `correccion`.
+En `origen` va el identificador de la regla incumplida: el `ID` de la comprobación de §2 (p.ej. `C-E02`), la regla de vistas de `vistas.md` §4 (`X1`…`Y4`) o el identificador del spec (`VAL-…`, `RN-…`, `ESC-…`).
 
-**Contrato de salida del verificador** (lo fija el motor): si no encuentra nada que corregir responde **exactamente** `OK-CORRECTO`; si encuentra problemas responde **solo** líneas JSONL, una por problema, con los campos `id` / `severidad` / `fichero` / `ubicacion` / `origen` / `problema` / `correccion`. En `origen` va el identificador de la regla incumplida: el `ID` de la comprobación de §2 (p.ej. `C-E02`), la regla de vistas de `vistas.md` §4 (`X1`…`Y3`), o el identificador del spec (`VAL-…`, `RN-…`, `ESC-…`).
-
-> **REGLA DE GENERALIDAD.** Este fichero describe **el patrón**. **MUST NOT** aparecer en él el nombre de ningún trámite, fase, estado, evento, campo, enum, perfil ni documento reales; se usan los placeholders de `design-contract.md` §0.1. Los ejemplos van en bloques `> **Ejemplo** (ilustrativo, NO normativo):` con nombres inventados.
+Regla de generalidad (placeholders de `design-contract.md` §0.1, ejemplos en bloque `> **Ejemplo** (ilustrativo, NO normativo):`) → `README.md` §0.
 
 ---
 
 ## 1. Validación mecánica
 
-**CRITICAL — aquí NO todos los XML tienen el mismo esquema.** Aplicar el mismo comando a todos produce falsos positivos masivos. La tabla siguiente es normativa: cada familia de ficheros se valida **como dice su fila y de ninguna otra forma**.
+**CRITICAL — no todos los XML tienen el mismo esquema**: aplicar el mismo comando a todos produce falsos positivos masivos.
+La tabla es normativa: cada familia se valida **como dice su fila y de ninguna otra forma**.
 
 | Fichero de `design/` | Raíz | Cómo se valida |
 |---|---|---|
@@ -24,7 +25,8 @@ Lo aplica el **verificador** sobre la carpeta `design/`; el **corrector** lo usa
 | `documentospdf/*.xml` | `<documentoFormulario>` / `<documentoTexto>` / `<fragmento>` | **Bien formado**, y **XSD remoto solo si hay red** |
 | `estados.puml` | — (no es XML) | Comprobación **sintáctica** de apertura y cierre |
 
-**REQUIRED — los comandos los ejecuta el VERIFICADOR con `Bash`.** El motor **NUNCA** ejecuta ninguno (es agnóstico al artefacto). **MUST NOT** sustituirse esta validación por una inspección «a ojo».
+**REQUIRED — los comandos los ejecuta el VERIFICADOR con `Bash`**; el motor **NUNCA** ejecuta ninguno.
+**MUST NOT** sustituirse esta validación por una inspección «a ojo».
 
 ### 1.1 Bien formado — todos los XML
 
@@ -33,24 +35,25 @@ D=.sdd/drafts/{iniciativa}/design
 find "$D" -name '*.xml' -print0 | xargs -0 -n1 xmllint --noout
 ```
 
-Cada error de `xmllint` es un fallo **BLOCKING**. **Corrección esperada:** arreglar el XML mal formado (etiqueta sin cerrar, entidad sin escapar, `&` suelto, CDATA sin cerrar).
+Cada error de `xmllint` es **BLOCKING**.
+**Corrección esperada:** arreglar el XML (etiqueta sin cerrar, entidad sin escapar, `&` suelto, CDATA sin cerrar).
 
 ### 1.2 `domains.xml` — bien formado **y** contra el XSD
 
-El XSD vive en el repositorio hermano de AOP (fuera de este repositorio); usarlo **local** evita depender de la red. La ruta se resuelve desde la raíz del proyecto:
+El XSD es el del repositorio hermano de AOP, resuelto desde la raíz del proyecto (local para no depender de la red):
 
 ```bash
 XSD=../axelor-open-platform/axelor-core/src/main/resources/domain-models.xsd
 xmllint --noout --schema "$XSD" .sdd/drafts/{iniciativa}/design/domains.xml
 ```
 
-- La salida esperada es `… validates`. `xmllint` imprime además varios **warnings del propio XSD** (`Skipping attribute use prohibition…`): son del esquema de AOP, no del diseño — **MUST NOT** reportarse como fallo.
-- Si el fichero del XSD **no existe** (el repositorio hermano no está disponible), se admite validar contra la URL que el propio `domains.xml` declara en su `xsi:schemaLocation`; y si tampoco hay red, degradar a **solo bien formado** y **MUST NOT** reportar fallo por ello.
-- Un error de validación real es **BLOCKING**. **Corrección esperada:** ajustar el elemento o el atributo rechazado al esquema (tipo de campo inexistente, atributo mal escrito, orden de elementos inválido).
+- Salida esperada: `… validates`. Los warnings del propio XSD (`Skipping attribute use prohibition…`) son del esquema de AOP y **MUST NOT** reportarse como fallo.
+- Sin el XSD local: validar contra la URL del `xsi:schemaLocation` del `domains.xml`; sin red tampoco: degradar a solo bien formado y **MUST NOT** reportar fallo por ello.
+- Un error de validación real es **BLOCKING**. **Corrección esperada:** ajustar el elemento o atributo rechazado al esquema (tipo de campo inexistente, atributo mal escrito, orden de elementos inválido).
 
 ### 1.3 Los `views.xml` — solo bien formado
 
-**CRITICAL — MUST NOT** validarse ningún `views.xml` de un tipo de expediente contra `object-views.xsd`. Estos ficheros están en un **formato propio preprocesado**: llevan tags custom (`<include-panels>`, `<footer>`, `<buttons-left>`, `<buttons-right>`, `<form state=…>`, líneas sueltas con prefijo `-`) que **no existen** en el XSD de Axelor. La validación fallaría siempre y el corrector "arreglaría" ficheros que están bien.
+**CRITICAL — MUST NOT** validarse ningún `views.xml` de un tipo de expediente contra `object-views.xsd`: son un formato propio preprocesado con tags (`<include-panels>`, `<footer>`, `<buttons-left>`, `<buttons-right>`, `<form state=…>`, líneas sueltas con prefijo `-`) que no existen en ese XSD, y el corrector «arreglaría» ficheros correctos.
 
 ```bash
 D=.sdd/drafts/{iniciativa}/design
@@ -58,20 +61,19 @@ xmllint --noout "$D/views.xml"
 find "$D/fases" -name 'views.xml' -print0 | xargs -0 -n1 xmllint --noout
 ```
 
-Lo que sustituye a la validación XSD son las reglas estructurales de §2 (bloque **H**) y el checklist de `vistas.md` §8.
+Sustituyen al XSD las reglas del bloque **H** de §2 y el checklist de `vistas.md` §8.
 
-- ❌ INCORRECTO: `xmllint --noout --schema …/object-views.xsd design/fases/<fase>/views.xml` → produce decenas de errores espurios sobre `include-panels` y `footer`.
+- ❌ INCORRECTO: `xmllint --noout --schema …/object-views.xsd design/fases/<fase>/views.xml` → decenas de errores espurios sobre `include-panels` y `footer`.
 - ✅ CORRECTO: `xmllint --noout design/fases/<fase>/views.xml` + aplicar §2 bloque H.
 
 ### 1.4 `TramiteInstance.xml` y `TipoExpedienteInstance.xml` — solo bien formado
 
-No existe XSD publicado para ninguno de los dos: los parsea JAXB. **MUST NOT** inventarse un esquema ni validarlos contra uno ajeno. Su corrección la dan las reglas estructurales de §2 (bloques **B**, **C** y **J**).
-
-**CRITICAL** — para el `TipoExpedienteInstance.xml`, recuerda que **JAXB ignora en silencio cualquier tag o atributo desconocido**: un typo no da error, aplica el default. Por eso las comprobaciones del bloque **C** son la única red.
+No hay XSD publicado (los parsea JAXB): **MUST NOT** inventarse un esquema ni validarlos contra uno ajeno; su corrección la dan los bloques **B**, **C** y **J** de §2.
+**CRITICAL**: en el `TipoExpedienteInstance.xml` JAXB ignora en silencio cualquier tag o atributo desconocido (un typo no da error, aplica el default), así que el bloque **C** es la única red.
 
 ### 1.5 `documentospdf/*.xml` — XSD remoto, tolerante a la falta de red
 
-Cada documento y cada fragmento declara `xsi:noNamespaceSchemaLocation` apuntando a una **URL remota** del repositorio de build-tools.
+Cada documento y fragmento declara `xsi:noNamespaceSchemaLocation` con una URL remota del repositorio de build-tools.
 
 ```bash
 D=.sdd/drafts/{iniciativa}/design
@@ -88,13 +90,13 @@ else
 fi
 ```
 
-- **CRITICAL — MUST NOT** fallar la verificación por no tener red. Si el XSD remoto no se puede descargar, la comprobación se **omite** y se deja constancia; **MUST NOT** emitirse ninguna línea JSONL por ello.
-- Un error de validación **real** (con red) es **BLOCKING**. **Corrección esperada:** ajustar el elemento rechazado al esquema del documento.
-- La estructura semántica de los documentos (los `colspan` o las celdas por columna, los `nombreCampo`, los `<include href>`) la comprueba §2 bloque **I**, no el XSD.
+- **CRITICAL — MUST NOT** fallar la verificación por falta de red: la comprobación se omite dejando constancia, y **MUST NOT** emitirse ninguna línea JSONL por ello.
+- Un error de validación real (con red) es **BLOCKING**. **Corrección esperada:** ajustar el elemento rechazado al esquema del documento.
+- La semántica (`colspan`, celdas por columna, `nombreCampo`, `<include href>`) la comprueba el bloque **I** de §2, no el XSD.
 
 ### 1.6 `estados.puml` — comprobación sintáctica
 
-No es XML. Se comprueba que abre y cierra:
+No es XML: se comprueba que abre y cierra.
 
 ```bash
 D=.sdd/drafts/{iniciativa}/design
@@ -102,39 +104,46 @@ head -1 "$D/estados.puml" | grep -qx '@startuml' || echo "FAIL: falta @startuml 
 grep -qx '@enduml' "$D/estados.puml"              || echo "FAIL: falta @enduml"
 ```
 
-Cualquier `FAIL` es **BLOCKING**. **Corrección esperada:** añadir la directiva que falte. El contenido (estados, alias, transiciones) lo comprueba §2 bloque **D**.
-
-> **MUST NOT** intentar renderizar el `.puml` ni generar el `.png`: `estados.png` lo produce `GenerateDocs` durante el build, y en el diseño **no debe existir**.
+Cualquier `FAIL` es **BLOCKING**. **Corrección esperada:** añadir la directiva que falte. El contenido (estados, alias, transiciones) lo comprueba el bloque **D** de §2.
+**MUST NOT** renderizar el `.puml` ni generar el `.png`: `estados.png` lo produce `GenerateDocs` en el build y en el diseño no debe existir.
 
 ### 1.7 CRITICAL — nota de entorno: el *sandbox* y Gradle
 
-- **MUST NOT** ejecutar `./gradlew`, `./run.sh`, `CreateFilesTask`, `GenerateDocs` ni ninguna tarea de build en esta fase. El diseño es un **plan**: todavía no hay código, no hay nada que compilar y arrancar el servidor bloquearía al verificador. El build es un paso posterior, de `/sdd-implementer`.
-- La herramienta `Bash` puede correr en **sandbox**, y el sandbox **impide escribir en `.gradle/` y en `build/`**. Si por cualquier motivo un comando falla con un error de **creación de directorio** —`Cannot create directory '…/.gradle/…'`, `Failed to create parent directory '…/build/…'`— **MUST** reintentarse el **mismo comando** con `dangerouslyDisableSandbox: true` **antes de reportar nada**.
-- **MUST NOT** reportarse un fallo de creación de directorio como un fallo del diseño: no lo es, y mandaría al corrector a "arreglar" un diseño que está bien. Si el reintento vuelve a fallar por la misma causa, se reporta como **bloqueo de entorno** en prosa, no como línea JSONL.
+- **MUST NOT** ejecutar `./gradlew`, `./run.sh`, `CreateFilesTask`, `GenerateDocs` ni ninguna tarea de build en esta fase: el diseño es un plan sin código y el build es de `/sdd-implementer`.
+- El sandbox de `Bash` impide escribir en `.gradle/` y `build/`: ante un error de creación de directorio (`Cannot create directory '…/.gradle/…'`, `Failed to create parent directory '…/build/…'`) **MUST** reintentarse el **mismo comando** con `dangerouslyDisableSandbox: true` **antes de reportar nada**.
+- **MUST NOT** reportarse ese error como fallo del diseño; si el reintento falla por la misma causa, se reporta como **bloqueo de entorno** en prosa, no como línea JSONL.
 - **MUST NOT** cambiarse un comando ni tocarse ningún fichero para sortear el sandbox.
 
 ---
 
 ## 2. Comprobaciones semánticas
 
-Lista numerada y verificable. Cada comprobación declara **qué se mira**, **qué es fallo** y **cuál es la corrección esperada** (esta última la aplica el corrector). Los identificadores entre paréntesis son las reglas de la superficie normativa del artefacto que la comprobación materializa.
+Cada comprobación declara **qué se mira**, **qué es fallo** y **cuál es la corrección esperada** (la aplica el corrector); los identificadores entre paréntesis son las reglas de la superficie normativa que materializa.
 
-Severidad por defecto: **BLOCKING** para todo lo que impida arrancar, compilar o tramitar, y para toda fuga de la frontera de confianza; **IMPORTANT** para incoherencias entre representaciones; **MINOR** para forma y redacción.
+Severidad por defecto: **BLOCKING** para lo que impida arrancar, compilar o tramitar y para toda fuga de la frontera de confianza; **IMPORTANT** para incoherencias entre representaciones; **MINOR** para forma y redacción.
 
-**CRITICAL — iniciativa de MODIFICACIÓN de una versión existente.** Si el `design.md` declara la fila «Modificación de» en su sección «Identidad del trámite y del tipo» (README §4.2 y §5), el diseño es un **delta**: en `design/` solo existen `design.md`, `test-e2e-desc.md`, `test-unit-desc.md` y **exactamente** los ficheros que el delta toca, y las secciones del `design.md` que el delta no cambia dicen `*(sin cambios)*`. Entonces **todas** las comprobaciones de los bloques B-M se reinterpretan así, **antes** de aplicarlas:
+**CRITICAL — iniciativa de MODIFICACIÓN de una versión existente** (el `design.md` lleva la fila «Modificación de» en «Identidad del trámite y del tipo»; README §4.2 y §5, `design-contract.md` §8).
+El diseño es un **delta**: en `design/` solo existen `design.md`, `test-e2e-desc.md`, `test-unit-desc.md` y **exactamente** los ficheros que el delta toca, y las secciones del `design.md` que no cambian dicen `*(sin cambios)*`.
+Los bloques B-M se reinterpretan así **antes** de aplicarlos:
 
-- **Ámbito reducido.** Una comprobación solo se aplica a los ficheros y a las secciones **presentes** en `design/`. Que falte un fichero de §5.1 del README, o que una sección diga `*(sin cambios)*`, **NO es fallo**: es lo que el contrato pide. El verificador **MUST NOT** reportar `no existe` / `falta` sobre nada que el delta no toque, y el corrector **MUST NOT** crearlo ni regenerarlo — hacerlo contradice el README §5 y reintroduce el as-is en el diseño.
-- **Coherencia contra el as-is.** Donde una comprobación cruza dos representaciones y solo una está en `design/` (p.ej. un `views.xml` tocado frente al `TipoExpedienteInstance.xml` que no lo está), el lado ausente se toma del **fichero real** de la carpeta de versión modificada, que el verificador **puede leer** para esto. Sigue siendo fallo la incoherencia real entre el delta y el as-is.
-- **Sí se aplican íntegras**, porque son sobre lo que el delta sí trae: C-A02 (artefactos prohibidos), C-A03 (frontmatter y las 15 secciones), C-A05 (XML completos, sin placeholders), el Bloque K sobre las filas de la tabla §6 y los pasos —**con las dos excepciones de abajo**—, C-L04 (lo inventado), C-L05 (guías) y el Bloque M (prohibiciones transversales).
-- **Excepciones del Bloque K en este modo** (`design-contract.md` §8 y §9). Aplicarlas tal cual **antes** de reportar nada; exigir la forma greenfield aquí encadena un bucle verificador↔corrector que nunca converge, porque cada arreglo viola la regla contraria:
-  - **C-K06** y **C-K08** (paso `CreateFilesTask` en la posición 3) solo se exigen **si el delta añade fases nuevas**. Sin fases nuevas, el paso **MUST NOT** existir y su presencia **es fallo** (`design-contract.md` §9.1): `/sdd-implementer` no genera esa tarea.
-  - **C-K09** (orden de los pasos) se comprueba como **orden relativo** sobre las filas de la tabla §6, no contra la tabla de 12 pasos de §9: hay exactamente un paso por fila, renumerados sin huecos, con `./run.sh` el último. Un paso sin fila en §6 es fallo.
+- **Ámbito reducido.** Solo sobre los ficheros y secciones **presentes** en `design/`. Que falte un fichero de §5.1 del README o que una sección diga `*(sin cambios)*` **NO es fallo**: el verificador **MUST NOT** reportar `no existe` / `falta` sobre lo que el delta no toca, y el corrector **MUST NOT** crearlo ni regenerarlo (reintroduciría el as-is).
+- **Coherencia contra el as-is.** Si una comprobación cruza dos representaciones y solo una está en `design/`, el lado ausente se lee del **fichero real** de la carpeta de versión modificada (el verificador puede leerlo). La incoherencia real entre el delta y el as-is sigue siendo fallo.
+- **Se aplican íntegras**: C-A02, C-A03, C-A05, el Bloque K sobre las filas de la tabla §6 y los pasos (con las dos excepciones siguientes), C-L04, C-L05 y el Bloque M.
+- **Excepciones del Bloque K** (`design-contract.md` §8 y §9), aplicadas **antes** de reportar nada; exigir la forma greenfield encadena un bucle verificador↔corrector que no converge:
+  - **C-K06** y **C-K08** solo se exigen **si el delta añade fases nuevas**; sin fases nuevas el paso `CreateFilesTask` **MUST NOT** existir y su presencia **es fallo** (`design-contract.md` §9.1).
+  - **C-K09** se comprueba como **orden relativo** sobre las filas de la tabla §6: un paso por fila, renumerados sin huecos, `./run.sh` el último; un paso sin fila en §6 es fallo.
 - **Fallos específicos de este modo**, ambos **BLOCKING**:
-  - Que `design/` contenga un fichero que la tabla §6 del `design.md` **no** lista, o que esa tabla liste un fichero que el delta no necesita. Corrección: borrar el fichero o la fila sobrante.
-  - Que «Identidad del trámite y del tipo», «Ficheros a crear o modificar» o «Pasos» digan `*(sin cambios)*` en vez de ir completas (`design-contract.md` §8). Corrección: rellenarlas con los valores reales de la versión modificada (la identidad se lee de su `TipoExpedienteInstance.xml` y de su ruta). Sin ellas, `/sdd-implementer` se queda sin `<Entidad>` y `/sdd-create-tests-e2e` sin carpeta destino.
+  - `design/` contiene un fichero que la tabla §6 del `design.md` **no** lista, o la tabla lista uno que el delta no necesita. Corrección: borrar el fichero o la fila sobrante.
+  - «Identidad del trámite y del tipo», «Ficheros a crear o modificar» o «Pasos» dicen `*(sin cambios)*` en vez de ir completas (`design-contract.md` §8). Corrección: rellenarlas con los valores reales de la versión modificada (la identidad se lee de su `TipoExpedienteInstance.xml` y de su ruta); sin ellas `/sdd-implementer` se queda sin `<Entidad>` y `/sdd-create-tests-e2e` sin carpeta destino.
 
-> El verificador **puede leer** (nunca escribir) estos ficheros reales del árbol, y solo estos: `src/main/java/com/educaflow/subsystem/security/data-init/input/AceProfileGlobal.xml`, `src/main/java/com/educaflow/subsystem/security/data-init/input/AceProfileTipoUsuarioTramite.xml`, `src/main/java/com/educaflow/subsystem/common/data-init/input/tiposUsuario.xml`, `src/main/java/com/educaflow/subsystem/common/data-init/input/cargos.xml`, `src/main/resources/data-demo/input/usuarios-demo.xml`, `src/main/resources/data-demo/input/centros-demo.xml`, el `UnidadesTramitadoras.xml` del data-init de expedientes, el `system-template-views.xml` de `tramites/shared/` (los paneles `subsysExpedientes*`), los `common-template-views.xml` (uno por carpeta) de `tramites/shared/`, el `domains.xml` de `tramites/shared/expedienteresoluble/` (la base de §6.3 del contrato) y el árbol `src/main/java/com/educaflow/tramites/` (para comprobar `Crear` vs `Modificar` y, en una **iniciativa de modificación**, para leer el as-is de la carpeta de versión modificada).
-En una **iniciativa de modificación** puede leer además la carpeta de tests **espejo** de esa versión (`src/test/e2e/tramites/…/<vN>/`), para comprobar C-A09 y la numeración de los `T-NNN`.
+El verificador **puede leer** (nunca escribir) estos ficheros reales del árbol, y solo estos:
+- `src/main/java/com/educaflow/subsystem/security/data-init/input/AceProfileGlobal.xml` y `AceProfileTipoUsuarioTramite.xml` (misma carpeta);
+- `src/main/java/com/educaflow/subsystem/common/data-init/input/tiposUsuario.xml` y `cargos.xml`;
+- `src/main/resources/data-demo/input/usuarios-demo.xml` y `centros-demo.xml`;
+- el `UnidadesTramitadoras.xml` del data-init de expedientes;
+- en `tramites/shared/`: el `system-template-views.xml` (paneles `subsysExpedientes*`), los `common-template-views.xml` (uno por carpeta) y el `domains.xml` de `expedienteresoluble/` (base de §6.3 del contrato);
+- el árbol `src/main/java/com/educaflow/tramites/` (para `Crear` vs `Modificar` y, en una modificación, el as-is de la versión modificada);
+- en una modificación, además la carpeta de tests **espejo** de esa versión (`src/test/e2e/tramites/…/<vN>/`), para C-A09 y la numeración de los `T-NNN`.
 
 ### Bloque A — Estructura de `design/`
 
@@ -253,11 +262,11 @@ En una **iniciativa de modificación** puede leer además la carpeta de tests **
 | **C-G09** | La tabla de cobertura por fase | Falta, o no cuadra con los métodos descritos (incluida la fila `DELETE → ninguno (exento)`) | Regenerar la tabla a partir de los `events` declarados |
 | **C-G10** | Lógica de negocio en el validador | El validador transiciona, genera PDF, registra o asigna campos | Mover esa lógica al `trigger*` correspondiente |
 
-### Bloque H — Vistas (X1–X3, Y1–Y3)
+### Bloque H — Vistas (X1–X3, Y1–Y4)
 
 | ID | Qué se mira | Qué es fallo | Corrección esperada |
 |---|---|---|---|
-| **C-H01** | El checklist de `vistas.md` §8 y las reglas duras de `vistas.md` §4 | Cualquier punto incumplido | Aplicar la regla concreta que `vistas.md` declara. En `origen` va su ID (`X1`…`Y3`) |
+| **C-H01** | El checklist de `vistas.md` §8 y las reglas duras de `vistas.md` §4 | Cualquier punto incumplido | Aplicar la regla concreta que `vistas.md` declara. En `origen` va su ID (`X1`…`Y4`) |
 | **C-H02 (X1)** | El form **genérico** de cada estado | Falta el `<form state="<ESTADO>">` **sin `profile`** de algún estado de la fase, incluidos los `closed` y los sin eventos | Añadirlo, en solo lectura y con botón `EXIT`. Sin él, navegar al estado lanza `"No existe la vista en el expediente"` |
 | **C-H03 (X2)** | El form **con perfil** | Falta el `<form state="<ESTADO>" profile="<PERFIL>">` en un estado que tiene `profile` **y** al menos un evento | Añadirlo. Sin él, ese usuario cae en la vista de solo lectura y **el expediente se atasca sin ningún error** |
 | **C-H04 (X3)** | Duplicados | Dos forms de la misma fase con el mismo `(state, profile)` | Fusionarlos: producen el mismo nombre de vista y Axelor se queda con la última |
@@ -274,13 +283,13 @@ En una **iniciativa de modificación** puede leer además la carpeta de tests **
 | **C-H15** | El footer | Un botón de `<buttons-left>`/`<buttons-right>` no lleva `colSpan="3"`; la suma de los `colSpan` de los botones de un footer pasa de 12 (más de 4 botones); o un bloque sin botones se omite en vez de escribirse `<buttons-left/>` | Poner `colSpan="3"` y no pasar de 4 botones; escribir el bloque vacío. Al primer botón de `<buttons-right>` se le asigna siempre `colOffset = 12 − suma`, y si la suma pasa de 12 sale **negativo sin aviso** |
 | **C-H16** | El resumen estructural del `design.md` | Falta la tabla `(estado, perfil) → paneles → botones` de alguna fase, o no coincide con el XML materializado | Regenerar el resumen desde el XML |
 | **C-H17** | Convenciones que **no** aplican | Se ha aplicado a estas vistas una regla `VAR-` de `agent_docs/view-rules.md`, una convención de `k-vistas` **distinta del procedimiento ASCII Layout de `forms.md`** (que sí aplica a los paneles, `vistas.md` §2.7), el patrón `buttons-panel`/`btnSave`/`btnDelete`, una PI `sv-*` o `remote-validation*`; o se ha materializado un `menus.xml` | Quitarlo. Estas vistas están **excluidas** de ese cuerpo de reglas, y un tipo de expediente **no** declara menús propios |
-| **C-H18** | La firma en cliente en la vista | Falta alguna de sus **tres** piezas (par de campos en el modelo, `<action-method>` + botón `serial:` en el `views.xml` de **su** fase, `FirmaPdf` en el validador), o la llamada no lleva los **8 argumentos** en orden, o el `method` no va entre comillas simples | Completar la pieza que falte según `vistas.md` §6 |
+| **C-H18** | La firma en cliente en la vista | Falta alguna de sus **tres** piezas (par de campos en el modelo, `<action-method>` + botón `serial:` en el `views.xml` de **su** fase, `FirmaPdf` en el validador), o la llamada no lleva los **4 argumentos** en orden, o el `method` no va entre comillas simples | Completar la pieza que falte según `vistas.md` §6 |
 | **C-H19** | El visor de PDF embebido | El `depends` del `<viewer>` no es el nombre de un campo `MetaFile` **real** de la entidad | Corregirlo. (El `name` del campo dummy sí es libre) |
 | **C-H20** | Auditoría de layout (ASCII Layout) de **cada `<panel>`** del form plantilla, de cada gemelo `-readonly` y de los forms de las entidades hija (`vistas.md` §2.7), siguiendo la «Dirección de auditoría» de `k-vistas/forms.md` (el verificador **MUST** leerlo antes): (1) **reconstruye el ASCII Layout** de cada panel a partir de los `colSpan`/`colOffset` reales del XML, un dibujo por estado si hay `showIf`; (2) le pasa el «Checklist de maquetación» de `forms.md`; (3) **imagina el render** de cada estado; (4) comprueba que coincide con el ASCII Layout declarado en el `design.md` | Una fila que no suma 12 (salvo un campo sin ningún relacionado), un campo solo con hueco injustificado, un `colSpan` inflado, campos relacionados en filas distintas, bordes desalineados, un condicional suelto envuelto en un **panel anidado propio** (campo solo a mitad de pantalla) en vez de ir al borde de su fila con el `showIf` en el campo, un ASCII Layout declarado que **no coincide** con el XML, o un panel no trivial **sin** ASCII Layout en el `design.md`. **Coincidir no es cumplir**: una nota en prosa que «explique» el hueco **no exime**. **MUST NOT** validarse «a ojo» leyendo `colSpan` sueltos sin reconstruir el dibujo. El `<footer>` queda **fuera** (C-H15) | Remaquetar el panel según `forms.md` y actualizar su ASCII Layout en el `design.md`. En `origen` va la regla del checklist incumplida y en `problema` el ASCII Layout reconstruido como evidencia |
 
 ### Bloque I — Documentos PDF (condicional)
 
-Este bloque se aplica **solo si** el tipo genera al menos un documento. Si no genera ninguno, el fallo es el inverso: que exista la carpeta `documentospdf/` o el `<extra-code-model>` (ver **C-E13**).
+Solo si el tipo genera al menos un documento; si no, el fallo es el inverso: que exista `documentospdf/` o el `<extra-code-model>` (**C-E13**).
 
 | ID | Qué se mira | Qué es fallo | Corrección esperada |
 |---|---|---|---|

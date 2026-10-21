@@ -1,14 +1,12 @@
 # Catálogo de patrones de validación en cliente
 
-Este fichero recopila patrones concretos de validación cliente (`<action-condition>` y `<action-validate>`) extraídos de las vistas de **axelor-open-suite** (Invoice, SaleOrder, Move, Employee, StockMove, Company, etc.) y reformulados a las convenciones del proyecto.
-
-Se usa en la fase de diseño: identificar el patrón aplicable, adaptarlo al campo concreto y redactar el mensaje siguiendo las guías de redacción de `validaciones.md` §6.
-
-> **Recordatorio:** todos estos ejemplos son **duplicación opcional** de validaciones que ya existen en el servidor (`validateInsert`/`validateUpdate`/`validateRemove` o constraints declarativos en el dominio XML). Aquí solo se replican las que son evaluables sin BD para feedback inmediato.
+Patrones de `<action-condition>` y `<action-validate>` para copiar y adaptar.
+Cuál usar → `validaciones.md` §3 "Cómo elegir el patrón"; mensaje → `validaciones.md` §6.
+Todos son duplicación opcional de validaciones que ya existen en servidor (→ `validaciones.md` §1); solo se replican las evaluables sin BD.
 
 ## `<action-condition>` — error pegado a un campo
 
-Se usa cuando el mensaje pertenece a un campo concreto y debe aparecer justo bajo él. Va dentro del `action-group` Local → Remote → save (ver `validaciones.md` §4).
+Va dentro del `action-group` Local → Remote → save (→ `validaciones.md` §4).
 
 **P1. Campo obligatorio (referencia o select)**
 
@@ -20,7 +18,7 @@ Se usa cuando el mensaje pertenece a un campo concreto y debe aparecer justo baj
 </action-condition>
 ```
 
-Para selects o enums numéricos también puede ser `== 0`:
+Selects o enums numéricos: también `== 0`.
 
 ```xml
 <check field="estado" if="estado == null || estado == 0"
@@ -39,7 +37,7 @@ Para selects o enums numéricos también puede ser `== 0`:
 
 **P3. Validación cruzada de dos campos (ambos o ninguno)**
 
-Patrón "height/width": si uno tiene valor, el otro también. Se hace con **dos `<check>`**, cada uno apuntando a su propio campo, para que el mensaje aparezca en el campo que falta:
+**Dos `<check>`**, cada uno apuntando a su propio campo, para que el mensaje salga en el campo que falta.
 
 ```xml
 <action-condition name="subsysXxx.Main@MiEntidad-Local-validateSave-action">
@@ -52,8 +50,6 @@ Patrón "height/width": si uno tiene valor, el otro también. Se hace con **dos 
 
 **P4. Comparación con un campo del registro padre (`__parent__`)**
 
-Útil en formularios `panel-related` donde el hijo se valida contra un campo del padre (p.ej. un importe que no puede superar el total del padre):
-
 ```xml
 <action-condition name="subsysXxx.Main@MiEntidad.Linea-Local-validateSave-action">
     <check field="importe"
@@ -62,9 +58,7 @@ Patrón "height/width": si uno tiene valor, el otro también. Se hace con **dos 
 </action-condition>
 ```
 
-**P5. Fecha en el futuro**
-
-`__config__.date` es la fecha actual del servidor:
+**P5. Fecha en el futuro (`__config__.date` = fecha actual del servidor)**
 
 ```xml
 <action-condition name="subsysXxx.Main@MiEntidad-Local-validateSave-action">
@@ -74,9 +68,7 @@ Patrón "height/width": si uno tiene valor, el otro también. Se hace con **dos 
 </action-condition>
 ```
 
-**P6. Varios campos obligatorios agrupados**
-
-Es habitual encadenar varios `<check>` con `field` distinto en un mismo `<action-condition>`. Cada uno marca su propio campo si falla:
+**P6. Varios campos obligatorios agrupados (un `<check>` por campo)**
 
 ```xml
 <action-condition name="subsysXxx.Main@MiEntidad-Local-validateSave-action">
@@ -89,17 +81,15 @@ Es habitual encadenar varios `<check>` con `field` distinto en un mismo `<action
 </action-condition>
 ```
 
-> Atajo: si solo se trata de "no debe estar vacío", se puede omitir `if` y `error` — Axelor usa los del campo por defecto: `<check field="nombre"/>`.
+Atajo para "no debe estar vacío": `<check field="nombre"/>` sin `if` ni `error` (Axelor usa los del campo).
 
 ---
 
 ## `<action-validate>` — diálogos a nivel de formulario
 
-Se usa cuando el mensaje no pertenece a un campo concreto, o cuando hace falta un `alert`/`info`/`notify` en lugar de error inline. Va también dentro del `action-group` Local → Remote → save.
+Va también dentro del `action-group` Local → Remote → save.
 
-**P7. Varios errores en un mismo `action-validate`**
-
-Se evalúan los `if` independientemente. Útil para validar varios prerrequisitos antes de una acción:
+**P7. Varios errores en un mismo `action-validate` (`if` independientes)**
 
 ```xml
 <action-validate name="subsysXxx.Main@MiEntidad-Local-validateSave-action">
@@ -132,8 +122,6 @@ Se evalúan los `if` independientemente. Útil para validar varios prerrequisito
 
 **P10. Estado no admite la operación**
 
-Bloquea acciones según el estado actual:
-
 ```xml
 <action-validate name="subsysXxx.Main@MiEntidad-Local-validateAprobar-action">
     <error message="No es posible volver al estado VALIDADO desde una factura contabilizada."
@@ -141,9 +129,7 @@ Bloquea acciones según el estado actual:
 </action-validate>
 ```
 
-**P11. Permiso por grupo de usuario**
-
-`__user__.group` da acceso al grupo del usuario actual. Útil para bloquear acciones en cliente sin ir al servidor (aunque la autorización real va en el servidor):
+**P11. Permiso por grupo de usuario (`__user__.group`; solo UX, la autorización → `validaciones.md` §2)**
 
 ```xml
 <action-validate name="subsysXxx.Main@MiEntidad-Local-validateEnviar-action">
@@ -152,9 +138,7 @@ Bloquea acciones según el estado actual:
 </action-validate>
 ```
 
-**P12. `alert` para confirmación (continuar o cancelar)**
-
-Se usa cuando técnicamente la operación es válida pero el usuario debería confirmarla antes:
+**P12. `alert` para confirmación (operación válida que el usuario debe confirmar)**
 
 ```xml
 <action-validate name="subsysXxx.Main@MiEntidad-Local-confirmar-action">
@@ -163,9 +147,7 @@ Se usa cuando técnicamente la operación es válida pero el usuario debería co
 </action-validate>
 ```
 
-**P13. `alert` sin `if` — confirmación obligatoria siempre**
-
-Útil para operaciones potencialmente destructivas:
+**P13. `alert` sin `if` — confirmación obligatoria siempre (operaciones destructivas)**
 
 ```xml
 <action-validate name="subsysXxx.Main@MiEntidad-Local-confirmRegenerar-action">
@@ -173,9 +155,7 @@ Se usa cuando técnicamente la operación es válida pero el usuario debería co
 </action-validate>
 ```
 
-**P14. `alert` con interpolación de valores**
-
-`${campo}` interpola el valor actual del registro en el mensaje:
+**P14. `alert` con interpolación de valores (`${campo}` = valor actual del registro)**
 
 ```xml
 <action-validate name="subsysXxx.Main@MiEntidad-Local-validateGuardar-action">
@@ -184,9 +164,7 @@ Se usa cuando técnicamente la operación es válida pero el usuario debería co
 </action-validate>
 ```
 
-**P15. `info` — informativo no bloqueante**
-
-Muestra un diálogo de información que el usuario solo acepta para continuar (no decide nada). Apropiado para explicar un cambio que se acaba de hacer o un estado del registro. Suele invocarse desde `onLoad` a través de un `action-group`:
+**P15. `info` — diálogo que solo se acepta; suele invocarse desde `onLoad` vía `action-group`**
 
 ```xml
 <action-validate name="subsysXxx.Main@MiEntidad-Local-showArchivedInfo-action">
@@ -195,9 +173,7 @@ Muestra un diálogo de información que el usuario solo acepta para continuar (n
 </action-validate>
 ```
 
-**P16. `notify` — notificación breve no intrusiva**
-
-Aparece en una esquina sin interrumpir el flujo. Apropiado para feedback de éxito o avisos secundarios:
+**P16. `notify` — aviso en esquina sin interrumpir (éxito, avisos secundarios)**
 
 ```xml
 <action-validate name="subsysXxx.Main@MiEntidad-Local-checkEmpresaActiva-action">
@@ -206,9 +182,7 @@ Aparece en una esquina sin interrumpir el flujo. Apropiado para feedback de éxi
 </action-validate>
 ```
 
-**P17. `error` con acción correctiva (`action=`)**
-
-El atributo `action` ejecuta una acción adicional cuando se dispara el error. Patrón habitual: limpiar el campo inválido para que el usuario lo vuelva a introducir:
+**P17. `error` con acción correctiva (`action=` se ejecuta al dispararse; p.ej. limpiar el campo inválido)**
 
 ```xml
 <action-validate name="subsysXxx.Main@MiEntidad-Local-validateFechaHasta-action">
@@ -220,4 +194,4 @@ El atributo `action` ejecuta una acción adicional cuando se dispara el error. P
 
 ---
 
-→ Ver **`validaciones.md`** §3 ("Cómo elegir el patrón" y "Combinar varios patrones a la vez").
+→ Combinar errores por campo y generales a la vez: `validaciones.md` §3 "Combinar varios patrones a la vez".

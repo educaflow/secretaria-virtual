@@ -1,19 +1,6 @@
 # Extension Views
 
-## Table of Contents
-
-- [Example](#example)
-- [Tags](#tags)
-  - [extend](#extend)
-  - [insert](#insert)
-  - [replace](#replace)
-  - [move](#move)
-  - [attribute](#attribute)
-- [Positioning](#positioning)
-
----
-
-Form and grid views can be altered by defining a new view that has the same `name`, a unique `id` defined, and `extension="true"`. That kind of view is called an _extension view_.
+An _extension view_ alters a form or grid view: same `name`, a unique `id`, and `extension="true"`.
 
 ## Example
 
@@ -54,15 +41,13 @@ Form and grid views can be altered by defining a new view that has the same `nam
 </form>
 ```
 
-Defining extension views causes computed views to be generated (views with `computed="true"`) with a priority higher than the original views'. Those computed views are regenerated whenever the extension views or the original views are updated.
-
----
+Extension views generate computed views (`computed="true"`) with a priority higher than the original views', regenerated whenever the extension views or the original views are updated.
 
 ## Tags
 
 ### extend
 
-Extension views have one or more `<extend>` tags defining the extensions:
+One or more `<extend>` tags, each with one or more operations among `insert`, `replace`, `move` and `attribute`:
 
 ```xml
 <extend target="<XPath expression>" if-feature="<feature name>" if-module="<module name>">
@@ -76,7 +61,7 @@ Extension views have one or more `<extend>` tags defining the extensions:
 | `if-feature` | name of a feature and only apply this extension if this feature is enabled _(optional)_ |
 | `if-module` | name of a module and only apply this extension if this module is installed _(optional)_ |
 
-The `if-feature` attribute works with a class extending `com.axelor.app.AppConfig` and specified by `application.config-provider` configuration in `axelor-config.properties` file:
+`if-feature` works with a class extending `com.axelor.app.AppConfig`, specified by `application.config-provider` in `axelor-config.properties`:
 
 ```java
 import com.axelor.app.AppConfig;
@@ -90,11 +75,9 @@ public class AppService implements AppConfig {
 }
 ```
 
-An `<extend>` tag is composed of one or more extension operations, among `insert`, `replace`, `move`, and `attribute`.
-
 ### insert
 
-Insert specified elements at a position relative to the target element.
+Insert elements at a position relative to the target element.
 
 ```xml
 <insert position="before|after|inside">
@@ -108,7 +91,8 @@ Insert specified elements at a position relative to the target element.
 
 ### replace
 
-Replace the target element by the specified elements. Only one `replace` operation may be applied to one target element.
+Replace the target element by the specified elements; with no elements, the target element is removed.
+Only one `replace` operation may be applied to one target element.
 
 ```xml
 <replace>
@@ -116,11 +100,9 @@ Replace the target element by the specified elements. Only one `replace` operati
 </replace>
 ```
 
-If no elements are specified, the target element is removed.
-
 ### move
 
-Move a specified source element to a position relative to the target element.
+Move a source element to a position relative to the target element.
 
 ```xml
 <move position="before|after|inside" source="<XPath expression>"/>
@@ -133,7 +115,7 @@ Move a specified source element to a position relative to the target element.
 
 ### attribute
 
-Change a specified attribute on the target element.
+Change an attribute on the target element; an empty value removes the attribute.
 
 ```xml
 <attribute name="<attribute name>" value="<attribute value>"/>
@@ -144,25 +126,15 @@ Change a specified attribute on the target element.
 | `name` | name of the attribute to change |
 | `value` | new value of the attribute |
 
-If the value is empty, the attribute is removed from the element.
-
----
-
 ## Positioning
 
-Normally, `before` means before the target element, and `after` means after the target element.
-
-However, when the target element is `"/"` (root element of the view), the meaning is altered: `before` means before first child element, and `after` means after last child element.
-Special cases where some elements such as `<toolbar>` and `<menubar>` that need to stay on top are dealt with automatically:
+`before`/`after` are relative to the target element, except when the target is `"/"` (root element of the view): `before` = before the first child, `after` = after the last child.
+Elements that need to stay on top (`<toolbar>`, `<menubar>`) are dealt with automatically: an insert `before` on `/` lands after them.
 
 ```xml
-<!-- Insert a dashlet as first element inside the view. -->
-<!-- If a toolbar and/or a menubar already exist, -->
-<!-- the dashlet is inserted after those. -->
 <extend target="/">
   <insert position="before">
     <panel-dashlet action="action-view-orders-by-contact" title="Orders"/>
   </insert>
 </extend>
 ```
-

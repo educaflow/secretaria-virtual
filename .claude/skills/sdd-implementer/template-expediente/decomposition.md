@@ -1,36 +1,33 @@
 # Contrato de descomposición — del `design.md` a las tareas
 
-Lo lee el **descomponedor** (`README.md` §3.1). Define **cómo convertir el diseño de un tipo de expediente en una lista ordenada de tareas atómicas** escritas en `{iniciativa}/implementation/`, sin implementar nada todavía: solo escribir los ficheros de tarea, su índice y la copia de `test-e2e-desc.md`.
+Lo lee el **descomponedor** (`README.md` §3.1): convierte el diseño de un tipo de expediente en una lista ordenada de tareas atómicas en `{iniciativa}/implementation/` (ficheros de tarea, índice y copia de `test-e2e-desc.md`), sin implementar nada.
 
-> Este artefacto **no genera tests propios** salvo la excepción que contempla `tests-code.md` §4: lee `tests-code.md` antes de terminar para saber si esa excepción aplica y qué se propaga.
+> Tests propios: ninguno salvo la excepción de `tests-code.md` §4 → léelo antes de terminar.
 
-Los placeholders (`<tramite>`, `<vN>`, `<Entidad>`, `<FASE>`, `<fase>`, `<doc>`, `<carpeta de versión>`…) son los de `README.md` §0.1.
+Placeholders (`<tramite>`, `<vN>`, `<Entidad>`, `<FASE>`, `<fase>`, `<doc>`, `<carpeta de versión>`…): `README.md` §0.1.
 
 ---
 
 ## 1. Leer el `design.md` íntegro
 
-1. Lee **todo** el `design.md`, de la sección 1 a la 15. **MUST NOT** leer solo la tabla de ficheros: las secciones §8, §9 y §10 son la **especificación quirúrgica** del código y sin ellas las tareas de `.java`/`.kt` quedan vacías de contenido.
-2. Localiza la tabla de la sección **`## 6. Ficheros a crear o modificar`**. Cada fila tiene la forma:
+1. Lee **todo** el `design.md`, de la sección 1 a la 15. **MUST NOT** leer solo la tabla de ficheros: §8, §9 y §10 son la **especificación quirúrgica** del código (§4.1).
+2. Localiza la tabla **`## 6. Ficheros a crear o modificar`**. Cada fila tiene la forma:
 
    | Fichero | Acción | Skill | Descripción |
    |---------|--------|-------|-------------|
 
-   Las rutas son **relativas a la raíz del proyecto**. Si esa tabla no existe, o no lista los ficheros obligatorios del inventario (§2.1) —salvo en una **iniciativa de modificación**, donde el inventario no aplica y la tabla lista solo los ficheros tocados (ver Reglas de instanciación)—, **MUST NOT** inventarla: indica el problema en tu respuesta (el motor lo trata como STOP).
-3. Lee también los ficheros materializados de `design/` **solo para saber cuáles existen** (cuántas fases hay en `design/fases/`, cuántos documentos en `design/documentospdf/`). **MUST NOT** volcar su contenido dentro de las tareas: los XML se copian, no se transcriben.
-4. Deriva de la sección `## 2. Identidad del trámite y del tipo` los valores concretos de `<tramite>`, `<vN>`, `<carpeta de versión>`, `<Entidad>` y `<basePackageName>`, y úsalos **resueltos** en las rutas de las tareas.
+   Rutas **relativas a la raíz del proyecto**. Si la tabla no existe, o no lista los ficheros obligatorios del inventario (§2) —salvo en una **iniciativa de modificación**, donde lista solo los tocados—, **MUST NOT** inventarla: indica el problema en tu respuesta (el motor lo trata como STOP).
+3. Lee los materializados de `design/` **solo para saber cuáles existen** (fases en `design/fases/`, documentos en `design/documentospdf/`). **MUST NOT** volcar su contenido en las tareas: los XML se copian, no se transcriben.
+4. Deriva de `## 2. Identidad del trámite y del tipo` los valores de `<tramite>`, `<vN>`, `<carpeta de versión>`, `<Entidad>` y `<basePackageName>`, y úsalos **resueltos** en las rutas de las tareas.
 
 ---
 
 ## 2. Orden obligatorio de las tareas
 
-**CRITICAL — este orden es normativo y MUST NOT alterarse.** No es una preferencia de estilo: cada bloque **lee** lo que produjo el anterior. En particular, `CreateFilesTask` **lee** el `TipoExpedienteInstance.xml` para saber qué fases existen, y los `views.xml` de fase solo pueden incluir paneles que ya existan en el form plantilla de la raíz.
+**CRITICAL — este orden es normativo y MUST NOT alterarse**: cada bloque lee lo que produjo el anterior (`CreateFilesTask` lee el `TipoExpedienteInstance.xml`; los `views.xml` de fase solo incluyen paneles del form plantilla de la raíz).
 
-**Este orden es el de las TAREAS DE IMPLEMENTACIÓN, no el de los pasos del diseño.**
-`design-contract.md` §9 numera los `### Paso N` en los que el diseño **se describe**; esta tabla numera las tareas en las que el código **se escribe**.
-Son dos ordenaciones **independientes** y **MUST NOT** confundirse: no tienen por qué coincidir, y no coinciden.
-El caso visible es `estados.puml`, que en el diseño es el paso 10 y aquí va en la tarea 2, junto al `TipoExpedienteInstance.xml` del que es proyección: se copia con él porque describe la misma máquina de estados y ningún otro fichero depende de él.
-Por eso una tarea localiza el `### Paso N` del diseño **por su fichero**, nunca por su número (§4.1): el `N` del diseño y el `NN` de la tarea son numeraciones distintas.
+Es el orden de las **TAREAS**, no el de los `### Paso N` del diseño (`design-contract.md` §9): son numeraciones independientes y **MUST NOT** confundirse (p. ej. `estados.puml` es el paso 10 del diseño y aquí va en la tarea 2, con el XML del que es proyección).
+Por eso una tarea localiza su `### Paso N` **por su fichero**, nunca por su número (§4.1).
 
 | # | Tarea | Ficheros que cubre | Por qué va aquí |
 |---|---|---|---|
@@ -45,21 +42,20 @@ Por eso una tarea localiza el `### Paso N` del diseño **por su fichero**, nunca
 
 Reglas de instanciación:
 
-- El bloque **7 se instancia una vez por CADA fase** declarada en el `TipoExpedienteInstance.xml`, en el **orden en que las fases se declaran**. Con `F` fases hay `F` tareas de fase. **MUST NOT** fijarse un número a priori ni agrupar dos fases en una tarea. Cada tarea de fase cubre **los ficheros que §6 declare para esa fase**, ni uno más: en una fase completa, `PhaseEventManagerImpl.java`, `StateEventValidatorImpl.kt` y `views.xml`; en una **iniciativa de MODIFICACIÓN**, solo los que el delta toque.
-  El `views.xml` de una fase **MUST NOT** faltar en el diseño ni llegar vacío: si falta el de una fase declarada, o su `<object-views>` no tiene ningún hijo, es un **DESIGN-ERROR** (tumba el arranque — `build.md` §6).
-- El bloque **8 es una sola tarea** que cubre **todos** los documentos y fragmentos. Si el tipo no genera ningún PDF, **la tarea no existe** (sin error).
-- Los bloques **2, 3, 4, 5 y 6 son exactamente una tarea cada uno**: existen siempre.
-- El bloque **1 es condicional**, con el mismo criterio que el 8: existe **si y solo si** la tabla §6 del `design.md` lista su fichero, y entonces es **exactamente una tarea**. El `TramiteInstance.xml` aparece cuando el trámite es **nuevo** o cuando el diseño cambia algo de un trámite ya dado de alta (típicamente, añadir un `<ace>` a su `<acl>`, como `Modificar`); una versión posterior que no toca el trámite no lo trae. Los perfiles no tienen bloque propio: viajan en el `<acl>` de los ficheros de los bloques 1 y 2. **MUST NOT** fabricarse una tarea vacía para un bloque cuyo fichero §6 no liste, ni omitirse la tarea de un bloque cuyo fichero §6 sí liste.
-- **Tarea de test — excepcional.** No hay ningún bloque de tests en esta tabla, y **MUST NOT** fabricarse uno, salvo en el único caso que contempla `tests-code.md` §4: que `design/test-unit-desc.md` describa una **clase auxiliar propia con lógica de negocio aislable**.
-  Solo entonces se crea **una** tarea de test para esa clase, **al final de todo**, después del bloque 8, numerada correlativamente como una tarea más.
-- Numera `01`, `02`, … de forma correlativa siguiendo esta tabla. El número final depende de `F` y de si hay documentos.
-- **Iniciativa de MODIFICACIÓN de una versión existente** (el `design.md` lo declara con la fila «Modificación de» de su sección «Identidad del trámite y del tipo», y su tabla §6 lista solo los ficheros tocados por el delta): **TODOS los bloques pasan a ser condicionales** con el criterio del bloque 1 — la tarea de un bloque existe **si y solo si** la tabla §6 lista alguno de sus ficheros —, manteniendo el orden relativo de la tabla. El bloque 3 (`CreateFilesTask`) existe **solo si** el delta añade fases nuevas (la tarea es idempotente: generará únicamente los esqueletos de las fases nuevas y dejará intacto todo lo demás).
+- Bloque **7**: una tarea por **CADA fase** del `TipoExpedienteInstance.xml`, en su **orden de declaración** (`F` fases → `F` tareas). **MUST NOT** fijarse un número a priori ni agrupar dos fases. Cada tarea cubre **los ficheros que §6 declare para esa fase**, ni uno más (fase completa: `PhaseEventManagerImpl.java`, `StateEventValidatorImpl.kt` y `views.xml`; MODIFICACIÓN: solo los del delta).
+  `views.xml` de fase ausente o vacío → DESIGN-ERROR: → `README.md` §2.1.
+- Bloque **8**: una sola tarea para **todos** los documentos y fragmentos. Sin PDF, la tarea no existe (sin error).
+- Bloques **2, 3, 4, 5 y 6**: exactamente una tarea cada uno, siempre.
+- Bloque **1**: condicional como el 8: existe **si y solo si** la tabla §6 lista `TramiteInstance.xml` (trámite nuevo, o diseño que lo cambia, p. ej. un `<ace>` en su `<acl>`), y entonces es una tarea. Los perfiles no tienen bloque: viajan en el `<acl>` de los bloques 1 y 2. **MUST NOT** fabricarse una tarea vacía para un bloque cuyo fichero §6 no liste, ni omitirse la de un bloque cuyo fichero §6 sí liste.
+- **Tarea de test**: solo la excepción de `tests-code.md` §4; si aplica, **una**, **al final**, tras el bloque 8, numerada correlativamente.
+- Numera `01`, `02`, … correlativo según esta tabla.
+- **Iniciativa de MODIFICACIÓN** (fila «Modificación de» en «Identidad del trámite y del tipo»; §6 lista solo los ficheros del delta): **TODOS los bloques son condicionales** con el criterio del bloque 1 —existe si y solo si §6 lista alguno de sus ficheros—, en el orden relativo de la tabla. El bloque 3 existe **solo si** el delta añade fases (la tarea es idempotente: genera solo los esqueletos nuevos).
 
 > **Ejemplo** (ilustrativo, NO normativo): un tipo de un **trámite nuevo** con **3 fases**, y documentos PDF genera 10 tareas (1 trámite + 1 maestro/puml + 1 CreateFilesTask + 1 domains + 1 views raíz + 1 initial + 3 de fase + 1 documentospdf). Un tipo con **1 fase** y sin PDF genera 7.
 
 ### 2.1 La tarea 3 es una tarea PROPIA — `CreateFilesTask`
 
-**CRITICAL — `CreateFilesTask` MUST ser una tarea por sí misma**, en la posición 3. **MUST NOT** esconderse como un paso dentro de la tarea del `TipoExpedienteInstance.xml` ni dentro de la del `domains.xml`: es el punto exacto en el que el árbol de ficheros del tipo pasa a existir, y su ejecución tiene que ser observable como un `DONE` propio.
+**CRITICAL — `CreateFilesTask` MUST ser una tarea por sí misma**, en la posición 3. **MUST NOT** esconderse dentro de la tarea del `TipoExpedienteInstance.xml` ni del `domains.xml`: su ejecución tiene que ser observable como un `DONE` propio.
 
 El `<texto del prompt>` de esa tarea **MUST** declarar, además del texto verbatim del paso correspondiente del `design.md`:
 
@@ -69,13 +65,7 @@ El `<texto del prompt>` de esa tarea **MUST** declarar, además del texto verbat
   ./gradlew -q CreateFilesTask -Ptipo=<carpeta de versión>
   ```
 
-- Que **MUST** ejecutarse **después** de que el `TipoExpedienteInstance.xml` exista y esté **completo** (todas las fases, todos los estados, todos los `events`), porque la tarea lo **lee** para saber qué subcarpetas de fase crear.
-- Que **MUST** ejecutarse **antes** de rellenar nada: los pasos 4 en adelante escriben **sobre** los esqueletos que esta tarea deja.
-- Qué crea exactamente: en la raíz de la versión `domains.xml`, `views.xml` e `InitialEventManagerImpl.java`; en **cada** subcarpeta `<fase>/`, `PhaseEventManagerImpl.java`, `StateEventValidatorImpl.kt` y `views.xml`.
-- Que es **idempotente** y **nunca pisa lo ya escrito**: imprime una línea `CREADO <ruta>` por fichero **creado** y **nada** por los que ya existían.
-- Que la **verificación** es que aparezca una línea `CREADO` por cada uno de esos ficheros (o que el fichero ya exista), y que la tarea falla con mensaje explícito si la ruta no corresponde a ningún tipo de expediente.
-- **MUST NOT** usarse `-Pfase`: acota a una sola fase y entonces **no** genera los ficheros de la raíz de la versión. Si alguna vez se usara, **MUST** ir siempre junto con `-Ptipo`.
-- **MUST NOT** engancharse al build: compilar no debe escribir en `src/main/java`.
+- Las reglas de ejecución de `implementation.md` §3: después de que el `TipoExpedienteInstance.xml` esté **completo** y antes de rellenar nada; qué ficheros crea; idempotencia (`CREADO <ruta>` por fichero creado) y su verificación; **MUST NOT** `-Pfase` (si se usara, MUST ir con `-Ptipo`); **MUST NOT** engancharse al build.
 
 ---
 
@@ -96,10 +86,10 @@ Mínimos obligatorios por tipo de tarea (añádelos aunque la tabla no los liste
 | 7 — cada fase | `k-tipo-expediente`, `k-validaciones`, `k-secure-coding`, `k-code-quality` |
 | 8 — `documentospdf/` | `k-tipo-expediente` |
 
-- **CRITICAL** — `k-secure-coding` va en **toda** tarea que toque la entidad, un `trigger*` o el validador: el `StateEventValidatorImpl` no es solo un validador, es la **lista de campos que el cliente puede dictar** en ese evento.
+- **CRITICAL** — `k-secure-coding` va en **toda** tarea que toque la entidad, un `trigger*` o el validador: el `StateEventValidatorImpl` es la **lista de campos que el cliente puede dictar** en ese evento.
 - Añade `k-i18n` a cualquier tarea cuyo texto del diseño incluya mensajes, títulos o textos visibles al usuario.
 - Las tareas de una versión `<vN>` con `N > 1` siguen la receta de versionado de `k-tipo-expediente`.
-- **MUST NOT** añadirse `k-vistas` a las tareas de vistas de un tipo de expediente: sus vistas son **preprocesadas** y están **excluidas** de `k-vistas` y de `agent_docs/view-rules.md`. La referencia correcta es `k-tipo-expediente`.
+- `k-vistas` en tareas de vistas de tipo de expediente: **MUST NOT** → `implementation.md` §5.
 
 ---
 
@@ -123,18 +113,17 @@ Para hacer esta tarea vas a usar estos skills
 <texto del prompt>
 ```
 
-- `NN` es el número de **dos dígitos** (`01`, `02`, …).
-- `template:` se **copia verbatim** del frontmatter del `design.md` de entrada (que la heredó de la spec), incluido el valor `external`.
-  Aquí es **solo trazabilidad**: los skills que van detrás (`/sdd-debug-with-test-e2e-desc`, `/sdd-create-tests-e2e`) resuelven su plantilla leyendo la clave del `design/design.md`, nunca la de una tarea. Aun así **MUST NOT** escribirse de memoria el nombre de esta carpeta de plantillas — con un `--template-dir` externo sería un dato falso, y una tarea que se contradiga con el `design.md` despista a quien la audite.
+- `NN`: **dos dígitos** (`01`, `02`, …).
+- `template:` se **copia verbatim** del frontmatter del `design.md` de entrada, incluido el valor `external`. Es solo trazabilidad (los skills siguientes la resuelven del `design/design.md`), pero **MUST NOT** escribirse de memoria: con un `--template-dir` externo sería un dato falso.
   - ✅ CORRECTO: el `design.md` dice `template: expediente` → la tarea dice `template: expediente`.
-  - ❌ INCORRECTO: el `design.md` dice `template: external` y la tarea dice `template: expediente` (inventa una plantilla interna que no se usó).
-- La lista de skills es la determinada en §3.
+  - ❌ INCORRECTO: el `design.md` dice `template: external` y la tarea dice `template: expediente`.
+- La lista de skills es la de §3.
 - ✅ CORRECTO: `# Tarea 03 a implementar` con `type: implementation-task` a ras de margen.
 - ❌ INCORRECTO: `# Tarea 3` (sin dos dígitos), o frontmatter `type: design`.
 
 ### 4.1 Qué texto del `design.md` va, VERBATIM, en cada tarea
 
-**CRITICAL — el código Java y Kotlin NO está materializado en `design/`: solo existe como especificación quirúrgica en las secciones 8, 9 y 10 del `design.md`.** Una tarea de `.java` o `.kt` que no lleve esa especificación **copiada verbatim dentro de sí** es una tarea vacía: el implementador no tiene de dónde sacar los métodos, ni el orden de las acciones, ni los argumentos de las reglas. Este reparto es, por tanto, la parte más importante de la descomposición.
+**CRITICAL — el código Java y Kotlin NO está materializado en `design/`: solo existe como especificación quirúrgica en §8, §9 y §10 del `design.md`.** Una tarea de `.java`/`.kt` sin esa especificación **copiada verbatim dentro de sí** es una tarea vacía.
 
 | Tarea | Secciones del `design.md` que se copian **verbatim** en su `<texto del prompt>` |
 |---|---|
@@ -150,14 +139,14 @@ Para hacer esta tarea vas a usar estos skills
 Reglas de relleno del `<texto del prompt>`:
 
 - **MUST** conservarse la columna `Acción` (`Crear` / `Modificar`) de cada fila de §6: el implementador la usa para decidir cómo materializar.
-- **MUST NOT** resumirse, reescribirse ni parafrasearse el texto del diseño. Se copia **verbatim** — el diseño es el contrato.
+- **MUST NOT** resumirse, reescribirse ni parafrasearse el texto del diseño: se copia **verbatim**.
 - **MUST NOT** inventarse pasos, campos, estados, eventos, métodos, paneles, botones ni ficheros que el `design.md` no declare.
-- **MUST NOT** duplicarse una misma subsección `### Fase <FASE>` en dos tareas distintas: la de §9 y la de §10 de una fase van **solo** en la tarea de esa fase.
-- Para una tarea de **XML o `.puml` ya materializado**, el `<texto del prompt>` **MUST** indicar explícitamente el fichero de origen en `design/...`, la **ruta destino resuelta** y que se **copia literalmente**, **sobrescribiendo** el esqueleto que dejó `CreateFilesTask` si lo hay, **sin regenerarlo** (`implementation.md` §2).
-- **MUST** incluirse en toda tarea de `.java` / `.kt` la frase de que la especificación del diseño es **contrato fijo** y la **superficie es cerrada**: **MUST NOT** crearse ningún método, clase, campo ni acción que la especificación no liste.
+- **MUST NOT** duplicarse una misma subsección `### Fase <FASE>` en dos tareas: la de §9 y la de §10 de una fase van **solo** en la tarea de esa fase.
+- Tarea de **XML o `.puml` ya materializado**: el `<texto del prompt>` **MUST** indicar el fichero de origen en `design/...`, la **ruta destino resuelta** y que se **copia literalmente**, **sobrescribiendo** el esqueleto de `CreateFilesTask` si lo hay, **sin regenerarlo** (`implementation.md` §2).
+- Toda tarea de `.java` / `.kt` **MUST** incluir la frase de que la especificación del diseño es **contrato fijo** y la **superficie es cerrada**: **MUST NOT** crearse ningún método, clase, campo ni acción que la especificación no liste.
 
 - ✅ CORRECTO: la tarea de la fase `<FASE>` lleva pegada, palabra por palabra, la subsección `### Fase <FASE>` de §9 con sus listas numeradas de acciones y la de §10 con sus `field(...)`.
-- ❌ INCORRECTO: la tarea dice «implementa los triggers de la fase `<FASE>` según el diseño» y remite al `design.md` sin copiar nada (el implementador se queda sin especificación).
+- ❌ INCORRECTO: la tarea dice «implementa los triggers de la fase `<FASE>` según el diseño» y remite al `design.md` sin copiar nada.
 - ❌ INCORRECTO: pegar en la tarea el contenido de `design/fases/<fase>/views.xml` (el XML se **copia**, no se transcribe en la tarea).
 
 ---
@@ -177,28 +166,21 @@ template: <valor copiado del design.md>
 - [ ] [Tarea 02](task_02.md)
 ```
 
-- Un enlace por cada `task_NN.md` creado, en orden, precedido de `- [ ]`.
-- El texto del enlace es `Tarea NN`; el destino es `task_NN.md`.
+- Un enlace por cada `task_NN.md` creado, en orden, precedido de `- [ ]`; texto `Tarea NN`, destino `task_NN.md`.
 - `template:` se copia verbatim del `design.md`, igual que en `task_NN.md` (§4).
-- Todos los checkboxes se escriben **sin marcar**: marcarlos es responsabilidad del implementador al completar cada tarea (`implementation.md` §7). **MUST NOT** marcarlos al crear el índice.
+- Checkboxes **sin marcar**: **MUST NOT** marcarlos al crear el índice (los marca el implementador → `implementation.md` §7).
 - ✅ CORRECTO: `- [ ] [Tarea 01](task_01.md)`.
 - ❌ INCORRECTO: `- [Tarea 01](task_01.md)` (sin checkbox), `- [x] [Tarea 01](task_01.md)` (marcado al crear), `- [ ] [Tarea 1](tarea_01.md)` (número sin dos dígitos y fichero que no existe).
 
-2. **Copia literalmente** `{iniciativa}/design/test-e2e-desc.md` a `{iniciativa}/implementation/test-e2e-desc.md`. Es **contrato fijo hacia abajo**: lo ejecuta `/sdd-debug-with-test-e2e-desc` contra la aplicación real. **MUST NOT** modificarlo, resumirlo, renumerarlo ni ejecutarlo aquí. Si no existe, no pasa nada.
+2. **Copia literalmente** `{iniciativa}/design/test-e2e-desc.md` a `{iniciativa}/implementation/test-e2e-desc.md`. Es **contrato fijo hacia abajo** (lo ejecuta `/sdd-debug-with-test-e2e-desc` contra la aplicación real): **MUST NOT** modificarlo, resumirlo, renumerarlo ni ejecutarlo aquí. Si no existe, no pasa nada.
 
-3. **MUST NOT** crearse ninguna tarea de tests, **salvo** la excepción de `tests-code.md` §4: que `design/test-unit-desc.md` describa una clase auxiliar propia con lógica de negocio aislable, en cuyo caso —y solo en ese— se crea una tarea de test para esa clase (§2, reglas de instanciación).
-   La conformidad de un tipo de expediente la dan, por lo demás, los tests **ya existentes y escritos a mano** de `src/test/java/com/educaflow/tiposexpedientes/`, que recorren automáticamente todos los tipos del árbol.
-   Lee `tests-code.md` para el detalle y para el tratamiento de `design/test-unit-desc.md`.
+3. Tareas de tests y `design/test-unit-desc.md`: → `tests-code.md` §1/§4.
 
 ---
 
 ## 6. Token de salida
 
-Tras escribir todo, responde con el formato que define el skill:
-
-- Primera línea **exactamente** `ESCRITO: implementation/`.
-- Una línea **exactamente** `=== TAREAS ===` y, debajo, **una línea por tarea** en orden, con el formato `task_NN.md | {título} | {ficheros que cubre}`.
-- **MUST NOT** pegar el contenido de las tareas en la respuesta (ya está en disco).
+Formato de respuesta: → `SKILL.md` §7 (`ESCRITO: implementation/`, `=== TAREAS ===`, una línea `task_NN.md | {título} | {ficheros que cubre}` por tarea; **MUST NOT** pegar el contenido de las tareas).
 
 > **Ejemplo** (ilustrativo, NO normativo) de las primeras líneas del bloque, con nombres inventados:
 >
@@ -215,40 +197,37 @@ Tras escribir todo, responde con el formato que define el skill:
 
 ## 7. Checklist del descomponedor
 
-Antes de devolver el token, **MUST** recorrer este checklist. Si algo falla, corrige y repite. **LIMIT**: máximo 3 iteraciones de corrección; si al cabo de 3 sigue fallando algo, anótalo en tu respuesta.
+Antes de devolver el token, **MUST** recorrer este checklist. Si algo falla, corrige y repite. **LIMIT**: 3 iteraciones de corrección; si sigue fallando algo, anótalo en tu respuesta.
 
 **Lectura y cobertura**
 
-- [ ] ¿Se leyó el `design.md` **íntegro**, incluidas las secciones 8, 9 y 10?
-- [ ] ¿Se localizó la tabla `## 6. Ficheros a crear o modificar` y **cada fila** está cubierta por **exactamente una** tarea?
-- [ ] ¿Se contó el número real de fases (`design/fases/`) y de documentos (`design/documentospdf/`) en vez de asumir uno?
+- [ ] ¿`design.md` leído **íntegro**, incluidas §8, §9 y §10?
+- [ ] ¿**Cada fila** de la tabla `## 6` cubierta por **exactamente una** tarea?
+- [ ] ¿Fases (`design/fases/`) y documentos (`design/documentospdf/`) contados, no asumidos?
 
 **Orden**
 
-- [ ] ¿El orden de las tareas es exactamente el de §2: trámite → maestro+puml → **CreateFilesTask** → domains → views raíz → initial → una por fase → documentospdf?
-- [ ] ¿`CreateFilesTask` es una **tarea propia** en la posición 3, con su comando exacto y la ruta resuelta, y **no** un paso escondido dentro de otra?
-- [ ] ¿Hay **una tarea por cada fase** declarada, en el orden de declaración, agrupando **todos los ficheros que §6 declare para ella** (en una fase completa: `PhaseEventManagerImpl.java`, `StateEventValidatorImpl.kt` y `views.xml`; en una iniciativa de MODIFICACIÓN, solo los que el delta toque)?
-- [ ] ¿La tarea de `documentospdf/` existe si y solo si el tipo genera algún documento?
+- [ ] ¿Orden exacto de §2: trámite → maestro+puml → **CreateFilesTask** → domains → views raíz → initial → una por fase → documentospdf?
+- [ ] ¿`CreateFilesTask` es **tarea propia** en la posición 3, con su comando y ruta resuelta (§2.1)?
+- [ ] ¿**Una tarea por fase**, en orden de declaración, con **todos los ficheros que §6 declare para ella**?
+- [ ] ¿`documentospdf/` existe si y solo si hay algún documento?
 
 **Contenido de las tareas**
 
 - [ ] ¿Cada `task_NN.md` tiene `type: implementation-task`, su lista de skills y el texto del diseño **verbatim**?
 - [ ] ¿La tarea del `InitialEventManagerImpl` lleva **§8 íntegra**?
-- [ ] ¿Cada tarea de fase lleva **su** subsección `### Fase <FASE>` de **§9** y **su** subsección `### Fase <FASE>` de **§10**, íntegras, con las listas numeradas de acciones y los argumentos literales del DSL?
+- [ ] ¿Cada tarea de fase lleva **su** `### Fase <FASE>` de **§9** y de **§10**, íntegras, con listas numeradas de acciones y argumentos literales del DSL?
 - [ ] ¿La tarea del `domains.xml` lleva §4 completa con la columna «quién lo rellena»?
-- [ ] ¿Ninguna tarea transcribe el contenido de un XML de `design/` en vez de mandar copiarlo?
-- [ ] ¿Cada tarea de XML/`.puml` indica origen en `design/...`, **ruta destino resuelta** y «cópialo literalmente, sobrescribiendo el esqueleto»?
+- [ ] ¿Ninguna tarea transcribe un XML de `design/`, y cada tarea de XML/`.puml` indica origen, **destino resuelto** y «cópialo literalmente, sobrescribiendo el esqueleto»?
 
 **Skills**
 
-- [ ] ¿Toda tarea que toca la entidad, un `trigger*` o el validador lleva `k-secure-coding`?
-- [ ] ¿Toda tarea de `.java`/`.kt` lleva `k-code-quality`?
-- [ ] ¿Ninguna tarea de vistas lleva `k-vistas` (las vistas de tipo de expediente están excluidas)?
+- [ ] ¿`k-secure-coding` en toda tarea que toca la entidad, un `trigger*` o el validador; `k-code-quality` en toda tarea `.java`/`.kt`; `k-vistas` en ninguna tarea de vistas?
 
 **Salida**
 
-- [ ] ¿Existe `implementation/tasks.md` con `type: implementation-tasks` y, por tarea, un checkbox **sin marcar** + enlace correcto, en orden?
-- [ ] ¿Se copió `design/test-e2e-desc.md` a `implementation/test-e2e-desc.md` **sin modificarlo**?
-- [ ] ¿**No** se creó ninguna tarea de tests ni ningún fichero bajo `src/test/...`, salvo la excepción de `tests-code.md` §4 si `design/test-unit-desc.md` describe una clase auxiliar aislable?
-- [ ] ¿**No** se creó ninguna tarea para un `i18n_*.csv`, un `estados.png`, un `States.java`, un data-init generado ni nada bajo `build/`?
-- [ ] ¿La respuesta lleva `ESCRITO: implementation/` + el bloque `=== TAREAS ===` con una línea por tarea?
+- [ ] ¿`implementation/tasks.md` con `type: implementation-tasks` y, por tarea, checkbox **sin marcar** + enlace correcto, en orden?
+- [ ] ¿`design/test-e2e-desc.md` copiado a `implementation/` **sin modificarlo**?
+- [ ] ¿Ninguna tarea de tests ni fichero bajo `src/test/...`, salvo la excepción de `tests-code.md` §4?
+- [ ] ¿Ninguna tarea para `i18n_*.csv`, `estados.png`, `States.java`, un data-init generado ni nada bajo `build/`?
+- [ ] ¿Respuesta con `ESCRITO: implementation/` + bloque `=== TAREAS ===` con una línea por tarea?

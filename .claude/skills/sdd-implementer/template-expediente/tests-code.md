@@ -6,24 +6,23 @@ Lo leen el **descomponedor** (`README.md` §3.1) y el **implementador** (`README
 
 ## 1. CRITICAL — este artefacto no genera tests propios, salvo la excepción de §4
 
-La conformidad de un tipo de expediente la dan **tests genéricos que ya existen** en `src/test/java/com/educaflow/tiposexpedientes/`, **escritos a mano**, que recorren automáticamente **todos** los tipos de expediente del árbol y comprueban que lo escrito a mano en cada tipo y en cada una de sus fases concuerda con su `TipoExpedienteInstance.xml` y con su `domains.xml`. Un tipo nuevo queda cubierto por ellos **por el mero hecho de existir**: no hay nada que registrar ni que añadir.
+La conformidad de un tipo de expediente la dan los tests genéricos **ya existentes y escritos a mano** de `src/test/java/com/educaflow/tiposexpedientes/`, que recorren **todos** los tipos del árbol y comprueban que lo escrito a mano en cada tipo y en cada fase concuerda con su `TipoExpedienteInstance.xml` y su `domains.xml`.
+Un tipo nuevo queda cubierto por el mero hecho de existir: no hay nada que registrar.
 
-Por tanto:
+- **MUST NOT** generarse ningún test para este artefacto, en ninguna ubicación, **salvo la excepción de §4**.
+- **MUST NOT** editarse, ampliarse, debilitarse, exonerarse ni excluirse ningún test existente: los `.java` son la fuente de verdad y solo se editan a mano, fuera de este pipeline. Si uno falla, **el fallo está en el trámite generado**.
+- **MUST NOT** crearse un `agent_docs/*-rules.md` ni un skill generador para ellos: no son una proyección de markdown, a diferencia de `architecture-rules.md` y `view-rules.md`.
+- **MUST NOT** regenerarse con `/developer-create-arch-tests` ni con `/developer-create-view-tests`. Exclusión de las vistas del tipo de `view-rules.md`/`k-vistas` → `implementation.md` §"5. Prohibiciones duras".
+- **MUST NOT** proponerse tests unitarios de `PhaseEventManagerImpl`, `StateEventValidatorImpl` ni `InitialEventManagerImpl`: sus dependencias son el `Tramitador`, la base de datos y la generación de PDF; su verificación real es el build más el recorrido en runtime.
+- **MUST NOT** crearse **ninguna tarea de tests** en la descomposición ni escribirse **ningún** fichero bajo `src/test/...`, **salvo la excepción de §4**.
 
-- **MUST NOT** generarse ningún test para este artefacto, ni bajo `src/test/java/com/educaflow/tiposexpedientes/` ni en ninguna otra ubicación, **salvo la excepción de §4** (una clase auxiliar propia con lógica de negocio aislable, habilitada por `sdd-designer/template-expediente/tests-unitarios.md` §2).
-- **MUST NOT** editarse, ampliarse, debilitarse, exonerarse ni excluirse ninguno de los tests existentes. Los `.java` son la **fuente de verdad** y solo se editan a mano, fuera de este pipeline. Si uno falla, **el fallo está en el trámite generado**.
-- **MUST NOT** crearse un `agent_docs/*-rules.md` ni un skill generador para ellos: **no** son una proyección de markdown, a diferencia de `architecture-rules.md` y `view-rules.md`.
-- **MUST NOT** regenerarse con `/developer-create-arch-tests` ni con `/developer-create-view-tests`. Las vistas de los tipos de expediente están **excluidas** de `agent_docs/view-rules.md` y de los tests de `com.educaflow.views`, porque tienen formato propio preprocesado.
-- **MUST NOT** proponerse tests unitarios de los `PhaseEventManagerImpl`, `StateEventValidatorImpl` o `InitialEventManagerImpl`: sus dependencias son el `Tramitador`, la base de datos y la generación de PDF. Su verificación real es el build más el recorrido en runtime.
-- **MUST NOT** crearse, por tanto, **ninguna tarea de tests** en la descomposición, ni escribirse **ningún** fichero bajo `src/test/...`, **salvo la excepción de §4**: es el **único** caso en que este artefacto crea una tarea de test y escribe bajo `src/test/java/...`.
-
-En el caso normal el **descomponedor** no crea tareas de test y el **implementador** no materializa ninguna. No es un error ni una omisión: es lo que este artefacto prescribe. La única desviación posible es la de §4, y **MUST** cumplir sus condiciones para aplicarse.
+El caso normal (el descomponedor no crea tareas de test y el implementador no materializa ninguna) **no es un error ni una omisión**; la única desviación es §4 y **MUST** cumplir sus condiciones.
 
 ---
 
 ## 2. Qué exigen los tests ya existentes
 
-Esta es la lista de lo que se le va a exigir al tipo de expediente generado. El implementador la usa como criterio de «bien hecho»; el corrector-build, para entender un fallo (`build.md` §6). Los IDs son los que aparecen en el mensaje de error de cada test.
+Criterio de «bien hecho» para el implementador y clave de lectura de un fallo para el corrector-build (`build.md` §6). Los IDs son los del mensaje de error de cada test.
 
 ### 2.1 Estructura y ubicación
 
@@ -67,7 +66,7 @@ Esta es la lista de lo que se le va a exigir al tipo de expediente generado. El 
 | **E5** | **MUST NOT** declararse `triggerInitialEvent` (ninguna firma) en un `PhaseEventManagerImpl` |
 | **A1** | **MUST NOT** nombrarse un estado o un evento de forma que el método derivado (`onEnter<Estado>`, `trigger<Evento>`, `getForState<Estado>InEvent<Evento>`) coincida con el nombre de un método público de `PhaseEventManager`, `StateEventValidator` o `InitialEventManager`. Se compara **solo el nombre, sin firmas** |
 
-> **CRITICAL** — el nombre del estado en `onEnter<Estado>` va **SIN la fase**: la clase ya vive en el paquete de su fase. Lo mismo en `getForState<Estado>InEvent<Evento>`.
+> **CRITICAL** — el nombre del estado en `onEnter<Estado>` y en `getForState<Estado>InEvent<Evento>` va **SIN la fase**: la clase ya vive en el paquete de su fase.
 
 ### 2.6 `StateEventValidatorImpl`
 
@@ -96,7 +95,7 @@ Esta es la lista de lo que se le va a exigir al tipo de expediente generado. El 
 | **D2** | **MUST NOT** usarse ningún alias que no sea un estado del XML. En PlantUML un identificador sin declarar **no da error: crea un nodo nuevo en silencio** |
 | **D3** | **MUST** aparecer **todo** estado del XML, con el alias `<FASE>_<ESTADO>` (el identificador de PlantUML es **global**; dos estados homónimos en fases distintas se fundirían en un único nodo) |
 
-> **Lo que D1–D3 NO comprueban**: las **transiciones**. Su destino no está en el XML, así que **nadie verifica** que un evento lleve al estado dibujado. Mantenerlo fiel a la tabla de transiciones del diseño es responsabilidad del implementador.
+D1–D3 **no** comprueban las transiciones (su destino no está en el XML): mantenerlas fieles a la tabla de transiciones del diseño es responsabilidad del implementador.
 
 ### 2.9 Documentos PDF
 
@@ -104,23 +103,19 @@ Esta es la lista de lo que se le va a exigir al tipo de expediente generado. El 
 |---|---|
 | **P1** | Toda expresión Groovy de los `documentospdf/` del tipo (cada `nombreCampo`, cada `${expresion}` inline y cada `visible`) **MUST** compilar con `@TypeChecked` contra la entidad del `domains.xml` como `self` y `java.time.LocalDateTime` como `now`: cada propiedad existe en la entidad o en la relación navegada, cada FQCN resuelve (el enum es el de **esta** versión) y la sintaxis es válida. Las expresiones se leen del **XML resuelto que deja el build**, con el mismo parser que el runtime, así que los fragmentos `_*.xml` ya van expandidos. El mensaje trae el tipo, el fichero, la expresión y el error del compilador de Groovy |
 
-> **Lo que P1 NO comprueba**: lo que depende de los **datos** del expediente —una relación a `null` en mitad de la cadena, un patrón de `DateTimeFormatter` mal escrito—. Eso sigue fallando solo en runtime, y ahí lanza `RuntimeException` y **aborta el evento**: el documento no se emite con un dato de menos.
-
 ---
 
 ## 3. `design/test-e2e-desc.md` — se propaga VERBATIM
 
-- El descomponedor **MUST** copiarlo **literalmente** a `{iniciativa}/implementation/test-e2e-desc.md` (`decomposition.md` §5).
-- Es **contrato fijo hacia abajo**: **MUST NOT** modificarse, resumirse, renumerarse ni reescribirse.
-- **NO se ejecuta aquí**: lo ejecuta `/sdd-debug-with-test-e2e-desc` contra la aplicación real, en un paso posterior. Este artefacto no arranca la aplicación.
-- Si no existe, no pasa nada.
+- Copia literal del descomponedor y contrato fijo hacia abajo → `decomposition.md` §"5. Escribir el índice `tasks.md` y propagar `test-e2e-desc.md`".
+- **NO se ejecuta aquí**: lo ejecuta `/sdd-debug-with-test-e2e-desc` en un paso posterior; este artefacto no arranca la aplicación.
 
 ---
 
 ## 4. `design/test-unit-desc.md` — normalmente no hay nada que implementar
 
-Ese fichero contiene, para este artefacto, una **declaración de cobertura**: qué comprueba de este tipo cada familia de tests ya existentes (§2), y la constatación explícita de que **no se añade ningún test nuevo**, con su motivo.
+Para este artefacto es una **declaración de cobertura**: qué comprueba de este tipo cada familia de tests existentes (§2) y la constatación de que no se añade ningún test nuevo.
 
-- Cuando declara que el tipo de expediente **no lleva tests unitarios de clases**, **no hay nada que implementar**: **MUST NOT** crearse ninguna tarea ni ningún fichero, y **no es un error ni una omisión**.
-- **Única excepción a §1.** Si —excepcionalmente— describiera el test de una pieza de **lógica de negocio pura y aislable** que **no** vive en el `PhaseEventManagerImpl`, el `StateEventValidatorImpl` ni el `InitialEventManagerImpl`, entonces sí se crea una tarea de test para esa clase, ubicada en el **mismo paquete** de la clase bajo `src/test/java/...`, con `k-code-quality` entre sus skills, y se materializa delegando en `developer-code-implementer` con el texto de la tarea verbatim.
+- Si declara que el tipo **no lleva tests unitarios de clases**: **MUST NOT** crearse ninguna tarea ni ningún fichero; **no es un error ni una omisión**.
+- **Única excepción a §1.** Si describe el test de una pieza de **lógica de negocio pura y aislable** que **no** vive en el `PhaseEventManagerImpl`, el `StateEventValidatorImpl` ni el `InitialEventManagerImpl`: se crea una tarea de test para esa clase, en el **mismo paquete** de la clase bajo `src/test/java/...`, con `k-code-quality` entre sus skills, materializada delegando en `developer-code-implementer` con el texto de la tarea verbatim.
 - **MUST NOT** convertirse en tests las reglas de UI: se verifican como E2E en `test-e2e-desc.md`.

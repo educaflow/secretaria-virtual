@@ -1,10 +1,7 @@
 # Contrato del diseño de un tipo de expediente
 
-Define **qué produce el diseño de un trámite y de su tipo de expediente, y cómo**: la estructura de la carpeta `design/`, la estructura obligatoria del `design.md`, qué se materializa verbatim y qué se describe, el orden de los pasos, la especificación quirúrgica de las clases Java/Kotlin y el checklist.
-
-Lo lee, según su rol: el **diseñador** (produce el diseño completo en su carpeta `design_<n>/`), el **juez** (criterios para comparar dos diseños), el **enriquecedor** (qué ventajas incorporar y qué defectos sanear), el **verificador** (qué *debería* existir y con qué forma), el **corrector** (la regla a la que ajustar cada corrección), el **test-unitarios** (§15.2), el **verificador-test-unitarios** y el **corrector-test-unitarios**.
-
-El contrato de las vistas vive aparte, en `vistas.md`.
+Define **qué produce el diseño de un trámite y de su tipo de expediente, y cómo**: la estructura de `design/`, la estructura obligatoria del `design.md`, qué se materializa verbatim y qué se describe, el orden de los pasos, la especificación quirúrgica de las clases Java/Kotlin y el checklist.
+Quién lo lee y para qué → `README.md` §3. El contrato de las vistas vive aparte, en `vistas.md`.
 
 > **REQUIRED — coherencia con los skills técnicos.** Este contrato **resume** reglas cuya fuente de verdad son `k-tramite`, `k-tipo-expediente` (entero, con todos los ficheros que indexa su `SKILL.md`), `k-validaciones`, `k-datainit` y `k-secure-coding`. Solo el diseñador carga esos skills; los demás roles solo ven este contrato. Si se cambia algo aquí o allí, **MUST** mantenerse sincronizados.
 
@@ -12,11 +9,7 @@ El contrato de las vistas vive aparte, en `vistas.md`.
 
 ## 0. REGLA DE GENERALIDAD — léela antes que nada
 
-**CRITICAL.** Este contrato describe **el patrón**, nunca un trámite concreto.
-
-- **MUST NOT** aparecer en la parte normativa el nombre de ningún trámite, fase, estado, evento, campo, enum, perfil ni panel reales. Se usan **placeholders**.
-- **MUST NOT** escribirse ninguna regla que solo valga para un número fijo de fases, estados, eventos, documentos PDF o perfiles. El patrón **MUST** funcionar con **1, 2, 3 o N fases**; con **0, 1 o N** documentos PDF; con firma **en cliente, en servidor, en ambas o en ninguna**; con **0, 1 o N** registros de entrada/salida; con estados **con y sin** `profile`; con eventos **con y sin** guarda.
-- Todo ejemplo **MUST** ir encerrado en un bloque que empiece por `> **Ejemplo** (ilustrativo, NO normativo):`.
+**CRITICAL.** Este contrato describe **el patrón**, nunca un trámite concreto: placeholders en la parte normativa, ninguna regla que solo valga para un número fijo de fases/estados/eventos/PDFs/perfiles, y todo ejemplo en un bloque `> **Ejemplo** (ilustrativo, NO normativo):` → `README.md` §0.
 
 ### 0.1 Placeholders
 
@@ -39,7 +32,7 @@ El contrato de las vistas vive aparte, en `vistas.md`.
 
 ## 1. Qué produce el diseño (estructura de salida)
 
-El diseñador escribe, dentro de su carpeta `design_<n>/` (que al ganar el torneo se renombra a `design/`), **exactamente** esta estructura:
+El diseñador escribe en su carpeta `design_<n>/` (al ganar el torneo se renombra a `design/`) **exactamente** esta estructura:
 
 ```
 design/
@@ -55,7 +48,7 @@ design/
 └── test-e2e-desc.md                   ← tests E2E en Given/When/Then (§15.1)
 ```
 
-(`test-unit-desc.md` lo añade después el rol `test-unitarios` del motor; el diseñador **MUST NOT** escribirlo. Los logs `log_best.txt`, `log_revision.txt` y `log_revision_unit-test.txt` son del motor: no son contenido de diseño.)
+`test-unit-desc.md` lo añade el rol `test-unitarios`; el diseñador **MUST NOT** escribirlo → `README.md` §3. Los `log_*.txt` son del motor, no contenido de diseño.
 
 ### 1.1 Principio rector — materializar vs describir
 
@@ -65,16 +58,16 @@ design/
 | **Java (`.java`) y Kotlin (`.kt`)** | **MUST NOT** materializarlos. Se **describen con precisión quirúrgica** en `design.md` (§8, §9, §10) | Escribe el código a partir de esa descripción |
 
 - **MUST NOT** existir ningún `.java` ni `.kt` dentro de `design/`.
-- **MUST NOT** existir en `design/` ningún `i18n_es.csv` ni `i18n_ca.csv` (los genera el build; escribirlos a mano está **prohibido** y es un fallo bloqueante), ningún `estados.png` (lo genera `GenerateDocs`), ningún `States.java` (lo genera `GenerateStatesTask`) ni ningún fichero de data-init de trámites/tipos (los genera el build).
+- **MUST NOT** existir en `design/` ningún `i18n_es.csv` ni `i18n_ca.csv` (fallo **bloqueante**), ningún `estados.png`, ningún `States.java` ni ningún data-init de trámites/tipos: todos los genera el build.
 - **MUST NOT** existir en `design/` la carpeta `documentospdf/originales/` ni ningún `.pdf` binario: un impreso oficial de partida es material aportado a mano, no producto del diseño.
-- Los XML materializados **MUST** estar completos y ser válidos: no llevan `TODO`, ni `...`, ni placeholders sin resolver, ni atributos vacíos de esqueleto (`<button name="">` es un fallo bloqueante).
+- Los XML materializados **MUST** estar completos y ser válidos: sin `TODO`, sin `...`, sin placeholders sin resolver ni atributos vacíos de esqueleto (`<button name="">` es un fallo bloqueante).
 
 ### 1.2 Qué NO va en el diseño
 
-- **MUST NOT** incluir cuerpos de método Java/Kotlin implementados (nada de `if`/`for`/`switch` reales dentro de un método). La especificación de §9 y §10 del `design.md` es **declarativa**: listas ordenadas de acciones y de reglas, no código.
-- **EXCEPCIÓN — el DSL del validador (§10 del `design.md`) SÍ se escribe con su sintaxis literal.** Es declarativo, y su literalidad (nombres de reglas y **argumentos exactos**) es justo lo que se implementa sin margen de interpretación.
+- **MUST NOT** incluir cuerpos de método Java/Kotlin implementados (nada de `if`/`for`/`switch` dentro de un método): §9 y §10 del `design.md` son **declarativos**, listas ordenadas de acciones y de reglas.
+- **EXCEPCIÓN — el DSL del validador (§10 del `design.md`) SÍ se escribe con su sintaxis literal**: nombres de reglas y **argumentos exactos**, que se implementan sin margen de interpretación.
 - **MUST NOT** inventar fases, estados, eventos, campos ni documentos que la especificación no pida.
-- **MUST NOT** escribir nada fuera de la carpeta de la iniciativa. Todo cambio en el árbol real se **describe** o se materializa en `design/`; lo aplica `/sdd-implementer`.
+- **MUST NOT** escribir nada fuera de la carpeta de la iniciativa: todo cambio en el árbol real se describe o se materializa en `design/`, y lo aplica `/sdd-implementer`.
 
 ---
 
@@ -107,9 +100,8 @@ template: <valor copiado del specification.md>
 ## 15. Checklist del diseñador
 ```
 
-- `template:` se **copia verbatim** del frontmatter del `specification.md` de la iniciativa, incluido el valor `external`. **MUST NOT** escribirse de memoria el nombre de esta carpeta de plantillas: con un `--template-dir` externo sería un dato falso, y `/sdd-implementer` lo heredaría tal cual.
-
-Los apartados §3–§15 de **este contrato** definen el contenido exigido a cada una de esas secciones. La numeración de las secciones del `design.md` es la de arriba; las referencias cruzadas de este contrato usan los nombres de sección, no el número.
+- `template:` se **copia verbatim** del frontmatter del `specification.md`, incluido el valor `external` (contrato fijo del motor → `SKILL.md` §2.2). **MUST NOT** escribirse de memoria el nombre de esta carpeta de plantillas: con un `--template-dir` externo sería un dato falso que `/sdd-implementer` heredaría.
+- §3–§15 de **este contrato** definen el contenido exigido a cada sección; las referencias cruzadas de este contrato usan los **nombres** de sección del `design.md`, no su número.
 
 ---
 
@@ -140,10 +132,10 @@ Una tabla con **exactamente** estas filas:
 
 Reglas:
 
-- **MUST NOT** llevar el `<Code>` guiones, underscores ni espacios: es el prefijo del nombre de la entidad y del patrón de nombres de vista. El `snake_case` es para la **carpeta**, no para el `code`.
+- **MUST NOT** llevar el `<Code>` guiones, underscores ni espacios: es el prefijo del nombre de la entidad y de las vistas; el `snake_case` es de la **carpeta**.
 - **MUST NOT** anidar un trámite dentro de otro.
-- La carpeta de versión se descubre **a cualquier profundidad**; los segmentos intermedios son solo agrupación. Su **nombre** MUST ser único bajo su trámite.
-- **Iniciativa de MODIFICACIÓN de una versión existente** (la spec lo declara en su línea «Versión»): la tabla lleva una fila adicional `| Modificación de | <carpeta de versión existente> |` con los valores del trámite **real** (es lo que el descomponedor de `/sdd-implementer` usa para detectar la modificación — §8 y §9). La tabla **MUST** ir completa aunque el delta no cambie ninguno de sus valores; **MUST NOT** sustituirse por `*(sin cambios)*` (§8).
+- La carpeta de versión se descubre **a cualquier profundidad** (los segmentos intermedios son solo agrupación); su **nombre** MUST ser único bajo su trámite.
+- **Iniciativa de MODIFICACIÓN de una versión existente** (la spec lo declara en su línea «Versión»): fila adicional `| Modificación de | <carpeta de versión existente> |` con los valores del trámite **real** (con ella el descomponedor de `/sdd-implementer` detecta la modificación — §8 y §9). La tabla **MUST** ir completa aunque el delta no cambie ningún valor; **MUST NOT** sustituirse por `*(sin cambios)*` (§8).
 
 ---
 
@@ -151,7 +143,7 @@ Reglas:
 
 ### 5.1 Una tabla por fase
 
-Una subsección `### Fase <FASE> — <title de la fase>` por cada fase, en el **orden en que se declaran** en el `TipoExpedienteInstance.xml` (el orden se conserva y se verifica), con una tabla de una fila por estado:
+Una subsección `### Fase <FASE> — <title de la fase>` por cada fase, en el **orden en que se declaran** en el `TipoExpedienteInstance.xml` (el orden se verifica), con una fila por estado:
 
 | estado | title | perfil | eventos | inicial | closed |
 |---|---|---|---|---|---|
@@ -161,11 +153,11 @@ Reglas:
 
 - **MUST** haber **exactamente un** estado con `inicial = sí` en **todo el tipo** (no uno por fase).
 - La columna `eventos` **MUST** reflejar el atributo `events` en su **orden literal**.
-- **MUST NOT** aparecer `EXIT` en la columna `eventos`: `TramitadorController` lo intercepta antes del `Tramitador` y sería código muerto. `EXIT` es un **botón puro de UI** (ver `vistas.md`).
+- **MUST NOT** aparecer `EXIT` en `eventos`: `TramitadorController` lo intercepta antes del `Tramitador`; es un **botón puro de UI** (`vistas.md`).
 - `DELETE` **sí** se declara en `events` del estado desde el que se pueda borrar.
-- La columna `perfil` **MUST** contener un valor del enum `Profile` (`CREADOR`, `TRAMITADOR`, `COLABORADOR`, `AFECTADO`, `SECRETARIO`, `DIRECTOR`, `AUDITOR`) o `—`.
-- **A1 — nombres reservados. MUST NOT** nombrar un estado o un evento de forma que el método derivado (`onEnter<Estado>`, `trigger<Evento>`, `getForState<Estado>InEvent<Evento>`) coincida con un método público de `PhaseEventManager`, `StateEventValidator` o `InitialEventManager` (se compara solo el nombre, sin firma). En particular **MUST NOT** llamarse un estado `STATE`, ni un evento `INITIAL_EVENT`.
-- El `title` de la fase **no es documental**: es el texto que el usuario ve en la cabecera de **todos** los formularios.
+- La columna `perfil` **MUST** ser un valor del enum `Profile` (`CREADOR`, `TRAMITADOR`, `COLABORADOR`, `AFECTADO`, `SECRETARIO`, `DIRECTOR`, `AUDITOR`) o `—`.
+- **A1 — nombres reservados. MUST NOT** nombrar un estado o evento cuyo método derivado (`onEnter<Estado>`, `trigger<Evento>`, `getForState<Estado>InEvent<Evento>`) coincida por nombre (sin firma) con un método público de `PhaseEventManager`, `StateEventValidator` o `InitialEventManager`; en particular **MUST NOT** llamarse un estado `STATE` ni un evento `INITIAL_EVENT`.
+- El `title` de la fase **no es documental**: es la cabecera que el usuario ve en **todos** los formularios.
 
 ### 5.2 Tabla de transiciones — la fuente de verdad de los `updateState`
 
@@ -180,27 +172,27 @@ Una única tabla, con **una fila por transición**:
 Reglas:
 
 - **MUST** haber una fila por cada pareja (estado, evento) declarada, más la fila del arranque.
-- **Arranque**: fila con `fase origen`/`estado origen` = `[*]`, evento `—`, destino = el estado `inicial`.
-- **`DELETE`**: fila con `fase destino`/`estado destino` = `[*]`. El expediente se elimina; su `triggerDelete` **MUST NOT** llamar a `updateState`.
-- Una transición **puede cruzar de fase**: no requiere nada especial (`updateState(States.<OtraFase>.<ESTADO>)`); su `onEnter` lo atiende el manager de la fase **destino**.
-- Un evento **puede ramificar** a varios destinos: entonces hay **varias filas** con el mismo (origen, evento) y distinta `guarda`. La guarda **MUST** ser una condición sobre **un campo** de la entidad (típicamente un enum) y **MUST** cubrir todos los valores posibles o declarar explícitamente el `default` como error.
-- Un evento **puede no cambiar de estado** (destino = origen, guarda `—`): es legítimo y significa que su `trigger*` **no** llama a `updateState`.
-- Un mismo evento declarado en **varios estados** de la misma fase produce **varias filas** y **un solo** `trigger<Evento>` (sección «Especificación de los PhaseEventManagerImpl»), pero **un método de validación por estado** (sección «Especificación de los StateEventValidatorImpl»). Esta asimetría es deliberada.
+- **Arranque**: `fase origen`/`estado origen` = `[*]`, evento `—`, destino = el estado `inicial`.
+- **`DELETE`**: `fase destino`/`estado destino` = `[*]`; el expediente se elimina y su `triggerDelete` no llama a `updateState` (§11.2).
+- Una transición **puede cruzar de fase** sin nada especial (`updateState(States.<OtraFase>.<ESTADO>)`); su `onEnter` lo atiende el manager de la fase **destino**.
+- Un evento **puede ramificar**: varias filas con el mismo (origen, evento) y distinta `guarda`. La guarda **MUST** ser una condición sobre **un campo** de la entidad (típicamente un enum) y **MUST** cubrir todos los valores posibles o declarar el `default` como error.
+- Un evento **puede no cambiar de estado** (destino = origen, guarda `—`): es legítimo y su `trigger*` **no** llama a `updateState`.
+- Un mismo evento en **varios estados** de la fase: **varias filas**, **un solo** `trigger<Evento>` y **un método de validación por estado** (asimetría deliberada, §12.1).
 
 ### 5.3 `estados.puml` materializado
 
-**MUST** existir `design/estados.puml` y **MUST** ser una proyección fiel de §5.1 y §5.2:
+**MUST** existir `design/estados.puml`, proyección fiel de §5.1 y §5.2:
 
-- Cada fase se dibuja como un **estado compuesto** `state <FASE> { ... }`.
-- **CRITICAL — el alias de todo estado MUST ser `<FASE>_<ESTADO>`**: en PlantUML el identificador es **global**, mientras que en el XML el nombre solo es único dentro de su fase; dos estados homónimos en fases distintas se fundirían en un único nodo.
-- **MUST NOT** usarse ningún alias que no corresponda a un estado declarado: PlantUML **no da error**, crea un nodo nuevo en silencio.
+- Cada fase es un **estado compuesto** `state <FASE> { ... }`.
+- **CRITICAL — el alias de todo estado MUST ser `<FASE>_<ESTADO>`**: en PlantUML el identificador es global y dos estados homónimos de fases distintas se fundirían en un nodo.
+- **MUST NOT** usarse un alias que no corresponda a un estado declarado: PlantUML no da error, crea un nodo nuevo en silencio.
 - **MUST** aparecer **todo** estado del XML.
-- **CRITICAL — el diagrama lleva exactamente una agrupación `state <FASE> { ... }` por cada fase declarada en el `TipoExpedienteInstance.xml`**, sean **una, dos o N**, y **todas** las transiciones de la tabla de transiciones (§5.2), ni una más ni una menos. El número de bloques y de flechas no lo fija ningún esqueleto: lo fija la máquina de estados del tipo que se está diseñando.
-- Etiqueta de la transición: `<EVENTO>` si no hay guarda, `<EVENTO>[<campo>=<VALOR>]` si la hay.
+- **CRITICAL — exactamente una agrupación `state <FASE> { ... }` por cada fase del `TipoExpedienteInstance.xml`** (una, dos o N) y **todas** las transiciones de §5.2, ni una más ni una menos: el número de bloques y flechas lo fija la máquina de estados, no un esqueleto.
+- Etiqueta de la transición: `<EVENTO>` sin guarda, `<EVENTO>[<campo>=<VALOR>]` con guarda.
 - Un estado `closed` se anota `<FASE>_<ESTADO> : closed`.
-- El arranque es `[*] --> <FASE>_<ESTADO INICIAL>`; `DELETE` es `<FASE>_<ESTADO> -> [*] : DELETE`.
+- Arranque `[*] --> <FASE>_<ESTADO INICIAL>`; `DELETE` es `<FASE>_<ESTADO> -> [*] : DELETE`.
 
-> **Ejemplo** (ilustrativo, NO normativo) de esqueleto. Se dibujan **dos** fases con un estado cada una **solo** para poder mostrar el alias cualificado y una transición entre fases; no es la forma obligatoria. Un tipo de **una** sola fase lleva **un** bloque `state`, uno de **N** fases lleva **N**, y cada fase lleva tantas líneas `state "<ESTADO…>" as …` como estados declare:
+> **Ejemplo** (ilustrativo, NO normativo) de esqueleto: dos fases con un estado cada una **solo** para mostrar el alias cualificado y una transición entre fases; un tipo de **una** fase lleva **un** bloque `state`, uno de **N** lleva **N**, cada uno con tantas líneas `state "<ESTADO…>" as …` como estados declare:
 >
 > ```
 > @startuml
@@ -223,7 +215,7 @@ Reglas:
 > @enduml
 > ```
 
-**MUST NOT** incluirse `estados.png` en el diseño: lo renderiza `GenerateDocs`, que `./run.sh` ya ejecuta.
+**MUST NOT** incluirse `estados.png`: lo renderiza `GenerateDocs`, que `./run.sh` ya ejecuta.
 
 ### 5.4 `TipoExpedienteInstance.xml` materializado
 
@@ -247,10 +239,10 @@ Reglas:
 ```
 
 - **MUST** escribirse siempre `events`, aunque sea `events=""`: omitirlo equivale en silencio a vacío.
-- **MUST NOT** usarse un `<states>` suelto en la raíz: es el formato anterior a las fases y el parseo aborta.
+- **MUST NOT** usarse un `<states>` suelto en la raíz: formato anterior a las fases, el parseo aborta.
 - **MUST NOT** usarse `ambitoCreador`/`ambitoResponsable`/`ambitoAuditor`: hoy son inertes.
 - `<acl>` es opcional y hermano de `<fases>`: los perfiles que da **solo esta versión** (§14).
-- Un tag desconocido lo **ignora JAXB en silencio**: cualquier typo aplica el default sin avisar.
+- Un tag desconocido lo **ignora JAXB en silencio**: un typo aplica el default sin avisar.
 
 ### 5.5 `TramiteInstance.xml` materializado
 
@@ -273,7 +265,10 @@ Reglas:
 </Tramite>
 ```
 
-`<permitidoPresentarEnRepresentacion>` es opcional (por defecto `false`); si es `true`, la versión **MUST** pedir y validar a la persona interesada, que nace vacía. `<acl>` también es opcional, y lleva los perfiles que da el trámite en todas sus versiones (§14). **MUST NOT** usarse `<publico>` (no tiene ningún efecto) ni `<privado>` (no existe). Si el `<help>` contiene `]]>`, el generador lanza `RuntimeException`.
+- `<permitidoPresentarEnRepresentacion>` es opcional (default `false`); si es `true`, la versión **MUST** pedir y validar a la persona interesada, que nace vacía.
+- `<acl>` es opcional: los perfiles que da el trámite en todas sus versiones (§14).
+- **MUST NOT** usarse `<publico>` (sin efecto) ni `<privado>` (no existe).
+- Si el `<help>` contiene `]]>`, el generador lanza `RuntimeException`.
 
 ---
 
@@ -287,12 +282,12 @@ Reglas:
 
 **CRITICAL — la columna «quién lo rellena» es normativa y decide la frontera de confianza.**
 
-- `usuario` = el valor lo aporta la persona desde el formulario en algún evento. **Solo estos campos pueden aparecer en un `field(...)` del validador** (§12.3 **de este contrato**).
-- `servidor` = lo dicta el servidor (PDFs generados por un `trigger*`, resguardos de registro, campos calculados, snapshots). **MUST NOT** aparecer en ningún `field(...)`.
-- **Motivo (CRITICAL):** el `Tramitador` construye el `AllowProperties` de cada evento **a partir de las reglas del validador**. Un campo que no está en ningún `field(...)` de esa pareja (estado, evento) **no se copia** desde la petición; darle entrada lo hace **escribible por el cliente**. Declarar los campos es exactamente lo que los hace editables, así que la columna no es documentación: es la lista de permisos.
-- **MUST NOT** confiarse en `readonly`, `showIf` o `hidden` de la vista como defensa: no lo son.
-- **MUST NOT** listar en esta tabla los campos heredados de `Expediente`: `tipoExpediente`, `name`, `numeroExpediente`, `codePhase`, `namePhase`, `codeState`, `nameState`, `fechaUltimoEstado`, `abierto`, `historialEstados`, `centro`, `usuarioRegistrador`, `personaSolicitante`, `personaInteresada`. Tampoco los heredados de `ExpedienteResoluble` si la entidad extiende de ella (§6.3). Redeclararlos en el `domains.xml` está prohibido. (Sí pueden **referenciarse** desde §8, §9 y §11 **del `design.md`** y desde las vistas.)
-- Todo campo `servidor` **MUST** estar respaldado por al menos una acción de las secciones «Especificación del InitialEventManagerImpl» o «Especificación de los PhaseEventManagerImpl» del `design.md` que lo asigne; si ninguna lo asigna, o sobra el campo o falta la acción.
+- `usuario` = lo aporta la persona desde el formulario en algún evento. **Solo estos campos pueden aparecer en un `field(...)` del validador** (§12.3).
+- `servidor` = lo dicta el servidor (PDFs de un `trigger*`, resguardos de registro, calculados, snapshots). **MUST NOT** aparecer en ningún `field(...)`.
+- **Motivo (CRITICAL):** el `Tramitador` construye el `AllowProperties` de cada evento **a partir de las reglas del validador**, así que declarar un campo en un `field(...)` es exactamente lo que lo hace **escribible por el cliente**: la columna es la lista de permisos.
+- **MUST NOT** confiarse en `readonly`, `showIf` o `hidden` de la vista como defensa.
+- **MUST NOT** listar los campos heredados de `Expediente` (`tipoExpediente`, `name`, `numeroExpediente`, `codePhase`, `namePhase`, `codeState`, `nameState`, `fechaUltimoEstado`, `abierto`, `historialEstados`, `centro`, `usuarioRegistrador`, `personaSolicitante`, `personaInteresada`) ni los de `ExpedienteResoluble` si extiende de ella (§6.3); redeclararlos en el `domains.xml` está prohibido. Sí pueden **referenciarse** desde §8, §9 y §11 del `design.md` y desde las vistas.
+- Todo campo `servidor` **MUST** estar respaldado por al menos una acción de «Especificación del InitialEventManagerImpl» o «Especificación de los PhaseEventManagerImpl» que lo asigne; si ninguna lo asigna, sobra el campo o falta la acción.
 
 > **Ejemplo** (ilustrativo, NO normativo): un campo `many-to-one` a `com.axelor.meta.db.MetaFile` que un `trigger*` rellena con el PDF que acaba de generar es `servidor`; el `MetaFile` que la persona sube desde el formulario es `usuario`.
 
@@ -304,24 +299,24 @@ Una fila por ítem:
 |---|---|---|---|---|
 | `<Nombre><Entidad>` | `sí`/`—` | `<ITEM>` | … | … o `—` |
 
-- **CRITICAL** — todos los tipos de expediente comparten el paquete `com.educaflow.subsystem.expedientes.db`, así que el `name` de todo enum propio **MUST** llevar `<Entidad>` como **sufijo** para no colisionar entre tipos ni entre versiones.
+- **CRITICAL** — el `name` de todo enum propio **MUST** llevar `<Entidad>` como **sufijo**: todos los tipos comparten el paquete `com.educaflow.subsystem.expedientes.db`.
 - `value` solo aplica si el enum es `numeric="true"`.
 
 ### 6.3 `domains.xml` materializado
 
 **MUST** existir `design/domains.xml`:
 
-- **MUST** declarar `<module name="expedientes" package="com.educaflow.subsystem.expedientes.db"/>`. **MUST NOT** cambiarse: el paquete está hardcodeado en los build-tools y en los tests.
-- **CRITICAL — la entidad del tipo MUST ser la PRIMERA `<entity>` del fichero** en orden de documento. Es convenio puro, no hay marca. **MUST NOT** ponerse una entidad auxiliar por delante.
-- **MUST** ser `<entity name="<Entidad>" extends="Expediente">` **o** `<entity name="<Entidad>" extends="ExpedienteResoluble">`. La base se elige según el trámite: `Expediente` por defecto; `ExpedienteResoluble` —la entidad base **compartida** de `src/main/java/com/educaflow/tramites/shared/expedienteresoluble/domains.xml`, que no es un tipo de expediente (no tiene `TipoExpedienteInstance.xml`)— cuando el trámite termina en **resolución firmada con registro de salida**. Mismo `<module>` y misma unidad de persistencia (JOINED) que `Expediente`: la clase generada vive igualmente en `com.educaflow.subsystem.expedientes.db`, aunque el XML esté en `tramites/shared/`.
-  - Con `extends="Expediente"`, el tipo hereda solo los campos de `Expediente` y **MUST** declarar él mismo los `MetaFile` del ciclo de resolución que necesite (los que cite la columna «en qué campo se guarda» de §7).
-  - Con `extends="ExpedienteResoluble"`, hereda además, sin redeclararlos, los 6 `many-to-one` a `MetaFile` y los 6 `<datetime>` del ciclo de resolución (solicitud generada, firma de la solicitud, registro de entrada, resolución, firma de la resolución, registro de salida): la lista literal de nombres está en `k-tipo-expediente/modelo.md` §1. Los que esa base no trae —los campos comunes de la fase `VERIFICACION` que apliquen y todos los propios del trámite— **MUST** declararlos el tipo igualmente.
-  - Si alguna vista del diseño incluye un panel `expedienteresoluble.*`, la base **MUST** ser `ExpedienteResoluble` (`vistas.md` §2.3).
-  - Sin el `extends` (de la base que sea), la inyección del `<extra-code-model>` avisa pero **no detiene el build**.
+- **MUST** declarar `<module name="expedientes" package="com.educaflow.subsystem.expedientes.db"/>`; **MUST NOT** cambiarse (hardcodeado en build-tools y tests).
+- **CRITICAL — la entidad del tipo MUST ser la PRIMERA `<entity>` del fichero** (convenio puro, no hay marca); **MUST NOT** ponerse una auxiliar por delante.
+- **MUST** ser `<entity name="<Entidad>" extends="Expediente">` **o** `extends="ExpedienteResoluble"`: `Expediente` por defecto; `ExpedienteResoluble` (base **compartida** de `src/main/java/com/educaflow/tramites/shared/expedienteresoluble/domains.xml`, que no es un tipo de expediente) cuando el trámite termina en **resolución firmada con registro de salida**.
+  - Con `extends="Expediente"`, el tipo **MUST** declarar él mismo los `MetaFile` del ciclo de resolución que necesite (los de la columna «en qué campo se guarda» de §7).
+  - Con `extends="ExpedienteResoluble"`, hereda sin redeclararlos los 6 `many-to-one` a `MetaFile` y los 6 `<datetime>` del ciclo de resolución (lista literal en `k-tipo-expediente/modelo.md` §1); los campos comunes de `VERIFICACION` que apliquen y todos los propios **MUST** declararlos el tipo igualmente.
+  - Si alguna vista incluye un panel `expedienteresoluble.*`, la base **MUST** ser `ExpedienteResoluble` (`vistas.md` §2.3).
+  - Sin el `extends`, la inyección del `<extra-code-model>` avisa pero **no detiene el build**.
 - Los enums van como `<enum>` hermanos de la entidad, con el sufijo de §6.2.
 - **MUST** ser `<extra-code-model>` y no `<extra-code>`: el primero inyecta en la entidad, el segundo en el `Repository`.
 
-**Regla de obligatoriedad (CRITICAL, específica de expedientes).** **MUST NOT** usarse `required="true"` en el `domains.xml` de un tipo de expediente para un campo que la persona rellena durante la tramitación: el expediente existe en BD desde el estado inicial, con todos esos campos vacíos, y un `NOT NULL` lo haría inguardable. La obligatoriedad de un campo es **por pareja (estado, evento)** y vive en el DSL del validador (`+Required()`), nunca en el modelo. Ver §12 y §13 **de este contrato**.
+**Regla de obligatoriedad (CRITICAL, específica de expedientes).** **MUST NOT** usarse `required="true"` en el `domains.xml` para un campo que la persona rellena durante la tramitación: el expediente existe en BD desde el estado inicial con esos campos vacíos y un `NOT NULL` lo haría inguardable. La obligatoriedad es **por pareja (estado, evento)** y vive en el DSL del validador (`+Required()`), nunca en el modelo (§12, §13).
 
 - ✅ CORRECTO: `<string name="<campo>"/>` en el modelo + `field(model::get<Campo>) { +Required() }` en la pareja (estado, evento) donde se pide.
 - ❌ INCORRECTO: `<string name="<campo>" required="true"/>` (rompe el alta del expediente y los estados intermedios).
@@ -357,15 +352,15 @@ Una fila por ítem:
 </extra-code-model>
 ```
 
-- Si el tipo genera **cero** PDFs, **MUST NOT** llevar el bloque.
-- Los ficheros con prefijo `_` (fragmentos) **MUST NOT** tener constante: no generan PDF propio.
-- El bloque lo **reescribe el build** en cada compilación: **MUST NOT** personalizarse más allá de las constantes que correspondan a los documentos reales.
+- Con **cero** PDFs, **MUST NOT** llevar el bloque.
+- Los fragmentos (prefijo `_`) **MUST NOT** tener constante: no generan PDF propio.
+- El bloque lo **reescribe el build** en cada compilación: **MUST NOT** personalizarse más allá de las constantes de los documentos reales.
 
 ---
 
 ## 7. Sección «Documentos PDF»
 
-Una tabla, con una fila por documento generable (0..N filas; si el tipo no genera ninguno, la sección lo dice en una frase y no lleva tabla):
+Una tabla con una fila por documento generable (0..N; sin ninguno, la sección lo dice en una frase y no lleva tabla):
 
 | fichero | constante | en qué transición se genera | en qué campo se guarda | quién lo firma | campo de firma | se registra |
 |---|---|---|---|---|---|---|
@@ -375,21 +370,21 @@ Y una lista aparte de los **fragmentos** `documentospdf/_<fragmento>.xml` con qu
 
 Reglas:
 
-- **CRITICAL — la carpeta MUST llamarse `documentospdf`.** `documentos/` se resuelve pero **no** se escanea para el enum: el documento queda muerto sin aviso. **MUST NOT** usarse.
-- Los nombres de fichero **MUST** ir en `camelCase`, sin espacios ni guiones. Se convierten en la constante del enum (`UPPER_SNAKE_CASE`).
-- **CRITICAL — todo documento que alguien firma MUST marcar el hueco de esa firma con `campoFirma="<campoFirma>"`**: en un `<documentoFormulario>`, en el `<texto>` del recuadro de firma, que **MUST** llevar `rowSpan`; en un `<documentoTexto>`, en el `<espacio>` del hueco. Quien firma indica ese nombre y no unas coordenadas, así que la firma sigue a su hueco aunque el contenido lo desplace.
+- **CRITICAL — la carpeta MUST llamarse `documentospdf`**; `documentos/` **MUST NOT** usarse: se resuelve pero no se escanea para el enum y el documento queda muerto sin aviso.
+- Los nombres de fichero **MUST** ir en `camelCase`, sin espacios ni guiones (se convierten en la constante `UPPER_SNAKE_CASE`).
+- **CRITICAL — todo documento que alguien firma MUST marcar el hueco con `campoFirma="<campoFirma>"`**: en un `<documentoFormulario>`, en el `<texto>` del recuadro de firma, que **MUST** llevar `rowSpan`; en un `<documentoTexto>`, en el `<espacio>` del hueco. Así la firma sigue a su hueco aunque el contenido lo desplace.
   - El nombre es un identificador (`[A-Za-z][A-Za-z0-9_]*`), único en el documento, y dice **quién firma**: `firmaSolicitante`, `firmaDirector`.
   - **MUST** ser el mismo en las tres piezas: el atributo `campoFirma` del XML, la columna «campo de firma» de esta tabla y el argumento de la firma (la `<action-method>` de AutoFirma, `vistas.md` §6, o la constante de `FIRMAR_SERVIDOR`, §11).
-  - El elemento con `campoFirma` **MUST NOT** llevar `visible`: oculto no deja campo de firma, y firmar aborta el evento.
+  - El elemento con `campoFirma` **MUST NOT** llevar `visible`: oculto no deja campo de firma y firmar aborta el evento.
   - Un hueco que nadie firma **MUST NOT** llevar `campoFirma`.
 - **MUST NOT** convivir un `<doc>.xml` y un `<doc>.pdf` con el mismo nombre: el build aborta por ambigüedad.
-- Hay **dos tipos de documento**, por elemento raíz: `<documentoFormulario>` (tabla sobre una rejilla de 12 columnas, bilingüe) y `<documentoTexto>` (prosa, un solo idioma). El diseño **MUST** decir de qué tipo es cada documento.
-- El `<titulo>` es **solo** del `<documentoFormulario>`. En un `<documentoTexto>` un encabezado es un `<parrafo negrita="true" mayusculas="true" alineamiento="izquierda">`.
-- Un fichero cuyo nombre empieza por `_` es un **fragmento**: raíz `<fragmento>`, **no** genera PDF propio y **no** tiene constante. Cada XSD declara **su** `<fragmento>`: un documento **MUST NOT** incluir un fragmento del otro tipo.
+- Dos tipos de documento, por raíz: `<documentoFormulario>` (rejilla de 12 columnas, bilingüe) y `<documentoTexto>` (prosa, un idioma). El diseño **MUST** decir de qué tipo es cada uno.
+- `<titulo>` es **solo** del `<documentoFormulario>`; en un `<documentoTexto>` un encabezado es `<parrafo negrita="true" mayusculas="true" alineamiento="izquierda">`.
+- Un fichero `_<fragmento>.xml` es un **fragmento**: raíz `<fragmento>`, sin PDF propio ni constante. Cada XSD declara **su** `<fragmento>`: un documento **MUST NOT** incluir un fragmento del otro tipo.
 - `<include href="_<fragmento>.xml"/>` va **solo** como hijo directo de la raíz del documento o de un `<fragmento>`, **nunca** dentro de una `<seccion>`.
-- Los `colspan` de cada `<fila>` de un `<documentoFormulario>` **MUST** sumar 12 o un múltiplo de 12; un elemento **MUST NOT** cruzar el límite de 12. En un `<documentoTexto>`, cada `<fila>` de una `<tabla>` **MUST** llevar exactamente un hijo por columna.
-- `<valenciano>` y `<castellano>` **MUST** ir como **elementos hijos**, nunca como atributos. Omitir `<valenciano>` → lo traduce el build; ponerlo **vacío** → solo castellano. **MUST NOT** quitarse un `<valenciano>` ya escrito para que lo retraduzca el build.
-- **CRITICAL — los fallos de evaluación de las expresiones en runtime ABORTAN EL EVENTO**: cada `nombreCampo` y cada `${expresion}` inline se evalúa como **Groovy** con el contexto `{ self = el expediente, now = LocalDateTime.now() }`; una expresión que revienta, o un `visible`/`check` que no devuelve `Boolean`, lanza `RuntimeException` y el evento **no** termina: no se emite un documento con un dato de menos. El test **P1** (`ExpresionesDeDocumentoTest`, en el build) compila cada expresión contra la entidad y caza la propiedad inexistente y el FQCN que no resuelve, pero **no** lo que depende de los datos (relación a `null` en la cadena, patrón de fecha). El diseño **MUST** usar solo rutas `self.*` que existan en la entidad (o en `Expediente`), y el paso de verificación final **MUST** exigir revisar el PDF generado en runtime.
+- Los `colspan` de cada `<fila>` de un `<documentoFormulario>` **MUST** sumar 12 o un múltiplo; un elemento **MUST NOT** cruzar el límite de 12. En un `<documentoTexto>`, cada `<fila>` de una `<tabla>` **MUST** llevar exactamente un hijo por columna.
+- `<valenciano>` y `<castellano>` **MUST** ir como **elementos hijos**, nunca atributos. Omitir `<valenciano>` → lo traduce el build; **vacío** → solo castellano. **MUST NOT** quitarse un `<valenciano>` ya escrito para que lo retraduzca el build.
+- **CRITICAL — los fallos de evaluación de las expresiones en runtime ABORTAN EL EVENTO** (`nombreCampo` y `${expresion}` se evalúan como Groovy con `{ self = el expediente, now = LocalDateTime.now() }`; una expresión que revienta o un `visible`/`check` no `Boolean` lanza `RuntimeException`). El diseño **MUST** usar solo rutas `self.*` que existan en la entidad (o en `Expediente`), y el paso de verificación final **MUST** exigir revisar el PDF generado en runtime.
 
 Raíces admitidas:
 
@@ -417,7 +412,7 @@ Raíces admitidas:
 </documentoTexto>
 ```
 
-(Un fragmento es idéntico salvo que su raíz es `<fragmento>` y que no lleva `<titulo>`; el formato completo de los dos tipos está en `k-tipo-expediente` → `documentos.md` y `documentotexto.md`.)
+Un fragmento es idéntico salvo que su raíz es `<fragmento>` y no lleva `<titulo>`; formato completo en `k-tipo-expediente` → `documentos.md` y `documentotexto.md`.
 
 ---
 
@@ -430,11 +425,11 @@ Una tabla con **exactamente** estas columnas y este título de sección (los usa
 
 Reglas:
 
-- **MUST** haber **una fila por cada fichero real del árbol** que la implementación crea o modifica; ni una de más ni una de menos. Las rutas son **relativas a la raíz del proyecto**.
-- **MUST NOT** aparecer ningún `i18n_*.csv`, `estados.png`, `States.java`, data-init generado, ni ningún fichero bajo `build/`.
-- La columna `Acción` es `Crear` o `Modificar`. Una fila `Crear` cuyo destino ya exista en el árbol real es un diseño **erróneo**: debe ser `Modificar`, y entonces el XML del diseño **MUST** ser el fichero real como base **más** el delta (se copia verbatim y sobrescribe).
-- La columna `Skill` nombra el skill que gobierna ese fichero.
-- La columna `Descripción` dice, para un XML, **de qué fichero de `design/` se copia**; para un `.java`/`.kt`, **qué sección de `design.md` lo especifica**.
+- **MUST** haber **una fila por cada fichero real del árbol** que la implementación crea o modifica, ni una de más ni una de menos; rutas **relativas a la raíz del proyecto**.
+- **MUST NOT** aparecer ningún `i18n_*.csv`, `estados.png`, `States.java`, data-init generado ni fichero bajo `build/`.
+- `Acción` es `Crear` o `Modificar`. Un `Crear` cuyo destino ya exista en el árbol es **erróneo**: es `Modificar`, y el XML del diseño **MUST** ser el fichero real como base **más** el delta.
+- `Skill` nombra el skill que gobierna ese fichero.
+- `Descripción`: para un XML, **de qué fichero de `design/` se copia**; para un `.java`/`.kt`, **qué sección de `design.md` lo especifica**.
 
 Inventario mínimo (rutas relativas a `src/main/java/com/educaflow/tramites/`):
 
@@ -451,18 +446,18 @@ Inventario mínimo (rutas relativas a `src/main/java/com/educaflow/tramites/`):
 | `<tramite>/…/<vN>/<fase>/views.xml` | Crear | `k-tipo-expediente` |
 | `<tramite>/…/<vN>/documentospdf/<doc>.xml` | Crear | `k-tipo-expediente` |
 
-Las tres filas de fase se repiten **por cada fase**; la de `documentospdf` **por cada documento y fragmento**. Si el tipo no genera PDFs, esas filas no existen.
+Las tres filas de fase se repiten **por cada fase**; la de `documentospdf`, **por cada documento y fragmento** (sin PDFs, no existen).
 
 **Iniciativa de MODIFICACIÓN de una versión existente** (la spec lo declara en su línea «Versión»; es un delta):
 
-- El inventario mínimo de arriba **NO aplica**: la tabla lista **SOLO** los ficheros realmente tocados por el delta, normalmente con acción `Modificar` (con `Crear` solo lo genuinamente nuevo: una fase nueva, un documento nuevo…).
-- Cada XML con `Modificar` se materializa en `design/` **completo**, con el fichero real del árbol como base **más** el delta (se copiará verbatim y sobrescribirá).
-- Si el delta añade o cambia perfiles (§14), el fichero maestro que los lleva (`TramiteInstance.xml` o `TipoExpedienteInstance.xml`) es una fila `Modificar` aunque el delta no toque nada más de él, materializado entero con sus `<ace>` nuevos.
+- El inventario mínimo **NO aplica**: la tabla lista **SOLO** los ficheros tocados por el delta, normalmente `Modificar` (`Crear` solo lo genuinamente nuevo: una fase, un documento…).
+- Cada XML `Modificar` se materializa en `design/` **completo**: el fichero real como base **más** el delta.
+- Si el delta añade o cambia perfiles (§14), el fichero maestro que los lleva (`TramiteInstance.xml` o `TipoExpedienteInstance.xml`) es fila `Modificar` aunque no toque nada más de él, materializado entero con sus `<ace>` nuevos.
 - **MUST NOT** listarse ni regenerarse ningún fichero que el delta no toque, y **MUST NOT** aparecer ninguna fila que cree una carpeta de versión nueva.
-- En las secciones de `design.md` cuyo contenido no cambie con el delta, se escribe `*(sin cambios)*` en vez de re-derivar el as-is.
-- **CRITICAL — tres secciones quedan FUERA de esa regla y van SIEMPRE completas: «Identidad del trámite y del tipo», «Ficheros a crear o modificar» y «Pasos». MUST NOT** escribirse `*(sin cambios)*` en ninguna de las tres. Las dos últimas **son** el delta; la primera no es contenido de diseño sino la **identidad** de la que viven los skills de aguas abajo: el descomponedor de `/sdd-implementer` deriva de ella `<tramite>`, `<vN>`, `<Entidad>` y `<basePackageName>` (`sdd-implementer/template-expediente/decomposition.md` §1), y `/sdd-create-tests-e2e` resuelve de su fila `Carpeta de la versión` la carpeta de tests destino. Sin ellas ambos abortan.
+- En las secciones del `design.md` que el delta no cambie se escribe `*(sin cambios)*`.
+- **CRITICAL — tres secciones van SIEMPRE completas: «Identidad del trámite y del tipo», «Ficheros a crear o modificar» y «Pasos». MUST NOT** escribirse `*(sin cambios)*` en ninguna: las dos últimas **son** el delta, y de la primera el descomponedor de `/sdd-implementer` deriva `<tramite>`, `<vN>`, `<Entidad>` y `<basePackageName>` (`sdd-implementer/template-expediente/decomposition.md` §1) y `/sdd-create-tests-e2e` resuelve de su fila `Carpeta de la versión` la carpeta de tests destino.
   - ✅ CORRECTO: «Máquina de estados» → `*(sin cambios)*`, y «Identidad del trámite y del tipo» → la tabla entera con valores reales, incluida su fila `| Modificación de | … |`.
-  - ❌ INCORRECTO: «Identidad del trámite y del tipo» → `*(sin cambios)*` (el delta no la cambia, pero borrarla deja al implementador sin `<Entidad>` y al generador de tests sin carpeta destino).
+  - ❌ INCORRECTO: «Identidad del trámite y del tipo» → `*(sin cambios)*` (deja al implementador sin `<Entidad>` y al generador de tests sin carpeta destino).
 
 ---
 
@@ -485,18 +480,18 @@ Una subsección `### Paso N — <fichero o grupo>` por cada fila (o grupo homog�
 | 11 | `documentospdf/*.xml` (si los hay) |
 | 12 | Verificación final: `./run.sh` |
 
-**MUST NOT** alterarse ese orden. Los pasos 7, 8 y 9 se instancian **una vez por fase**; el 11, una vez por documento (o uno solo que los agrupe).
+**MUST NOT** alterarse ese orden. Los pasos 7, 8 y 9 se instancian **una vez por fase**; el 11, una vez por documento (o uno que los agrupe).
 
-**Iniciativa de MODIFICACIÓN de una versión existente** (§8): la tabla de arriba deja de ser un inventario obligatorio y pasa a ser **solo un orden relativo**. Los pasos de fichero salen, como siempre, de las filas de la tabla §6 —que en este modo lista solo lo que el delta toca—, así que hay **exactamente un paso por fila**, renumerados `1..N` de forma contigua y **respetando el orden relativo** de la tabla. Un paso de fichero cuya fila no esté en §6 **es un fallo**, no una omisión permitida. Los dos únicos pasos que no son de fichero (`CreateFilesTask` y la verificación final) se rigen por las reglas de abajo.
+**Iniciativa de MODIFICACIÓN de una versión existente** (§8): la tabla pasa a ser **solo un orden relativo**. Hay **exactamente un paso por fila** de la tabla §6, renumerados `1..N` contiguos y en su orden relativo; un paso de fichero cuya fila no esté en §6 **es un fallo**. Los dos pasos que no son de fichero:
 
-- El paso de `CreateFilesTask` existe **si y solo si** el delta **añade fases nuevas** (§9.1). Si no las añade, no hay nada que esqueletar y el paso **MUST NOT** aparecer: `/sdd-implementer` tampoco genera su tarea (`sdd-implementer/template-expediente/decomposition.md`, reglas de instanciación).
-- El **paso final de verificación** (`./run.sh`) existe **siempre**, también aquí, y es siempre el último.
+- `CreateFilesTask` existe **si y solo si** el delta **añade fases nuevas** (§9.1); si no, **MUST NOT** aparecer (`/sdd-implementer` tampoco genera su tarea: `sdd-implementer/template-expediente/decomposition.md`, reglas de instanciación).
+- El **paso final de verificación** (`./run.sh`) existe **siempre** y es el último.
 - ✅ CORRECTO: un delta que solo cambia el `views.xml` de una fase y su `StateEventValidatorImpl.kt` → 3 pasos: el `.kt`, el `views.xml` y `./run.sh`.
-- ❌ INCORRECTO: reproducir los 12 pasos de la tabla poniendo «sin cambios» en los que el delta no toca, o meter `CreateFilesTask` en un delta que no añade fases.
+- ❌ INCORRECTO: reproducir los 12 pasos poniendo «sin cambios» en los que el delta no toca, o meter `CreateFilesTask` en un delta que no añade fases.
 
 ### 9.1 Paso 3 — CreateFilesTask (CRITICAL)
 
-**MUST** existir un paso dedicado, **exactamente** en esa posición (después del `TipoExpedienteInstance.xml`, antes de rellenar nada) —**salvo** en una iniciativa de **modificación que no añade ninguna fase nueva**, donde el paso **MUST NOT** existir (§9)—, cuyo cuerpo es:
+**MUST** existir un paso dedicado **exactamente** en esa posición (tras el `TipoExpedienteInstance.xml`, antes de rellenar nada) —**salvo** en una modificación que no añade ninguna fase, donde **MUST NOT** existir (§9)—, con este cuerpo:
 
 ```
 ./gradlew -q CreateFilesTask -Ptipo=src/main/java/com/educaflow/tramites/<tramite>/<…>/<vN>
@@ -504,11 +499,11 @@ Una subsección `### Paso N — <fichero o grupo>` por cada fila (o grupo homog�
 
 El paso **MUST** declarar además:
 
-- Que la tarea **lee** el `TipoExpedienteInstance.xml`, así que el paso 2 tiene que estar **completo** antes: cada `<fase>` declarada produce su subcarpeta.
-- Qué crea exactamente: en la raíz de la versión `domains.xml`, `views.xml` e `InitialEventManagerImpl.java`; en **cada** `<fase>/`, `PhaseEventManagerImpl.java`, `StateEventValidatorImpl.kt` y `views.xml`.
-- Que imprime una línea `CREADO <ruta>` por fichero creado — el paso **MUST** indicar que la verificación es que aparezca una línea `CREADO` por cada uno de esos ficheros.
+- Que la tarea **lee** el `TipoExpedienteInstance.xml`, así que el paso 2 tiene que estar **completo** antes: cada `<fase>` produce su subcarpeta.
+- Qué crea: en la raíz de la versión `domains.xml`, `views.xml` e `InitialEventManagerImpl.java`; en **cada** `<fase>/`, `PhaseEventManagerImpl.java`, `StateEventValidatorImpl.kt` y `views.xml`.
+- Que la verificación es una línea `CREADO <ruta>` por cada uno de esos ficheros.
 - Que es **idempotente y nunca pisa lo ya escrito**.
-- **MUST NOT** usarse `-Pfase` (acota a una fase y entonces **no** genera los ficheros de la raíz de la versión); y si alguna vez se usara, **MUST** ir siempre junto con `-Ptipo`.
+- **MUST NOT** usarse `-Pfase` (acota a una fase y no genera los ficheros de la raíz); si alguna vez se usara, **MUST** ir junto con `-Ptipo`.
 - **MUST NOT** engancharse al build: compilar no debe escribir en `src/main/java`.
 
 ### 9.2 Pasos de ficheros XML y `.puml`
@@ -517,7 +512,7 @@ El cuerpo del paso es, literalmente, de esta forma:
 
 > El fichero está materializado en `design/<x>`. **Cópialo literalmente** a `<ruta destino en el árbol>`, **sobrescribiendo** el esqueleto que dejó `CreateFilesTask` si lo hay. **MUST NOT** modificarlo, reescribirlo ni regenerarlo.
 
-Más una **verificación** concreta (qué comprobar: que el fichero existe, que el `diff` con el del diseño es vacío, y para los `views.xml` de fase que ningún `<button name="">` quedó sin rellenar).
+Más una **verificación** concreta: el fichero existe, el `diff` con el del diseño es vacío y, en los `views.xml` de fase, ningún `<button name="">` quedó sin rellenar.
 
 ### 9.3 Pasos de ficheros Java/Kotlin
 
@@ -526,9 +521,9 @@ El cuerpo del paso **MUST**:
 1. Nombrar el fichero destino y el FQCN de la clase.
 2. Apuntar, con el título exacto de la sección, a su especificación quirúrgica: `## 8. Especificación del InitialEventManagerImpl`, `## 9. …` o `## 10. …`.
 3. Declarar el supertipo/interfaz y el parámetro de tipo.
-4. Declarar la verificación (compila; existe un método por cada elemento de la lista de cobertura de la fase de §11.4 **de este contrato** y de la tabla de cobertura de §12.1 **de este contrato**; y, para el `InitialEventManagerImpl`, cada asignación de la tabla de §10 **de este contrato**).
+4. Declarar la verificación: compila; un método por cada elemento de la lista de cobertura de §11.4 y de la tabla de §12.1 **de este contrato**; y, para el `InitialEventManagerImpl`, cada asignación de la tabla de §10.
 
-**MUST NOT** duplicar la especificación en el paso: una sola fuente de verdad, en §8/§9/§10 del `design.md`. Dos copias divergen.
+**MUST NOT** duplicar la especificación en el paso: una sola fuente de verdad en §8/§9/§10 del `design.md`.
 
 > **REQUIRED para `/sdd-implementer`:** toda tarea que materialice un `.java` o un `.kt` **MUST** leer el `design.md` **entero** (secciones 8, 9 y 10 incluidas), no solo su `## Paso N`.
 
@@ -536,9 +531,9 @@ El cuerpo del paso **MUST**:
 
 **MUST** ser el último y **MUST** contener el comando exacto `./run.sh` y qué se comprueba:
 
-- `BUILD SUCCESSFUL`, con los tests de `com/educaflow/tiposexpedientes` y `com/educaflow/views` en verde (los ejecuta ese mismo build).
-- Que se regeneró `estados.png` (`GenerateDocs` va enganchada a `build` con `finalizedBy`).
-- **REQUIRED — comprobación en runtime**: navegar por **todos** los estados con usuarios de los perfiles adecuados. Los tests cubren la forma, no el comportamiento. En particular, lo que **nada** comprueba en build: `personaSolicitante`/`personaInteresada` (NPE al crear el registro de entrada), las **transiciones** del `.puml`, y de las expresiones Groovy de `documentospdf/` lo que depende de los datos —una relación a `null` en mitad de la cadena, un patrón de fecha inválido— (en runtime el generador aborta el evento; lo que depende de un dato opcional se protege con `visible`; que las propiedades y los FQCN existan ya lo comprueba el test P1 en el build).
+- `BUILD SUCCESSFUL`, con los tests de `com/educaflow/tiposexpedientes` y `com/educaflow/views` en verde.
+- Que se regeneró `estados.png` (`GenerateDocs` va enganchada a `build`).
+- **REQUIRED — comprobación en runtime**: navegar por **todos** los estados con usuarios de los perfiles adecuados, porque los tests cubren la forma, no el comportamiento. En particular, lo que **nada** comprueba en build: `personaSolicitante`/`personaInteresada` (NPE al crear el registro de entrada, §10), las **transiciones** del `.puml`, y de las expresiones Groovy de `documentospdf/` lo que depende de los datos (relación a `null` en la cadena, patrón de fecha inválido; lo que depende de un dato opcional se protege con `visible`).
 
 ---
 
@@ -558,8 +553,8 @@ public class InitialEventManagerImpl implements InitialEventManager<<Entidad>> {
 ```
 
 - **MUST** existir **exactamente uno por tipo**, con FQCN `<basePackageName>.InitialEventManagerImpl`.
-- **MUST NOT** usarse `InitialEventManager` en crudo: el parámetro de tipo es el **único** sitio donde el tipo declara cuál es su entidad, y es lo que `ExpedienteLocator.getModelClass` lee en runtime.
-- **MUST** declarar **exactamente un** `triggerInitialEvent(<Entidad>, InitialEventContext): void`. No lleva anotación.
+- **MUST NOT** usarse `InitialEventManager` en crudo: el parámetro de tipo es lo que `ExpedienteLocator.getModelClass` lee en runtime para saber cuál es la entidad.
+- **MUST** declarar **exactamente un** `triggerInitialEvent(<Entidad>, InitialEventContext): void`, sin anotación.
 
 **Contenido obligatorio de la sección**: una tabla de asignaciones **en orden**:
 
@@ -571,13 +566,12 @@ public class InitialEventManagerImpl implements InitialEventManager<<Entidad>> {
 
 Reglas que la sección **MUST** hacer explícitas:
 
-- Lo que el `Tramitador` ya rellena **antes** de llamar al `triggerInitialEvent` y que **MUST NOT** reasignarse: `tipoExpediente`, `centro`, `usuarioRegistrador`, `name`, `numeroExpediente`.
-- Lo que hace **después** y que tampoco es cosa de este método: comprobar el perfil del estado inicial, crear el `HistorialEstado` y llamar al `onEnterState`.
-- **CRITICAL** — si algún `trigger*` llama a `createRegistroEntrada`, el método **MUST** dejar `personaSolicitante` y `personaInteresada` no nulos: `createRegistroEntrada` lanza **NPE** si son `null`, y **nada lo verifica en build**.
-- Si el tipo no crea registros de entrada, esa regla no aplica y la sección **MUST** decirlo explícitamente.
-- **MUST** fijar el estado inicial con `initialEventContext.updateState(States.<Fase>.<ESTADO>)`, como **última fila** de la tabla (con la guarda de cada rama si depende de algo, p.ej. `presentadoEnPapel`): el XML no declara estado inicial y, sin esta llamada, el `Tramitador` aborta el alta.
+- Lo que el `Tramitador` ya rellena **antes** y **MUST NOT** reasignarse: `tipoExpediente`, `centro`, `usuarioRegistrador`, `name`, `numeroExpediente`.
+- Lo que hace **después** y tampoco es cosa de este método: comprobar el perfil del estado inicial, crear el `HistorialEstado` y llamar al `onEnterState`.
+- **CRITICAL** — si algún `trigger*` llama a `createRegistroEntrada`, el método **MUST** dejar `personaSolicitante` y `personaInteresada` no nulos: `createRegistroEntrada` lanza **NPE** con `null` y **nada lo verifica en build**. Si el tipo no crea registros de entrada, la sección **MUST** decirlo explícitamente.
+- **MUST** fijar el estado inicial con `initialEventContext.updateState(States.<Fase>.<ESTADO>)` como **última fila** (con la guarda de cada rama si depende de algo, p.ej. `presentadoEnPapel`): el XML no declara estado inicial y sin esta llamada el `Tramitador` aborta el alta.
 
-Dependencias a inyectar (`@Inject`), si las hay: lista con tipo y para qué se usa. Si no hay ninguna, decirlo.
+Dependencias a inyectar (`@Inject`), si las hay: lista con tipo y para qué se usa; si no hay ninguna, decirlo.
 
 ---
 
@@ -601,13 +595,13 @@ public class PhaseEventManagerImpl extends PhaseEventManager<<Entidad>> {
 
 **MUST** declarar:
 
-- FQCN: `<basePackageName>.<fase>.PhaseEventManagerImpl`. La **carpeta MUST llamarse como la fase en minúsculas**; en cualquier otra es código muerto que aparenta estar vivo.
+- FQCN: `<basePackageName>.<fase>.PhaseEventManagerImpl`; la **carpeta MUST llamarse como la fase en minúsculas** (en otra es código muerto que aparenta estar vivo).
 - Supertipo: `extends PhaseEventManager<<Entidad>>` — **MUST NOT** usarse en crudo.
-- Interfaces adicionales implementadas, si las hay, y por qué (con sus métodos).
+- Interfaces adicionales implementadas, si las hay, con su porqué y sus métodos.
 - Constructor `@Inject` con el `<Entidad>Repository` y `super(<Entidad>.class)`.
-- **Dependencias a inyectar** (`@Inject`), una por línea: tipo, nombre y para qué se usa. Toda dependencia usada por algún `trigger*` **MUST** estar declarada aquí.
-- **Constantes de clase** que necesiten los `trigger*` (típicamente `private static final String <nombre> = "<campoFirma>";` con el nombre del campo de firma de un documento, §7).
-- El `import` de `States`: **MUST** ser el de la **propia versión** (`<basePackageName>.States`). **MUST NOT** referenciarse el `States` de otro tipo o versión: compila y revienta en runtime.
+- **Dependencias a inyectar** (`@Inject`), una por línea: tipo, nombre y uso. Toda dependencia usada por un `trigger*` **MUST** estar declarada aquí.
+- **Constantes de clase** que necesiten los `trigger*` (típicamente `private static final String <nombre> = "<campoFirma>";`, §7).
+- El `import` de `States` **MUST** ser el de la **propia versión** (`<basePackageName>.States`); **MUST NOT** referenciarse el de otro tipo o versión: compila y revienta en runtime.
 
 ### 11.2 Lista de `trigger<Evento>`
 
@@ -619,11 +613,11 @@ public void trigger<Evento>(<Entidad> expediente, <Entidad> original, EventConte
 ```
 
 - Anotado **`@WhenEvent`**, con **DOS** parámetros de entidad (el actual y el original clonado) y `EventContext`, retorno `void`.
-- **MUST NOT** sobrar ningún `@WhenEvent` cuyo nombre no corresponda a un evento de **la propia fase**: el trigger de un evento de otra fase va en el manager de **esa otra** fase.
-- **MUST NOT** declararse `triggerInitialEvent` en un `PhaseEventManagerImpl`: el evento inicial es del tipo, no de una fase, y allí no se llamaría nunca.
+- **MUST NOT** sobrar ningún `@WhenEvent` de un evento que no sea de **la propia fase**: va en el manager de **esa otra** fase.
+- **MUST NOT** declararse `triggerInitialEvent` en un `PhaseEventManagerImpl`: el evento inicial es del tipo y allí no se llamaría nunca.
 - **MUST NOT** declararse `triggerExit`: `EXIT` nunca llega al manager.
 
-Por **cada** trigger, una **lista numerada de acciones en orden**. **CRITICAL — el ORDEN de las acciones es normativo**, porque es exactamente lo que se implementa y lo que se compara.
+Por **cada** trigger, una **lista numerada de acciones en orden**. **CRITICAL — el ORDEN de las acciones es normativo**: es lo que se implementa y lo que se compara.
 
 Vocabulario de acciones (uno por línea; el diseño usa esta notación, no código):
 
@@ -643,18 +637,17 @@ Vocabulario de acciones (uno por línea; el diseño usa esta notación, no códi
 
 Reglas de los triggers:
 
-- El `campo` de `FIRMAR_SERVIDOR` es una constante `String` de la fase cuyo valor es el `campoFirma` del documento que se firma (§7). **MUST NOT** firmarse en un `Rectangulo` de coordenadas un documento generado de `documentospdf/`.
-- **LIMIT: un solo `createRegistroEntrada` y un solo `createRegistroSalida` por evento.** Llamar dos veces al mismo lanza `RuntimeException("Ya existe un registro de entrada definido")`.
-- El `documentoPdf` de un `create*` **MUST NOT** ser `null`; los anexos se clonan, `null` se admite como lista vacía, y cada `MetaFile` de la lista **MUST** tener `fileName` no nulo.
+- El `campo` de `FIRMAR_SERVIDOR` es una constante `String` de la fase con el `campoFirma` del documento (§7). **MUST NOT** firmarse en un `Rectangulo` de coordenadas un documento generado de `documentospdf/`.
+- **LIMIT: un solo `createRegistroEntrada` y un solo `createRegistroSalida` por evento**; el segundo lanza `RuntimeException("Ya existe un registro de entrada definido")`.
+- El `documentoPdf` de un `create*` **MUST NOT** ser `null`; los anexos se clonan, `null` se admite como lista vacía, y cada `MetaFile` **MUST** tener `fileName` no nulo.
 - Los `create*` **NO** hacen `repository.save`: se persisten por cascada al colgarlos del `HistorialEstado`.
-- Un trigger **puede** no llamar a `UPDATE_STATE`: deja el expediente donde estaba. Es legítimo y **MUST** declararse explícitamente (`UPDATE_STATE: ninguno (permanece en <ESTADO>)`).
-- **`triggerDelete` MUST NOT** llamar a `UPDATE_STATE`: el expediente se elimina justo después y el `onEnterState` no llega a ejecutarse. Su cuerpo puede quedar **vacío**; existe solo porque `DELETE` está declarado en `events`.
+- Un trigger **puede** no llamar a `UPDATE_STATE` (deja el expediente donde estaba) y **MUST** declararlo explícitamente: `UPDATE_STATE: ninguno (permanece en <ESTADO>)`.
+- **`triggerDelete` MUST NOT** llamar a `UPDATE_STATE`: el expediente se elimina justo después y el `onEnterState` no llega a ejecutarse. Su cuerpo puede quedar **vacío**; existe porque `DELETE` está en `events`.
 - El destino de cada `UPDATE_STATE` **MUST** coincidir con la tabla de transiciones (§5.2), guarda incluida.
-- Cruzar de fase **no requiere nada especial**: `UPDATE_STATE(States.<OtraFase>.<ESTADO>)` y basta.
 - **MUST NOT** comprobar el trigger si el evento es disparable desde el estado actual: ya lo comprobó el `Tramitador`.
 - **MUST NOT** validar datos del usuario en un trigger: eso es del validador (sección «Especificación de los StateEventValidatorImpl»).
-- Al ramificar sobre el **estado actual**, el discriminador se obtiene con `States.INSTANCE.getState(codePhase, codeState)` y el `switch` **solo** puede recibir estados de la **propia fase** (el evento lo atiende el manager de la fase en la que está el expediente). El `default` es **obligatorio**: `State` no es `sealed`.
-- Los errores de negocio **MUST** lanzarse como `BusinessException`: el `Tramitador` hace `detach` y los propaga como mensajes de usuario. Cualquier otra excepción se convierte en `RuntimeException`.
+- Al ramificar sobre el **estado actual**, el discriminador es `States.INSTANCE.getState(codePhase, codeState)` y el `switch` **solo** recibe estados de la **propia fase**; el `default` es **obligatorio** (`State` no es `sealed`).
+- Los errores de negocio **MUST** lanzarse como `BusinessException`: el `Tramitador` hace `detach` y los propaga como mensajes de usuario; cualquier otra excepción se convierte en `RuntimeException`.
 - **MUST NOT** usarse `System.out`: logger slf4j.
 
 > **Ejemplo** (ilustrativo, NO normativo): un trigger que genera un PDF, lo firma con el cargo del centro, lo registra de salida y ramifica:
@@ -665,7 +658,7 @@ Reglas de los triggers:
 > 4. `REGISTRO_SALIDA(documento=pdfTemporal, anexos=[adjuntoAportado]) → pdfInforme`
 > 5. `UPDATE_STATE segun sentidoDecision: APROBAR → States.Revision.APROBADO; DENEGAR → States.Revision.DENEGADO; default → error`
 >
-> (`INFORME`, `sentidoDecision`, `Revision`, `APROBADO`… son nombres **inventados** para el ejemplo: el patrón vale para cualquier documento, discriminador, fase y estados.)
+> (`INFORME`, `sentidoDecision`, `Revision`, `APROBADO`… son nombres **inventados** para el ejemplo.)
 
 ### 11.3 Lista de `onEnter<Estado>`
 
@@ -679,16 +672,16 @@ public void onEnter<Estado>(<Entidad> expediente, EventContext eventContext)
 - Anotado **`@OnEnterState`**, con **UN** parámetro de entidad y `EventContext`, retorno `void`.
 - **CRITICAL — el nombre lleva el estado SIN la fase**: la clase ya vive en el paquete de su fase.
 - **MUST NOT** sobrar ningún `@OnEnterState` que no corresponda a un estado de la propia fase.
-- El cuerpo es **normalmente vacío**. La sección **MUST** listarlos todos y marcar cada uno como `vacío` o, si no lo está, con su lista numerada de acciones (mismo vocabulario que §11.2, salvo `UPDATE_STATE`).
-- **Quién atiende el `onEnter` es el manager de la fase del estado al que se LLEGA**, que puede ser otra distinta de la del evento.
+- El cuerpo es **normalmente vacío**. La sección **MUST** listarlos todos y marcar cada uno como `vacío` o con su lista numerada de acciones (mismo vocabulario que §11.2, salvo `UPDATE_STATE`).
+- **El `onEnter` lo atiende el manager de la fase del estado al que se LLEGA**, que puede ser distinta de la del evento.
 
 ### 11.4 Lista de cobertura de la fase
 
 Al final de cada `### Fase <FASE>`, una lista explícita para que el verificador la cuadre:
 
-- Eventos de la fase (unión de los `events` de sus estados), y su `trigger*` correspondiente.
-- Estados de la fase, y su `onEnter*` correspondiente.
-- **MUST NOT** factorizarse ningún `trigger*`/`onEnter*` en una superclase compartida entre fases o versiones: el dispatcher usa `getDeclaredMethods()`, así que un método heredado **no cuenta** ni en runtime ni en los tests. Si hay lógica común, se declara el método en cada fase delegando en un helper o servicio.
+- Eventos de la fase (unión de los `events` de sus estados) y su `trigger*`.
+- Estados de la fase y su `onEnter*`.
+- **MUST NOT** factorizarse ningún `trigger*`/`onEnter*` en una superclase compartida entre fases o versiones: el dispatcher usa `getDeclaredMethods()` y un método heredado **no cuenta** ni en runtime ni en los tests. La lógica común se declara en cada fase delegando en un helper o servicio.
 
 ---
 
@@ -720,10 +713,10 @@ class StateEventValidatorImpl : StateEventValidator {
 
 - Nombre: `getForState<Estado>InEvent<Evento>` (estado **sin** la fase).
 - Anotado **`@BeanValidationRulesForStateAndEvent`**, con **cero parámetros**, devolviendo `BeanValidationRules`.
-- **CRITICAL — se recorre estado a estado**: un mismo evento declarado en tres estados son **tres métodos distintos**, mientras que en el `PhaseEventManagerImpl` es **un único** trigger. Es la asimetría clave; olvidarla revienta en runtime con `"No se ha encontrado el método: …"`.
+- **CRITICAL — se recorre estado a estado**: un mismo evento en tres estados son **tres métodos**, mientras que en el `PhaseEventManagerImpl` es **un único** trigger. Olvidar la asimetría revienta en runtime con `"No se ha encontrado el método: …"`.
 - **MUST NOT** sobrar ningún método anotado cuya pareja no esté declarada en la propia fase.
-- `getForState<Estado>InEventDelete` **MUST NOT** escribirse: el `Tramitador` se salta la validación para `DELETE` y nunca lo busca.
-- **MUST NOT** devolverse `null`: el `Tramitador` lanza. Un evento sin validaciones **MUST** declararse explícitamente como `rules { }` vacío.
+- `getForState<Estado>InEventDelete` **MUST NOT** escribirse: el `Tramitador` se salta la validación para `DELETE`.
+- **MUST NOT** devolverse `null` (el `Tramitador` lanza): un evento sin validaciones **MUST** declararse como `rules { }` vacío.
 
 **MUST** incluirse, por fase, una **tabla de cobertura**:
 
@@ -734,7 +727,7 @@ class StateEventValidatorImpl : StateEventValidator {
 
 ### 12.2 Contenido de cada método
 
-Por cada método, la lista **ordenada** de `field(...)` y, dentro de cada uno, las reglas del DSL **con sus argumentos literales**, escritas con la sintaxis real:
+Por cada método, la lista **ordenada** de `field(...)` y, dentro de cada uno, las reglas del DSL **con sus argumentos literales**, con la sintaxis real:
 
 ```kotlin
 field(model::get<Campo>) {
@@ -763,18 +756,18 @@ Catálogo de reglas disponibles (paquete `com.educaflow.base.infrastructure.vali
 | Condicional | `ifValueIn(model::get<Campo>, listOf(<VALORES>)) { … }` |
 | Propias del tipo | `Lambda(util::<f>, "<mensaje>")`, `ifLambda(util::<f>) { … }` — **solo** si ninguna genérica cubre la comprobación (`k-tipo-expediente/validator.md` §3) |
 
-- Los argumentos **MUST** ir literales, resueltos: nada de `«el rango del año»`, sino la expresión exacta.
-- **MUST** elegir la regla genérica cuando exista; el `mensaje` de la `VAL-` de la spec **no** justifica una `Lambda`. Si la `VAL-` se implementa con una genérica, el mensaje que ve el usuario es el fijo de esa regla («Es requerido», «La fecha debe ser hoy o en el pasado»…): el diseño lo anota junto a la regla y el `test-e2e-desc.md` espera **ese** mensaje, no el de la spec.
-- El diseño **MUST** declarar los `import` de los enums propios que aparezcan en un `ifValueIn`.
+- Los argumentos **MUST** ir literales y resueltos: nada de `«el rango del año»`, sino la expresión exacta.
+- **MUST** elegir la regla genérica cuando exista; el `mensaje` de la `VAL-` de la spec **no** justifica una `Lambda`. Con una genérica, el mensaje que ve el usuario es el fijo de esa regla («Es requerido», «La fecha debe ser hoy o en el pasado»…): el diseño lo anota junto a la regla y el `test-e2e-desc.md` espera **ese** mensaje, no el de la spec.
+- El diseño **MUST** declarar los `import` de los enums propios usados en un `ifValueIn`.
 
 ### 12.3 Frontera de confianza (CRITICAL)
 
 **El validador no es solo un validador: es la lista de campos que el cliente puede dictar en ese evento.**
 
-- **MUST NOT** aparecer en ningún `field(...)` un campo clasificado como `servidor` en §6.1 — ni `codePhase`, `codeState`, `abierto`, `centro`, `usuarioRegistrador`, ni ningún `MetaFile` que genere un `trigger*`, ni ningún resguardo de registro, ni ningún campo calculado. Darles entrada los hace **escribibles por el cliente**.
-- Un campo `usuario` que **no** aparezca en la pareja (estado, evento) donde el formulario lo pide **no se copiará**: el usuario escribirá y el valor se perderá en silencio. Cada campo editable en la vista de un estado **MUST** aparecer en el `field(...)` del evento que se dispara desde esa vista.
-- **MUST NOT** confiarse en `readonly`/`showIf`/`hidden` de la vista.
-- **CRITICAL** — esta puerta **NO** protege el endpoint REST automático `POST /ws/rest/<FQN>`, que Axelor publica para toda entidad y **no pasa por el `Tramitador` en ningún punto**. Son **dos puertas distintas**. **MUST NOT** darse por protegida una entidad de expediente porque su tramitación valide por evento, y **MUST NOT** introducirse un `ModelService` deny-all de expedientes como parche puntual: se retiró a propósito.
+- **MUST NOT** aparecer en ningún `field(...)` un campo clasificado `servidor` en §6.1 — ni `codePhase`, `codeState`, `abierto`, `centro`, `usuarioRegistrador`, ni ningún `MetaFile` que genere un `trigger*`, ni ningún resguardo de registro, ni ningún campo calculado: darles entrada los hace **escribibles por el cliente**.
+- Cada campo editable en la vista de un estado **MUST** aparecer en el `field(...)` del evento que se dispara desde esa vista: si no, **no se copia** y el valor se pierde en silencio.
+- **MUST NOT** confiarse en `readonly`/`showIf`/`hidden` de la vista (§6.1).
+- **CRITICAL** — esta puerta **NO** protege el endpoint REST automático `POST /ws/rest/<FQN>`, que Axelor publica para toda entidad sin pasar por el `Tramitador`: son **dos puertas distintas**. **MUST NOT** darse por protegida una entidad de expediente porque su tramitación valide por evento, y **MUST NOT** introducirse un `ModelService` deny-all de expedientes como parche puntual: se retiró a propósito.
 - **MUST NOT** ponerse lógica de negocio (transiciones, generación de PDF) en el validador.
 
 ### 12.4 Firma en cliente — la pieza del validador
@@ -788,7 +781,7 @@ field(model::get<CampoDestino>) {
 }
 ```
 
-`FirmaPdf` comprueba en el servidor: exactamente una firma nueva, certificado confiable, que no es sello de tiempo, texto plano idéntico al original y DNI del certificado coincidente. Las otras dos piezas del patrón son el par de campos del `domains.xml` (sección «Modelo») y el botón de la vista (`vistas.md`).
+`FirmaPdf` comprueba en el servidor: exactamente una firma nueva, certificado confiable, no sello de tiempo, texto plano idéntico al original y DNI del certificado coincidente. Las otras dos piezas del patrón (par de campos del `domains.xml` y botón de la vista) → `vistas.md` §6.
 
 ---
 
@@ -813,15 +806,15 @@ Reglas duras:
 - **MUST NOT** validarse datos de usuario en un `trigger*`.
 - **MUST NOT** ponerse lógica de negocio en el validador.
 - **MUST NOT** escribirse la inicialización del expediente en un `PhaseEventManagerImpl`.
-- **MUST NOT** tratarse una regla de vista como si fuera una validación: si la regla debe impedir algo, su sitio es el validador.
+- **MUST NOT** tratarse una regla de vista como validación: si debe impedir algo, su sitio es el validador.
 
-La sección **MUST** listar, además, cada regla funcional de la especificación con la capa a la que se lleva, para que se vea que ninguna se ha quedado sin ubicar. Una regla que el diseño descarta **MUST** aparecer con su justificación.
+La sección **MUST** listar, además, cada regla funcional de la especificación con la capa a la que se lleva; una regla que el diseño descarta **MUST** aparecer con su justificación.
 
 ---
 
 ## 14. Sección «Asignación de perfiles»
 
-Los perfiles de un usuario salen de las tablas `AceProfile*` (fuente de verdad: `src/main/java/com/educaflow/subsystem/security/CLAUDE.md`). El diseño solo escribe en dos de ellas, a través del `<acl>` de los ficheros maestros que ya materializa:
+Los perfiles de un usuario salen de las tablas `AceProfile*` (fuente de verdad: `src/main/java/com/educaflow/subsystem/security/CLAUDE.md`). El diseño solo escribe en dos, a través del `<acl>` de los ficheros maestros que ya materializa:
 
 | Origen | Tabla | Alcance | Quién lo escribe |
 |---|---|---|---|
@@ -840,20 +833,20 @@ Una fila por cada perfil que use algún estado del tipo, **incluidas** las que y
 
 ### 14.2 Reglas
 
-- **Crear un expediente** exige el perfil del estado **inicial** sobre el trámite, que se calcula con Global + TipoUsuarioTramite + `<acl>` del trámite + `AceProfileCentro` + `<acl>` de la versión **activa** (`defaultTipoExpediente`). Vale por tanto el `<acl>` del trámite o el de la versión activa; **SHOULD** preferirse el del trámite porque sobrevive a las versiones.
-- **Actuar sobre un expediente** usa Global + TipoUsuarioTramite + `<acl>` del trámite + `AceProfileCentro` + `<acl>` del **tipo del propio expediente** + `AceProfileExpediente`, pero **sin** el `CREADOR` de esas tablas (salvo `AceProfileExpediente`): sobre un expediente solo es `CREADOR` quien lo registró. Un `<ace perfil="CREADOR">` da derecho a crear, nunca a actuar en los estados de `CREADOR` de expedientes ajenos.
+- **Crear un expediente** exige el perfil del estado **inicial** sobre el trámite, calculado con Global + TipoUsuarioTramite + `<acl>` del trámite + `AceProfileCentro` + `<acl>` de la versión **activa** (`defaultTipoExpediente`); **SHOULD** preferirse el `<acl>` del trámite porque sobrevive a las versiones.
+- **Actuar sobre un expediente** usa Global + TipoUsuarioTramite + `<acl>` del trámite + `AceProfileCentro` + `<acl>` del **tipo del propio expediente** + `AceProfileExpediente`, **sin** el `CREADOR` de esas tablas (salvo `AceProfileExpediente`): un `<ace perfil="CREADOR">` da derecho a crear, nunca a actuar en los estados de `CREADOR` de expedientes ajenos.
 - Los perfiles de los estados **posteriores** **SHOULD** ir también en el `<acl>` del trámite; el del tipo solo cuando el perfil dependa de la versión.
-- **MUST** quedar asignado a alguien, desde un origen de §14.1, **todo** perfil que use algún estado del tipo: un perfil sin actor deja ese estado inalcanzable. **MUST NOT** contarse con `AceProfileCentro` ni `AceProfileExpediente`: se rellenan en tiempo de ejecución y el diseño no los controla.
+- **MUST** quedar asignado a alguien, desde un origen de §14.1, **todo** perfil que use algún estado (un perfil sin actor deja el estado inalcanzable). **MUST NOT** contarse con `AceProfileCentro` ni `AceProfileExpediente`: se rellenan en runtime y el diseño no los controla.
 - El diseñador **MUST** leer `src/main/java/com/educaflow/subsystem/security/data-init/input/AceProfileGlobal.xml` y `AceProfileTipoUsuarioTramite.xml` y **MUST NOT** repetir en un `<acl>` un perfil que el mismo actor ya tiene por ahí para el `tipoUsuario` del trámite.
 - **MUST NOT** modificarse esos dos ficheros de security: son compartidos por todos los trámites.
-- `auth-expedientes.xml` ya concede lectura sobre `Expediente`/`Tramite`/`TipoExpediente` **condicionada por las tablas `AceProfile*`**: sin ningún perfil el usuario no ve el trámite ni sus expedientes aunque existan.
-- La `<permission name="<Entidad>.all">` del tipo la genera el build en el `auth-<Code>.xml` de su data-init, enganchada a los grupos `admins` y `users`, así que el diseño **MUST NOT** escribirla en ningún `auth-*.xml`: sería un duplicado. Se genera con `create/read/write/remove` **sin `condition`**, agujero conocido documentado en `CLAUDE.md`, y el diseño **MUST NOT** intentar taparlo por su cuenta.
+- `auth-expedientes.xml` ya concede lectura sobre `Expediente`/`Tramite`/`TipoExpediente` **condicionada por las tablas `AceProfile*`**: sin ningún perfil el usuario no ve el trámite ni sus expedientes.
+- La `<permission name="<Entidad>.all">` del tipo la genera el build en el `auth-<Code>.xml` de su data-init (grupos `admins` y `users`): el diseño **MUST NOT** escribirla en ningún `auth-*.xml`. Se genera `create/read/write/remove` **sin `condition`**, agujero conocido documentado en `CLAUDE.md`, y el diseño **MUST NOT** intentar taparlo por su cuenta.
 
 ### 14.3 Formato del `<ace>`
 
 Va en el `<acl>` de `design/TramiteInstance.xml` (§5.5) o de `design/TipoExpedienteInstance.xml` (§5.4); ningún otro fichero del diseño lleva perfiles.
 
-- **MUST** llevar el atributo `perfil` (nombre de una constante del enum `Profile`, `subsystem/expedientes/domains/Profile.xml`) y un hijo `<usuario>` con **exactamente uno** de `tipoUsuario` (`TipoUsuario.codigo`, de `subsystem/common/data-init/input/tiposUsuario.xml`) o `cargo` (`Cargo.code`: un valor del enum `CargoCodigo`, que coincide con `subsystem/common/data-init/input/cargos.xml` del data-init de common). Sin `<usuario>`, o con los dos atributos o ninguno, el build aborta.
+- **MUST** llevar el atributo `perfil` (constante del enum `Profile`, `subsystem/expedientes/domains/Profile.xml`) y un hijo `<usuario>` con **exactamente uno** de `tipoUsuario` (`TipoUsuario.codigo`, de `subsystem/common/data-init/input/tiposUsuario.xml`) o `cargo` (`Cargo.code`: valor del enum `CargoCodigo`, que coincide con `subsystem/common/data-init/input/cargos.xml`). Sin `<usuario>`, o con los dos atributos o ninguno, el build aborta.
 - **MUST NOT** llevar `<tramite>` ni `<tipoExpediente>`: son los del propio fichero.
 - Un cargo **sí** puede darse en el `<acl>` del trámite.
 - ✅ CORRECTO: `<ace perfil="<PERFIL>"><usuario cargo="<CARGO>"/></ace>`
@@ -867,31 +860,15 @@ Va en el `<acl>` de `design/TramiteInstance.xml` (§5.5) o de `design/TipoExpedi
 
 ### 15.1 `design/test-e2e-desc.md` — lo escribe el diseñador
 
-**MUST** existir. Contiene los tests E2E en **lenguaje de negocio**, Given/When/Then, sin código ni selectores.
-
-- **MUST** haber al menos un test por **cada transición** de la tabla de §5.2 (arranque y `DELETE` incluidos).
-- Cada test **MUST** nombrar: el **perfil** con el que actúa el usuario, la **fase** y el **estado** de partida, el **evento** que dispara (el `title` del botón), los datos que introduce y el **estado** al que debe llegar.
-- **MUST** mencionarse **todos** los estados del tipo, incluidos los `closed` (al menos como estado de llegada y con la comprobación de que su vista genérica se abre en solo lectura).
-- **MUST** haber al menos un test de **validación fallida** por cada pareja (estado, evento) que tenga reglas: el usuario deja un campo obligatorio vacío y el sistema no transiciona.
-- **MUST NOT** contener código Playwright ni selectores.
+**MUST** existir: tests E2E en lenguaje de negocio, Given/When/Then. Su contenido obligatorio (un test por cada transición de §5.2, arranque y `DELETE` incluidos; qué nombra cada test; todos los estados, incluidos los `closed` con su vista genérica en solo lectura; un test de validación fallida por pareja con reglas; sin código Playwright ni selectores) → `tests-e2e.md` §3.
 
 ### 15.2 `design/test-unit-desc.md` — lo escribe el rol `test-unitarios`
 
-**CRITICAL — los invariantes de forma de un tipo de expediente ya los cubren tests genéricos existentes, escritos A MANO, en `src/test/java/com/educaflow/tiposexpedientes/`, que recorren automáticamente TODOS los tipos del árbol.**
-
-Por tanto, para esta plantilla:
-
-- **MUST NOT** describirse ni proponerse ningún test nuevo bajo `src/test/java/com/educaflow/tiposexpedientes/`.
-- **MUST NOT** proponerse crear un `agent_docs/*-rules.md` ni un skill generador para esos tests.
-- **MUST NOT** proponerse regenerarlos con `/developer-create-arch-tests` ni `/developer-create-view-tests`. Las vistas de tipos de expediente están **excluidas** de `agent_docs/view-rules.md` y de los tests de `com.educaflow.views`.
-- **MUST NOT** proponerse tests unitarios de los `PhaseEventManagerImpl`/`StateEventValidatorImpl`/`InitialEventManagerImpl`: sus dependencias son el `Tramitador`, la BD y la generación de PDF; su verificación real es `./run.sh` más el recorrido en runtime.
-
-El contenido de `test-unit-desc.md` **MUST** ser, entonces, la **declaración de cobertura**: qué comprueba de este tipo cada familia de tests ya existente (la correspondencia de fases/estados/eventos con `PhaseEventManagerImpl`, `StateEventValidatorImpl` y los `views.xml`, y la del `.puml` con el XML maestro), y la constatación explícita de que **no se añade ningún test nuevo**, con el motivo. Si la especificación exige lógica de negocio pura y aislable que **no** viva en esas tres clases, sí se describe su test unitario.
+**CRITICAL** — los invariantes de forma de un tipo de expediente ya los cubren tests genéricos escritos a mano en `src/test/java/com/educaflow/tiposexpedientes/`, que recorren todos los tipos del árbol: en esta plantilla no se proponen tests nuevos ahí ni tests unitarios de `PhaseEventManagerImpl`/`StateEventValidatorImpl`/`InitialEventManagerImpl`, y `test-unit-desc.md` es la **declaración de cobertura** más la constatación de que no se añade ningún test (salvo lógica pura aislable fuera de esas tres clases) → `tests-unitarios.md` §1.
 
 ### 15.3 Tests E2E supersedidos — **solo** en una iniciativa de MODIFICACIÓN
 
-**CRITICAL — este apartado solo aplica a una iniciativa de MODIFICACIÓN de una versión existente** (la fila «Modificación de» de la sección «Identidad del trámite y del tipo»).
-Una versión **nueva** vive en su propia carpeta de código y de tests, así que **nunca** invalida los de la anterior; una modificación **in situ**, en cambio, sí puede: si el delta cambia el título de un botón, el texto de un mensaje, los datos que pide una pantalla o el estado al que lleva un evento, el `.spec.ts` que una iniciativa anterior persistió **de esa misma versión** deja de pasar aunque el código sea correcto.
+**CRITICAL — este apartado solo aplica a una iniciativa de MODIFICACIÓN de una versión existente** (la fila «Modificación de» de «Identidad del trámite y del tipo»): una versión nueva vive en su propia carpeta de código y de tests y nunca invalida los de la anterior; una modificación **in situ** sí puede dejar sin pasar un `.spec.ts` persistido **de esa misma versión** aunque el código sea correcto.
 
 Cuando eso ocurra, el `design.md` **MUST** llevar, dentro de `## 13. Tests`, una subsección `### Tests E2E supersedidos` con **una línea por test invalidado**, cada una con:
 
@@ -901,12 +878,12 @@ Cuando eso ocurra, el `design.md` **MUST** llevar, dentro de `## 13. Tests`, una
 
 Reglas:
 
-- La subsección existe **si y solo si** hay al menos un test invalidado. **MUST NOT** escribirse vacía, ni en una iniciativa que no sea de modificación.
-- **MUST NOT** listarse un test que el delta **no** invalida: retirarlo ocultaría una regresión real. Ante la duda, **no** se lista — el coste de equivocarse por defecto es un rojo que se investiga; el de equivocarse por exceso es un fallo que nadie ve.
-- **MUST NOT** listarse un test de otra versión ni de otro trámite: un delta solo puede invalidar tests de la versión que modifica.
-- El diseñador **puede leer** (nunca escribir) los `.desc.md` y `.spec.ts` ya persistidos en esa carpeta espejo para decidir cuáles caen.
+- La subsección existe **si y solo si** hay al menos un test invalidado; **MUST NOT** escribirse vacía ni en una iniciativa que no sea de modificación.
+- **MUST NOT** listarse un test que el delta **no** invalida: retirarlo ocultaría una regresión real. Ante la duda, **no** se lista.
+- **MUST NOT** listarse un test de otra versión ni de otro trámite.
+- El diseñador puede leer (nunca escribir) los `.desc.md` y `.spec.ts` de esa carpeta espejo → `tests-e2e.md` §2.1.
 
-`/sdd-create-tests-e2e` lee esta subsección en su **puerta de regresión** para distinguir un test invalidado a propósito de una regresión real: lo que no esté aquí y salga rojo **para** el pipeline.
+`/sdd-create-tests-e2e` lee esta subsección en su **puerta de regresión**: lo que no esté aquí y salga rojo **para** el pipeline.
 
 Ejemplo del bloque:
 
@@ -916,19 +893,19 @@ Ejemplo del bloque:
 - `src/test/e2e/tramites/mi_tramite/v1/t-004-rechazo-sin-motivo.spec.ts` — invalidado por `VAL-012`: el motivo del rechazo pasa a ser obligatorio, así que el test ya no puede rechazar sin motivo.
 ```
 
-La sección `## 13. Tests` del `design.md` **MUST** referenciar ambos ficheros y, en una iniciativa de modificación que invalide tests, llevar además la subsección de §15.3.
+La sección `## 13. Tests` del `design.md` **MUST** referenciar ambos ficheros y, en una modificación que invalide tests, llevar además la subsección de §15.3.
 
 ---
 
 ## 16. Sección «Notas y supuestos»
 
-Decisiones tomadas ante ambigüedades de la especificación, para que el juez y el verificador las vean. Cada supuesto, en una línea, con qué se asumió y por qué.
+Decisiones tomadas ante ambigüedades de la especificación, para el juez y el verificador: cada supuesto en una línea, con qué se asumió y por qué.
 
 ---
 
 ## 17. Sección «Checklist del diseñador»
 
-El diseñador la aplica y **corrige antes de terminar**. **MUST NOT** dar el diseño por terminado con algún punto sin cumplir. **LIMIT: 5 pasadas de autocorrección**; si al cabo de 5 sigue habiendo puntos sin cumplir, el diseñador **MUST** dejarlos anotados en «Notas y supuestos» en vez de seguir iterando.
+El diseñador la aplica y **corrige antes de terminar**. **MUST NOT** dar el diseño por terminado con algún punto sin cumplir. **LIMIT: 5 pasadas de autocorrección**; lo que siga sin cumplir se anota en «Notas y supuestos» en vez de seguir iterando.
 
 La sección `## 15. Checklist del diseñador` del `design.md` **MUST** reproducir esta lista con sus checkbox marcados.
 

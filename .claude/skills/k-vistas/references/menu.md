@@ -17,14 +17,14 @@
 | hidden            | Si se oculta el menuitem                                                    |
 | tag               | Etiqueta estática a mostrar sobre el menuitem                               |
 | tag-count         | Si se usa el conteo de registros de la acción como etiqueta                 |
-| tag-count-hide-at-zero | Si vale `true`, oculta la etiqueta cuando su valor es 0 (por defecto `false`). Propio del fork de AOP de EducaFlow |
+| tag-count-hide-at-zero | Oculta la etiqueta cuando vale 0 (fork de AOP de EducaFlow) → `menus.md` §"Contadores (`tag-count`)" |
 | tag-get           | Método a llamar para obtener el valor de la etiqueta                        |
 | tag-style         | Estilo visual de la etiqueta: `default`, `important`, `success`, `warning`, `inverse`, `info` |
 
 ## Reglas de visibilidad
 
-- Los menuitems **raíz** (sin `parent`) están **restringidos por defecto**: requieren `groups` o `roles` para mostrarse.
-- Los menuitems **hijo** (con `parent`) son **visibles para todos por defecto** salvo que se indique `groups` o `roles`.
+- Raíz (sin `parent`): restringido por defecto, requiere `groups` o `roles`.
+- Hijo (con `parent`): visible para todos por defecto salvo `groups` o `roles`.
 
 ## Ejemplo completo
 

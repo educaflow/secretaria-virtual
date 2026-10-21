@@ -1,6 +1,7 @@
 # Receta: firmar documentos en un tipo de expediente
 
-Las tres formas de que un documento de un expediente acabe firmado, cada una con todas sus piezas en orden (modelo, vista, validator, trigger). Los ejemplos usan el trámite inventado `MiTramite` (`SKILL.md`); para ver uno de verdad, abre cualquier tipo bajo `src/main/java/com/educaflow/tramites/` que tenga `pdfSolicitudFirmada`.
+Las tres formas de que un documento acabe firmado, cada una con sus piezas en orden (modelo, vista, validator, trigger).
+Ejemplos con el trámite inventado `MiTramite` (`SKILL.md`); uno real: cualquier tipo bajo `src/main/java/com/educaflow/tramites/` con `pdfSolicitudFirmada`.
 
 | Forma | Quién firma | Dónde | Sección |
 |---|---|---|---|
@@ -8,38 +9,45 @@ Las tres formas de que un documento de un expediente acabe firmado, cada una con
 | El centro firma un documento que emite | El certificado del centro (director, secretario…) | Solo el trigger | §2 |
 | Poner un documento a firmar a otro usuario | Otro usuario, desde su bandeja de firmas, cuando quiera | Máquina de estados + modelo + trigger + callback + eventos de sistema | §3 |
 
-Dónde cae la firma dentro del PDF es lo mismo en las tres: §4.
+Dónde cae la firma dentro del PDF: §4, igual en las tres.
 
-Dependencias: §1 y §2 firman con `subsystem/criptografia` (a través de `tramites/shared/firma` en §1). **MUST NOT** depender de `subsystem/firmas` para firmar en §1 ni en §2: ese subsistema es la bandeja tipo portafirmas de §3 y podría desaparecer.
+Dependencias: §1 y §2 firman con `subsystem/criptografia` (§1 a través de `tramites/shared/firma`).
+**MUST NOT** depender de `subsystem/firmas` en §1 ni en §2: es la bandeja tipo portafirmas de §3 y podría desaparecer.
 
 ## 1. El usuario firma al presentar (en servidor o con AutoFirma)
 
 ### 1.1 Cómo funciona
 
-- Quien firma es siempre el **usuario autenticado**. El DNI se lee de él con `SecurityUtil.getUser()`; nunca del bean ni del formulario.
-- Si firma **en el servidor** (tiene un certificado custodiado) o **con AutoFirma** (lo firma en su equipo y sube el PDF) lo decide su `SituacionFirma` (`subsystem/criptografia`), **no el trámite**. El servidor la recalcula del DNI cada vez que la necesita con `CertificadoDigitalService.getSituacionFirmaByDni(dni)`.
-- `SituacionFirma.isFirmaEnServidor()` es **la** definición de «corresponde firmar en servidor». **MUST NOT** enumerar valores del enum en ningún sitio (validator, vista, trigger): una situación nueva se decide en el enum y todo lo demás la sigue.
-- Con firma en servidor, el usuario teclea la clave de su certificado (PIN del dispositivo o contraseña del fichero) en `claveCertificado`, y el trigger firma con ella. Con AutoFirma, el usuario sube el PDF firmado y el validator comprueba la firma.
-- El código común vive en `tramites/shared/firma/`: `FirmaServidorRules.kt` (reglas del validator) y `FirmaExpedienteHelper` (firmar en el servidor la solicitud o la resolución de un `ExpedienteResoluble`, y fechar la firma con la del propio PDF). Por dentro firma con `FirmaEnServidorService.firmar` de `subsystem/criptografia`.
-  Lo que la vista pregunta en el `onLoad` no es de los trámites: lo da `CertificadoDigitalController` del subsistema `criptografia`.
-- La firma de **la solicitud** en la fase común `ENTRADA` (`recetas/presentacion.md` §5) ya la tiene montada lo común: el panel `firma.firma-solicitud` de `tramites/shared/firma/common-template-views.xml` (§1.3) y `FirmaExpedienteHelper.firmarSolicitudEnServidor` (§1.5). Esta sección explica cómo funciona por dentro y qué escribe cada tipo.
+- Quien firma es siempre el **usuario autenticado**: el DNI se lee con `SecurityUtil.getUser().getDni()` (nunca `AuthUtils`), nunca del bean ni del formulario.
+- Servidor (certificado custodiado) o AutoFirma (firma en su equipo y sube el PDF) lo decide su `SituacionFirma` (`subsystem/criptografia`), **no el trámite**; el servidor la recalcula del DNI cada vez con `CertificadoDigitalService.getSituacionFirmaByDni(dni)`.
+- `SituacionFirma.isFirmaEnServidor()` es **la** definición de «corresponde firmar en servidor».
+  **MUST NOT** enumerar valores del enum en validator, vista ni trigger: una situación nueva se decide en el enum.
+- Servidor: el usuario teclea la clave de su certificado (PIN o contraseña) en `claveCertificado` y el trigger firma con ella.
+  AutoFirma: el usuario sube el PDF firmado y el validator comprueba la firma.
+- Código común en `tramites/shared/firma/`: `FirmaServidorRules.kt` (reglas del validator) y `FirmaExpedienteHelper` (firma en servidor de la solicitud/resolución de un `ExpedienteResoluble` y fechado con la firma del PDF; por dentro `FirmaEnServidorService.firmar` de `criptografia`).
+  Lo que la vista pregunta en el `onLoad` lo da `CertificadoDigitalController` (`criptografia`).
+- La firma de **la solicitud** en la fase común `ENTRADA` (`recetas/presentacion.md` §5) ya está montada: panel `firma.firma-solicitud` (§1.3) y `FirmaExpedienteHelper.firmarSolicitudEnServidor` (§1.5).
+  Esta sección dice qué escribe cada tipo.
 
 ### 1.2 Documento y modelo (`documentospdf/` y `domains.xml`)
 
-- El documento que se firma marca el hueco de la firma con `campoFirma="firmaSolicitante"` (`documentos.md` §2.10). Ese nombre es el que usan después la vista (§1.3) y el trigger (§1.5).
-
-- Par de campos `MetaFile` original/firmado. El original lo genera el trigger anterior (`phaseeventmanager.md` §6.1); el firmado lo sube el usuario (AutoFirma) o lo genera el trigger que presenta (servidor).
+- Hueco de la firma: `campoFirma="firmaSolicitante"` → `documentos.md` §2.10.
+  Ese nombre lo usan la vista (§1.3) y el trigger (§1.5).
+- Par de campos `MetaFile` original/firmado.
+  El original lo genera el trigger anterior (`phaseeventmanager.md` §6.1); el firmado lo sube el usuario (AutoFirma) o lo genera el trigger que presenta (servidor).
   ```xml
   <many-to-one name="pdfSolicitud" title="PDF de la solicitud" ref="com.axelor.meta.db.MetaFile" />
   <many-to-one name="pdfSolicitudFirmada" title="PDF de la solicitud firmada" ref="com.axelor.meta.db.MetaFile" />
   ```
-  Para la solicitud **MUST** llamarse exactamente así: son campos comunes (`SKILL.md` §1.2).
-- `claveCertificado` **ya está heredado** de `Expediente` (`modelo.md` §2): transient, `password="true"`, nunca se persiste ni se devuelve al cliente. **MUST NOT** redeclararlo.
-- La situación de firma **MUST NOT** ser un campo de la entidad: es un campo de vista (§1.3). El servidor no la lee nunca del formulario.
+  Para la solicitud **MUST** llamarse exactamente así (campos comunes, `SKILL.md` §1.2).
+- `claveCertificado` ya está heredado de `Expediente` (`modelo.md` §2: transient, `password="true"`, nunca se persiste ni se devuelve al cliente).
+  **MUST NOT** redeclararlo.
+- La situación de firma **MUST NOT** ser un campo de la entidad: es un campo de vista (§1.3).
 
 ### 1.3 Vista (`views.xml` de la fase)
 
-Los paneles son comunes: el visor `expedienteresoluble.ver-pdfSolicitud` de `tramites/shared/expedienteresoluble/common-template-views.xml` (`vistas.md` §9) y el panel `firma.firma-solicitud` de `tramites/shared/firma/common-template-views.xml` (`vistas.md` §3.2). Lo que escribe cada tipo, en el `views.xml` de la fase, son el form con sus botones y las acciones con prefijo `exp-<Code>-`: sus nombres son globales, y ponerlas junto a su botón hace que copiar la fase se lo lleve todo.
+Paneles comunes: el visor `expedienteresoluble.ver-pdfSolicitud` (`vistas.md` §9) y `firma.firma-solicitud` de `tramites/shared/firma/common-template-views.xml` (`vistas.md` §3.2).
+Cada tipo escribe, en el `views.xml` de la fase, el form con sus botones y las acciones `exp-<Code>-…`: sus nombres son globales, y junto a su botón copiar la fase se lo lleva todo.
 
 ```xml
 <form state="PENDIENTE_PRESENTACION" profile="CREADOR" onLoad="exp-MiTramiteV1-PENDIENTE_PRESENTACION-onLoad-action">
@@ -48,7 +56,6 @@ Los paneles son comunes: el visor `expedienteresoluble.ver-pdfSolicitud` de `tra
         firma.firma-solicitud
     </include-panels>
 
-    <!-- Dos botones del mismo evento; se muestra uno u otro -->
     <footer>
         <buttons-left>
             <button name="BACK" colSpan="3" outline="true" title="Atrás" onClick="subsysTramitador-event-action"/>
@@ -85,25 +92,27 @@ Los paneles son comunes: el visor `expedienteresoluble.ver-pdfSolicitud` de `tra
 </action-record>
 ```
 
-1. **El panel común `firma.firma-solicitud`** trae lo que antes declaraba cada tipo inline:
-   - Los campos de vista `situacionFirma` (string) y `firmaEnServidor` (boolean): llevan `type=` porque no existen en la entidad. Solo viajan del servidor al cliente para decidir qué se pinta.
-   - Un panel por situación con `showIf="situacionFirma=='X'"`: ahí sí se compara con el valor concreto, porque el texto de ayuda y si se pide PIN o contraseña dependen de cada uno. El `<field name="claveCertificado" widget="password">` solo aparece en `DISPOSITIVO_SIN_PIN` (título "PIN") y `FICHERO_SIN_CLAVE` (título "Contraseña"). `SIN_DNI` lleva un `<help variant="warning">`.
-   - **MUST** incluirse **sin guion**: con `-firma.firma-solicitud`, `claveCertificado` quedaría de solo lectura y no se podría firmar en servidor.
-2. **`onLoad` del form** → `action-group` → `action-record` que rellena esos dos campos con `call:` a `CertificadoDigitalController`: `getSituacionFirma()` da el nombre del enum e `isFirmaEnServidor()` el boolean. Es del tipo porque una `action-record` lleva `model`.
+1. **Panel común `firma.firma-solicitud`**:
+   - Campos de vista `situacionFirma` (string) y `firmaEnServidor` (boolean), con `type=` porque no existen en la entidad; solo viajan del servidor al cliente.
+   - Un panel por situación con `showIf="situacionFirma=='X'"` (ahí sí se compara el valor: el texto de ayuda y si se pide PIN o contraseña dependen de cada uno).
+     `<field name="claveCertificado" widget="password">` solo en `DISPOSITIVO_SIN_PIN` («PIN») y `FICHERO_SIN_CLAVE` («Contraseña»); `SIN_DNI` lleva un `<help variant="warning">`.
+   - **MUST** incluirse **sin guion**: con `-firma.firma-solicitud`, `claveCertificado` queda de solo lectura y no se puede firmar en servidor.
+2. `onLoad` del form → `action-group` → `action-record` que rellena los dos campos con `call:` a `CertificadoDigitalController` (`getSituacionFirma()` da el nombre del enum, `isFirmaEnServidor()` el boolean).
+   Es del tipo porque una `action-record` lleva `model`.
 3. **Dos botones `PRESENTAR`**, mismo `name` (mismo evento) y `showIf` excluyentes; con `SIN_DNI` no se muestra ninguno:
-   - AutoFirma: `showIf="situacionFirma=='SIN_CERTIFICADO'"` y `serial:` con la `action-method` que llama a `FirmaClienteController.firmarDocumentoEnCampo(...)` **antes** del evento.
-   - Servidor: `showIf="firmaEnServidor"` y `serial:` con el evento **y después** la `action-record` que pone `claveCertificado` a `null`, para que la clave no se quede en el formulario.
-4. `firmarDocumentoEnCampo(id, campoOrigen, campoDestino, nombreCampoFirma)` lanza AutoFirma sobre el `MetaFile` del campo origen, deja el firmado en el destino y exige firmar con el DNI del usuario autenticado (revienta con `RuntimeException` si no tiene DNI válido). El nombre del campo de firma **MUST** ser el mismo que use el trigger (§1.5), para que la firma caiga en el mismo sitio se firme donde se firme.
-5. Para firmar así **otro** documento que no sea la solicitud, el tipo declara en su form plantilla un panel propio con el mismo patrón que `firma.firma-solicitud` (míralo en `tramites/shared/firma/common-template-views.xml`) y su propio par de campos.
+   - AutoFirma: `showIf="situacionFirma=='SIN_CERTIFICADO'"` y `serial:` con la `action-method` de `FirmaClienteController.firmarDocumentoEnCampo(...)` **antes** del evento.
+   - Servidor: `showIf="firmaEnServidor"` y `serial:` con el evento **y después** la `action-record` que pone `claveCertificado` a `null`.
+4. `firmarDocumentoEnCampo(id, campoOrigen, campoDestino, nombreCampoFirma)` lanza AutoFirma sobre el `MetaFile` origen, deja el firmado en destino y exige el DNI del usuario autenticado (`RuntimeException` sin DNI válido).
+   El nombre del campo de firma **MUST** ser el mismo que use el trigger (§1.5): así la firma cae en el mismo sitio se firme donde se firme.
+5. Para firmar así **otro** documento, el tipo declara en su form plantilla un panel propio con el mismo patrón que `firma.firma-solicitud` y su propio par de campos.
 
-- ✅ CORRECTO: `firma.firma-solicitud` en el `<include-panels>` (sin guion)
-- ❌ INCORRECTO: `-firma.firma-solicitud` (la clave del certificado queda de solo lectura)
-- ❌ INCORRECTO: declarar inline en el form de cada tipo los paneles `firmaSolicitudSinCertificado`, `firmaSolicitudFicheroSinClave`… (ya están en el panel común)
-- ✅ CORRECTO: `showIf="firmaEnServidor"` en el botón de firma en servidor
-- ❌ INCORRECTO: `showIf="situacionFirma=='DISPOSITIVO_CON_PIN' || situacionFirma=='DISPOSITIVO_SIN_PIN' || ..."` (enumera la clasificación del enum; una situación nueva se quedaría sin botón)
-- ❌ INCORRECTO: `showIf="!firmaEnServidor"` en el botón de AutoFirma (se lo mostraría también a quien no tiene DNI)
-- ❌ INCORRECTO: `<string name="situacionFirma" .../>` en el `domains.xml` (es un campo de vista; el servidor lo recalcula del DNI)
-- ❌ INCORRECTO: botón de servidor con `onClick="subsysTramitador-event-action"` a secas (la clave se queda en el formulario tras presentar)
+- ✅ CORRECTO: `firma.firma-solicitud` en el `<include-panels>` (sin guion) y `showIf="firmaEnServidor"` en el botón de servidor
+- ❌ INCORRECTO: `-firma.firma-solicitud` (la clave queda de solo lectura)
+- ❌ INCORRECTO: declarar inline en el form los paneles `firmaSolicitudSinCertificado`, `firmaSolicitudFicheroSinClave`… (ya están en el panel común)
+- ❌ INCORRECTO: `showIf="situacionFirma=='DISPOSITIVO_CON_PIN' || situacionFirma=='DISPOSITIVO_SIN_PIN' || ..."` (enumera el enum; una situación nueva se queda sin botón)
+- ❌ INCORRECTO: `showIf="!firmaEnServidor"` en el botón de AutoFirma (se lo muestra a quien no tiene DNI)
+- ❌ INCORRECTO: `<string name="situacionFirma" .../>` en el `domains.xml` (campo de vista)
+- ❌ INCORRECTO: botón de servidor con `onClick="subsysTramitador-event-action"` a secas (la clave se queda en el formulario)
 
 ### 1.4 Validator (`StateEventValidatorImpl.kt` de la fase)
 
@@ -129,24 +138,23 @@ fun getForStatePendientePresentacionInEventPresentar(): BeanValidationRules = ru
 }
 ```
 
-- Los dos `field(...)` **MUST** estar siempre, aunque el trámite «solo vaya a usar» un camino: son la whitelist del evento (`validator.md` §1) y la rama que aplica depende del usuario que presente, no del trámite.
-- La condición de `ifSituacionFirma` se escribe con los métodos de `SituacionFirma`. Las dos ramas **MUST** ser complementarias (`it.isFirmaEnServidor()` / `!it.isFirmaEnServidor()`) para que toda situación caiga en una; un usuario sin DNI cae en la de AutoFirma y `FirmaPdf` la rechaza.
-- `ClaveCertificadoValida` va **solo** dentro de la rama de servidor: si la situación pide PIN o contraseña exige que venga, y en todo caso comprueba que la clave abre el almacén del certificado. Fuera de esa rama revienta con `IllegalStateException` (error de programación, no del usuario).
-- `FirmaPdf(original)` va **solo** dentro de la rama de AutoFirma, junto con `Required()`. Comprueba: exactamente una firma nueva, certificado en la lista de confiables, que no es sello de tiempo, texto plano del PDF idéntico al original y DNI del certificado igual al del usuario autenticado. Si el usuario no tiene DNI válido **falla** aunque el campo venga vacío.
-- Las reglas **no** vuelven a preguntar la situación por dentro para decidir si actúan: eso lo hace la rama. **MUST NOT** escribir una regla de firma que «se calle» según la situación confiando en que otra tape el caso.
-- Fuente de verdad: `tramites/shared/firma/FirmaServidorRules.kt` (su cabecera trae este mismo ejemplo) y `FirmaPdf` en `base/.../validation/rules/PdfRules.kt`.
+- Los dos `field(...)` **MUST** estar siempre, aunque el trámite «solo vaya a usar» un camino: son la whitelist del evento (`validator.md` §1) y la rama la decide el usuario que presenta, no el trámite.
+- Las dos ramas **MUST** ser complementarias (`it.isFirmaEnServidor()` / `!it.isFirmaEnServidor()`): toda situación cae en una; sin DNI cae en AutoFirma y `FirmaPdf` la rechaza.
+- `ClaveCertificadoValida` **solo** en la rama de servidor: exige PIN/contraseña si la situación lo pide y comprueba que la clave abre el almacén; fuera de esa rama revienta con `IllegalStateException`.
+- `FirmaPdf(original)` **solo** en la rama de AutoFirma, con `Required()`: exactamente una firma nueva, certificado confiable, no sello de tiempo, texto plano idéntico al original y DNI del certificado igual al del usuario; sin DNI válido **falla** aunque el campo venga vacío.
+- **MUST NOT** escribir una regla de firma que «se calle» según la situación confiando en que otra tape el caso: decide la rama, no la regla.
+- Fuente de verdad: `tramites/shared/firma/FirmaServidorRules.kt` y `FirmaPdf` en `base/.../validation/rules/PdfRules.kt`.
 
 - ✅ CORRECTO: `+ifSituacionFirma({ it.isFirmaEnServidor() }) { +ClaveCertificadoValida() }`
-- ❌ INCORRECTO: `+ifSituacionFirma({ it == SituacionFirma.SIN_CERTIFICADO }) { +Required(); +FirmaPdf(...) }` (enumera un valor del enum y deja sin rama a `SIN_DNI`)
-- ❌ INCORRECTO: `field(model::getPdfSolicitudFirmada) { +Required(); +FirmaPdf(model::getPdfSolicitud) }` sin rama (obliga a subir el PDF también a quien firma en servidor, donde lo genera el trigger)
-- ❌ INCORRECTO: `field(model::getClaveCertificado) { +ClaveCertificadoValida() }` sin rama (revienta con `IllegalStateException` para quien firma con AutoFirma)
-- ❌ INCORRECTO: declarar solo el `field` del PDF «porque este trámite es de AutoFirma» (el camino lo decide el certificado del usuario; sin el otro `field`, la clave no entra en la whitelist y la firma en servidor falla)
+- ❌ INCORRECTO: `+ifSituacionFirma({ it == SituacionFirma.SIN_CERTIFICADO }) { +Required(); +FirmaPdf(...) }` (deja sin rama a `SIN_DNI`)
+- ❌ INCORRECTO: `field(model::getPdfSolicitudFirmada) { +Required(); +FirmaPdf(model::getPdfSolicitud) }` sin rama (obliga a subir el PDF a quien firma en servidor)
+- ❌ INCORRECTO: `field(model::getClaveCertificado) { +ClaveCertificadoValida() }` sin rama (`IllegalStateException` para quien firma con AutoFirma)
+- ❌ INCORRECTO: solo el `field` del PDF «porque este trámite es de AutoFirma» (la clave no entra en la whitelist y la firma en servidor falla)
 
 ### 1.5 Trigger (`PhaseEventManagerImpl.java` de la fase)
 
 ```java
-/** El campoFirma del hueco de la firma en documentospdf/solicitud.xml: MUST ser el mismo que la <action-method>
- *  de AutoFirma pasa a firmarDocumentoEnCampo (§1.3), para que la firma caiga en el mismo sitio se firme donde se firme. */
+/** El campoFirma del hueco de la firma en documentospdf/solicitud.xml: el mismo que la <action-method> de AutoFirma pasa a firmarDocumentoEnCampo (§1.3). */
 private static final String CAMPO_FIRMA_SOLICITUD = "firmaSolicitante";
 
 @Inject
@@ -176,30 +184,30 @@ public void triggerBack(MiTramiteV1 exp, MiTramiteV1 original, EventContext even
 }
 ```
 
-1. `FirmaExpedienteHelper.firmarSolicitudEnServidor(dniFirmante, expediente, nombreCampoFirma)` (`tramites/shared/firma`) hace por dentro lo que haría el trigger a mano:
-   - Recalcula la situación de firma del DNI que recibe (`CertificadoDigitalService.getSituacionFirmaByDni`), igual que el validator. El trigger le pasa el del usuario autenticado, `SecurityUtil.getUser().getDni()` (nunca `AuthUtils`). **MUST NOT** intentar leerla del formulario: no existe como campo.
-   - Si `isFirmaEnServidor()`, firma con `FirmaEnServidorService.firmar(dni, clave, MetaFileHelper.getDocumentoPdf(original), new CampoFirma(nombreCampoFirma))` y deja en `pdfSolicitudFirmada` el `MetaFile` que crea `MetaFileHelper.createMetaFile`. Si la clave no abre el almacén, el servicio lanza `CredentialsFailureException` y se propaga: el validator ya comprobó la clave, así que llegar aquí con una errónea es un error de programación.
-   - Con AutoFirma **no hace nada**: el campo firmado ya llegó validado.
-   - Después, `FirmaExpedienteHelper.actualizarFechaHoraPdfSolicitudFirmada(exp)` (estático) pone en `fechaHoraPdfSolicitudFirmada` la fecha de la última firma del propio PDF, se haya firmado en el servidor o con AutoFirma. **MUST NOT** fecharla con `LocalDateTime.now()` ni con la del asiento.
-2. El resto del trigger (registro de entrada, transición) es igual en los dos casos: `recetas/presentacion.md` §5.3.
-3. `claveCertificado` **MUST** ponerse a `null` en un `finally`, para que no sobreviva en el objeto si algo falla después. **MUST** hacerlo también el `triggerBack` que deshace la presentación, porque el cliente puede haberla enviado.
-4. `FirmaExpedienteHelper` se inyecta con `@Inject` de campo (`phaseeventmanager.md` §1). Recibe un `ExpedienteResoluble`: `recetas/presentacion.md` §1.1.
-5. Para firmar así la **resolución** está `firmarResolucionEnServidor` (de `pdfResolucion` a `pdfResolucionFirmada`) y `actualizarFechaHoraPdfResolucionFirmada`. Para **otro** documento, el trigger llama directamente a `FirmaEnServidorService.firmar` (inyectado) dentro de un `if (situacionFirma.isFirmaEnServidor())`, con esos mismos pasos.
+1. `FirmaExpedienteHelper.firmarSolicitudEnServidor(dniFirmante, expediente, nombreCampoFirma)` recalcula la situación del DNI recibido, si `isFirmaEnServidor()` firma con `FirmaEnServidorService.firmar(dni, clave, original, new CampoFirma(nombreCampoFirma))` y deja el `MetaFile` en `pdfSolicitudFirmada`, y con AutoFirma no hace nada (el campo ya llegó validado): **MUST NOT** repetirlo en el trámite.
+   **MUST NOT** leer la situación del formulario: no existe como campo.
+   Clave errónea → `CredentialsFailureException` propagada: el validator ya la comprobó, llegar aquí es error de programación.
+2. `FirmaExpedienteHelper.actualizarFechaHoraPdfSolicitudFirmada(exp)` (estático) fecha con la última firma del propio PDF, en servidor o con AutoFirma → `modelo.md` §2 (`fechaHoraPdf*`).
+3. Registro de entrada y transición: `recetas/presentacion.md` §5.3.
+4. `claveCertificado` **MUST** ponerse a `null` en un `finally` (que no sobreviva en el objeto si algo falla después) y **MUST** hacerlo también `triggerBack`, porque el cliente puede haberla enviado.
+5. `FirmaExpedienteHelper` se inyecta con `@Inject` de campo (`phaseeventmanager.md` §1) y recibe un `ExpedienteResoluble` (`recetas/presentacion.md` §1.1).
+6. Resolución: `firmarResolucionEnServidor` (de `pdfResolucion` a `pdfResolucionFirmada`) y `actualizarFechaHoraPdfResolucionFirmada`.
+   **Otro** documento: el trigger llama a `FirmaEnServidorService.firmar` (inyectado) dentro de un `if (situacionFirma.isFirmaEnServidor())`, con esos mismos pasos.
 
 - ✅ CORRECTO: `firmaExpedienteHelper.firmarSolicitudEnServidor(SecurityUtil.getUser().getDni(), exp, CAMPO_FIRMA_SOLICITUD)`
-- ❌ INCORRECTO: `if (situacionFirma.isFirmaEnServidor()) { exp.setPdfSolicitudFirmada(MetaFileHelper.createMetaFile(firmaEnServidorService.firmar(...))); }` escrito a mano en el `triggerPresentar` de la fase `ENTRADA` (es lo que ya hace el helper; repetido en dos tipos, CPD rompe el build)
+- ❌ INCORRECTO: `if (situacionFirma.isFirmaEnServidor()) { exp.setPdfSolicitudFirmada(MetaFileHelper.createMetaFile(firmaEnServidorService.firmar(...))); }` a mano en el `triggerPresentar` de `ENTRADA` → `SKILL.md` §1.2 (CPD)
 
 ### 1.6 Checklist
 
 - [ ] Documento: el hueco de la firma lleva `campoFirma`.
-- [ ] Modelo: par `MetaFile` original/firmado (`pdfSolicitud`/`pdfSolicitudFirmada`); sin redeclarar `claveCertificado`; sin `situacionFirma` en el `domains.xml`.
+- [ ] Modelo: par `pdfSolicitud`/`pdfSolicitudFirmada`; sin redeclarar `claveCertificado`; sin `situacionFirma` en el `domains.xml`.
 - [ ] Vista: `-expedienteresoluble.ver-pdfSolicitud` y `firma.firma-solicitud` (sin guion); `onLoad` con la `action-record` de `situacionFirma`/`firmaEnServidor`; dos botones `PRESENTAR` con `showIf` excluyentes; `action-record` que vacía la clave tras el evento de servidor.
 - [ ] Validator: dos `field(...)`, dos ramas complementarias sobre `isFirmaEnServidor()`.
-- [ ] Trigger: `firmaExpedienteHelper.firmarSolicitudEnServidor(...)` y `FirmaExpedienteHelper.actualizarFechaHoraPdfSolicitudFirmada(...)`, mismo nombre de campo de firma que la `action-method`, `finally` que vacía la clave, y `triggerBack` que también la vacía.
+- [ ] Trigger: `firmarSolicitudEnServidor(...)` y `actualizarFechaHoraPdfSolicitudFirmada(...)`, mismo nombre de campo de firma que la `action-method`, `finally` que vacía la clave, `triggerBack` que también la vacía.
 
 ## 2. El centro firma un documento que emite (sello: director, secretario…)
 
-Solo hay trigger: el documento lo genera y lo firma el servidor con el certificado del centro, sin intervención del usuario.
+Solo hay trigger: el servidor genera y firma con el certificado del centro, sin intervención del usuario.
 
 ```java
 /** El campoFirma del hueco de la firma del director en documentospdf/resolucion.xml. */
@@ -213,11 +221,13 @@ DocumentoPdf resolucionFirmada = resolucion.firmar(almacenClaveResolver.getDirec
 
 - `AlmacenClaveResolver` (inyectado): `getDirector(centro)`, `getSecretario(centro)`, `getByDNI(dni)`, `getDummy()` (pruebas).
 - `CampoFirma` dice dónde se firma (§4) y es un builder: `setMensaje/setMotivo/setFontSize/setNumeroPagina/setImage/setFechaFirma`.
-- El resultado es un `DocumentoPdf`; para guardarlo en la entidad o registrarlo de salida, `phaseeventmanager.md` §6.1 y §6.3.
+- El resultado es un `DocumentoPdf`; guardarlo en la entidad o registrarlo de salida: `phaseeventmanager.md` §6.1 y §6.3.
 
 ## 3. Poner un documento a firmar a otro usuario (`TareaFirma`, subsistema Firmas)
 
-Estilo portafirmas: un evento crea una `TareaFirma` para que otro usuario firme en su bandeja de firmas cuando quiera, y el expediente espera en un estado **sin botones** hasta que el subsistema de firmas avisa de que ha firmado o ha rechazado firmar. Es el único caso legítimo en que un trámite depende de `subsystem/firmas`. Para ver uno de verdad, busca `implements TareaFirmaNotifier` bajo `src/main/java/com/educaflow/tramites/`.
+Estilo portafirmas: un evento crea una `TareaFirma` para que otro usuario firme en su bandeja cuando quiera, y el expediente espera en un estado **sin botones** hasta que el subsistema de firmas avisa de que ha firmado o rechazado.
+Es el único caso legítimo en que un trámite depende de `subsystem/firmas`.
+Uno real: busca `implements TareaFirmaNotifier` bajo `src/main/java/com/educaflow/tramites/`.
 
 | Paso | Qué pasa | Dónde |
 |---|---|---|
@@ -231,27 +241,27 @@ Estilo portafirmas: un evento crea una `TareaFirma` para que otro usuario firme 
 ```xml
 <fase name="RESOLUCION" title="Resolución">
     <state name="PENDIENTE_RESOLUCION"     events="RESOLVER" profile="TRAMITADOR" title="Pendiente de resolución"/>
-    <!-- Sin botones: los dos eventos los dispara el servidor cuando el director firma o rechaza en su bandeja de firmas -->
     <state name="PENDIENTE_FIRMA_DIRECTOR" events="" systemEvents="FIRMAR,RECHAZAR_FIRMA" profile="" title="Pendiente de la firma del director"/>
     <state name="ACEPTADO"                 events="" profile="" title="Aceptado"  closed="true"/>
     <state name="RECHAZADO"                events="" profile="" title="Rechazado" closed="true"/>
 </fase>
 ```
 
-- `FIRMAR` y `RECHAZAR_FIRMA` son **eventos de sistema** (`SKILL.md` §2.1): tienen su `trigger*` y su método del validador, pero ningún botón.
-- El estado de espera **MUST** llevar `profile=""`: solo tiene eventos de sistema, y esos no aportan perfil (`SKILL.md` §2.1). ❌ `profile="DIRECTOR"` (el firmante firma en su bandeja de firmas, no en el expediente).
-- Por eso el estado de espera solo tiene el form genérico, de solo `EXIT` con su `avisoEstadoExpediente` (`vistas.md` §6.1), que dice de quién está pendiente la firma.
-- Los estados terminales (`closed="true"`) tampoco tienen `events`, así que también llevan `profile=""`.
+- `FIRMAR` y `RECHAZAR_FIRMA` son **eventos de sistema** (`trigger*` + validador, sin botón) → `SKILL.md` §2.1 y `phaseeventmanager.md` §5.1.
+- El estado de espera y los terminales (`events=""`) llevan `profile=""` → `SKILL.md` §2.1.
+  ❌ `profile="DIRECTOR"` (el firmante firma en su bandeja, no en el expediente).
+- El estado de espera solo tiene el form genérico de `EXIT` con `avisoEstadoExpediente` (de quién está pendiente la firma) → `vistas.md` §6.1.
 
 ### 3.2 Documento y modelo
 
-- El documento marca el hueco de la firma con `campoFirma="firmaDirector"` (`documentos.md` §2.10).
-- El modelo lleva el documento sin firmar y el firmado. **MUST NOT** añadir un campo para quién ha firmado: se lee de la firma del PDF.
+- Hueco de la firma: `campoFirma="firmaDirector"` → `documentos.md` §2.10.
+- Documento sin firmar y firmado.
+  **MUST NOT** añadir un campo para quién ha firmado: se lee de la firma del PDF.
   ```xml
   <many-to-one name="pdfResolucion"        title="Resolución sin firmar" ref="com.axelor.meta.db.MetaFile"/>
   <many-to-one name="pdfResolucionFirmada" title="Resolución"            ref="com.axelor.meta.db.MetaFile"/>
   ```
-- **MUST NOT** declarar un `many-to-one` a la `TareaFirma`: el expediente no la guarda (§3.4).
+- **MUST NOT** declarar un `many-to-one` a la `TareaFirma` → `phaseeventmanager.md` §5.1.
 
 ### 3.3 El evento que pone a firmar
 
@@ -273,7 +283,7 @@ public class PhaseEventManagerImpl extends PhaseEventManager<MiTramiteV1> implem
         UserService userService = (UserService) modelServiceFactory.resolve(User.class);
         User director = userService.getByCentroAndCargo(expediente.getCentro(), CargoCodigo.DIRECTOR);
 
-        // 2. El PDF que se va a firmar, sin fecha al pie: la lleva la firma (documentos.md §2.10)
+        // 2. El PDF que se va a firmar (documentos.md §2.10)
         DocumentoPdf resolucionPdf = expediente.getDocumentoPdf(MiTramiteV1.TipoDocumentoPdf.RESOLUCION);
         expediente.setPdfResolucion(MetaFileHelper.createMetaFile(resolucionPdf));
 
@@ -294,19 +304,20 @@ public class PhaseEventManagerImpl extends PhaseEventManager<MiTramiteV1> implem
 }
 ```
 
-1. **El firmante**: `UserService.getByCentroAndCargo(centro, cargo)` (el `ModelService` de `User`, en `com.axelor.auth.service`; se obtiene con `modelServiceFactory.resolve(User.class)`) devuelve el único usuario con ese cargo (`CargoCodigo.DIRECTOR`, `CargoCodigo.SECRETARIO`…) en el centro, y lanza `RuntimeException` si no hay ninguno o hay varios: es un centro mal configurado, que no debería darse nunca. Como toda comprobación, **MUST** ir al principio del trigger, antes de crear el PDF o la tarea (`SKILL.md` §1.6).
-2. **El PDF** se genera sin firmar y se guarda en el expediente; es el que el firmante verá en su bandeja.
+1. **El firmante**: `UserService.getByCentroAndCargo(centro, cargo)` (`modelServiceFactory.resolve(User.class)`) devuelve el único usuario con ese cargo (`CargoCodigo.DIRECTOR`, `SECRETARIO`…) en el centro y lanza `RuntimeException` si no hay ninguno o hay varios (centro mal configurado).
+   Va al principio del trigger, antes de crear el PDF o la tarea → `SKILL.md` §1.6.
+2. **El PDF** se genera sin firmar y se guarda en el expediente (`phaseeventmanager.md` §6.1); es el que el firmante verá en su bandeja.
 3. **`TareaFirmaInsertDTO(firmante, centro, pdfs, motivo, nombreCampoFirma, notifier, callBackData)`**: todos los PDFs **MUST** tener ese campo de firma vacío (§4).
-4. El notifier se pasa como `PhaseEventManagerImpl.class`, **no** `this.getClass()`: lo que se guarda es su FQCN (ver el CRITICAL de abajo), y tiene que ser exactamente el de la clase.
-5. `callBackData` es una `ReferenciaEstadoExpediente` (`tramites/shared/callback`), con el **id del expediente** y su **`uidEstado`**: con el id `notify` recupera el expediente, y el `uidEstado` se le pasa al `EventContext` del evento para que el tramitador rechace una firma que llega cuando el expediente ya ha seguido adelante (§3.4).
-   El Tramitador genera el `uidEstado` al **empezar** el evento, así que el que se lee dentro del trigger es el que tendrá el expediente al acabar.
+4. El notifier es `PhaseEventManagerImpl.class`, **no** `this.getClass()`: se guarda su FQCN (CRITICAL de §3.4) y tiene que ser exactamente el de la clase.
+5. `callBackData` es una `ReferenciaEstadoExpediente` (`tramites/shared/callback`) con el **id del expediente** y su **`uidEstado`**: con el id `notify` recupera el expediente y el `uidEstado` va al `EventContext` para que el tramitador rechace una firma que llega cuando el expediente ya ha seguido adelante (§3.4, `phaseeventmanager.md` §5.1).
+   El Tramitador genera el `uidEstado` al **empezar** el evento: el que se lee dentro del trigger es el que tendrá el expediente al acabar.
 
 - ✅ CORRECTO: `PhaseEventManagerImpl.class` como notifier
-- ❌ INCORRECTO: `this.getClass()` (lo que se congela en la fila es un FQCN: se escribe el de la clase, no el que tenga la instancia en runtime)
-- ❌ INCORRECTO: `userService.getByCentroAndCargo(...)` después de `tareaFirmaService.insert(...)` o de crear el `MetaFile` (la comprobación va antes de crear nada)
-- ❌ INCORRECTO: `expediente.setTareaFirmaResolucion(tareaFirma)` (el expediente no guarda la tarea: `notify` lo encuentra por el `callBackData`)
-- ❌ INCORRECTO: `expediente.getId()` como `callBackData` (sin `uidEstado`, una tarea vieja —p. ej. tras rechazar la firma y volver a ponerla— movería el expediente)
-- ❌ INCORRECTO: `expediente.getVersion()` en vez de `uidEstado` (la `version` sube a mitad del evento y en el commit: la que se lee en el trigger no es la final)
+- ❌ INCORRECTO: `this.getClass()` (se congela un FQCN: el de la clase, no el de la instancia en runtime)
+- ❌ INCORRECTO: `userService.getByCentroAndCargo(...)` después de `tareaFirmaService.insert(...)` o de crear el `MetaFile`
+- ❌ INCORRECTO: `expediente.setTareaFirmaResolucion(tareaFirma)` (`notify` lo encuentra por el `callBackData`)
+- ❌ INCORRECTO: `expediente.getId()` como `callBackData` (sin `uidEstado`, una tarea vieja —tras rechazar la firma y volver a ponerla— movería el expediente)
+- ❌ INCORRECTO: `expediente.getVersion()` en vez de `uidEstado` (la `version` sube a mitad del evento y en el commit)
 
 ### 3.4 El callback y los eventos de sistema
 
@@ -394,36 +405,41 @@ fun getForStatePendienteFirmaDirectorInEventFirmar(): BeanValidationRules = rule
 fun getForStatePendienteFirmaDirectorInEventRechazarFirma(): BeanValidationRules = rules { }
 ```
 
-1. **`notify(tareaFirma, callBackData)`** lo llama el subsistema de firmas tanto cuando la tarea se firma como cuando se rechaza. Hace de controlador del tramitador (`phaseeventmanager.md` §5.1): de la tarea saca el expediente (por el id del `callBackData`), el evento de sistema que corresponde al `EstadoTareaFirma` (`FIRMADO`, `RECHAZADO`) y el `requestData`.
-   **MUST** pasar al `EventContext` el `uidEstado` del `callBackData` (el constructor de cuatro parámetros), como hace `TramitadorController` con el que manda la pantalla: sin él el tramitador da un error, y si ya no es el del expediente, `TramitadorService.validateTriggerEvent` rechaza el evento.
-   Cualquier fallo de `notify` deshace la transacción entera (también la resolución de la tarea), y el subsistema de firmas marca la tarea como `ERRONEA` en otra: el firmante deja de verla y el administrador la ve con la traza en `stackTrace`.
-   Por eso `notify` **MUST** lanzar la excepción y **MUST NOT** tragársela: si la captura, la tarea queda firmada sin que el expediente se haya enterado.
-2. **El `requestData`** de `FIRMAR` lleva el documento firmado, que está en `tareaFirma.getDocumentosFirma().get(0).getDocumentoFirmado()` (la tarea tiene un `DocumentoFirma` por cada PDF; aquí solo hay uno). El de `RECHAZAR_FIRMA` va vacío.
-3. **El disparo**: `tramitadorService.triggerEvent(expediente, evento, requestData, new EventContext(expediente, getEstado(expediente).getProfile(), referenciaEstadoExpediente.getUidEstado(), modelServiceFactory))`: el perfil es el del estado desde el que se dispara, que aquí está vacío (§3.1), y el `uidEstado` el del `callBackData`. `notify` no declara `BusinessException`, así que la envuelve en una `IllegalStateException`.
-4. **`triggerFirmar`** no conoce la `TareaFirma`: lee `pdfResolucionFirmada` del expediente, donde el motor ya lo ha copiado. El documento se **clona** con `MetaFileUtil.cloneMetaFile` antes de registrarlo de salida (`phaseeventmanager.md` §6.3): el que llega es de la tarea de firma, no del expediente.
-5. **El rechazo**: el motivo (`tareaFirma.getMotivoRechazo()`, que puede venir vacío) lo deja `notify` como **nota** del expediente (`ExpedienteNotasUtil.addNote`, `vistas.md` §4), a nombre de quien rechaza, antes de disparar el evento. **MUST NOT** crear campos en el `domains.xml` para guardarlo: lo que se dicen entre sí quienes tramitan va a las notas. `triggerRechazarFirma` solo vuelve al estado de decisión, donde el siguiente `RESOLVER` creará **otra** tarea.
-6. **El validador**: `getForStatePendienteFirmaDirectorInEventFirmar` declara `Required` el campo del `requestData` (sin esa entrada el motor no lo copia); `…InEventRechazarFirma` lleva `rules { }` vacío.
+1. **`notify(tareaFirma, callBackData)`** lo llama el subsistema de firmas al firmar y al rechazar.
+   Hace de controlador del tramitador (`phaseeventmanager.md` §5.1): de la tarea saca el expediente (id del `callBackData`), el evento de sistema según `EstadoTareaFirma` (`FIRMADO`, `RECHAZADO`) y el `requestData`.
+   **MUST** pasar al `EventContext` el `uidEstado` del `callBackData` (constructor de cuatro parámetros) → `phaseeventmanager.md` §5.1.
+   `notify` **MUST** lanzar la excepción y **MUST NOT** tragársela: un fallo deshace la transacción entera (también la resolución de la tarea) y el subsistema de firmas la marca `ERRONEA` en otra, con la traza en `stackTrace`; si la captura, la tarea queda firmada sin que el expediente se entere.
+2. **El `requestData`** de `FIRMAR` lleva el documento firmado, `tareaFirma.getDocumentosFirma().get(0).getDocumentoFirmado()` (un `DocumentoFirma` por PDF; aquí uno).
+   El de `RECHAZAR_FIRMA` va vacío.
+3. **El disparo**: `tramitadorService.triggerEvent(expediente, evento, requestData, eventContext)`, con el perfil del estado desde el que se dispara (aquí vacío, §3.1) y el `uidEstado` del `callBackData`.
+   `notify` no declara `BusinessException`: la envuelve en `IllegalStateException`.
+4. **`triggerFirmar`** no conoce la `TareaFirma`: lee `pdfResolucionFirmada` del expediente, donde el motor ya lo ha copiado, y lo **clona** con `MetaFileUtil.cloneMetaFile` antes de registrarlo de salida (el que llega es de la tarea, no del expediente) → `phaseeventmanager.md` §6.3.
+5. **El rechazo**: el motivo (`tareaFirma.getMotivoRechazo()`, puede venir vacío) lo deja `notify` como **nota** (`ExpedienteNotasUtil.addNote` → `vistas.md` §4) antes de disparar el evento.
+   **MUST NOT** crear campos en el `domains.xml` para guardarlo.
+   `triggerRechazarFirma` solo vuelve al estado de decisión, donde el siguiente `RESOLVER` creará **otra** tarea.
+6. **El validador**: `…InEventFirmar` declara `Required` el campo del `requestData` (→ `validator.md` §3.1); `…InEventRechazarFirma` lleva `rules { }` vacío.
 
-> **CRITICAL — la `TareaFirma` congela el FQCN del notifier.** El FQCN de la clase que se pasa (`PhaseEventManagerImpl.class`) se guarda tal cual en la columna `fqcnFirmaNotifier` de la fila (y el tipo del callback en `fqcnCallBackData`), así que la fila apunta a una clase que vive **bajo `tramites/**`**, justo el árbol que mueven las recetas de fase y de versionado.
->
-> A diferencia del `PhaseEventManager` y del `StateEventValidator` —que se encuentran por convención y por eso mover la carpeta de un tipo se corrige solo (`SKILL.md` §1.1)—, aquí **no hay autocuración**: mover o renombrar la carpeta de la versión, o mover el `PhaseEventManagerImpl` de una fase a otra, deja las `TareaFirma` **pendientes** apuntando a un FQCN que ya no existe, y su callback revienta al completarse la firma.
->
-> Mientras el notifier siga resolviéndose por FQCN: **MUST** comprobar, antes de mover una carpeta de versión o de fase que tenga firmas en marcha (`recetas/versionado.md`), si hay filas de `TareaFirma` pendientes con ese `fqcnFirmaNotifier`, y actualizarlas a mano.
+> **CRITICAL — la `TareaFirma` congela el FQCN del notifier.**
+> El FQCN de `PhaseEventManagerImpl.class` se guarda tal cual en la columna `fqcnFirmaNotifier` de la fila (y el tipo del callback en `fqcnCallBackData`): apunta a una clase bajo `tramites/**`, el árbol que mueven las recetas de fase y de versionado.
+> A diferencia del `PhaseEventManager` y del `StateEventValidator` (se encuentran por convención, `SKILL.md` §1.1), aquí **no hay autocuración**: mover o renombrar la carpeta de la versión, o mover el `PhaseEventManagerImpl` de fase, deja las `TareaFirma` **pendientes** apuntando a un FQCN que ya no existe y su callback revienta al completarse la firma.
+> **MUST** comprobar, antes de mover una carpeta de versión o de fase con firmas en marcha (`recetas/versionado.md` §2.3), si hay filas de `TareaFirma` pendientes con ese `fqcnFirmaNotifier`, y actualizarlas a mano.
 
 ## 4. Dónde cae la firma dentro del PDF
 
-Hay dos formas de decirlo. **MUST** usarse la primera siempre que el PDF tenga un campo de firma vacío para esa firma.
+Dos formas.
+**MUST** usarse la primera siempre que el PDF tenga un campo de firma vacío para esa firma.
 
 | Forma | Cuándo | En el servidor | Con AutoFirma (`<action-method>`) |
 |---|---|---|---|
 | Por el **nombre de un campo de firma vacío** del PDF | Documento generado de un XML con `campoFirma` (`documentos.md` §2.10), o PDF versionado que ya trae el campo | `new CampoFirma("firmaSolicitante")` · `firmarEnServidor(dni, situacion, clave, original, "firmaSolicitante")` | `firmarDocumentoEnCampo(id, origen, destino, "firmaSolicitante")` |
 | En un **rectángulo** de una página | El PDF no tiene campo de firma para esa firma (un PDF versionado sin campos, un documento que sube el usuario) | `new CampoFirma(new Rectangulo(x, y, ancho, alto)).setNumeroPagina(n)` · `firmarEnServidor(dni, situacion, clave, original, rectangulo, pagina)` | `firmarDocumento(id, origen, destino, x, y, ancho, alto, pagina)` |
 
-- Con el nombre del campo, la página y el recuadro son los del campo: la firma sigue a su hueco aunque el contenido del documento lo mueva.
-- Firmar en un campo que no existe, o que ya está firmado, lanza `RuntimeException` y aborta el evento.
-- **MUST NOT** firmar en un rectángulo medido a mano un documento generado de un XML: su contenido se desplaza con los datos (`visible`, valores largos, saltos de página) y la firma se queda donde estaba.
-- El rectángulo va en puntos PDF desde la esquina inferior izquierda de la página; sin `setNumeroPagina`, la página es la última.
-- La `TareaFirma` de §3 admite las dos: `new TareaFirmaInsertDTO(firmante, centro, pdfs, motivo, "firmaDirector", notifier, datos)` o `new TareaFirmaInsertDTO(firmante, centro, pdfs, motivo, rectangulo, pagina, notifier, datos)`. Con el nombre, **todos** los PDFs de la tarea **MUST** tener ese campo de firma vacío: si a alguno le falta, crear la tarea lanza `IllegalArgumentException`.
+- Con el nombre del campo, página y recuadro son los del campo: la firma sigue a su hueco aunque el contenido lo mueva.
+- Firmar en un campo que no existe, o ya firmado, lanza `RuntimeException` y aborta el evento.
+- **MUST NOT** firmar en un rectángulo medido a mano un documento generado de un XML: su contenido se desplaza con los datos.
+- El rectángulo va en puntos PDF desde la esquina inferior izquierda; sin `setNumeroPagina`, la última página.
+- La `TareaFirma` de §3 admite las dos: `new TareaFirmaInsertDTO(firmante, centro, pdfs, motivo, "firmaDirector", notifier, datos)` o `new TareaFirmaInsertDTO(firmante, centro, pdfs, motivo, rectangulo, pagina, notifier, datos)`.
+  Con el nombre, **todos** los PDFs de la tarea **MUST** tener ese campo de firma vacío: si a alguno le falta, crear la tarea lanza `IllegalArgumentException`.
 
 - ✅ CORRECTO: `<espacio alto="88.56" campoFirma="firmaDirector"/>` en el documento + `resolucion.firmar(almacen, new CampoFirma("firmaDirector"))`.
-- ❌ INCORRECTO: `new CampoFirma(new Rectangulo(150, 317, 300, 53))` sobre la resolución generada de `resolucion.xml` (coordenadas medidas con unos datos concretos: con otros, la firma cae fuera de su hueco).
+- ❌ INCORRECTO: `new CampoFirma(new Rectangulo(150, 317, 300, 53))` sobre la resolución generada de `resolucion.xml` (coordenadas medidas con unos datos concretos).

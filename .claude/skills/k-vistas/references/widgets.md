@@ -66,18 +66,13 @@
 
 ---
 
-The web application provides some built-in widgets. These widgets are
-used to represent data in form view.
-
-All the widgets represents a domain object field and can override all the
-properties (min, max, required, readonly etc.) of underlying fields.
+Every widget represents a domain object field and can override all its properties (`min`, `max`, `required`, `readonly`, etc.).
 
 ---
 
 ## String
 
-The string widget represents the `string` data type. It's used for simple string
-fields.
+For `string` fields.
 
 ```xml
 <field name="code"/>
@@ -89,8 +84,7 @@ fields.
 
 ## Email
 
-This widget can be used for `string` fields to enter email address. The input value will be validated to ensure user
-provides a valid email id. Clicking on the icon opens your default email client with the destination email pre-filled.
+For `string` fields; the value is validated as an email address. The icon opens the default email client.
 
 ```xml
 <field name="email" widget="email" />
@@ -102,8 +96,7 @@ provides a valid email id. Clicking on the icon opens your default email client 
 
 ## Url
 
-This widget can be used for `string` fields to enter url value. The input value will be validated to ensure user
-provides a valid url. Clicking on the icon opens the url on a new tab.
+For `string` fields; the value is validated as a url. The icon opens the url in a new tab.
 
 ```xml
 <field name="url" widget="url" />
@@ -115,11 +108,8 @@ provides a valid url. Clicking on the icon opens the url on a new tab.
 
 ## Phone
 
-The phone widget can be used for `string` fields to enter and formats phone numbers.
-It renders the field as a phone number link in readonly mode, and as a phone number input with a country/region selector in edit mode.
-
-The default country is locale aware and is based on user language. If user language doesn't contain country code,
-a matching country is searched in user's browser locales. In case of no country match in browser locales, there is some fallback behavior. For example, if user language is `fr`, and browser locales are `fr`, `fr-CA`, `en`, `en-US`, then country would be `ca`. if user language is `ja`, country would fallback to `jp`.
+For `string` fields; formats phone numbers. Readonly: phone link; edit: input with a country/region selector.
+Default country: from user language, else a matching country in the browser locales, else a fallback (`fr` + `fr-CA` → `ca`; `ja` → `jp`).
 
 ```xml
 <field name="phone" widget="phone" />
@@ -127,7 +117,7 @@ a matching country is searched in user's browser locales. In case of no country 
 
 ![Phone widget](widgets/phone.png)
 
-The following attributes are supported:
+Attributes:
 
 - `x-placeholder-number-type`: country-dependent number type to use for the placeholder: `FIXED_LINE` (default) or `MOBILE`
 - `x-initial-country`: initial country selection by specifying its two-letter country code (defaults to user/browser locale)
@@ -138,8 +128,7 @@ The following attributes are supported:
 
 ## Password
 
-This widget can be used for `string` fields to securely enter password values. It replaces each character with a dot symbol
-unless you click on the eye icon which toggles field input visibility.
+For `string` fields; characters shown as dots, with an eye icon to toggle visibility.
 
 ```xml
 <field name="password" widget="password" />
@@ -151,7 +140,7 @@ unless you click on the eye icon which toggles field input visibility.
 
 ## Integer
 
-The `Integer` widget is used for `integer` data fields.
+For `integer` fields.
 
 ```xml
 <field name="quantity" widget="Integer"/>
@@ -159,7 +148,7 @@ The `Integer` widget is used for `integer` data fields.
 
 ![Integer widget](widgets/integer.png)
 
-The following attributes are supported:
+Attributes:
 
 - `min`: lowest bound of the value
 - `max`: upper bound of the value
@@ -169,7 +158,7 @@ The following attributes are supported:
 
 ## Decimal
 
-The `Decimal` widget is used for `decimal` data fields and works similarly to `Integer` widget.
+For `decimal` fields; works like `Integer`.
 
 ```xml
 <field name="price" widget="Decimal" x-scale="2" x-precision="18"/>
@@ -178,7 +167,7 @@ The `Decimal` widget is used for `decimal` data fields and works similarly to `I
 
 ![Decimal widget](widgets/decimal.png)
 
-The following attributes are supported:
+Attributes:
 
 - `min`: lowest bound of the value
 - `max`: upper bound of the value
@@ -191,7 +180,7 @@ The following attributes are supported:
 
 ## Slider
 
-The `Slider` widget works on `integer` and `decimal` fields. It provides the ability to select a value within a range.
+For `integer` and `decimal` fields; selects a value within a range.
 
 ```xml
 <field name="price" widget="Slider" x-step="10" />
@@ -201,7 +190,7 @@ The `Slider` widget works on `integer` and `decimal` fields. It provides the abi
 ![Slider widget](widgets/slider.png)
 ![Slider widget 2](widgets/slider-2.png)
 
-The following attributes are supported:
+Attributes:
 
 - `x-step`: slider's step value. Default to `1` for `integer` fields type and to scale value for `decimal` fields type.
 - `x-slider-show-min-max`: display min and max values below slider. Default to `false`.
@@ -210,8 +199,7 @@ The following attributes are supported:
 
 ## ColorPicker
 
-The color picker widget is used for `string` data fields. It provides the ability to pick a color in a popper.
-The value is stored in hexadecimal.
+For `string` fields; picks a color in a popper, stored as hex `#RRGGBB` (`#RRGGBBAA` when alpha is enabled).
 
 ```xml
 <field name="color" widget="ColorPicker"/>
@@ -220,25 +208,18 @@ The value is stored in hexadecimal.
 
 ![ColorPicker widget](widgets/color-picker.png) ![ColorPicker widget 2](widgets/color-picker-2.png)
 
-The following attributes are supported:
+Attributes:
 
 - `x-lite`: change color picker popper to a basic palette. Default to `false`.
 - `x-color-picker-show-alpha`: whether to accept color with alpha (ie, opacity). Not supported with `x-lite` attribute. Default to `true`.
-
-By default, it returns hex code format `#RRGGBB`. When alpha is enabled, it returns hex code format `#RRGGBBAA`, where
-alpha is `A`.
 
 ---
 
 ## Rating
 
-The rating widget is used for `integer`/`long`/`decimal` data fields. It provides ability to collect measurable
-opinions/experiences/feedbacks/...
-
-By default, `star` icon will be colored in yellow when checked and `heart` in pink. The record value of the first icon
-is `1`, the last is the one defined in `max` attribute. By clicking on the last checked icon, it reset the value to `0`.
-
-Widget support partial rating on decimal fields but only for display purpose (for example, an average).
+For `integer`/`long`/`decimal` fields.
+`star` is yellow and `heart` pink when checked; first icon = `1`, last = `max`; clicking the last checked icon resets to `0`.
+Partial rating on decimal fields is display-only (e.g. an average).
 
 ```xml
 <field name="fidelity" type="Integer" widget="Rating"/>
@@ -251,7 +232,7 @@ Widget support partial rating on decimal fields but only for display purpose (fo
 ![Rating widget](widgets/rating.png)
 ![Rating widget 2](widgets/rating-2.png)
 
-The following attributes are supported:
+Attributes:
 
 - `max`: the number of icon to display. Default to `5`.
 - `x-rating-icon`: [Bootstrap](https://icons.getbootstrap.com/) icon to use. It also supports comma-separated list of icons. Default to `star`.
@@ -263,7 +244,7 @@ The following attributes are supported:
 
 ## Date
 
-The date widget is used for `Date` data fields. Clicking on the icon opens a calendar popper to select a date easily in edit mode.
+For `Date` fields; the icon opens a calendar popper in edit mode.
 
 ```xml
 <field name="date" widget="Date" />
@@ -275,7 +256,7 @@ The date widget is used for `Date` data fields. Clicking on the icon opens a cal
 
 ## Time
 
-The time widget is used for `Time` data fields.
+For `Time` fields.
 
 ```xml
 <field name="time" widget="Time" />
@@ -283,7 +264,7 @@ The time widget is used for `Time` data fields.
 
 ![Time widget](widgets/time.png)
 
-The following attribute is supported:
+Attributes:
 
 - `x-seconds`: Show seconds. Default to false.
 
@@ -291,8 +272,7 @@ The following attribute is supported:
 
 ## DateTime
 
-The date time widget is used for `DateTime` data fields.
-The field is rendered as a `Date` widget but also accepts hours and minutes.
+For `DateTime` fields; a `Date` widget that also accepts hours and minutes.
 
 ```xml
 <field name="dateTime" widget="DateTime" />
@@ -300,7 +280,7 @@ The field is rendered as a `Date` widget but also accepts hours and minutes.
 
 ![DateTime widget](widgets/date-time.png)
 
-The following attribute is supported:
+Attributes:
 
 - `x-seconds`: Show seconds. Default to false.
 
@@ -308,7 +288,7 @@ The following attribute is supported:
 
 ## RelativeTime
 
-The relative time widget is used for `Date` and `DateTime` data fields. The field renders relative time from now.
+For `Date` and `DateTime` fields; renders the time relative to now.
 
 ```xml
 <field name="updatedOn" widget="RelativeTime" />
@@ -316,7 +296,7 @@ The relative time widget is used for `Date` and `DateTime` data fields. The fiel
 
 ![RelativeTime widget](widgets/relative-time.png)
 
-On a `datetime` field type, here is the output depending on the range:
+On a `datetime` field type:
 
 | Range | Sample Output |
 |---|---|
@@ -332,7 +312,7 @@ On a `datetime` field type, here is the output depending on the range:
 | 11 months to 17 months | `A year ago` |
 | 18 months+ | `2 years ago ... 20 years ago` |
 
-On a `date` field type, it will handle special cases depending on following conditions:
+On a `date` field type:
 
 - if date is today: `Today`
 - if date is tomorrow: `Tomorrow`
@@ -344,7 +324,7 @@ On a `date` field type, it will handle special cases depending on following cond
 
 ## Duration
 
-The duration widget is used for `integer`/`long` data fields.
+For `integer`/`long` fields.
 
 ```xml
 <field name="duration" widget="Duration" />
@@ -352,7 +332,7 @@ The duration widget is used for `integer`/`long` data fields.
 
 ![Duration widget](widgets/duration.png)
 
-The following attributes are supported:
+Attributes:
 
 - `x-big`: If expected duration is more than 100 hours. Default to false.
 - `x-seconds`: Show seconds. Default to false.
@@ -361,7 +341,7 @@ The following attributes are supported:
 
 ## Boolean
 
-The widget is used for `boolean` data fields.
+For `boolean` fields.
 
 ```xml
 <field name="boolean" widget="boolean" />
@@ -373,7 +353,7 @@ The widget is used for `boolean` data fields.
 
 ## BooleanSelect
 
-The widget is used for `boolean` data fields. The field is rendered as a combo box with yes/no selection.
+For `boolean` fields; combo box with yes/no.
 
 ```xml
 <field name="booleanSelect" widget="BooleanSelect" />
@@ -382,7 +362,7 @@ The widget is used for `boolean` data fields. The field is rendered as a combo b
 
 ![BooleanSelect widget](widgets/boolean-select.png)
 
-The following attributes are supported:
+Attributes:
 
 - `x-true-text`: Change true text. Default to "Yes".
 - `x-false-text`: Change false text. Default to "No".
@@ -391,8 +371,7 @@ The following attributes are supported:
 
 ## BooleanRadio
 
-The widget is used for `boolean` data fields. The field is rendered as a group of two radio boxes with
-yes/no text.
+For `boolean` fields; two radio boxes with yes/no text.
 
 ```xml
 <field name="booleanRadio" widget="boolean-radio" />
@@ -401,7 +380,7 @@ yes/no text.
 
 ![BooleanRadio widget](widgets/boolean-radio.png)
 
-The following attributes are supported:
+Attributes:
 
 - `x-true-text`: Change true text. Default to "Yes".
 - `x-false-text`: Change false text. Default to "No".
@@ -411,7 +390,7 @@ The following attributes are supported:
 
 ## BooleanSwitch
 
-The widget is used for `boolean` data fields. The field is rendered as a switching selector.
+For `boolean` fields; switching selector.
 
 ```xml
 <field name="booleanSwitch" widget="boolean-switch" />
@@ -423,8 +402,7 @@ The widget is used for `boolean` data fields. The field is rendered as a switchi
 
 ## Toggle
 
-The widget is used for `boolean` data fields. The field is rendered as a two state toggle button.
-By default, the toggle button icon is a `square` for unchecked state and `square-fill` for checked state.
+For `boolean` fields; two-state toggle button. Default icons: `square` unchecked, `square-fill` checked.
 
 ```xml
 <field name="confirmed" widget="toggle" />
@@ -434,7 +412,7 @@ By default, the toggle button icon is a `square` for unchecked state and `square
 ![Toggle widget](widgets/toggle.png)
 ![Toggle widget 2](widgets/toggle-2.png)
 
-The following attributes are supported:
+Attributes:
 
 - `x-icon`: specify an icon for unchecked state
 - `x-icon-hover`: specify an icon for hover state
@@ -444,8 +422,7 @@ The following attributes are supported:
 
 ## InlineCheckbox
 
-The widget is used for `boolean` data fields. The field is rendered as default boolean widget but with
-the title on right.
+For `boolean` fields; default boolean widget with the title on the right.
 
 ```xml
 <field name="inlineCheckbox" widget="InlineCheckbox" />
@@ -457,7 +434,7 @@ the title on right.
 
 ## Text
 
-The text widget is used for multiline or large `string` data fields.
+For multiline or large `string` fields.
 
 ```xml
 <field name="description" widget="Text"/>
@@ -465,7 +442,7 @@ The text widget is used for multiline or large `string` data fields.
 
 ![Text widget](widgets/text.png)
 
-The following attribute is supported:
+Attributes:
 
 - `height`: specify the visible height of the text area, in lines. Default to 5.
 
@@ -473,7 +450,7 @@ The following attribute is supported:
 
 ## Label
 
-This widget is used to display static text.
+Static text.
 
 ```xml
 <label title="Some help text goes here...."/>
@@ -485,7 +462,7 @@ This widget is used to display static text.
 
 ## Help
 
-This widget is used to show static help information in form view.
+Static help information in form view.
 
 ```xml
 <help variant="info">
@@ -502,7 +479,7 @@ Some help text goes here....
 ![Help widget 3](widgets/help-3.png)
 ![Help widget 4](widgets/help-4.png)
 
-The following attribute is supported:
+Attributes:
 
 - `variant`: Style variant. Supported values are `info`, `success`, `warning` and `danger`. Default to `info`.
 
@@ -512,7 +489,7 @@ The following attribute is supported:
 
 ## Static
 
-This widget is similar to help widget but doesn't apply any specific style.
+Like help but without any specific style.
 
 ```xml
 <static>
@@ -528,7 +505,7 @@ Some static text goes here....
 
 ## ManyToOne
 
-The widget is used for `many-to-one` fields.
+For `many-to-one` fields.
 
 ```xml
 <field name="customer" /> <!-- assuming it's m2o field -->
@@ -537,7 +514,7 @@ The widget is used for `many-to-one` fields.
 
 ![ManyToOne widget](widgets/many-to-one.png)
 
-The `viewer` and `editor` for this field refers to the linked record.
+`viewer` and `editor` refer to the linked record.
 
 ```xml
 <field name="contact">
@@ -561,13 +538,13 @@ The `viewer` and `editor` for this field refers to the linked record.
 
 ## OneToOne
 
-The widget is used for `one-to-one` fields. This is same `many-to-one` widget.
+For `one-to-one` fields; same as `many-to-one`.
 
 ---
 
 ## OneToMany
 
-The widget is used for `one-to-many` fields.
+For `one-to-many` fields.
 
 ```xml
 <panel-related field="items" /> <!-- assuming it's o2m field -->
@@ -576,8 +553,7 @@ The widget is used for `one-to-many` fields.
 
 ![OneToMany widget](widgets/one-to-many.png)
 
-The default widget uses a grid widget to show linked records. You can specify
-field names to show in the list:
+Default: a grid of the linked records; the fields to show can be listed:
 
 ```xml
 <panel-related field="items">
@@ -590,8 +566,7 @@ field names to show in the list:
 
 ![OneToMany widget 2](widgets/one-to-many-2.png)
 
-You can also display the values as repeated `viewer` or `editor` using normal
-`field` widget:
+Or as repeated `viewer`/`editor` with a normal `field`:
 
 ```xml
 <field name="addresses" colSpan="12">
@@ -619,14 +594,13 @@ You can also display the values as repeated `viewer` or `editor` using normal
 
 ## ManyToMany
 
-The widget is used for `many-to-many` fields. This is same widget as `one-to-many`
-but one additional icon to select existing records.
+For `many-to-many` fields; same as `one-to-many` plus an icon to select existing records.
 
 ---
 
 ## MasterDetail
 
-This widget is supported on `one-to-many` and `many-to-many` fields. It allows to show a form view below the grid view for the currently selected row.
+For `one-to-many` and `many-to-many` fields; shows a form view below the grid for the selected row.
 
 ```xml
 <panel-related field="items" readonlyIf="confirmed" editable="true" orderBy="sequence" onChange="com.axelor.sale.web.SaleOrderController:calculate" widget="MasterDetail">
@@ -639,7 +613,7 @@ This widget is supported on `one-to-many` and `many-to-many` fields. It allows t
 
 ![MasterDetail widget](widgets/master-detail.png)
 
-The following attribute is supported:
+Attributes:
 
 - `summary-view`: (optional) used to define the form view shown below the grid view. If not specified, the view specified by `form-view` attribute is used instead.
 
@@ -649,7 +623,7 @@ The following attribute is supported:
 
 ## Expandable
 
-This widget is supported on `one-to-many` fields and top-level grids. It allows to show an expandable form view below each row.
+For `one-to-many` fields and top-level grids; shows an expandable form view below each row.
 
 ```xml
 <panel-related field="items" readonlyIf="confirmed" editable="true" orderBy="sequence" onChange="com.axelor.sale.web.SaleOrderController:calculate" widget="Expandable">
@@ -662,7 +636,7 @@ This widget is supported on `one-to-many` fields and top-level grids. It allows 
 
 ![Expandable widget](widgets/expandable.png)
 
-The following attributes are supported:
+Attributes:
 
 - `summary-view`: (optional) used to define the expandable form view. If not specified, the view specified by `form-view` attribute is used instead.
 - `x-expand-all`: (optional) to enable expand all feature, you have to specify a comma-separated list of nested expandable collection fields, if any. Supported on form field only, not on top-level grid.
@@ -671,8 +645,7 @@ The following attributes are supported:
 
 ## TreeGrid
 
-This widget is supported on `one-to-many` fields. It allows to show a tree-like structure in a grid view.
-With `editable="true"` (inline edit), when you edit a row at any nesting level, you can press `Ctrl+Enter` to add a subitem.
+For `one-to-many` fields; tree-like structure in a grid. With `editable="true"`, `Ctrl+Enter` while editing a row adds a subitem.
 
 ```xml
 <panel-related title="Items (Tree)" readonlyIf="confirmed" field="items" form-view="order-line-form" grid-view="order-line-grid" editable="true" onChange="com.axelor.sale.web.SaleOrderController:computeItems" widget="TreeGrid" x-tree-field="items" x-tree-limit="2" x-tree-field-title="Add subline">
@@ -684,7 +657,7 @@ With `editable="true"` (inline edit), when you edit a row at any nesting level, 
 
 ![TreeGrid widget](widgets/tree-grid.png)
 
-The following attributes are supported:
+Attributes:
 
 - `x-tree-field`: (optional) used to define the nested o2m field, defaults to panel-related/field name.
 - `x-tree-limit`: (optional) used to specify limit to support nested tree structure.
@@ -698,7 +671,7 @@ The following attributes are supported:
 
 ## Binary
 
-The binary widget is file upload widget used with `binary` fields.
+File upload for `binary` fields.
 
 ```xml
 <field name="file" widget="binary" />
@@ -706,17 +679,13 @@ The binary widget is file upload widget used with `binary` fields.
 
 ![Binary widget](widgets/binary.png)
 
-The following attribute is supported:
-
-- `x-accept`: Specify the file types the file input should accept. Can be a filename extension or a MIME type
-  (see [MDN doc](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input/file#unique_file_type_specifiers))
+Attributes: `x-accept` → [Extra Attributes](#extra-attributes).
 
 ---
 
 ## BinaryLink
 
-This widget can be used with `many-to-one` fields referencing `com.axelor.meta.db.MetaFile` records. It allows
-single click download and upload.
+For `many-to-one` fields referencing `com.axelor.meta.db.MetaFile`; single-click download and upload.
 
 ```xml
 <field name="metaFile" widget="binary-link" />
@@ -724,17 +693,13 @@ single click download and upload.
 
 ![BinaryLink widget](widgets/binary-link.png)
 
-The following attribute is supported:
-
-- `x-accept`: Specify the file types the file input should accept. Can be a filename extension or a MIME type
-  (see [MDN doc](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input/file#unique_file_type_specifiers))
+Attributes: `x-accept` → [Extra Attributes](#extra-attributes).
 
 ---
 
 ## Image
 
-The image widget is used with `binary` fields that stores image data or
-`many-to-one` fields referencing `com.axelor.meta.db.MetaFile` records.
+For `binary` fields storing image data or `many-to-one` fields referencing `com.axelor.meta.db.MetaFile`.
 
 ```xml
 <field name="picture" widget="image" />
@@ -742,18 +707,13 @@ The image widget is used with `binary` fields that stores image data or
 
 ![Image widget](widgets/image.png)
 
-The following attribute is supported:
-
-- `x-accept`: Specify the file types the file input should accept. Can be a filename extension or a MIME type
-  (see [MDN doc](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input/file#unique_file_type_specifiers))
+Attributes: `x-accept` → [Extra Attributes](#extra-attributes).
 
 ---
 
 ## Drawing
 
-The drawing widget is used to freely draw on a pop-up canvas.
-It uses `binary` fields that stores image data or `many-to-one`
-fields referencing `com.axelor.meta.db.MetaFile` records.
+Free drawing on a pop-up canvas; for `binary` fields storing image data or `many-to-one` fields referencing `com.axelor.meta.db.MetaFile`.
 
 ```xml
 <field name="signature" widget="drawing" />
@@ -764,7 +724,7 @@ fields referencing `com.axelor.meta.db.MetaFile` records.
 ![Drawing widget](widgets/drawing.png)
 ![Drawing widget 2](widgets/drawing-2.png)
 
-The following attributes are supported:
+Attributes:
 
 - `x-stroke-width`: The stroke width. Default to 0.5.
 - `x-stroke-color`: The stroke color. Can be any color name. Default to black.
@@ -775,7 +735,7 @@ The following attributes are supported:
 
 ## Barcode
 
-The `Barcode` widget is used on `string` data field and display them as a barcode in readonly mode.
+For `string` fields; displayed as a barcode in readonly mode.
 
 ```xml
 <field name="name" widget="Barcode" />
@@ -787,7 +747,7 @@ The `Barcode` widget is used on `string` data field and display them as a barcod
 ![Barcode widget 2](widgets/barcode-2.png)
 ![Barcode widget 3](widgets/barcode-3.png)
 
-The following attributes are supported:
+Attributes:
 
 - `height`: The barcode height in px. Default to `100`.
 - `x-barcode-width`: The bar width in px. Default to `2`.
@@ -800,7 +760,7 @@ The following attributes are supported:
 
 ## QrCode
 
-The `QrCode` widget is used on `string` data field and display them as a QR Code in readonly mode.
+For `string` fields; displayed as a QR Code in readonly mode.
 
 ```xml
 <field name="url" widget="QrCode" height="200" />
@@ -808,7 +768,7 @@ The `QrCode` widget is used on `string` data field and display them as a QR Code
 
 ![QrCode widget](widgets/qrcode.png)
 
-The following attribute is supported:
+Attributes:
 
 - `height`: The QR Code height in px. Default to 140.
 
@@ -816,7 +776,7 @@ The following attribute is supported:
 
 ## Button
 
-The button widget is used to show a clickable button on a form.
+Clickable button on a form.
 
 ```xml
 <button name="customBtn" title="Click Me!" onClick="actions" prompt="This is a confirmation message." icon="check-square" />
@@ -826,7 +786,7 @@ The button widget is used to show a clickable button on a form.
 ![Button widget](widgets/button.png)
 ![Button widget 2](widgets/button-2.png)
 
-The following attributes are supported:
+Attributes:
 
 - `onClick`: action to execute on click event
 - `prompt`: confirmation message before performing client action
@@ -839,7 +799,7 @@ The following attributes are supported:
 
 ## Progress
 
-The `Progress` widget is used to show a progress bar.
+Progress bar.
 
 ```xml
 <field name="progress" title="Progress" widget="Progress" x-colors="r:24,y:49,b:74,g:100" />
@@ -847,14 +807,13 @@ The `Progress` widget is used to show a progress bar.
 
 ![Progress widget](widgets/progress.png)
 
-Progress widget supports following attributes:
+Attributes:
 
 - `min`: number value to specify minimum range for progress (default to `0`)
 - `max`: number value to specify maximum range for progress (default to `100`)
 - `x-colors`: color options to configure the bar color (default to `r:24,y:49,b:74,g:100`)
 
-Using the `x-colors` options, you can configure the bar color. Four colors can be configured. With `r:24,y:49,b:74,g:100`,
-following colors will be used depending on the percentage value:
+`x-colors` takes four colors; with `r:24,y:49,b:74,g:100` the bar color by percentage is:
 
 - red (r) - if percentage value in range [0, 24]
 - yellow (y) - if percentage value in range [25, 49]
@@ -865,8 +824,7 @@ following colors will be used depending on the percentage value:
 
 ## SelectProgress
 
-Similar to the `Progress` widget, the `SelectProgress` widget can be used with a selection field to show selection in
-editable mode and for readonly mode it will display as progress widget.
+For selection fields: a selection in edit mode, a `Progress` widget in readonly mode.
 
 ```xml
 <selection name="select.progress.selection">
@@ -885,7 +843,7 @@ editable mode and for readonly mode it will display as progress widget.
 
 ## NavSelect
 
-The `NavSelect` widget is a breadcrumb like widget and can be used with selection fields.
+Breadcrumb-like widget for selection fields.
 
 ```xml
 <field name="status" widget="NavSelect" />
@@ -897,8 +855,7 @@ The `NavSelect` widget is a breadcrumb like widget and can be used with selectio
 
 ## Stepper
 
-The `Stepper` widget works on `selection`, `enum` and `many-to-one` fields. It is used to indicate progress
-through a multi-step process.
+For `selection`, `enum` and `many-to-one` fields; indicates progress through a multi-step process.
 
 ```xml
 <field name="status" widget="Stepper" />
@@ -908,7 +865,7 @@ through a multi-step process.
 ![Stepper widget](widgets/stepper.png)
 ![Stepper widget 2](widgets/stepper-2.png)
 
-The following attributes are supported:
+Attributes:
 
 - `x-stepper-show-description`: If true, display description below label. Not supported on reference fields. Default to `false`.
 - `x-stepper-type`: If value is "icon", display icon instead of numeric indicator. Not supported on reference fields. Default to `numeric`.
@@ -918,8 +875,7 @@ The following attributes are supported:
 
 ## RadioSelect
 
-The `RadioSelect` widget can be used with selection fields. The field is rendered
-as radio selection list.
+For selection fields; radio selection list.
 
 ```xml
 <field name="status" widget="RadioSelect" />
@@ -927,7 +883,7 @@ as radio selection list.
 
 ![RadioSelect widget](widgets/radio-select.png)
 
-The following attribute is supported:
+Attributes:
 
 - `x-direction`: If value is "vertical", renders the radio list vertically. Default to horizontal.
 
@@ -935,7 +891,7 @@ The following attribute is supported:
 
 ## CheckboxSelect
 
-The `CheckboxSelect` is same as `RadioSelect` but uses checkbox list.
+Same as `RadioSelect` but with a checkbox list; `x-direction` as in `RadioSelect`.
 
 ```xml
 <field name="status" widget="CheckboxSelect" />
@@ -943,18 +899,15 @@ The `CheckboxSelect` is same as `RadioSelect` but uses checkbox list.
 
 ![CheckboxSelect widget](widgets/checkbox-select.png)
 
-The following attribute is supported:
-
-- `x-direction`: If value is "vertical", renders the checkbox list vertically. Default to horizontal.
-
 ---
 
 ## ImageSelect
 
-The `ImageSelect` widget can be used with a selection field where selection `icon` is either
-image urls or font icons. If no `icon` is provided, it uses the value as icon.
+For selection fields whose option `icon` is an image url or a font icon; without `icon` the value is used as icon.
 
-`x-labels` attribute can be provided to show or not the selection text (default to `true`).
+Attributes:
+
+- `x-labels`: show the selection text. Default to `true`.
 
 ```xml
 <field name="IconSelect" selection="my.social.network.selection" widget="ImageSelect" title="Social network"/>
@@ -974,7 +927,7 @@ image urls or font icons. If no `icon` is provided, it uses the value as icon.
 
 ## MultiSelect
 
-The `MultiSelect` widget can be used with a selection field to select multiple values displayed as tags. Tag colors can be defined in the selection options via the `color` attribute.
+For selection fields; multiple values displayed as tags. Tag colors come from the option `color` attribute.
 
 ```xml
 <selection name="product.color.selection">
@@ -996,7 +949,7 @@ The `MultiSelect` widget can be used with a selection field to select multiple v
 
 ![MultiSelect widget](widgets/multi-select.png)
 
-The following attribute is supported:
+Attributes:
 
 - `x-selection-show-checkbox`: Show checkbox. Default to false.
 
@@ -1004,7 +957,7 @@ The following attribute is supported:
 
 ## SingleSelect
 
-The `SingleSelect` widget can be used with a selection field to select a single value displayed as a tag. Tag colors can be defined in the selection options via the `color` attribute.
+For selection fields; a single value displayed as a tag. Tag colors come from the option `color` attribute.
 
 ```xml
 <selection name="order.status.selection">
@@ -1023,7 +976,7 @@ The `SingleSelect` widget can be used with a selection field to select a single 
 
 ## SuggestBox
 
-The `SuggestBox` widget can be used with a `many-to-one` or `one-to-one` field to show suggestion list of matching records (similar to selection fields).
+For `many-to-one` or `one-to-one` fields; suggestion list of matching records (like selection fields).
 
 ```xml
 <field name="title" widget="SuggestBox"/>
@@ -1035,7 +988,7 @@ The `SuggestBox` widget can be used with a `many-to-one` or `one-to-one` field t
 
 ## Tag
 
-The `Tag` widget can be used with `many-to-one`/`one-to-one` fields to select a single record displayed as a tag.
+For `many-to-one`/`one-to-one` fields; a single record displayed as a tag. Also supported in grid views.
 
 ```xml
 <field name="category" widget="Tag"/>
@@ -1043,20 +996,17 @@ The `Tag` widget can be used with `many-to-one`/`one-to-one` fields to select a 
 
 ![Tag widget](widgets/tag.png)
 
-The following attributes are supported:
+Attributes:
 
 - `x-color-field`: specify the tag color field that should either use selection `color.name.selection` or a hexadecimal value.
 - `x-image-field`: specify the image field to use.
-
-The widget is also supported in grid views.
 
 ---
 
 ## Tags
 
-The `Tags` widget can be used with `many-to-many` fields to select multiple values displayed as tags.
-
-_`TagSelect` was the former name of the widget. It is now deprecated and `Tags` should be used instead._
+For `many-to-many` fields; multiple values displayed as tags.
+`TagSelect` is the former, deprecated name: use `Tags`.
 
 ```xml
 <field name="circles" widget="Tags"/>
@@ -1064,12 +1014,12 @@ _`TagSelect` was the former name of the widget. It is now deprecated and `Tags` 
 
 ![Tags widget](widgets/tags.png)
 
-The following attributes are supported:
+Attributes:
 
 - `x-color-field`: specify the tag color field that should either use selection `color.name.selection`. From version _7.2.1_, it also accepts a hexadecimal value.
 - `x-image-field`: specify the image field to use.
 
-The widget is also supported in grids views. The only limit is that the `x-color-field` attribute isn't supported.
+Also supported in grid views, where `x-color-field` is not supported.
 
 > **⚠️ Caution:** Excessive use of `Tags` in grids views can cause performance issue during rendering due to dynamic calculation of items depending on the available column width.
 
@@ -1105,13 +1055,8 @@ Available tag color values for `MultiSelect`, `SingleSelect`, `Tags` and `Tag`:
 
 ## RefSelect
 
-Sometimes we need to reference a record from different types. For example,
-in an `Email`, we may have to give reference to an `Invoice` or `SaleOrder` or
-even a `Contact`. The standard `ManyToOne` field can't work here as it can
-only refer single type.
-
-The `RefSelect` widget can be used in such cases. In order to use `RefSelect`,
-we require two fields in target object and a selection of types.
+References a record of one of several types (e.g. an `Email` linking an `Invoice`, a `SaleOrder` or a `Contact`), which a `ManyToOne` cannot do.
+Requires two fields in the entity and a selection of types:
 
 ```xml
 <entity ...>
@@ -1121,16 +1066,12 @@ we require two fields in target object and a selection of types.
 </entity>
 ```
 
-and a selection of types:
-
 ```xml
 <selection name="my.reference.select">
   <option value="com.axelor.sale.db.Order">SaleOrder</option> <!-- 1 - define selection option with fully qualified type name as value -->
   <option value="com.axelor.contact.db.Contact" data-domain="self.email LIKE '%gmail%'" data-grid="my-custom-grid-view">Contact</option> <!-- 2 - you can define extra attributes using `data-` prefix -->
 </selection>
 ```
-
-and we can use the reference widget like this:
 
 ```xml
 <form ...>
@@ -1142,7 +1083,7 @@ and we can use the reference widget like this:
 ![RefSelect widget](widgets/ref-select.png)
 ![RefSelect widget 2](widgets/ref-select-2.png)
 
-The following attribute is supported:
+Attributes:
 
 - `x-related`: specify related field. Default to fieldName + "Id" concatenated (reference => referenceId).
 
@@ -1152,17 +1093,17 @@ The following attribute is supported:
 
 ## RefLink
 
-In edit mode, this widget is the same as [RefSelect](#refselect). But in readonly mode, it only displays the link to the record (the type is not displayed).
+Same as [RefSelect](#refselect) in edit mode; in readonly mode only the link to the record is displayed (no type).
 
 ![RefLink widget](widgets/ref-link.png)
 
-Example usage from `TeamTask`:
+Example from `TeamTask`:
 
 ```xml
 <field name="relatedModel" title="Link" widget="RefLink" selection="team.task.links" x-related="relatedId" />
 ```
 
-The following attribute is supported:
+Attributes:
 
 - `x-related`: specify related field. Default to fieldName + "Id" concatenated (reference => referenceId).
 
@@ -1170,7 +1111,7 @@ The following attribute is supported:
 
 ## ImageLink
 
-In edit mode, this widget is used as `string` field input and we can enter interpolate string value. But in readonly mode, it displayed as Image widget with src link to that input value.
+Edit mode: `string` input (interpolated string value); readonly mode: Image widget with that value as src.
 
 ```xml
 <field name="imageLink" widget="ImageLink" />
@@ -1185,16 +1126,14 @@ In edit mode, this widget is used as `string` field input and we can enter inter
 
 ![EvalRefSelect widget](widgets/eval-ref-select.png)
 
-This widget can be used to select reference value depending
-on dynamic target model value. The following attributes should be
-provided:
+Selects a reference value whose target model is dynamic. Required attributes:
 
 - `x-eval-target`: expression to find target model
 - `x-eval-target-name`: expression to find target model name field
 - `x-eval-value`: expression to get/set reference value (id)
 - `x-eval-title`: expression to get/set reference title (name value)
 
-Example usage from `MetaJsonField`:
+Example from `MetaJsonField`:
 
 ```xml
 <field name="contextFieldValue" widget="eval-ref-select" x-eval-target="contextFieldTarget" x-eval-target-name="contextFieldTargetName" x-eval-value="contextFieldValue" x-eval-title="contextFieldTitle" />
@@ -1206,20 +1145,20 @@ Example usage from `MetaJsonField`:
 
 ![RefText widget](widgets/ref-text.png)
 
-This widget can be used to select string field value of a record.
+Selects a string field value of a record.
 
 - `x-target`: target model
 - `x-target-name`: target model name field
 - `x-target-search`: optional additional field value in selection list, displayed as `x-target-name` (`x-target-search`)
 - `x-domain`: optional domain filter on target model
 
-Example where we select model name of meta model:
+Model name of a meta model:
 
 ```xml
 <field name="model" required="true" widget="ref-text" x-target="com.axelor.meta.db.MetaModel" x-target-name="fullName" />
 ```
 
-Example where we select name of meta view, add module name in selection list, and use a domain filter:
+Name of a meta view, with module name in the list and a domain filter:
 
 ```xml
 <field name="view" widget="ref-text" x-target="com.axelor.meta.db.MetaView" x-target-name="name" x-target-search="module" x-domain="self.model = :model AND self.type IN ('form', 'grid')" />
@@ -1229,8 +1168,7 @@ Example where we select name of meta view, add module name in selection list, an
 
 ## CodeEditor
 
-The CodeEditor widget is a special widget for string data fields to use a code
-editor to input the source code text.
+Code editor for `string` fields.
 
 ```xml
 <field name="script" widget="code-editor" x-code-syntax="xml"/>
@@ -1238,7 +1176,7 @@ editor to input the source code text.
 
 ![CodeEditor widget](widgets/code-editor.png)
 
-The following attributes are supported:
+Attributes:
 
 - `x-code-syntax`: syntax highlighting
 - `x-code-theme`: theme to style the editor. If not defined, use the default theme.
@@ -1250,11 +1188,7 @@ The following attributes are supported:
 
 ## HTML
 
-The html editor widget is a special widget for string data fields to provide
-html text.
-
-Html widget has a special attribute `x-lite` to use a compact and
-little version of the widget.
+Html editor for `string` fields.
 
 ```xml
 <field name="note" widget="html"/>
@@ -1264,7 +1198,7 @@ little version of the widget.
 ![HTML widget](widgets/html.png)
 ![HTML widget 2](widgets/html-2.png)
 
-The following attribute is supported:
+Attributes:
 
 - `x-lite`: Show a lighter version of the widget. Default to false.
 
@@ -1272,13 +1206,8 @@ The following attribute is supported:
 
 ## InfoButton
 
-This can be used on a button to display data bound to a record value (real or dummy).
-If the name of the button is the name of a field, it is bound to that field.
-Otherwise, use the `x-field` attribute to specify the bound field.
-
-When using `x-field`, the button and the field are 2 distinct elements. Any attributes
-defined on that field will be used to format the value. Moreover, this allows to change
-the button attributes without impact on the bound field.
+A button displaying data bound to a record value (real or dummy): bound to the field with the same name as the button, or to the field named in `x-field`.
+With `x-field`, button and field are distinct elements: the field's attributes format the value and the button's attributes can change without touching the field.
 
 ```xml
 <panel>
@@ -1293,8 +1222,7 @@ the button attributes without impact on the bound field.
 
 ## Extra Attributes
 
-In addition to the common properties, widgets supports the following extra properties
-depending on the widget/type.
+Besides the common properties, depending on the widget/type:
 
 | Attribute | Description | Default |
 |---|---|---|
@@ -1316,7 +1244,7 @@ depending on the widget/type.
 | `x-search-limit` | specify the default page limit of search popup | `40` |
 | `x-precision` | precision of the decimal value (total number of digits) | |
 | `x-scale` | scale of the decimal value (total number of digits in decimal part). It accepts an integer for a fix scale, or a field name for a dynamic evaluation. | `2` |
-| `x-accept` | specify the file types the file input should accept | |
+| `x-accept` | specify the file types the file input should accept: a filename extension or a MIME type (see [MDN doc](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input/file#unique_file_type_specifiers)) | |
 | `x-image-field` | specify the image field to use with `m2o` and `tags`/`tag` widget | |
 | `x-popup-maximized` | specify whether to open the `editor`, `selector`, or `all` popups as maximized | |
 
@@ -1324,9 +1252,7 @@ depending on the widget/type.
 
 ## Expressions
 
-The form view widget's states can be set using boolean expressions from the xml views.
-
-These are:
+Boolean expressions, evaluated against the current form values, that set a widget's state:
 
 - `showIf` - show the widget
 - `hideIf` - hide the widget
@@ -1334,8 +1260,7 @@ These are:
 - `readonlyIf` - mark the widget as readonly
 - `validIf` - validate the field
 
-The boolean expressions are evaluated against current form values. The following
-special variables can be used:
+Special variables:
 
 - `$moment(d)` - a helper to convert date to moment.js object
 - `$number(d)` - a helper to convert text to number
@@ -1349,8 +1274,6 @@ special variables can be used:
 - `$user` - login of current user
 - `$group` - group code of current user
 
-Examples:
-
 ```xml
 <field name="createDate" readonlyIf="confirmed"/>
 
@@ -1359,4 +1282,3 @@ Examples:
 <field name="password" validIf="password.length &gt; 5" />
 <field name="confirmPassword" validIf="password === confirmPassword" />
 ```
-

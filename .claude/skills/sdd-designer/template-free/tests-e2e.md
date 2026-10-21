@@ -1,12 +1,13 @@
 # Parte del diseño: tests E2E
 
-Como parte del diseño, **el diseñador** escribe `design_<n>/test-e2e-desc.md` a partir de los escenarios `ESC-NNN` de la spec.
+**El diseñador** escribe `design_<n>/test-e2e-desc.md` a partir de los escenarios `ESC-NNN` de la spec.
 
-**Cuándo se incluye:** siempre que `specification.md` contenga al menos un `ESC-NNN`. Si no tiene ninguno (muy raro en una feature libre: significaría que no tiene comportamiento observable), no se crea y la «Estrategia de verificación» del `design.md` lo justifica.
+**Cuándo se incluye:** siempre que `specification.md` contenga al menos un `ESC-NNN`; si no tiene ninguno, no se crea y la «Estrategia de verificación» del `design.md` lo justifica.
 
 **Quién más lo usa** (`README.md` §2): el **verificador** comprueba que existe y cubre cada `ESC-NNN` (`validacion.md` §2.f); el **corrector** solo lo toca si un fallo lo afecta.
 
-Cada `ESC-NNN` se convierte en uno o más tests `T-NNN` Given/When/Then en lenguaje de negocio, usando los nombres reales de pantallas, botones, campos y mensajes que el propio diseño fija. **MUST NOT** incluir comandos `playwright-cli` ni selectores CSS.
+Cada `ESC-NNN` se convierte en uno o más tests `T-NNN` Given/When/Then en lenguaje de negocio, con los nombres reales de pantallas, botones, campos y mensajes que el propio diseño fija.
+**MUST NOT** incluir comandos `playwright-cli` ni selectores CSS.
 
 ---
 
@@ -18,11 +19,14 @@ Cada `ESC-NNN` se convierte en uno o más tests `T-NNN` Given/When/Then en lengu
   ```
   Carpeta vacía o inexistente → `T-001`; carpeta con tests persistidos (otra iniciativa sobre la misma parte) → el siguiente al mayor `NNN`. **MUST NOT** rellenar huecos.
   **CRITICAL** — el `T-NNN` viaja intacto hasta el nombre del fichero persistido en una carpeta que **comparten** iniciativas; este es el único punto donde se evita el choque.
-- Cada test declara en su cabecera: `Origen ESC` (mínimo 1), `Verifica` (lista de `REQ-NNN` que ejerce, o `—`), `Pantalla principal` (nombre de la pantalla o parte de la aplicación donde ocurre), `Tipo` (`happy` | `error` | `UI` | `no-regresion`) y **`Manual`** (`no`, o `sí — <motivo>`).
-- **`Manual: sí — <motivo>`** se pone **solo** si el escenario de la spec lleva ` *(manual: <motivo>)*` o si la «Estrategia de verificación» del `design.md` lo declara manual con justificación. El motivo se copia. **MUST NOT** marcar manual un test por laborioso. Un test manual se describe **entero**, con todos sus pasos y aserciones: es el único registro ejecutable de ese escenario y una persona lo correrá.
-- **Cobertura mínima obligatoria**: cada `ESC-NNN` de la spec aparece como `Origen ESC` en al menos un test. Un escenario con ramas puede dar más de un test.
+- Cabecera de cada test: `Origen ESC` (mínimo 1), `Verifica` (lista de `REQ-NNN` que ejerce, o `—`), `Pantalla principal` (pantalla o parte de la aplicación donde ocurre), `Tipo` (`happy` | `error` | `UI` | `no-regresion`) y **`Manual`** (`no`, o `sí — <motivo>`).
+- **`Manual: sí — <motivo>`** se pone **solo** si el escenario de la spec lleva ` *(manual: <motivo>)*` o si la «Estrategia de verificación» del `design.md` lo declara manual con justificación; el motivo se copia.
+  Qué cuenta como manual → `design-contract.md` §3 `## 6` (tabla 6.2).
+  **MUST NOT** marcar manual un test por laborioso.
+  Un test manual se describe **entero**, con todos sus pasos y aserciones: es el único registro ejecutable de ese escenario.
+- **Cobertura mínima obligatoria**: cada `ESC-NNN` de la spec aparece como `Origen ESC` en al menos un test; un escenario con ramas puede dar más de uno.
 - Pasos en lenguaje de negocio con `Dado`/`Cuando`/`Y`/`Entonces`, con nombres reales entrecomillados.
-- Cada test es **autosuficiente e independiente**: login del actor, preparación de sus datos, acción, verificación, y **si cambió algo global** (una configuración, un aviso para todos) lo **deshace al final** para no contaminar a los demás.
+- Cada test es **autosuficiente e independiente**: login del actor, preparación de sus datos, acción, verificación, y **si cambió algo global** (una configuración, un aviso para todos) lo **deshace al final**.
 - **Estado inicial de la base de datos**: `test-e2e-desc.md` **MUST** empezar con la sección `## Estado inicial de la base de datos` con los datos de «Recursos y datos iniciales» de la spec y la **tabla de usuarios** (`| Login | Contraseña | Rol / Tipo | Centro |`) de **cada** actor que inicia sesión en algún test, sacados de los datos de demo que la spec usó (`admin`/`admin` para el administrador).
 
 - ✅ CORRECTO `Manual`: `no` · `sí — la firma abre AutoFirma__!! en la máquina del usuario`
@@ -105,12 +109,14 @@ Estado previo del que parten **todos** los tests. Ningún test puede presuponer 
 
 ## 3. Checklist de los tests
 
-- [ ] ¿`test-e2e-desc.md` empieza con «Estado inicial de la base de datos» y su tabla de usuarios cubre a **cada** actor que inicia sesión?
-- [ ] ¿Cada `ESC-NNN` de la spec aparece como `Origen ESC` en al menos un test?
-- [ ] ¿Cada test tiene `Origen ESC`, `Verifica`, `Pantalla principal`, `Tipo` y **`Manual`**?
-- [ ] ¿Cada `Manual: sí` corresponde a un ` *(manual: …)*` de la spec o a una justificación de la «Estrategia de verificación», y ninguno es «manual» por laborioso?
+Cada punto cita una regla de §1.
+
+- [ ] ¿Empieza con «Estado inicial de la base de datos» y su tabla de usuarios cubre a **cada** actor que inicia sesión?
+- [ ] ¿Cada `ESC-NNN` de la spec es `Origen ESC` de al menos un test?
+- [ ] ¿Cada test tiene los cinco campos de cabecera, incluido **`Manual`**?
+- [ ] ¿Cada `Manual: sí` viene de un ` *(manual: …)*` de la spec o de la «Estrategia de verificación», y ninguno es «manual» por laborioso?
 - [ ] ¿Cada `REQ-` de `Verifica` existe en la spec?
 - [ ] ¿Cada pantalla, botón, campo o mensaje de los pasos existe en el diseño o en la spec (no inventado)?
-- [ ] ¿Los pasos están en `Dado`/`Cuando`/`Y`/`Entonces`, sin selectores ni comandos?
+- [ ] ¿Pasos en `Dado`/`Cuando`/`Y`/`Entonces`, sin selectores ni comandos?
 - [ ] ¿Cada test es independiente, prepara lo suyo desde el login y deshace lo global que cambió?
-- [ ] ¿La numeración `T-NNN` arranca en el primer libre de la `**Carpeta de tests E2E:**` del `design.md` (§1)?
+- [ ] ¿La numeración `T-NNN` arranca en el primer libre de la `**Carpeta de tests E2E:**` del `design.md`?

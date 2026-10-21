@@ -2,22 +2,17 @@
 
 ## Optional en lugar de null
 
-Todo método que puede no devolver un resultado debe devolver `Optional<T>`, no `T`.
-
-La señal es cualquiera de estas: condición documentada, nombre del método (`findBy*`, `buscar*`, `get*IfExists`, `resolver*`), o semántica implícita (busca entre colecciones un elemento que puede no existir).
-
-**Violación:** tipo de retorno `T` (no primitivo) cuando el método puede no encontrar un resultado.
-
-**Correcto:** tipo de retorno `Optional<T>`. Usar `Optional.empty()` en el caso vacío. Los métodos llamantes usan `map`, `flatMap`, `orElse`, `orElseThrow` o `ifPresent` — nunca `get()` sin `isPresent()` previo.
-
-No usar `Optional` como campo de entidad JPA, como parámetro de método ni dentro de colecciones.
+- Todo método que puede no devolver un resultado debe devolver `Optional<T>`, no `T`.
+- La señal es cualquiera de estas: condición documentada, nombre del método (`findBy*`, `buscar*`, `get*IfExists`, `resolver*`), o semántica implícita (busca entre colecciones un elemento que puede no existir).
+- Usar `Optional.empty()` en el caso vacío.
+  Los métodos llamantes usan `map`, `flatMap`, `orElse`, `orElseThrow` o `ifPresent` — nunca `get()` sin `isPresent()` previo.
+- No usar `Optional` como campo de entidad JPA, como parámetro de método ni dentro de colecciones.
 
 ---
 
 ## Objects.requireNonNull / TextUtil.requireNonBlank para parámetros obligatorios
 
-Los parámetros obligatorios (constructores, compact constructors de records, factories, métodos públicos) se comprueban con una llamada, no con un `if` a mano.
-Son asserts de la aplicación: lo que "nunca debería darse".
+Los parámetros obligatorios (constructores, compact constructors de records, factories, métodos públicos) se comprueban con una llamada, no con un `if` a mano: son asserts de lo que "nunca debería darse".
 
 - Parámetro no `String` → `Objects.requireNonNull(obj, "<obj> no puede ser null")`.
 - Parámetro `String` → **MUST** usar `TextUtil.requireNonBlank(obj, "<obj> no puede ser null ni blank")` (`com.educaflow.base.util`), que además rechaza `""` y solo espacios.
@@ -32,7 +27,7 @@ Son asserts de la aplicación: lo que "nunca debería darse".
 
 ## TextUtil.isNullOrBlank para las guardas
 
-Cuando un `String` que falta **no** es un error sino un caso del negocio (una guarda de cortesía, ver `metodos.md`), se comprueba con `TextUtil.isNullOrBlank(texto)` (`com.educaflow.base.util`).
+Cuando un `String` que falta **no** es un error sino un caso del negocio (→ `metodos.md` §"La guarda de cortesía"), se comprueba con `TextUtil.isNullOrBlank(texto)` (`com.educaflow.base.util`).
 **MUST NOT** escribirse a mano `texto == null || texto.isBlank()`: son dos ramas de CC y un idioma que el proyecto ya tiene.
 
 - ✅ CORRECTO: `if (TextUtil.isNullOrBlank(email)) { return; }`
@@ -44,8 +39,7 @@ Cuando un `String` que falta **no** es un error sino un caso del negocio (una gu
 ## Records para datos inmutables
 
 Cuando se necesita un objeto que transporta datos sin comportamiento (DTO de entrada, resultado compuesto, parámetros agrupados), usar un `record` Java.
-
-Un `record` es inmutable por defecto, genera `equals`, `hashCode` y `toString` automáticamente, y no necesita getters/setters explícitos.
+Cuándo se justifica agrupar (umbral de campos) → `clases.md` §"DTOs y records".
 
 ```java
 record DatosFirma(Partner firmante, List<MetaFile> documentos, String motivoFirma) {}

@@ -1,8 +1,8 @@
 # Vista `<chart>` — referencia
 
-La vista `<chart>` muestra datos agregados como gráficas 2D (barras, líneas, tarta, etc.) impulsadas por Apache ECharts. A diferencia de `<grid>` o `<form>`, **no está ligada a un modelo de dominio concreto**: sus datos provienen de un `<dataset>` que define el desarrollador (por defecto en el proyecto, una acción Java vía `type="rpc"`; ver §*Dataset*). Se usa principalmente en pantallas de estadísticas y dashboards.
-
-La referencia técnica completa de todos los atributos está en `references/charts.md`.
+`<chart>` muestra datos agregados como gráficas 2D (Apache ECharts) en pantallas de estadísticas y dashboards.
+No está ligada a un modelo de dominio: sus datos vienen de un `<dataset>` (por defecto `type="rpc"`, ver §*Dataset*).
+Referencia completa de atributos (`<config>`, `<actions>`): `references/charts.md`.
 
 ---
 
@@ -25,31 +25,32 @@ La referencia técnica completa de todos los atributos está en `references/char
 </action-method>
 ```
 
-El método del servicio obtiene y devuelve los datos (ver §*Dataset* → *type="rpc"* para el método Java completo).
+El método Java completo del servicio está en §*Dataset* → *type="rpc"*.
 
 ---
 
 ## Diferencias clave respecto a `<grid>` y `<form>`
 
-- El `<action-view>` **no lleva atributo `model`** — la gráfica no está ligada a una entidad JPA.
-- La `<view>` dentro del `<action-view>` lleva `type="chart"` en lugar de `type="grid"` o `type="form"`.
-- Los datos se obtienen mediante el `<dataset>` — por defecto una acción Java (`type="rpc"`), o SQL/JPQL si se pide expresamente — no hay un ORM gestionando el acceso.
+- El `<action-view>` **no lleva atributo `model`**.
+- La `<view>` del `<action-view>` lleva `type="chart"`, y es la única: **no** lleva `<view type="grid">` ni `<view type="form">` junto al chart.
+  Si la pantalla necesita también un grid, se usan dos `<action-view>` separados.
+- Los datos salen del `<dataset>`, no de un ORM.
 
 ---
 
 ## Dataset: SQL, JPQL y RPC
 
-El `<dataset>` admite tres tipos (enumerados en `axelor-core/src/main/resources/object-views.xsd`): `sql` y `jpql` resuelven los datos con una consulta declarativa, y `rpc` delega en una **acción Java** que devuelve los datos por código (útil cuando hay que validar los `search-fields` o ejecutar lógica antes de pintar la gráfica).
+El `<dataset>` admite tres tipos (`object-views.xsd`): `sql` y `jpql` (consulta declarativa) y `rpc` (una acción Java devuelve los datos; permite validar los `search-fields` o ejecutar lógica antes de pintar).
 
-**REQUIRED — patrón por defecto del proyecto.** Salvo indicación expresa en contrario, toda gráfica sigue el patrón `chart → <action-method> → servicio`:
+**REQUIRED — patrón por defecto del proyecto** (`VAR-11.1`): toda gráfica sigue `chart → <action-method> → servicio` salvo indicación expresa en contrario.
 
 - **MUST** usar `type="rpc"` en el `<dataset>`, apuntando a un `<action-method>`.
-- El controlador (`<action-method>`) **MUST** limitarse a delegar en un método de servicio; el servicio es quien obtiene y devuelve los datos.
+- El `<action-method>` **MUST** limitarse a delegar en un método de servicio, que es quien obtiene y devuelve los datos.
 - **MUST NOT** usar `type="sql"` ni `type="jpql"` salvo que el usuario lo pida de forma expresa.
 
 ### type="sql" — consulta directa a la base de datos
 
-Usa los nombres reales de las tablas y columnas PostgreSQL. Ventajas: joins complejos, funciones de agregación avanzadas, mejor rendimiento en grandes volúmenes.
+Nombres reales de tablas y columnas PostgreSQL; joins complejos, agregaciones avanzadas, mejor rendimiento en grandes volúmenes.
 
 ```xml
 <dataset type="sql">
@@ -73,7 +74,7 @@ Usa los nombres reales de las tablas y columnas PostgreSQL. Ventajas: joins comp
 
 ### type="jpql" — consulta orientada a objetos
 
-Usa los nombres de las entidades y campos JPA. Permite navegar relaciones con notación de punto.
+Nombres de entidades y campos JPA; navega relaciones con notación de punto.
 
 ```xml
 <dataset type="jpql">
@@ -96,7 +97,8 @@ Usa los nombres de las entidades y campos JPA. Permite navegar relaciones con no
 
 ### type="rpc" — datos calculados por una acción Java
 
-Cuando el tipo es `rpc`, el contenido del `<dataset>` **es el nombre de una acción Axelor** (típicamente un `<action-method>`), **no** una consulta ni un `FQN.Clase:metodo`. `MetaService.getChart(...)` (`axelor-core/src/main/java/com/axelor/meta/service/MetaService.java`, ~línea 483) la ejecuta vía `ActionExecutor`, le pasa los `search-fields` dentro de `request.getData().get("context")` y pinta lo que la acción devuelva en `response.setData(...)`:
+El contenido del `<dataset>` **es el nombre de una acción Axelor** (típicamente un `<action-method>`), **no** una consulta ni un `FQN.Clase:metodo`.
+`MetaService.getChart(...)` (`axelor-core/src/main/java/com/axelor/meta/service/MetaService.java`, ~línea 483) la ejecuta vía `ActionExecutor`, pasa los `search-fields` en `request.getData().get("context")` y pinta `response.setData(...)`:
 
 ```java
 if ("rpc".equals(chart.getDataSet().getType())) {
@@ -112,7 +114,12 @@ if ("rpc".equals(chart.getDataSet().getType())) {
 }
 ```
 
-La acción debe devolver una `List<Map<String,Object>>` cuyas claves coincidan **exactamente** con los `key` de `<category>` y `<series>` (incluido el guion bajo si lo usas). El contexto incluye además `__user__`, `__userId__`, `__userCode__`, añadidos por `MetaService`.
+Reglas del método:
+
+- Devuelve una `List<Map<String,Object>>` cuyas claves coinciden **exactamente** con los `key` de `<category>`/`<series>` (guion bajo incluido): un alias mal escrito hace que la serie salga vacía sin error.
+- El contexto incluye además `__user__`, `__userId__`, `__userCode__` (los añade `MetaService`).
+- Para abortar el render y mostrar un diálogo de error: `response.setError(mensaje)` y `return`.
+- Si el método pertenece a un servicio Guice, el `<action-method>` lo instancia con inyección estándar.
 
 **1. Vista del chart** — el `<dataset>` apunta a la acción por su nombre:
 
@@ -207,29 +214,21 @@ public class CorreoChartService {
 }
 ```
 
-Trampas a tener en cuenta con `rpc`:
-
-- Las claves del `Map` deben coincidir **exactamente** con los `key` de `<category>`/`<series>`; un alias mal escrito hace que la serie salga vacía sin error.
-- Para abortar el render y mostrar un diálogo de error en el cliente, usa `response.setError(mensaje)` y `return`.
-- Si el método pertenece a un servicio Guice, el `<action-method>` lo instancia con inyección estándar; no hace falta gestión manual.
-- El mismo mecanismo `dataset type="rpc"` funciona en **report-box / informes** (`MetaService.getDataSet(...)`, ~línea 600).
-
 ### Parámetros del dataset
 
-Los parámetros se pasan con `:nombreParam`. Parámetros especiales del sistema:
+Se pasan con `:nombreParam`.
+Los personalizados vienen de los `<search-fields>` o del contexto del `<action-view>`; los del sistema:
 - `:__user__` — ID del usuario autenticado (SQL) / objeto User (JPQL)
 - `:__group__` — ID del grupo del usuario
 - `:__date__` — fecha actual
-- `:id` — ID del registro padre cuando la gráfica se embebe dentro de un formulario (ej. `self.timesheet.id = :id`)
-- `:_id` — variante de `:id` usada en algunos contextos (ej. `self.forecastRecap.id = :_id`)
-
-Los parámetros personalizados provienen de los `<search-fields>` de la gráfica o del contexto del `<action-view>`.
+- `:id` — ID del registro padre cuando la gráfica se embebe en un formulario (ej. `self.timesheet.id = :id`)
+- `:_id` — variante de `:id` en algunos contextos (ej. `self.forecastRecap.id = :_id`)
 
 ---
 
 ## Campos de búsqueda (`<search-fields>`)
 
-Permiten al usuario filtrar la gráfica mediante inputs. Los valores se usan como parámetros en el dataset.
+Inputs con los que el usuario filtra la gráfica; sus valores son los parámetros del dataset.
 
 ```xml
 <chart name="..." title="...">
@@ -251,7 +250,7 @@ Permiten al usuario filtrar la gráfica mediante inputs. Los valores se usan com
 
 ## `<category>` — eje X
 
-Define cómo se categoriza (agrupa) la información en el eje horizontal.
+`key` obligatorio en `<category>` y `<series>` (`VAR-11.2`).
 
 | Atributo | Obligatorio | Descripción |
 |----------|-------------|-------------|
@@ -269,16 +268,14 @@ Define cómo se categoriza (agrupa) la información en el eje horizontal.
 
 ## `<series>` — eje Y / datos
 
-Define los valores que se representan gráficamente.
-
 | Atributo    | Obligatorio | Descripción |
 |-------------|-------------|-------------|
 | `key`       | sí          | Alias del campo en el SELECT que contiene el valor numérico |
-| `type`      | sí          | Tipo de gráfica: `bar`, `hbar`, `line`, `area`, `pie`, `donut`, `radar`, `gauge`, `scatter`, `funnel` |
-| `groupBy`   | no          | Alias del campo por el que agrupar series (genera una serie por valor distinto) |
+| `type`      | sí          | Tipo de gráfica: `area`, `bar`, `donut`, `funnel`, `gauge`, `hbar`, `line`, `pie`, `radar`, `scatter`, `text` (lista real de axelor-front) |
+| `groupBy`   | no          | Alias del campo por el que agrupar series (una serie por valor distinto) |
 | `title`     | no          | Etiqueta del eje Y o de la serie en la leyenda |
 | `side`      | no          | Lado del eje Y: `left` (default) o `right` |
-| `aggregate` | no          | Función de agregación aplicada al renderizar: `sum`, `avg`, etc. |
+| `aggregate` | no          | Función de agregación al renderizar: `sum`, `avg`, etc. |
 
 ```xml
 <series key="amount"  type="bar"  title="Importe"/>
@@ -292,16 +289,17 @@ Define los valores que se representan gráficamente.
 
 | Tipo      | Descripción |
 |-----------|-------------|
+| `area`    | Área (línea rellena) |
 | `bar`     | Barras verticales |
+| `donut`   | Rosquilla (tarta con hueco central) |
+| `funnel`  | Embudo (pie en forma de pirámide) |
+| `gauge`   | Velocímetro |
 | `hbar`    | Barras horizontales |
 | `line`    | Líneas |
-| `area`    | Área (línea rellena) |
 | `pie`     | Tarta |
-| `donut`   | Rosquilla (tarta con hueco central) |
-| `funnel`  | Embudo (similar a pie pero en forma de pirámide) |
 | `radar`   | Radar / araña |
-| `gauge`   | Velocímetro |
 | `scatter` | Dispersión |
+| `text`    | Valor único como texto (indicador) |
 
 ---
 
@@ -312,7 +310,7 @@ Define los valores que se representan gráficamente.
 | `name`    | Nombre único de la gráfica |
 | `title`   | Título visible en la cabecera |
 | `stacked` | `true` para apilar las series en lugar de mostrarlas lado a lado |
-| `onInit`  | Acción o lista de acciones separadas por coma que se ejecutan al cargar la gráfica. Útil para pre-rellenar los `<search-fields>` con valores por defecto |
+| `onInit`  | Acción o lista de acciones separadas por coma que se ejecutan al cargar; recibe el contexto de los `<search-fields>` y puede pre-rellenarlos con un `<action-record>` |
 
 ```xml
 <!-- onInit con una acción -->
@@ -325,8 +323,6 @@ Define los valores que se representan gráficamente.
 <chart name="..." title="..." stacked="true">
 ```
 
-La acción `onInit` recibe el contexto de los `<search-fields>` y puede rellenar sus valores iniciales mediante un `<action-record>`. Ejemplo:
-
 ```xml
 <action-record model="com.axelor.apps.crm.db.Lead" name="action.crm.chart.set.date">
     <field name="toDateT"   expr="eval:LocalDate.now(com.educaflow.base.util.Convert.defaultZoneId).atStartOfDay().withHour(23).withMinute(59)"/>
@@ -338,20 +334,17 @@ La acción `onInit` recibe el contexto de los `<search-fields>` y puede rellenar
 
 ## Convención de nombres
 
-Las gráficas no tienen modelo de dominio, pero siguen la misma convención del proyecto adaptada:
+Misma convención general del proyecto (→ `SKILL.md` §"Nombre de las vistas y acciones") con sufijo `-chart`:
 
-- **Chart:** `{prefijo}.{Nombre}@{Entidad}-chart`
-  - Ejemplos: `subsysNotificaciones.EnviadosPorDia@Correo-chart`, `subsysRegistroEntradaSalida.PorTipo@Registro-chart`
-- **Action-view:** `{prefijo}.{Nombre}@{Entidad}-action` (igual que siempre)
-
-Cuando la gráfica es un dashlet sin entidad clara, puede usarse solo el prefijo:
-- `subsysNotificaciones@EstadisticasCorreos-chart`
+- **Chart:** `{prefijo}.{Nombre}@{Entidad}-chart` (`subsysNotificaciones.EnviadosPorDia@Correo-chart`, `subsysRegistroEntradaSalida.PorTipo@Registro-chart`)
+- **Action-view:** `{prefijo}.{Nombre}@{Entidad}-action`
+- Dashlet sin entidad clara: puede usarse solo el prefijo (`subsysNotificaciones@EstadisticasCorreos-chart`)
 
 ---
 
 ## Ejemplo completo: barras de correos enviados por día
 
-> Este ejemplo ilustra la variante `type="sql"`. Recuerda que el **patrón por defecto del proyecto es `type="rpc"`** (`chart → <action-method> → servicio`, ver la subsección *type="rpc"*); usa SQL solo si se pide explícitamente.
+> Ilustra la variante `type="sql"`; el patrón por defecto es `type="rpc"` (§*Dataset*), SQL solo si se pide explícitamente.
 
 ```xml
 <action-view name="subsysNotificaciones.EnviadosPorDia@Correo-action" title="Correos enviados por día">
@@ -385,17 +378,3 @@ Cuando la gráfica es un dashlet sin entidad clara, puede usarse solo el prefijo
     <series   key="_total" type="bar"  title="Correos enviados"/>
 </chart>
 ```
-
----
-
-## Integración con `<action-view>`
-
-```xml
-<action-view name="subsysNotificaciones.EnviadosPorDia@Correo-action" title="Correos enviados">
-    <view type="chart" name="subsysNotificaciones.EnviadosPorDia@Correo-chart"/>
-</action-view>
-```
-
-- **No** lleva atributo `model` en el `<action-view>`.
-- **No** lleva `<view type="grid">` ni `<view type="form">` junto al chart — solo el chart.
-- Si la pantalla necesita también un grid, se usan dos `<action-view>` separados.

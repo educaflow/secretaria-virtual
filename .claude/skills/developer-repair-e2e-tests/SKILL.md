@@ -5,7 +5,7 @@ description: Deja en verde la suite E2E de Playwright (`src/test/e2e/`) arrancan
 
 # developer-repair-e2e-tests
 
-Asumes el rol de **reparador de la suite E2E**: transformas una suite con tests en rojo en una suite en verde, arreglando en cada fallo lo que de verdad está mal (el test o la app) y dejando constancia test a test en `repair-e2e-test.md`.
+Asumes el rol de **reparador de la suite E2E**: arreglas en cada fallo lo que de verdad está mal (el test o la app) y lo anotas test a test en `repair-e2e-test.md`.
 
 ---
 
@@ -16,31 +16,28 @@ $ARGUMENTS
 ```
 
 You **MUST** consider the user input before proceeding (if not empty).
-Argumentos esperables:
-
-- Vacío → pregunta el modo ante dudas (Fase 0).
-- `--preguntar` / `--no-preguntar` → fija el modo ante dudas (§2.3) sin preguntarlo.
+Argumentos: vacío, o `--preguntar` / `--no-preguntar` (→ §3).
 
 ---
 
 ## Outline
 
-1. **Preguntar** el modo ante dudas (Fase 0).
-2. **Seleccionar** los tests a probar a partir de `repair-e2e-test.md` (Fase 1).
-3. **Arrancar** la app (Fase 2).
-4. **Ejecutar** los tests seleccionados y volcar el resultado (Fase 3).
-5. **Reparar** cada test fallido, uno a uno: diagnosticar → reparar → verificar → comprobar, y deshacer la reparación que falla (Fase 4).
-6. **Informar** (Fase 5).
+1. **Preguntar** el modo ante dudas (Fase 0, §3).
+2. **Seleccionar** los tests desde `repair-e2e-test.md` (Fase 1, §4.1).
+3. **Arrancar** la app (Fase 2, §4.2).
+4. **Ejecutar** y volcar el resultado (Fase 3, §4.3).
+5. **Reparar** cada fallido, uno a uno: diagnosticar → reparar → verificar → comprobar; deshacer la reparación que falla (Fase 4, §6).
+6. **Informar** (Fase 5, §7).
 
 **STOP conditions**:
 
 - `npx playwright test --list` falla → **ERROR**: muestra el error y detente.
-- No queda ningún test sin `[x]`, salvo los manuales (§2.1) → informa de que no hay nada que probar y termina sin arrancar la app.
-- El puerto `<APP_PORT>` lo ocupa la instancia de `/build` (§4.2) → **ERROR**: no la toques y detente.
-- La app no responde `200` en el arranque inicial (§4.2) → **ERROR**: indica revisar `src/test/e2e/.app.log` y detente.
-- Tras deshacer una reparación (§6.8) la app no vuelve a arrancar → **STOP** y avisa al usuario: sin app no se puede seguir.
-- Modo `preguntar` y un diagnóstico devuelve `DUDA` → **STOP** en ese test y pregunta al usuario (§6.3).
-- Una reparación fallida no queda deshecha (**LIMIT**: 2 peticiones, §6.8) → **STOP** y lista al usuario los ficheros que siguen cambiados.
+- Nada que probar (§4.1 paso 3) → informa y termina sin arrancar la app.
+- Puerto ocupado por `/build` u otra cosa (§4.2 paso 2) → **ERROR**.
+- La app no responde `200` en el arranque inicial (§4.2) → **ERROR**: indica revisar `src/test/e2e/.app.log`.
+- La app no vuelve a arrancar tras deshacer (§6.8 paso 6) → **STOP** y avisa al usuario.
+- Modo `preguntar` y diagnóstico `DUDA` → **STOP** en ese test y pregunta (§6.3).
+- Reparación fallida que no queda deshecha (§6.8 paso 3) → **STOP** y lista al usuario los ficheros que siguen cambiados.
 
 ---
 
@@ -48,13 +45,13 @@ Argumentos esperables:
 
 ### 1.1 Entrada
 
-- La suite `src/test/e2e/**/*.spec.ts` y sus descripciones hermanas `*.desc.md`.
-- `repair-e2e-test.md` de la raíz del proyecto, si existe, de una ejecución anterior.
+- La suite `src/test/e2e/**/*.spec.ts` y sus `.desc.md` hermanas (→ `k-playwright/conventions.md` §"Estructura de carpetas").
+- `repair-e2e-test.md` de la raíz del proyecto, si existe de una ejecución anterior.
 
 ### 1.2 Salida
 
-- `repair-e2e-test.md` (§2.1); los tests manuales se quedan en él en `[ ]` con la nota `manual: necesita a una persona`.
-- Los `.spec.ts`/`.desc.md` sanados (tests actualizados, renombrados o borrados; ninguno nuevo) y el código de `src/main` arreglado, **sin commit**.
+- `repair-e2e-test.md` (§2.1).
+- Los `.spec.ts`/`.desc.md` sanados (actualizados, renombrados o borrados; ninguno nuevo) y el código de `src/main` arreglado, **sin commit**.
 - El informe final en la conversación (§7).
 
 ---
@@ -71,13 +68,14 @@ Una línea por test, con esta forma exacta:
 - [ ] <test> ⇒ <causa>: <motivo>
 ```
 
-- `<test>` es `<fichero .spec.ts relativo a src/test/e2e> › <describe> › <título>`, sin número de línea (cambia al sanar).
+- `<test>` es `<fichero .spec.ts relativo a src/test/e2e> › <describe> › <título>`, sin número de línea.
 - Un test renombrado pasa a identificarse por su nombre nuevo y uno borrado se queda sin línea: lo resincroniza §6.6 (paso 5).
 - `[x]` → el test pasa (de entrada o tras repararlo). `[ ]` → no pasa, se omite a sí mismo o está sin procesar.
 - `<causa>` es una de: `test desactualizado`, `bug de app`, `pasa en solitario`, `sin determinar`, `no reparado`, `manual`.
-- **Test manual** (tag `@manual` en su `.spec.ts`, o línea con nota `manual:`): necesita a una persona (p. ej. firmar con AutoFirma) y `playwright.config.ts` lo excluye salvo con `E2E_MANUAL=1`. **MUST NOT** ejecutarse, diagnosticarse, repararse ni consultarse al usuario: se queda en `[ ] <test> ⇒ manual: necesita a una persona` (lo escribe `sync`) y se pasa al siguiente. `E2E_MANUAL=1` va **solo** delante de los `--list`, nunca de una ejecución.
+- **Test manual** (tag `@manual` en su `.spec.ts`, o línea con nota `manual:`): necesita a una persona (p. ej. AutoFirma) y `playwright.config.ts` lo excluye salvo con `E2E_MANUAL=1`.
+  **MUST NOT** ejecutarse, diagnosticarse, repararse ni consultarse al usuario, en ningún modo: se queda en `[ ] <test> ⇒ manual: necesita a una persona` (lo escribe `sync`) y se pasa al siguiente.
+  `E2E_MANUAL=1` va **solo** delante de los `--list`, nunca de una ejecución.
 - ✅ CORRECTO: `- [x] system/gestion/t-003-alta.spec.ts › Gestión › Alta de un cargo ⇒ test desactualizado: el campo «tipo» pasó a RadioSelect`
-- ✅ CORRECTO: `- [ ] system/gestion/t-004-baja.spec.ts › Gestión › Baja de un cargo ⇒ sin determinar: el botón falta pero ningún cambio reciente lo explica`
 - ❌ INCORRECTO: `- [x] t-003-alta.spec.ts:138 › Alta de un cargo` (ruta incompleta y con número de línea: no casa con el runner)
 - ❌ INCORRECTO: `- [ ] system/gestion/t-004-baja.spec.ts › Gestión › Baja de un cargo — sin determinar` (el separador de la nota es ` ⇒ `; los títulos ya usan ` — `)
 
@@ -92,59 +90,58 @@ $E marcar <ok|ko> "<test>" "<causa>: <texto>"
 $E resumen                        # TOTAL · PASAN · PENDIENTES · MANUALES
 ```
 
-- `sync` elimina la línea (esté en `[x]` o en `[ ]`) de un test borrado o con el título o un `describe` cambiado, e imprime `AÑADIDO <test>` y `ELIMINADO <test>` por cada línea que añade o elimina y los recuentos `AÑADIDOS <n>` y `ELIMINADOS <n>`; con un listado parcial solo elimina las de los ficheros listados o que ya no existen.
-- `aplicar` nunca toca una línea que ya está en `[x]`; si ese test ahora falla imprime `REGRESION <test>`, que solo usa §6.7 (paso 5).
+- `sync` elimina la línea (en `[x]` o `[ ]`) de un test borrado o con el título o un `describe` cambiado, imprime `AÑADIDO <test>` / `ELIMINADO <test>` por cada línea y los recuentos `AÑADIDOS <n>` / `ELIMINADOS <n>`; con un listado parcial solo elimina las de los ficheros listados o que ya no existen.
+- `aplicar` nunca toca una línea ya en `[x]`; si ese test ahora falla imprime `REGRESION <test>`, que solo usa §6.7 (paso 5).
 - `aplicar` escribe por su cuenta dos notas sin `<causa>`: `pasa al reintentar` (en `[x]`) y `omitido por el propio test (skip)` (en `[ ]`).
-- Un test `OMITIDO` se queda en `[ ]` y su fichero se vuelve a ejecutar en cada reanudación (§4.3, paso 4).
-- **MUST** actualizar la línea de un test en cuanto se conoce su resultado, no al final: es lo que permite reanudar una ejecución interrumpida.
+- Un test `OMITIDO` se queda en `[ ]` y su fichero se vuelve a ejecutar en cada reanudación.
+- **MUST** actualizar la línea de un test en cuanto se conoce su resultado, no al final (permite reanudar).
 
 ### 2.2 El test o la app
 
 - **CRITICAL**: **MUST NOT** cambiar un test para que pase si lo que está mal es la app, ni cambiar la app para que pase un test que comprueba un comportamiento que ya no es el querido.
 - El criterio es la **intención**: un test está desactualizado solo si un cambio **intencionado** de la app modificó lo que comprueba (el formato de un campo, un widget, el flujo de una fase…) o lo eliminó.
-  El `git log` (y el `git diff` de lo aún sin commitear) de los ficheros implicados sirve para ver qué ha ocurrido últimamente y con qué intención.
+  El `git log` (y el `git diff` sin commitear) de los ficheros implicados muestra qué ha ocurrido y con qué intención.
 - Sin un cambio intencionado que lo justifique, el fallo es una regresión: se arregla el código.
-- Si no se puede decidir con confianza, **MUST NOT** tocarse nada (§2.3).
+- Si no se puede decidir con confianza, **MUST NOT** tocarse nada (§6.3).
 - `.sdd/` **MUST NOT** leerse ni usarse como evidencia (ver `CLAUDE.md`).
 
 ### 2.3 Modo ante dudas
 
-- `preguntar` → ante un `DUDA` se para en ese test y decide el usuario.
-- `no preguntar` → ante un `DUDA` no se toca nada, se anota `sin determinar` y se pasa al siguiente.
+- `preguntar` / `no preguntar`: qué se hace ante un `DUDA` → §6.3.
 - Modo subagente (el skill corre dentro de un `Agent`, sin usuario): el modo es siempre `no preguntar` y las demás **STOP conditions** se devuelven como resultado final.
-- Un test manual (§2.1) no es una duda: en ningún modo se pregunta por él.
+- Un test manual no es una duda (§2.1).
 
 ### 2.4 Recursos compartidos
 
-- **CRITICAL**: todo es **secuencial**. La app, la BD y el puerto `<APP_PORT>` (`APP_PORT` de `ports.env` del worktree, 8080 si no existe; ver `agent_docs/deploy.md`) son únicos: **MUST NOT** lanzar dos subagentes ni dos ejecuciones de Playwright a la vez, ni usar `run_in_background` con los subagentes.
-- La app la gestiona **solo el orquestador**: un proceso lanzado por un subagente muere al cerrarse su contexto. Los subagentes **MUST NOT** arrancarla ni pararla, ni lanzar Gradle salvo la compilación que §6.4 pide al implementador.
+- **CRITICAL**: todo es **secuencial**. La app, la BD y el puerto `<APP_PORT>` (→ `agent_docs/deploy.md` §"Puertos y BD por worktree (`ports.env`)"; 8080 si no hay `ports.env`) son únicos: **MUST NOT** lanzar dos subagentes ni dos ejecuciones de Playwright a la vez, ni usar `run_in_background` con los subagentes.
+- La app la gestiona **solo el orquestador** (un proceso de un subagente muere al cerrarse su contexto): los subagentes **MUST NOT** arrancarla ni pararla, ni lanzar Gradle salvo la compilación de §6.4.
 - Los subagentes **MUST NOT** usar `AskUserQuestion` ni hacer commits.
-- «Reanudar» un subagente es enviarle un mensaje con `SendMessage` al mismo subagente, no lanzar otro: quien editó es quien corrige y quien deshace.
+- «Reanudar» un subagente es `SendMessage` al mismo subagente, no lanzar otro: quien editó es quien corrige y quien deshace.
 - **MUST NOT** hacer commit, `git stash`, `git checkout` ni `git restore` de nada.
-- La instancia Docker de `/build` **MUST NOT** tocarse (`agent_docs/deploy.md`).
+- La instancia Docker de `/build` **MUST NOT** tocarse (→ `agent_docs/deploy.md`).
 
 ### 2.5 Ejecutar tests
 
-Siempre por CLI, con el reporter JSON a un fichero del scratchpad y la salida a un log (nunca al contexto):
+Siempre por CLI, con el reporter JSON a un fichero del scratchpad y la salida a un log (**nunca** al contexto):
 
 ```bash
 PLAYWRIGHT_JSON_OUTPUT_NAME="<scratchpad>/report.json" npx playwright test <ficheros…> --reporter=json > "<scratchpad>/playwright.log" 2>&1
 ```
 
-- `<ficheros…>` son rutas relativas a la raíz (`src/test/e2e/<fichero>`).
-- Sin `E2E_MANUAL` (§2.1): así `playwright.config.ts` deja fuera los tests manuales.
-- El código de salida distinto de 0 solo indica que algún test falló: el resultado se lee con `$E aplicar`.
+- `<ficheros…>`: rutas relativas a la raíz, `src/test/e2e/<fichero>` (→ `k-playwright/conventions.md` §"Ejecución").
+- Sin `E2E_MANUAL` (§2.1).
+- Un código de salida ≠ 0 solo indica que algún test falló: el resultado se lee con `$E aplicar`.
 
 ### 2.6 Foto del árbol
 
-Sin commits, el árbol acumula cambios del usuario y de tests anteriores: lo que cambia una reparación se aísla comparando dos fotos (un `tree` de git sacado con un índice temporal; no toca el índice real ni crea commits):
+Sin commits el árbol acumula cambios ajenos, así que lo que cambia una reparación se aísla comparando dos fotos (`tree` de git con un índice temporal; no toca el índice real ni crea commits):
 
 ```bash
 I="<scratchpad>/idx"; cp "$(git rev-parse --git-path index)" "$I" && GIT_INDEX_FILE="$I" git add -A && GIT_INDEX_FILE="$I" git write-tree   # imprime el hash de la foto
 git diff --name-only <foto A> <foto B> -- . ':!repair-e2e-test.md'   # ficheros que cambian de A a B (el fichero de estado no cuenta)
 ```
 
-- `ANTES` es la foto que se toma **una vez por test**, justo antes de lanzar su subagente de reparación (§6.4, §6.5): contra ella se verifica (§6.6) y a ella se vuelve al deshacer (§6.8), también en el 2.º intento.
+- `ANTES` se toma **una vez por test**, justo antes de lanzar su subagente de reparación (§6.4, §6.5): contra ella se verifica (§6.6) y a ella se vuelve al deshacer (§6.8), también en el 2.º intento.
 
 ---
 
@@ -162,36 +159,36 @@ git diff --name-only <foto A> <foto B> -- . ':!repair-e2e-test.md'   # ficheros 
 
 ### 4.1 Fase 1 — Seleccionar
 
-1. Lista la suite: `E2E_MANUAL=1 npx playwright test --list --reporter=json > "<scratchpad>/list.json"` (con `E2E_MANUAL=1` el listado incluye los manuales, §2.1).
-2. `$E sync "<scratchpad>/list.json" | tail -n 3` (solo los recuentos `AÑADIDOS <n>` y `ELIMINADOS <n>` y el resumen `TOTAL · PASAN · PENDIENTES · MANUALES`): crea `repair-e2e-test.md` con todos los tests en `[ ]` (los manuales con su nota) o, si ya existía, añade solo los que falten y elimina los que ya no están en la suite.
+1. Lista la suite: `E2E_MANUAL=1 npx playwright test --list --reporter=json > "<scratchpad>/list.json"`.
+2. `$E sync "<scratchpad>/list.json" | tail -n 3` (solo los recuentos y el resumen): crea `repair-e2e-test.md` con todo en `[ ]` o, si ya existía, añade los que falten y elimina los que ya no están.
 3. `$E pendientes` da los ficheros a ejecutar; nunca incluye un fichero solo por sus tests manuales.
-   - Si el fichero no existía, son todos: se prueba la suite entera.
-   - Si ya existía, son solo los de tests sin `[x]`. **MUST NOT** ejecutar los ficheros cuyos tests están todos en `[x]` (o en `manual:`).
-   - Si no devuelve ninguno → termina (STOP conditions).
+   - Si el fichero no existía, se prueba la suite entera.
+   - Si ya existía, solo los ficheros con tests sin `[x]`. **MUST NOT** ejecutar los ficheros cuyos tests están todos en `[x]` (o en `manual:`).
+   - Si no devuelve ninguno → termina.
 
 ### 4.2 Fase 2 — Arrancar la app
 
 1. Comprueba si ya responde: `[ -f ports.env ] && . ./ports.env; curl -s -o /dev/null -w "%{http_code}" "http://localhost:${APP_PORT:-8080}"`.
    - `200` → **MUST NOT** arrancar otra instancia; pasa a la Fase 3.
-2. Libera el puerto `<APP_PORT>` ejecutando **tal cual** el bloque de «Parar la app» de [`agent_docs/deploy.md`](../../../agent_docs/deploy.md#parar-la-app): mata **solo** el PID que escucha en ese puerto, y solo si es del usuario actual y de este worktree.
-   - El bloque dice que el puerto lo ocupa otra cosa (la instancia de `/build`, otro worktree, otro usuario) → **ERROR** (STOP conditions); **MUST NOT** buscar otra forma de liberarlo.
+2. Libera el puerto ejecutando **tal cual y solo** el bloque de [`agent_docs/deploy.md` §"Parar la app"](../../../agent_docs/deploy.md#parar-la-app): mata **solo** el PID que escucha en ese puerto, y solo si es del usuario actual y de este worktree.
+   - El bloque dice que el puerto lo ocupa otra cosa (`/build`, otro worktree, otro usuario) → **ERROR**; **MUST NOT** buscar otra forma de liberarlo.
    - **MUST NOT** matar por nombre o línea de comandos (`pkill -f`, `killall`, `kill $(pgrep …)`) ni con `fuser -k`/`lsof … | xargs kill` a pelo.
-3. Arranca con `Bash`, `run_in_background: true` y `dangerouslyDisableSandbox: true`, sin `&` ni `nohup`:
+3. Arranca con `Bash`, `run_in_background: true` y `dangerouslyDisableSandbox: true`, sin `&` ni `nohup` (→ `agent_docs/deploy.md` §"Compilar y arrancar la app"):
    ```bash
    exec ./run.sh > src/test/e2e/.app.log 2>&1
    ```
 4. Sondea el `curl` del paso 1 hasta `200`. **LIMIT**: 3 ventanas de 420 s.
-   - `BUILD FAILED` en el log → la app no va a arrancar; no sigas sondeando.
-   - Sin `200` → **ERROR** (STOP conditions), salvo en un reinicio de la Fase 4, que lo tratan §6.4 y §6.8.
+   - `BUILD FAILED` en el log → no sigas sondeando.
+   - Sin `200` → **ERROR**, salvo en un reinicio de la Fase 4 (lo tratan §6.4 y §6.8).
 
 ### 4.3 Fase 3 — Ejecutar
 
-1. Ejecuta los ficheros de §4.1 según §2.5 (sin `E2E_MANUAL`), con `run_in_background: true` (la suite completa tarda), y espera a que termine.
+1. Ejecuta los ficheros de §4.1 según §2.5, con `run_in_background: true`, y espera a que termine.
 2. `$E aplicar "<scratchpad>/report.json"` marca `[x]` los que pasan.
 3. La lista de trabajo de la Fase 4 son las líneas `FALLA <test>` de su salida, en ese orden.
-4. Las `OMITIDO` no se reparan ni se diagnostican: se quedan en `[ ]` con la nota que ya les escribe `aplicar` y se sigue con el siguiente.
+4. Las `OMITIDO` no se reparan ni se diagnostican: se quedan en `[ ]` con la nota de `aplicar` y se sigue.
    - **MUST NOT** preguntar al usuario por ellas, en ningún modo.
-   - ❌ INCORRECTO: `AskUserQuestion` con «¿Qué hago con los tests que se omiten?» (un omitido no es una duda: se deja como no hecho y se sigue)
+   - ❌ INCORRECTO: `AskUserQuestion` con «¿Qué hago con los tests que se omiten?»
 5. Si no hay ninguna `FALLA` → pasa a la Fase 5.
 
 ---
@@ -223,11 +220,11 @@ por cada test FALLA, en secuencia (salvo el que la reparación de otro ya dejó 
 
 ## 6. Fase 4 — Reparar cada test fallido
 
-**CRITICAL**: cada test se procesa en **sus propios subagentes**, uno detrás de otro, para que la salida de Playwright no llene tu contexto. **MUST NOT** lanzar un único subagente para varios fallos ni diagnosticar tú mismo leyendo trazas.
+**CRITICAL**: cada test se procesa en **sus propios subagentes**, uno detrás de otro (la salida de Playwright no debe llenar tu contexto). **MUST NOT** lanzar un único subagente para varios fallos ni diagnosticar tú mismo leyendo trazas.
 
 Un test de la lista que §6.7 (pasos 3 y 5) ya marcó `[x]` al reparar otro se salta: **MUST NOT** diagnosticarlo ni cambiar su nota.
 
-**CRITICAL — guarda de test manual, antes de §6.1**: si el test lleva el tag `@manual` en su `.spec.ts` (`grep -F "@manual" src/test/e2e/<fichero>`) o su línea ya tiene la nota `manual:`, llegue como llegue a la lista, **MUST NOT** diagnosticarlo, repararlo ni preguntar al usuario: `$E marcar ko "<test>" "manual: necesita a una persona"` (si no lo estaba) y siguiente test.
+**CRITICAL — guarda de test manual, antes de §6.1**: si el test lleva el tag `@manual` (`grep -F "@manual" src/test/e2e/<fichero>`) o su línea ya tiene la nota `manual:`, llegue como llegue a la lista, **MUST NOT** diagnosticarlo, repararlo ni preguntar: `$E marcar ko "<test>" "manual: necesita a una persona"` (si no lo estaba) y siguiente test.
 
 ### 6.1 Diagnosticar
 
@@ -272,10 +269,8 @@ A favor de test desactualizado: <evidencia>
 A favor de bug de app: <evidencia>
 ```
 
-- ✅ CORRECTO: primera línea `TEST`
 - ❌ INCORRECTO: `Creo que probablemente es el test` (sin token literal: trátalo como `DUDA`)
-- ✅ CORRECTO: primera línea `MANUAL`
-- ❌ INCORRECTO: `DUDA` con «necesita AutoFirma» como síntoma (necesitar a una persona no es una duda: es `MANUAL`)
+- ❌ INCORRECTO: `DUDA` con «necesita AutoFirma» como síntoma (necesitar a una persona es `MANUAL`)
 - ✅ CORRECTO: `BORRAR: la exportación a CSV, que el commit a1b2c3d retiró` (al principio de su propia línea, en lugar de la línea `Qué hay que actualizar en el test: …`)
 - ❌ INCORRECTO: `Qué hay que actualizar en el test: BORRAR: la exportación a CSV` (la línea no empieza por `BORRAR:`: §6.5 lanzaría el sanador en vez del borrador)
 
@@ -289,8 +284,8 @@ A favor de bug de app: <evidencia>
 
 ### 6.3 Dudas
 
-- Modo `no preguntar` → `$E marcar ko "<test>" "sin determinar: <síntoma en una frase>"` y siguiente test.
-- Modo `preguntar` → muestra al usuario el síntoma y las dos evidencias y pregunta con `AskUserQuestion`:
+- Modo `no preguntar` → no se toca nada: `$E marcar ko "<test>" "sin determinar: <síntoma en una frase>"` y siguiente test.
+- Modo `preguntar` → para en ese test, muestra al usuario el síntoma y las dos evidencias y pregunta con `AskUserQuestion`:
   - `Es el test` → sigue como `TEST`.
   - `Es la app` → sigue como `APP`.
   - En ambos casos, donde un prompt pide el `<bloque TEST|APP del diagnóstico>` pasa el bloque `DUDA` entero precedido de la línea `Decidido por el usuario: es el test; el cambio intencionado es el de «A favor de test desactualizado».` o `Decidido por el usuario: es la app; la regresión es la de «A favor de bug de app».`
@@ -318,12 +313,11 @@ A favor de bug de app: <evidencia>
    BLOQUEADO
    Motivo: <por qué no se puede arreglar o qué decisión hace falta>
    ```
-   - ✅ CORRECTO: primera línea `CORREGIDO`
    - ❌ INCORRECTO: `He revisado el servicio y creo que ya funciona` (sin token literal: trátalo como `BLOQUEADO`)
 2. `BLOQUEADO` → deshacer (§6.8), `$E marcar ko "<test>" "no reparado: <motivo>"` y siguiente test.
 3. `CORREGIDO` → verifica (§6.6) y, si es conforme, reinicia la app: para por puerto y arranca de nuevo (§4.2, pasos 2 a 4).
-   - **LIMIT**: 3 builds por test en total (cada reinicio es un build), sin reiniciar la cuenta en el 2.º intento de reparación (§6.7). Única excepción: el 2.º intento dispone de los builds que queden de los 3 y, si no queda ninguno, de 1 garantizado (el 4.º del test).
-   - El reinicio falla si el log trae `BUILD FAILED` o la app no llega a `200`; aquí no es el **ERROR** de §4.2. Si falla y al test le quedan builds, reanuda al implementador (§2.4) con el extracto del log; esa reanudación no cuenta como intento de reparación (§6.7).
+   - **LIMIT**: 3 builds por test en total (cada reinicio es un build), sin reiniciar la cuenta en el 2.º intento de reparación (§6.7). Única excepción: el 2.º intento dispone de los builds que queden y, si no queda ninguno, de 1 garantizado (el 4.º del test).
+   - El reinicio falla si el log trae `BUILD FAILED` o la app no llega a `200` (aquí no es el **ERROR** de §4.2). Si falla y quedan builds, reanuda al implementador (§2.4) con el extracto del log; esa reanudación no cuenta como intento de reparación.
      - `CORREGIDO` → repite este paso (verificar y reiniciar).
      - `BLOQUEADO`, respuesta sin token o falla el último build disponible → deshacer (§6.8), `$E marcar ko "<test>" "no reparado: el arreglo no compilaba — <error del build>"` (o `la app no arrancaba — <error del log>` si compiló sin llegar a `200`) y siguiente test. El build **MUST NOT** quedar roto.
 
@@ -331,7 +325,7 @@ A favor de bug de app: <evidencia>
 
 Toma la foto `ANTES` (§2.6) y lanza **un** subagente de reparación con el bloque `TEST` del diagnóstico: el borrador si el bloque trae una línea que empieza por `BORRAR:`, el sanador si no.
 
-**Sanador** (`playwright-test-healer`):
+**Sanador** (`playwright-test-healer`, → `k-playwright/test-agents.md` §"3. Healer — arreglar tests rotos"):
 
 ```text
 Sana este test de Playwright, que quedó desactualizado por un cambio INTENCIONADO de la app (la app ya está en http://localhost:<APP_PORT>, `APP_PORT` de `ports.env` del worktree, 8080 si no existe; ver `agent_docs/deploy.md`; no la arranques ni la pares).
@@ -352,7 +346,7 @@ SANADO: <qué se actualizó>
 BLOQUEADO: <motivo>
 ```
 
-**Borrador** (`subagent_type: claude`; necesita Bash para borrar ficheros y para recrearlos si hay que deshacer):
+**Borrador** (`subagent_type: claude`; necesita Bash para borrar ficheros y recrearlos al deshacer):
 
 ```text
 Borra este test E2E de Playwright: un cambio INTENCIONADO de la app eliminó la funcionalidad que comprueba. MUST NOT arrancar ni parar la app, ejecutar tests, hacer commits, usar AskUserQuestion ni comandos git que modifiquen el índice o el árbol (`git rm`, `git restore`, `git checkout`, `git stash`): borra con `rm`.
@@ -370,12 +364,11 @@ BORRADO: <qué funcionalidad comprobaba y por qué ya no existe>
 BLOQUEADO: <motivo>
 ```
 
-- ✅ CORRECTO (sanador): `SANADO: el campo «tipo» se elige ahora como RadioSelect`
 - ✅ CORRECTO (borrador): `BORRADO: comprobaba la exportación a CSV, que el commit a1b2c3d retiró`
 - ❌ INCORRECTO: `El test ya pasa tras ajustar el selector` (sin token literal: trátalo como `BLOQUEADO`)
 - ❌ INCORRECTO: `BORRADO: …` como respuesta del sanador (ese token es solo del borrador: trátalo como `BLOQUEADO`)
 - `SANADO` o `BORRADO` → verificar (§6.6).
-- `BLOQUEADO` → deshacer (§6.8), `$E marcar ko "<test>" "no reparado: <motivo>"` y siguiente test.
+- `BLOQUEADO` → como §6.4 paso 2.
 
 ### 6.6 Verificar la reparación
 
@@ -408,10 +401,10 @@ Lo que el runner no ve lo comprueba alguien distinto de quien reparó, sobre el 
    - ✅ CORRECTO: `RECHAZADO: aserción quitada — system/gestion/t-003-alta.spec.ts:52`
    - ❌ INCORRECTO: `El diff parece razonable` (sin token literal: trátalo como `RECHAZADO`)
 4. Rechazada → deshacer (§6.8), `$E marcar ko "<test>" "no reparado: reparación rechazada — <incumplimiento>"` y siguiente test. **MUST NOT** pedir otro intento.
-5. Conforme en `TEST` → resincroniza siempre el fichero de estado con la suite entera: `E2E_MANUAL=1 npx playwright test --list --reporter=json > "<scratchpad>/list.json"` y `$E sync "<scratchpad>/list.json"`.
+5. Conforme en `TEST` → resincroniza siempre con la suite entera: `E2E_MANUAL=1 npx playwright test --list --reporter=json > "<scratchpad>/list.json"` y `$E sync "<scratchpad>/list.json"`.
    - El `--list` falla → rechazada (paso 4), sin lanzar `$E sync`.
-   - Las únicas salidas válidas de `sync` son estas; cualquier otra línea `AÑADIDO` o `ELIMINADO` (un test nuevo, o un cambio en otro test) → rechazada (paso 4):
-     - `SANADO`: ninguna línea `AÑADIDO` ni `ELIMINADO`, o bien `ELIMINADO <test>` con exactamente un `AÑADIDO` (el test se renombró).
+   - Únicas salidas válidas de `sync`; cualquier otra línea `AÑADIDO` o `ELIMINADO` → rechazada (paso 4):
+     - `SANADO`: ninguna línea `AÑADIDO` ni `ELIMINADO`, o bien `ELIMINADO <test>` con exactamente un `AÑADIDO` (renombre).
      - `BORRADO`: solo `ELIMINADO <test>`.
    - Si se renombró, desde aquí `<test>` es el de esa línea `AÑADIDO` (para `$E aplicar`, `$E marcar`, §6.7 y el informe); conserva el original: lo necesitan §6.8 y el informe.
 6. Conforme → comprobar (§6.7); en `APP`, tras reiniciar la app (§6.4, paso 3).
@@ -420,17 +413,17 @@ Lo que el runner no ve lo comprueba alguien distinto de quien reparó, sobre el 
 
 El veredicto lo da el runner, no el subagente:
 
-1. `BORRADO` y `src/test/e2e/<fichero>` ya no existe → no hay nada que reejecutar (el `--list` de §6.6 ya comprobó la suite): sigue en el paso 5 como si no hubiera salido ninguna línea.
-2. Solo antes de la 1.ª reejecución de este test, anota los tests de su fichero que están en `[ ]`, con su nota (única lectura directa del fichero de estado, §2.1): `grep -F -- "- [ ] <fichero .spec.ts relativo a src/test/e2e> ›" repair-e2e-test.md > "<scratchpad>/pendientes-antes.txt"`.
+1. `BORRADO` y `src/test/e2e/<fichero>` ya no existe → nada que reejecutar: sigue en el paso 5 como si no hubiera salido ninguna línea.
+2. Solo antes de la 1.ª reejecución de este test, anota los tests de su fichero que están en `[ ]`, con su nota (única lectura directa del fichero de estado): `grep -F -- "- [ ] <fichero .spec.ts relativo a src/test/e2e> ›" repair-e2e-test.md > "<scratchpad>/pendientes-antes.txt"`.
 3. Reejecuta el fichero del test (§2.5) y lee el resultado con `$E aplicar`. `BORRADO` → paso 5. Pasa → `$E marcar ok "<test>" "<test desactualizado|bug de app>: <qué se cambió>"` y, por cada otra línea `PASA <test>` de los `$E aplicar` de este test, `$E marcar ok "<test>" "<la misma causa>: lo arregló la reparación de «<título del test en curso>»"`.
 4. Falla u `OMITIDO` → reanuda al subagente de reparación (§2.4) con el error nuevo (si es `OMITIDO`: que el test ahora se omite y **MUST** ejecutarse) y trata su respuesta como la primera (§6.4, pasos 2 y 3, o §6.5). **LIMIT**: 2 intentos de reparación por test, contando el primero; después deshacer (§6.8), `$E marcar ko "<test>" "no reparado: <causa diagnosticada> — <error que persiste>"` y siguiente test.
-5. `BORRADO` (el test ya no tiene línea; el veredicto son los tests que quedan en su fichero):
+5. `BORRADO` (el veredicto son los tests que quedan en su fichero):
    - Alguna línea `REGRESION <otro test>` → deshacer (§6.8), `$E marcar ko "<test>" "no reparado: test desactualizado — el borrado hace fallar «<título del otro test>»"` y siguiente test. **MUST NOT** pedir otro intento.
-   - Si no → por cada línea `PASA <otro test>`, `$E marcar ok "<otro test>" "test desactualizado: lo arregló el borrado de «<título del test en curso>»"` (las `FALLA` siguen en `[ ]` hasta su turno); conserva `<test>` y el motivo del borrador para el informe (§7), que el fichero de estado ya no los tiene, y siguiente test.
+   - Si no → por cada línea `PASA <otro test>`, `$E marcar ok "<otro test>" "test desactualizado: lo arregló el borrado de «<título del test en curso>»"` (las `FALLA` siguen en `[ ]` hasta su turno); conserva `<test>` y el motivo del borrador para el informe (§7) y siguiente test.
 
 ### 6.8 Deshacer una reparación fallida
 
-**CRITICAL**: un test que acaba en `[ ] no reparado` **MUST** quedar sobre el árbol de `ANTES`; si no, una reejecución posterior podría marcar `[x]` un test con la aserción debilitada. Lo deshace el subagente que editó: tú **MUST NOT** editar los ficheros.
+**CRITICAL**: un test que acaba en `[ ] no reparado` **MUST** quedar sobre el árbol de `ANTES` (si no, una reejecución posterior podría marcar `[x]` un test debilitado). Lo deshace el subagente que editó: tú **MUST NOT** editar los ficheros.
 
 1. Toma una foto `AHORA` y lista los ficheros que cambian de `ANTES` a `AHORA` (§2.6). Ninguno → pasa al paso 4.
 2. Guarda el diff (`git diff <ANTES> <AHORA> -- . ':!repair-e2e-test.md' > "<scratchpad>/deshacer.diff"`) y reanuda al subagente de reparación (§2.4):
@@ -439,10 +432,10 @@ El veredicto lo da el runner, no el subagente:
 
    Responde SOLO con la línea literal: DESHECHO
    ```
-3. Repite el paso 1, responda lo que responda. **LIMIT**: 2 peticiones; si siguen cambiando ficheros → **STOP** (STOP conditions).
+3. Repite el paso 1, responda lo que responda. **LIMIT**: 2 peticiones; si siguen cambiando ficheros → **STOP**.
 4. Si en algún intento de este test §6.6 (paso 5) llegó a lanzar `$E sync`, repite su `--list` (con `E2E_MANUAL=1`) y su `$E sync`: la línea de un test renombrado o borrado vuelve en `[ ]` con su nombre original (y la del nombre nuevo desaparece). Desde aquí `<test>` es otra vez el nombre original: con él se anota el `no reparado`.
 5. Si §6.7 llegó a reejecutar, devuelve a `[ ]` los otros tests que pasaron a `[x]` gracias a esas ediciones: por cada línea `PASA <test>` de sus `$E aplicar` que no sea el test en curso (con ninguno de sus nombres), `$E marcar ko "<test>" "<nota que tenía en pendientes-antes.txt>"` (`""` si no tenía nota; **MUST** pasar siempre el argumento).
-6. Si la app se reinició, o se intentó reiniciar, con esas ediciones (`APP`), reiníciala (§4.2, pasos 2 a 4). Si el build falla o la app no llega a `200` → **STOP** (STOP conditions).
+6. Si la app se reinició, o se intentó reiniciar, con esas ediciones (`APP`), reiníciala (§4.2, pasos 2 a 4). Si el build falla o la app no llega a `200` → **STOP**.
 
 ---
 
@@ -480,16 +473,13 @@ Estado: `repair-e2e-test.md` — <resumen de `$E resumen`>
 
 ## Quick Guidelines
 
-- El estado vive en `repair-e2e-test.md` y se maneja solo con `estado.py`; cada resultado se anota al momento.
-- Si el fichero ya existe, solo se prueban los tests sin `[x]`; para probarlo todo se borra el fichero.
-- Un test se cambia solo si un cambio intencionado de la app lo dejó obsoleto; si no, se arregla la app; si no se sabe, no se toca nada.
-- Un subagente de diagnóstico por test y otro de reparación, siempre en secuencia; el diff de la reparación lo verifica alguien distinto de quien reparó y el veredicto final es del runner.
-- Una reparación bloqueada, rechazada, que no compila, que no deja arrancar la app o que agota sus 2 intentos la deshace el subagente que la hizo: un `[ ]` nunca queda sobre código a medio reparar, el build nunca queda roto y los otros tests que su reejecución puso en `[x]` vuelven a `[ ]`.
-- Un test omitido (`skip`) se queda en `[ ]` sin preguntar al usuario, en cualquier modo, y se sigue con el siguiente.
-- Un test manual (`@manual`) → `[ ] manual: necesita a una persona` sin ejecutarlo, diagnosticarlo ni preguntar, y siguiente; los `--list` llevan `E2E_MANUAL=1`, las ejecuciones no.
-- La app la arranca y reinicia el orquestador con `./run.sh`; tras cada arreglo de código hay que reiniciarla.
-- Los tests se sanan con `playwright-test-healer` (`.spec.ts` y su `.desc.md`), sin debilitar aserciones, borrar ni crear tests o ficheros; el test se puede renombrar (su nombre nuevo lo da `sync`, no el sanador).
-- Un test cuya funcionalidad ya no existe lo borra un subagente `claude` (con su `.spec.ts` y su `.desc.md` si era el único del fichero): lo confirma el verificador, no puede romper los tests que quedan en su fichero y va al informe.
+- Estado solo con `estado.py`, anotado al momento (§2.1); para probarlo todo, borra `repair-e2e-test.md` (§4.1).
+- Test o app: decide la intención; si no se sabe, no se toca (§2.2, §6.3).
+- Un subagente por test y paso, en secuencia; verifica alguien distinto; el veredicto es del runner (§6, §6.6, §6.7).
+- Toda reparación fallida se deshace por quien la hizo, sin build roto y devolviendo a `[ ]` los arrastrados (§6.4, §6.8).
+- Omitidos (`skip`) y manuales: a `[ ]` sin preguntar (§4.3, §2.1).
+- La app solo la arranca y reinicia el orquestador; tras cada arreglo de código se reinicia (§2.4, §6.4).
+- Sanar sin debilitar ni crear; renombre lo da `sync`; borrar solo si la funcionalidad ya no existe (§6.5, §6.6).
 
 ---
 

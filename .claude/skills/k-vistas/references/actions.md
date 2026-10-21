@@ -1,75 +1,23 @@
 # Actions
 
-## Table of Contents
-
-- [Concepts](#concepts)
-- [Events](#events)
-- [Context](#context)
-- [Expressions](#expressions)
-  - [Helper functions](#helper-functions)
-- [Built-ins variables](#built-ins-variables)
-- [Special actions](#special-actions)
-- [Attrs Action](#attrs-action)
-- [Condition Action](#condition-action)
-- [Export Action](#export-action)
-- [Group Action](#group-action)
-- [Method Action](#method-action)
-- [Record Action](#record-action)
-- [Script Action](#script-action)
-- [Validate Action](#validate-action)
-- [Actions & Menus](#actions--menus)
-  - [View Action](#view-action)
-  - [Application Menu](#application-menu)
-
-
----
-
-In previous chapter we have checked about the object views. The views however
-requires actions to do something useful other than just CRUD operations.
-
-The actions are also defined using xml and can be used to change views, objects,
-call controllers or doing some specific tasks like sending email, importing
-remote data etc.
-
-In this chapter we'll see different kind of actions.
-
----
-
-## Concepts
-
-Actions can be used to perform some advanced operations on the view, including:
-
-- providing default values
-- changing form values
-- changing field attributes
-- calling controller methods
-- validating current record
-
-Actions are re-usable. So each action should be given a unique name.
+Actions are defined in xml and change views or objects, call controllers or do specific tasks.
+Each action needs a globally unique name (VAR-2.6).
 
 ---
 
 ## Events
 
-Actions can be performed on various events. This includes:
-
-- `onNew` - when creating new record
-- `onLoad` - when record is loaded in form view
-- `onSave` - when record is about to save
-- `onChange` - when a field value is changed
-- `onSelect` - when select record button is clicked (relational fields only)
-- `onClick` - when a field/button is clicked
+`onNew`, `onLoad`, `onSave`, `onChange`, `onSelect` (relational fields only), `onClick`.
+Project rule (events reference an `<action-group>`) → `actions.md` §"Eventos habituales donde se usan".
 
 ---
 
 ## Context
 
-The context is a map of key-value pair of the current object being edited.
-The context may contain some extra information like `__parent__` context.
-Also, the values of multi-value fields (O2M/M2M) are marked with `selected` flag
-to check whether the record is selected.
+The context is a map of key-value pair of the current object being edited, plus `__parent__`.
+Values of multi-value fields (O2M/M2M) carry a `selected` flag.
 
-These extra attributes are available:
+Extra attributes:
 
 - `_viewName` - name of the current view
 - `_viewType` - type of the current view
@@ -80,9 +28,6 @@ These extra attributes are available:
 
 ## Expressions
 
-The xml actions uses dynamic expressions to access object values or conditional
-test expressions to enable/disable actions.
-
 An expression is either a:
 
 - groovy expression - prefixed with `eval:`
@@ -91,16 +36,7 @@ An expression is either a:
 - call expression - call a method, prefixed with `call:`
 - constant expression - the expression is considered as constant value
 
-These expressions can be defined in [groovy](http://www.groovy-lang.org/) or [Java EL](https://docs.oracle.com/javaee/7/tutorial/jsf-el.htm)
-syntax. The [Java EL](https://docs.oracle.com/javaee/7/tutorial/jsf-el.htm) support has been added in v4.0.
-
-We can mix both expression syntax in same action definition. The rules are:
-
-1. the `eval:` expressions are considered groovy expressions
-2. the `select:` expressions are considered Java EL expression
-3. expression wrapped inside `#{...}` are considered Java EL expression
-
-The rules in details:
+Groovy and Java EL can be mixed in the same action definition:
 
 - `expr="eval: ..."` - use groovy
 - `expr="select: ..."` - use EL
@@ -114,20 +50,18 @@ The rules in details:
 
 ### Helper functions
 
-The following helper functions are available in all supported scripting languages:
+Available in all supported scripting languages:
 
 - `__repo__(modelClass)` - Get a repository for a given model class.
 - `__bean__(beanClass)` - Get a bean instance of a given type.
 
-Additionally, the following are available in EL:
+Additionally, in EL:
 
 - `is(Object, Class)` - check whether the given object is instance of the class
 - `as(Object, Class)` - cast the object as the given class (generally, casting is automatic in EL but useful to convert context to a model class)
 - `str(Object)` - convert object to string (if null, returns empty string "")
 - `imp(String)` - import a class by name
 - `fmt:text(String, Object...)` - string format helper
-
-Some examples:
 
 ```xml
 <action-attrs name="action-test">
@@ -143,14 +77,9 @@ Some examples:
 3. `call:` expressions are handled with JavaEL
 4. `select:` expressions are handled with JavaEL
 
-We are using Java EL 3.0 (from tomcat8). See the [Java EL](https://docs.oracle.com/javaee/7/tutorial/jsf-el.htm)
-documentation for more details.
-
 ---
 
 ## Built-ins variables
-
-Some built-in variables are available to be used with expressions. This includes:
 
 - `__date__` - current date as `LocalDate`
 - `__time__` - current datetime as `LocalDateTime`
@@ -168,17 +97,12 @@ Some built-in variables are available to be used with expressions. This includes
 
 ## Special actions
 
-The following special actions can be used to perform some special operations:
+Position restriction:
 
-- `save` - to save record, can be used anywhere
-- `new` - start a new record, can be used at the end only
-- `close` - close current view, can be used at the end only
-- `validate` - validate current form, can be used anywhere
-- `back` - back to the previous view, can be used at the end only. Ask if there are unsaved changes.
-- `force-back` - back to the previous view, can be used at the end only. Don't ask even if there are unsaved changes.
-- `delete` - to delete record, can be used at the end only
+- `save`, `validate` - can be used anywhere
+- `new`, `close`, `back`, `force-back`, `delete` - can be used at the end only
 
-For example:
+Semantics and which one the project uses where → `actions.md` §"Acciones predefinidas del framework de Axelor".
 
 ```xml
 <form ...>
@@ -196,8 +120,7 @@ For example:
 
 ## Attrs Action
 
-The `<action-attrs>` is used to define attrs action which is used to change
-attributes of view items.
+The `<action-attrs>` changes attributes of view items.
 
 ```xml
 <action-attrs name="order.on-confirm">
@@ -213,15 +136,13 @@ attributes of view items.
 |---|---|
 | **name** | name of the action |
 
-The attrs action requires following elements:
-
 - `<attribute>` - specify the attribute to update
   - `for` - comma-separated list of target field names
   - `name` - the name of the attribute to change
   - `expr` - groovy expression to calculate attribute value
   - `if` - a groovy boolean expression against the current context
 
-The following attributes can be changed:
+Attributes that can be changed:
 
 - `required` - mark the field as required or not
 - `readonly` - mark the field as readonly or not
@@ -248,8 +169,7 @@ The following attributes can be changed:
 
 ## Condition Action
 
-The `<action-condition>` is used to check the validity of a field and show a
-message under the field.
+The `<action-condition>` checks the validity of a field and shows a message under the field.
 
 ```xml
 <action-condition name="check-order-dates">
@@ -259,24 +179,16 @@ message under the field.
 </action-condition>
 ```
 
-The condition action requires following items:
-
 - `<check>` - define a check
   - `field` - name of the field
-  - `error` - error message
-  - `if` - a boolean expression against the current context
-
-If `if` is not specified, it checks if the field is null.
-
-If `error` is not specified, a default message is displayed.
+  - `error` - error message; if not specified, a default message is displayed
+  - `if` - a boolean expression against the current context; if not specified, it checks if the field is null
 
 ---
 
-
-
 ## Group Action
 
-The `<action-group>` can be used to gather actions.
+The `<action-group>` gathers actions.
 
 ```xml
 <action-group name="action-validate-invoice">
@@ -290,18 +202,15 @@ The `<action-group>` can be used to gather actions.
 |----------|--------------------|
 | **name** | name of the action |
 
-The group action requires following items:
-
 - `<action>` - define an action
   - `name` - name of the action
   - `if` - a boolean expression against the current context
 
 ---
 
-
 ## Method Action
 
-The `<action-method>` can be used to call a controller method.
+The `<action-method>` calls a controller method.
 
 ```xml
 <action-method name="act.hello">
@@ -313,16 +222,11 @@ The `<action-method>` can be used to call a controller method.
 |----------|--------------------|
 | **name** | name of the action |
 
-The method action requires following items:
-
 - `<call>` - define a call
   - `class` - fully qualified name of the target class
   - `method` - method name
 
-`action-method` can also be called from any objects with arbitrary arguments.
-The result of the method can be assigned to any field.
-
-Suppose the following controller:
+`action-method` can also be called with arbitrary arguments and its result assigned to any field:
 
 ```java
 import com.axelor.meta.CallMethod;
@@ -336,8 +240,6 @@ public class Hello {
 }
 ```
 
-We can call this method with action-method like this:
-
 ```xml
 <action-method name="act.hello">
   <call class="com.axelor.contact.web.HelloController" method="say(fullName)"/>
@@ -348,7 +250,7 @@ We can call this method with action-method like this:
 
 ## Record Action
 
-The `<action-record>` can be used to construct an object with some values.
+The `<action-record>` constructs an object with some values.
 
 ```xml
 <action-record name="default-order-record" model="com.axelor.sale.db.Order">
@@ -369,15 +271,13 @@ The `<action-record>` can be used to construct an object with some values.
 | copy      | if record is found, whether to create a copy of it                                      |
 | saveIf    | save if the given expression is true and `id` is `null` or `version` value is provided. |
 
-The action required `<field>` items to set object properties.
-
 - `<field>` - define a field to update
   - `name` - name of the field
   - `expr` - expression to execute to get the value
   - `if` - a groovy boolean expression against the current context
   - `copy` - if the expression return a model object, whether to copy it
 
-The `expr` has following format:
+`expr` format:
 
 - `eval: ...` - evaluate as groovy expression
 - `call: ...` - call a given controller method
@@ -390,7 +290,7 @@ The `expr` has following format:
 
 ## Script Action
 
-The `<action-script>`, can be used to create complex actions using scripting languages.
+The `<action-script>` is a controller method written in a scripting language.
 
 ```xml
 <action-script name="create.invoice" model="com.axelor.sale.db.Order"> <!-- 1 --> <!-- 2 -->
@@ -423,11 +323,7 @@ The `<action-script>`, can be used to create complex actions using scripting lan
 5. the `ActionRequest` is available as `$request`
 6. the `ActionResponse` is available as `$response`
 
-The `action-script` is nothing but the controller method
-dynamically created using a scripting language. The `$request` and `$response` variables are nothing
-but the `ActionRequest` and `ActionResponse` parameters of controller method.
-
-Following variables are available in script execution context:
+Variables available in script execution context:
 
 | Name        | Description                                                       |
 |-------------|-------------------------------------------------------------------|
@@ -436,7 +332,7 @@ Following variables are available in script execution context:
 | `$em`       | the `EntityManager` if script is `transactional`                  |
 | `$json`     | instance of `MetaJsonRecordRepository` to work with custom models |
 
-The `action-script` can be used for custom models too. Here is an example:
+Custom models example:
 
 ```xml
 <action-script name="create.hello" model="com.axelor.meta.db.MetaJsonRecord">
@@ -473,7 +369,7 @@ The `action-script` can be used for custom models too. Here is an example:
 
 ## Validate Action
 
-The `<action-validate>` is used to validate a record. It will display a dialog or a brief notification.
+The `<action-validate>` validates a record: it displays a dialog or a brief notification.
 
 ```xml
 <action-validate name="action-sale-order-validate">
@@ -486,8 +382,6 @@ The `<action-validate>` is used to validate a record. It will display a dialog o
 | Name     | Description        |
 |----------|--------------------|
 | **name** | name of the action |
-
-The validate action requires following items:
 
 - `<error>` - define an error condition
   - `if` - a boolean expression against the current context
@@ -511,32 +405,20 @@ The validate action requires following items:
   - `if` - a boolean expression against the current context
   - `message` - the message to show if condition failed
 
-If the action results in an `error`, further action processing is terminated,
-and an error message is shown to the user.
-If provided, error action is executed to make corrective measures when error dialog is closed.
+Effect on pending actions:
 
-If the action results in an `alert`, further action processing is halted,
-and a confirmation message is shown to the user.
-If confirmed, the pending actions are executed.
-If provided, alert action is executed to make corrective measures when alert dialog is canceled.
-
-If the action results in an `info`, a message is shown to the user,
-then pending actions are executed when info dialog is closed.
-
-If the action results in a `notify`, pending actions will be executed and a
-brief notification popup is shown at the bottom right corner.
-The notification disappears automatically after 5 seconds if not manually closed.
+- `error` - processing terminated; the error action (if provided) runs when the dialog is closed.
+- `alert` - processing halted until confirmed; the alert action (if provided) runs when the dialog is canceled.
+- `info` - message shown; pending actions run when the dialog is closed.
+- `notify` - pending actions run; a brief popup is shown at the bottom right corner and disappears after 5 seconds if not closed.
 
 ---
 
 ## Actions & Menus
 
-The view action is used to open object views. The view actions are used to
-define application menu.
-
 ### View Action
 
-The `<action-view>` is used to define the action views.
+The `<action-view>` opens object views and defines application menu entries.
 
 | Name     | Description                                |
 |----------|--------------------------------------------|
@@ -545,20 +427,20 @@ The `<action-view>` is used to define the action views.
 | model    | fully qualified name of the model object   |
 | icon     | icon displayed on top-level navigation tab |
 
-The action view requires the following elements:
-
 - `<view>` - specify the view to use
   - `type` - the view type
   - `name` - the view name
 - `<view-param>` - define additional view parameter
   - `name` - parameter name
   - `value` - parameter value
-- `<domain>` - specify a domain filter to restrict search (jpql where clause)
+- `<domain>` - specify a domain filter to restrict search (jpql where clause); named parameters are evaluated against the context
 - `<context>` - define the base context for the action
   - `name` - context variable name
   - `expr` - context variable value expression
 
-The `<view-param>` parameter name accepts the following options:
+Project usage (`<view>` order, `view-param`s the project always sets) → `actions.md` §"`<action-view>`".
+
+`<view-param>` names:
 
 - `forceEdit` - `true` to force to open in editable mode
 - `forceTitle` - `true` to force to use action title instead of view title
@@ -591,13 +473,11 @@ The `<view-param>` parameter name accepts the following options:
 > there is a save confirmation dialog before opening the popup.
 > The parent record is then reloaded if the popup is closed via the OK button or close action.
 
-Special context variable names
+Special context variable names:
 
 - `_showRecord` - show the record by given id in form view
 - `_showSingle` - `true` to show the only record in form view
 - `__check_version`- `true` to check record version in form view when tab is active
-
-Examples:
 
 ```xml
 <action-view name="contact.all" title="Contacts" model="com.axelor.contact.db.Contact"> <!-- 1 -->
@@ -619,67 +499,9 @@ Examples:
 4. define a domain filter (jpql where clause)
 5. define a context variable
 
-You can see the `<domain>` filter uses named parameters. These parameters are
-evaluated against the context.
-
 ### Application Menu
 
-In order to access object views, we need application menu. The menu is also
-defined using xml syntax along with views & view actions.
-
-The `<menuitem>` is used to define a menu item. The application menu is
-hierarchical so menu items can be organized as parent child.
-
-| Name            | Description                                                    |
-|-----------------|----------------------------------------------------------------|
-| **name**        | name of the menu item                                          |
-| parent          | name of the parent menu item                                   |
-| **title**       | display title                                                  |
-| icon            | display icon name                                              |
-| icon-background | icon background color (predefined or html hex color)           |
-| action          | the action to be executed on menu item click                   |
-| order           | menu item display order sequence                               |
-| groups          | comma-separated list of user groups who can see this menu item |
-| top             | whether to show this menu on top                               |
-| left            | whether to show this menu on left                              |
-| hidden          | whether to hide this menu                                      |
-| tag             | specify a tag to show on menu item                             |
-| tag-count       | specify whether to use count of menu action records as tag     |
-| tag-get         | specify a method call to get tag value                         |
-| tag-style       | specify the tag display style                                  |
-
-example:
-
-```xml
-<menuitem name="menu-contact-book" title="Address Book" /> <!-- 1 -->
-
-<menuitem name="menu-contact-friends" parent="menu-contact-book" title="All Contact" action="contact.all"/> <!-- 2 --> <!-- 3 --> <!-- 4 -->
-
-<menuitem name="menu-mail-inbox" parent="menu-mail" title="Inbox" action="mail.inbox" tag-get="com.axelor.mail.web.MailController:inboxMenuTag()" tag-style="warning"/> <!-- 5 -->
-
-<menuitem name="menu-mail-important" parent="menu-mail" title="Important" action="mail.important" tag="Important" tag-style="important"/> <!-- 6 -->
-```
-
-1. define a top-level menu with no parent
-2. define a child menu item with parent
-3. the display text of the menu item
-4. the action (of type action-view) to execute
-5. the get tag value from the given method
-6. user the given static tag
-
-The `tag-style` can be one of the:
-
-- `default`
-- `important`
-- `success`
-- `warning`
-- `inverse`
-- `info`
-
-The menus are displayed to users with the following rules:
-
-- Don't allow access to root menus by default: top menus are restricted by default, so roles/groups are needed in order to be displayed to users.
-- Allow access to all non-root menus by default: if submenus have no roles nor groups assigned, they are available to all. Or else, submenus are displayed to users belonging to the given groups/roles.
+`<menuitem>` attributes, `tag-style` values and default visibility rules → `references/menu.md` §"Atributos" and §"Reglas de visibilidad".
+Project rules (files, `groups`, `order`, naming) → `menus.md`.
 
 ---
-

@@ -1,12 +1,12 @@
 # Parte del diseño: tests E2E
 
-Como parte del diseño, **el diseñador** escribe `design_<n>/test-e2e-desc.md` a partir de los escenarios del spec.
+**El diseñador** escribe `design_<n>/test-e2e-desc.md` a partir de los escenarios `ESC-NNN` embebidos bajo cada `HU-NNN` de `specification.md`.
 
-**Cuándo se incluye:** solo si `specification.md` contiene al menos un escenario `ESC-NNN`. Si el spec no tiene escenarios, **no se crea** `test-e2e-desc.md` (y `/sdd-debug-with-test-e2e-desc` no tendrá tests que ejecutar).
+**Cuándo se incluye:** solo si `specification.md` contiene al menos un `ESC-NNN`; si no, **no se crea**.
 
-**Quién más lo usa** (`README.md` §2): el **verificador** comprueba que `test-e2e-desc.md` existe cuando el spec tiene escenarios y que cubre cada `ESC-NNN` (`validacion.md` §2.i); el **corrector** solo consulta este fichero si un fallo reportado afecta a `test-e2e-desc.md`.
+**Quién más lo usa** (`README.md` §2): el **verificador** comprueba que existe cuando el spec tiene escenarios y que cubre cada `ESC-NNN` (`validacion.md` §2.i); el **corrector** solo lo consulta si un fallo reportado afecta a `test-e2e-desc.md`.
 
-`test-e2e-desc.md` se materializa a partir de los escenarios `ESC-NNN` embebidos bajo cada historia de usuario `HU-NNN` de `specification.md`, usando el propio diseño (las V/R/U y su `Origen spec`) y los `screen-*.md` / `entity-*.md` del spec como referencia de nombres reales (pantallas, botones, campos, mensajes). Cada `ESC-NNN` se convierte en uno o más tests `T-NNN` Given/When/Then en lenguaje de negocio. **MUST**: cada `ESC-NNN` tiene al menos un test asociado. **MUST NOT** incluir comandos `playwright-cli` ni selectores CSS — la traducción la hace `/sdd-debug-with-test-e2e-desc` al ejecutarlos.
+Referencia de nombres reales (pantallas, botones, campos, mensajes): el propio diseño (las V/R/U y su `Origen spec`) y los `screen-*.md` / `entity-*.md` del spec.
 
 ---
 
@@ -26,15 +26,14 @@ Como parte del diseño, **el diseñador** escribe `design_<n>/test-e2e-desc.md` 
 
   - ✅ CORRECTO: la carpeta tiene `t-001…t-026`; la iniciativa describe 4 tests → `T-027`…`T-030`.
   - ❌ INCORRECTO: numerar `T-001`… sobre una carpeta poblada (chocaría con ficheros ya persistidos de otra iniciativa).
-- Cada test declara en su cabecera: `Origen ESC` (lista de `ESC-NNN` que materializa, **mínimo 1**), `Verifica` (lista de `V-`/`R-`/`U-` que ejerce, o `—`), `Pantalla principal` (un `screen-*.md`) y `Tipo` (`happy` | `error` | `UI`).
-- **Cobertura mínima obligatoria**: cada `ESC-NNN` del spec aparece como `Origen ESC` en **al menos un test**. Un escenario con ramas condicionales puede dar lugar a **más de un test** (uno por rama).
-- Pasos en lenguaje de negocio con `Dado`/`Cuando`/`Y`/`Entonces` (o `Given`/`When`/`And`/`Then`), usando nombres reales de pantallas (entrecomillados), botones, campos y mensajes. **MUST NOT** selectores CSS ni comandos `playwright-cli`.
-- Cada test es **autosuficiente e independiente**: empieza por el login del actor, prepara sus propios datos (el único estado previo admisible es el de la sección «Estado inicial de la base de datos» de este fichero — ver abajo), realiza la acción y verifica la respuesta — igual que exige el escenario del spec.
-- **Estado inicial de la base de datos (precondición común).** `test-e2e-desc.md` **MUST** empezar con una sección `## Estado inicial de la base de datos` que **materialice** el estado previo que el spec describe en su apartado de recursos/datos iniciales (p.ej. "Recursos y datos iniciales"): los datos maestros que gestionan otros subsistemas y de los que parten **todos** los escenarios (centros, catálogo educativo, usuarios…). Es el **único** estado previo que un test puede presuponer; cada test lo referencia en sus `Precondiciones` en lugar de repetirlo.
-- **Credenciales de acceso.** Esa sección **MUST** incluir una **tabla de usuarios** con el `login` y la `contraseña` de **cada** usuario/actor que algún test usa para iniciar sesión (más su rol/tipo y, si el spec es multi-centro, su centro). `/sdd-debug-with-test-e2e-desc` necesita esas credenciales para hacer login real contra la aplicación: un test cuyo actor inicia sesión sin figurar en la tabla es un fallo de cobertura. Si el spec no fija las credenciales, el diseñador define una convención coherente (logins derivados del nombre/rol del usuario; una contraseña común salvo que el spec diga otra cosa) y la documenta en esa misma sección.
-
-- ✅ CORRECTO `Origen ESC`: `ESC-001`, `ESC-002, ESC-005`
-- ❌ INCORRECTO: `ESC-1` (sin 3 dígitos), `Escenario 1` (sin prefijo), celda vacía en `Origen ESC` (mínimo 1 ID)
+- Cabecera de cada test: `Origen ESC` (lista de `ESC-NNN` que materializa, **mínimo 1**), `Verifica` (lista de `V-`/`R-`/`U-` que ejerce, o `—`), `Pantalla principal` (un `screen-*.md`) y `Tipo` (`happy` | `error` | `UI`).
+  - ✅ CORRECTO `Origen ESC`: `ESC-001`, `ESC-002, ESC-005`
+  - ❌ INCORRECTO: `ESC-1` (sin 3 dígitos), `Escenario 1` (sin prefijo), celda vacía en `Origen ESC` (mínimo 1 ID)
+- **Cobertura mínima obligatoria**: cada `ESC-NNN` del spec aparece como `Origen ESC` en **al menos un test**; un escenario con ramas condicionales da **un test por rama**.
+- Pasos en lenguaje de negocio con `Dado`/`Cuando`/`Y`/`Entonces` (o `Given`/`When`/`And`/`Then`), con nombres reales de pantallas (entrecomillados), botones, campos y mensajes. **MUST NOT** selectores CSS ni comandos `playwright-cli`: la traducción la hace `/sdd-debug-with-test-e2e-desc` al ejecutarlos.
+- Cada test es **autosuficiente e independiente**: empieza por el login del actor, prepara sus propios datos, realiza la acción y verifica la respuesta. El único estado previo admisible es el de «Estado inicial de la base de datos».
+- **Estado inicial de la base de datos (precondición común).** `test-e2e-desc.md` **MUST** empezar con una sección `## Estado inicial de la base de datos` que **materialice** el estado previo del apartado de recursos/datos iniciales del spec (los datos maestros de otros subsistemas de los que parten **todos** los escenarios: centros, catálogo educativo, usuarios…). Cada test lo referencia en sus `Precondiciones` en lugar de repetirlo.
+- **Credenciales de acceso.** Esa sección **MUST** incluir una **tabla de usuarios** con `login` y `contraseña` de **cada** actor que inicia sesión en algún test (más su rol/tipo y, si el spec es multi-centro, su centro); `/sdd-debug-with-test-e2e-desc` las necesita para el login real, y un actor que no figura es un fallo de cobertura. Si el spec no fija las credenciales, el diseñador define una convención coherente (logins derivados del nombre/rol; una contraseña común salvo que el spec diga otra cosa) y la documenta en esa misma sección.
 
 ---
 
@@ -124,5 +123,5 @@ Estado previo (datos maestros gestionados por otros subsistemas) del que parten 
 - [ ] ¿Cada `V-`/`R-`/`U-` de `Verifica` existe en el diseño?
 - [ ] ¿Cada campo, botón o mensaje de los pasos existe en el `screen-*.md` / `entity-*.md` correspondiente (no inventado)?
 - [ ] ¿Los pasos están en `Dado`/`Cuando`/`Y`/`Entonces`, sin selectores CSS ni comandos `playwright-cli`?
-- [ ] ¿Cada test es independiente y prepara sus propias precondiciones desde el login (sin presuponer estado salvo "Recursos y datos iniciales")?
+- [ ] ¿Cada test es independiente y prepara sus propias precondiciones desde el login (sin presuponer estado salvo "Estado inicial de la base de datos")?
 - [ ] ¿La numeración `T-NNN` es global al fichero, sin huecos, y empieza en el **primer libre de `src/test/e2e/<capa>/<sistema>/`** —`001` solo si esa carpeta no tiene ningún `t-*.desc.md` (§1)?

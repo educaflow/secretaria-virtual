@@ -1,14 +1,12 @@
 # Contrato de generación de código de tests
 
-Lo leen el **descomponedor** (README §2.1, para crear las tareas de test) y el **implementador** (README §2.2, para materializarlas). Define cómo convertir las **descripciones de tests** que el diseñador dejó en `design/` en **código real** de tests en `src/test/...`.
-
-El diseñador (`/sdd-designer`) **solo describe** los tests; aquí se **genera el código**:
+Lo leen el **descomponedor** (README §2.1, crea las tareas de test) y el **implementador** (README §2.2, las materializa).
+Convierte las descripciones de tests de `design/` en código real en `src/test/...`:
 
 - `design/test-unit-desc.md` → tests unitarios (JUnit 5 + Mockito).
-
-Los compila y ejecuta `./gradlew clean build` (ver `build.md`): si fallan, los arregla el bucle de build. Los tests **E2E** (`test-e2e-desc.md`) **NO** se generan aquí — los ejecuta `/sdd-debug-with-test-e2e-desc`.
-
-> Si el diseño **no** trae `test-unit-desc.md` (no hay clases Java), **no se crea ninguna tarea de test** (sin error).
+  Los compila y ejecuta `./gradlew clean build` (`build.md`); si fallan, los arregla el bucle de build.
+- Los tests **E2E** (`test-e2e-desc.md`) **NO** se generan aquí: los ejecuta `/sdd-debug-with-test-e2e-desc`.
+- Sin `test-unit-desc.md` en el diseño (no hay clases Java) → **ninguna** tarea de test, sin error.
 
 ---
 
@@ -18,7 +16,7 @@ Los compila y ejecuta `./gradlew clean build` (ver `build.md`): si fallan, los a
 |---|---|---|---|
 | Tests unitarios | `design/test-unit-desc.md` | `src/test/java/com/educaflow/<paquete-de-la-clase>/<Clase>Test.java` | `k-code-quality` (y los skills de dominio de la clase bajo test, p.ej. `k-sistemas`) |
 
-El paquete de cada test **MUST** reflejar el de la clase que prueba (mismo paquete bajo `src/test/...`).
+El paquete del test **MUST** ser el de la clase que prueba (mismo paquete bajo `src/test/...`).
 
 ---
 
@@ -26,9 +24,11 @@ El paquete de cada test **MUST** reflejar el de la clase que prueba (mismo paque
 
 En el orden de §2 de `decomposition.md` (tests al final):
 
-1. **Tests unitarios** — **una tarea por clase de producción** que `test-unit-desc.md` describe (o agrupando la clase con su test, criterio de acoplamiento de `decomposition.md` §2). Cada tarea referencia la **sección concreta** de `test-unit-desc.md` que describe esa clase.
+1. **Tests unitarios** — una tarea por clase de producción que `test-unit-desc.md` describe (o agrupada con su clase, criterio de acoplamiento de `decomposition.md` §2).
+   Cada tarea referencia la **sección concreta** de `test-unit-desc.md` de esa clase.
+2. **MUST** añadir a la tarea los skills de §1.
 
-Plantilla del `<texto del prompt>` de una tarea de test (rellena la de `decomposition.md` §4):
+Plantilla del `<texto del prompt>` (rellena la de `decomposition.md` §4):
 
 ```
 Genera el código de los tests unitarios descritos en `design/test-unit-desc.md`
@@ -53,16 +53,13 @@ para la clase <FQN>.
   es un fallo previo del implementador que decide el motor/usuario, no algo que el generador de tests deba tapar.
 ```
 
-**MUST** añadir a la tarea los skills de §1.
-
 ---
 
 ## 3. Materialización (implementador)
 
-Una tarea de test es **código Java** → aplica `implementation.md` §2: carga primero los skills de la tarea (`Skill`) y delega en `developer-code-implementer` con el texto de la tarea **verbatim**. La descripción (`test-unit-desc.md`) es el contrato del **qué** testear; `developer-code-implementer` escribe el **cómo** (el código JUnit real).
+Una tarea de test es código Java → `implementation.md` §2 (cargar los skills de la tarea con `Skill` y delegar en `developer-code-implementer` con el texto verbatim).
+`test-unit-desc.md` es el contrato del **qué**; `developer-code-implementer` escribe el **cómo**.
 
-**MUST NOT**:
-
-- **MUST NOT** modificar el código de producción para que un test pase: si un test no cuadra con el código, es señal de un fallo previo → reporta `BLOCKED`. (Cuadrar tests con código que ya está mal es trabajo del bucle de build, no de la generación.)
-- **MUST NOT** adaptar un test a una superficie de producción que **diverge** de la descripción (nombre/firma distintos, o clases/métodos públicos que la descripción no lista): repórtalo `BLOCKED`. Adaptar el test —aunque sea "consistente" con el código real— **enmascara** una desviación del implementador y la hace invisible al usuario.
-- **MUST NOT** convertir en tests las reglas `U-` (UI/cliente): esas se verifican como E2E en `test-e2e-desc.md`, no aquí.
+- **MUST NOT** modificar el código de producción para que un test pase: si no cuadra, es un fallo previo → `BLOCKED`.
+- **MUST NOT** adaptar un test a una superficie que diverge de la descripción (nombre/firma distintos, o clases/métodos públicos no listados) → `BLOCKED`; adaptarlo enmascara una desviación del implementador.
+- **MUST NOT** convertir en tests las reglas `U-` (UI/cliente): se verifican como E2E en `test-e2e-desc.md`.

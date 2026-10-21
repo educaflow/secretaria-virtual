@@ -1,114 +1,117 @@
 # Contrato de materialización — de una tarea al árbol del proyecto
 
-Lo lee el **implementador** (README §2.2) y lo consulta el **corrector-build** (README §2.4) para saber qué puede tocar. Define **cómo materializar UNA tarea** en el árbol del proyecto. El implementador recibe la ruta de **una** `task_NN.md`; este contrato dice cómo ejecutarla según su naturaleza.
+Lo lee el **implementador** (README §2.2) y lo consulta el **corrector-build** (README §2.4) para saber qué puede tocar.
+Define cómo materializar **una** `task_NN.md` según su naturaleza.
 
-> Si la tarea es de **tests** unitarios, su materialización la define `tests-code.md`.
+> Tarea de **tests** unitarios → su materialización la define `tests-code.md`.
 
 ---
 
 ## 1. Principio: no regenerar los XML materializados — copiarlos literalmente
 
-Los XML de `design/domains/`, `design/views/` y `design/menus.xml` son la **fuente de verdad**: el diseñador ya los validó con `xmllint` contra sus XSD. **MUST** copiarlos tal cual al destino.
+Los XML de `design/domains/`, `design/views/` y `design/menus.xml` son la **fuente de verdad** (ya validados con `xmllint` contra sus XSD): **MUST** copiarlos tal cual al destino.
 
-**MUST NOT**:
+- **MUST NOT** reescribirlos desde el `design.md`.
+- **MUST NOT** reformatearlos (indentación, orden de atributos…).
+- XML del diseño **mal** → **MUST NOT** arreglarlo aquí: §4.
 
-- **MUST NOT** reescribir los XML desde el `design.md`.
-- **MUST NOT** reformatearlos al vuelo (indentación, reordenar atributos, etc.).
-
-Re-generarlos pierde correcciones manuales aplicadas al diseño, rompe la validación del designer e introduce divergencias silenciosas. Si al copiar detectas que un XML del diseño está **mal**, **MUST NOT** arreglarlo aquí: si es una errata pequeña, responde `DESIGN-ERRATA` (§5); si no, `DESIGN-ERROR: {tarea} — XML del diseño incorrecto: {detalle}` (hay que volver a `/sdd-designer`).
+Motivo: regenerarlos pierde correcciones manuales del diseño e introduce divergencias silenciosas.
 
 ---
 
 ## 2. Principio: no escribir Java a mano — delegar en `developer-code-implementer`
 
-El implementador **MUST NOT** escribir código Java directamente. Toda la implementación Java (servicios, controladores, repositorios, DTOs, jobs, datos iniciales, seguridad, **y el código de los tests** — ver `tests-code.md`) se delega en `developer-code-implementer`, pasándole **el texto de la tarea tal cual** y sus skills de dominio.
+El implementador **MUST NOT** escribir Java directamente: toda la implementación (servicios, controladores, repositorios, DTOs, jobs, datos iniciales, seguridad y el código de los tests — `tests-code.md`) se delega en `developer-code-implementer` con el texto de la tarea tal cual.
 
 **OBLIGATORIO**, en este orden:
 
-1. Lee la sección `## Skills a usar` de la tarea y **carga cada skill listado con la herramienta `Skill`** **antes** de implementar nada.
-2. Una vez cargados, **invoca `developer-code-implementer`** pasándole el `<texto del prompt>` de la tarea **verbatim**.
+1. Lee `## Skills a usar` de la tarea y carga cada skill con la herramienta `Skill` **antes** de implementar nada.
+2. Invoca `developer-code-implementer` con el `<texto del prompt>` de la tarea **verbatim**.
 
-Al invocar `developer-code-implementer`, inclúyele además:
+Inclúyele además:
 
-- Una **nota** de que los XML de dominios/vistas/menús de los que dependa **ya están colocados** en `src/main/...` y son **contrato fijo**: **NO** debe regenerarlos ni editarlos; las firmas Java deben coincidir con las acciones de las vistas (`<action-method method="action-..." class="..."/>` ↔ controlador.método) y las entidades JPA con los dominios. Si detecta un XML mal, **detenerse y notificar**, no editarlo.
-- La restricción de **superficie cerrada** (§2.1): **MUST** crear solo los ficheros y métodos/clases públicos que la tarea lista; **MUST NOT** inventar clases/controladores/métodos de más ni clonar el patrón de otra entidad. Si "haría falta" algo no listado, **parar y reportar**, no inventarlo.
-- Si la tarea lleva ficheros con `Acción: Modificar` (clases Java existentes): la instrucción de **editar la clase existente** añadiendo/cambiando **solo** lo que la tarea declara y **conservando** todo lo demás (métodos, campos, imports preexistentes). La superficie cerrada aplica al **delta** que la tarea declara, no a la clase entera: los miembros preexistentes no son "superficie de más" y **MUST NOT** eliminarse ni renombrarse.
-- **Comentarios**: **MUST** aplicarse `k-code-quality/comentarios.md` — el código va sin comentarios salvo el *por qué* que leerlo no revela, y los separadores de bloque se conservan.
-- La instrucción de **parar y reportar** ante cualquier bloqueo. **MUST NOT** adivinar.
+- Que los XML de dominios/vistas/menús ya están colocados en `src/main/...` y son contrato fijo (§4): no los regenera ni edita.
+- La superficie cerrada (§2.1), incluido el tratamiento del delta en `Acción: Modificar`.
+- **Comentarios**: **MUST** aplicarse `k-code-quality/comentarios.md` (sin comentarios salvo el *por qué* que leerlo no revela; los separadores de bloque se conservan).
+- Parar y reportar ante cualquier bloqueo (§5).
 
 ### 2.1 Superficie cerrada — implementar solo lo que la tarea lista
 
-**CRITICAL**: la tarea define la **superficie exacta** a crear. El implementador (y `developer-code-implementer`) **MUST** materializar **únicamente** los ficheros y los métodos/clases públicos que la tarea enumera (su tabla de ficheros y los bloques de firma del diseño verbatim). En un fichero con `Acción: Modificar`, esa superficie exacta es el **delta** que la tarea declara: lo preexistente de la clase se conserva tal cual y no cuenta como superficie de más.
+**CRITICAL**: el implementador (y `developer-code-implementer`) **MUST** materializar únicamente los ficheros y los métodos/clases públicos que la tarea enumera (su tabla de ficheros y los bloques de firma del diseño verbatim).
+En un fichero con `Acción: Modificar` esa superficie es el **delta** que la tarea declara: se edita la clase existente añadiendo/cambiando solo eso y conservando todo lo demás (métodos, campos, imports); lo preexistente no es superficie de más y **MUST NOT** eliminarse ni renombrarse.
 
-- **MUST NOT** crear clases, controladores, métodos públicos, acciones ni endpoints que la tarea **no** liste.
+- **MUST NOT** crear clases, controladores, métodos públicos, acciones ni endpoints que la tarea no liste.
 - **MUST NOT** renombrar un método de la tarea (p.ej. `insert` → `guardarX`) ni cambiar su firma.
-- **MUST NOT** clonar el patrón de **otra** entidad/tarea (p.ej. añadir un `XxxController.guardarXxx` porque otra entidad lo tenga) si la tarea actual no lo pide. La "coherencia" entre entidades la decide el diseño, no el implementador.
-- Si crees que la tarea está incompleta o que "haría falta" un método/clase de más para que funcione → **MUST NOT** inventarlo: responde `BLOCKED: {tarea} — superficie insuficiente: {qué falta y por qué}`. Ampliar la superficie lo decide `/sdd-designer`, no el implementador.
+- **MUST NOT** clonar el patrón de otra entidad/tarea: la coherencia entre entidades la decide el diseño.
+- Si «haría falta» un método/clase de más → **MUST NOT** inventarlo: `BLOCKED: {tarea} — superficie insuficiente: {qué falta y por qué}`; ampliar la superficie lo decide `/sdd-designer`.
 
-- ✅ CORRECTO: la tarea lista `insert` + guardado por `save-modal` genérico → implementas `insert`, **sin** controlador.
+- ✅ CORRECTO: la tarea lista `insert` + guardado por `save-modal` genérico → implementas `insert`, sin controlador.
 - ❌ INCORRECTO: la tarea lista `insert` pero implementas `guardarAlumnoGrupo(...)` + un `AlumnoGrupoController` clonando el patrón de `Nota` (superficie no listada → debió ser `BLOCKED`).
 
 ---
 
 ## 3. Materializar según la naturaleza de la tarea
 
-Según los ficheros que la tarea cubre:
-
-- **Tarea de XML ya materializado** (dominio, vista): localiza el XML en `design/...`, crea la carpeta destino con `mkdir -p` si no existe y **copia el fichero literalmente** (`cp`) a su ruta destino (§1). Qué hacer si el destino existe depende de la columna `Acción` de la fila de la tabla que la tarea trae:
+- **Tarea de XML ya materializado** (dominio, vista): localiza el XML en `design/...`, `mkdir -p` de la carpeta destino y `cp` literal (§1).
+  Si el destino existe decide la columna `Acción` de la fila que la tarea trae:
   - `Crear` + destino no existe → copiar.
-  - `Crear` + destino ya existe → responde `CONFLICT: {tarea} — ya existe {ruta destino}` (el motor preguntará al usuario).
-  - `Modificar` + destino existe → **comprobación de conservación** antes de sobrescribir: todo elemento con nombre del fichero real actual (campo, enum, finder, panel, botón, acción) **MUST** estar presente en el XML del diseño, salvo los listados en la sección `## Eliminaciones declaradas` del `design.md` (ausente = nada se elimina). Si pasa → sobrescribe con el fichero del diseño (es el comportamiento esperado, **no** es CONFLICT). Si falla → responde `CONFLICT: {tarea} — el XML del diseño perdería elementos preexistentes no declarados: {lista}` (cubre tanto un diseño destructivo como un diseño obsoleto porque el fichero real cambió después de diseñar; la salida es `/sdd-designer` en modo Revisar/Modificar). **MUST NOT** fusionar los dos ficheros a mano: o el XML del diseño conserva todo, o se reporta.
-  - `Modificar` + destino no existe → responde `BLOCKED: {tarea} — la base que el diseño asume no existe: {ruta destino}`.
-- **Tarea de `menus.xml`**: lee `design/menus.xml`, extrae sus `<menuitem>` e **insértalos** en `src/main/java/com/educaflow/secretariavirtual/menus/menus.xml` justo antes de `</object-views>`. Si ya existe un `<menuitem name="...">` con el mismo `name`, responde `CONFLICT: {tarea} — <menuitem name="..."> ya existe`. Tras fusionar, **MUST** validar con `xmllint`:
+  - `Crear` + destino existe → `CONFLICT: {tarea} — ya existe {ruta destino}`.
+  - `Modificar` + destino existe → **comprobación de conservación** antes de sobrescribir: todo elemento con nombre del fichero real (campo, enum, finder, panel, botón, acción) **MUST** estar en el XML del diseño, salvo los listados en `## Eliminaciones declaradas` del `design.md` (ausente = nada se elimina).
+    Pasa → sobrescribe con el fichero del diseño (no es CONFLICT).
+    Falla → `CONFLICT: {tarea} — el XML del diseño perdería elementos preexistentes no declarados: {lista}` (diseño destructivo u obsoleto; la salida es `/sdd-designer` en modo Revisar/Modificar).
+    **MUST NOT** fusionar los dos ficheros a mano.
+  - `Modificar` + destino no existe → `BLOCKED: {tarea} — la base que el diseño asume no existe: {ruta destino}`.
+- **Tarea de `menus.xml`**: extrae los `<menuitem>` de `design/menus.xml` e insértalos en `src/main/java/com/educaflow/secretariavirtual/menus/menus.xml` justo antes de `</object-views>`.
+  `<menuitem name="...">` ya existente con el mismo `name` → `CONFLICT: {tarea} — <menuitem name="..."> ya existe`.
+  Tras fusionar **MUST** validar:
   ```bash
   xmllint --noout --schema ../axelor-open-platform/axelor-core/src/main/resources/object-views.xsd \
     src/main/java/com/educaflow/secretariavirtual/menus/menus.xml
   ```
-  Si falla, responde `BLOCKED: {tarea} — xmllint no valida el menus.xml fusionado: {detalle}`.
-- **Tarea de Java** (servicios, controladores, repositorios, DTOs, jobs, datos iniciales, seguridad): aplica §2 (cargar skills → invocar `developer-code-implementer`).
-- **Tarea de tests** unitarios: ver `tests-code.md` (también delega en `developer-code-implementer`).
+  Si falla → `BLOCKED: {tarea} — xmllint no valida el menus.xml fusionado: {detalle}`.
+- **Tarea de Java** (servicios, controladores, repositorios, DTOs, jobs, datos iniciales, seguridad) → §2.
+- **Tarea de tests** unitarios → `tests-code.md` (también delega en `developer-code-implementer`).
 
-**MUST NOT** que `developer-code-implementer` lea otros `design.md` de otras iniciativas como referencia: implementa **únicamente** la tarea recibida.
+`developer-code-implementer` implementa únicamente la tarea recibida; otros `design.md` de otras iniciativas → `SKILL.md` §2.1.
 
 ---
 
 ## 4. Los XML ya colocados son contrato fijo para el Java
 
-Cuando se implemente el Java, los XML de dominios y vistas ya están en su ubicación real (las tareas se implementan en orden: dominios y vistas antes que el Java que los usa). Esto significa:
+Las tareas van en orden: dominios y vistas se colocan antes que el Java que los usa.
 
-- Las firmas de los métodos Java **deben coincidir** con las acciones declaradas en las vistas.
-- Las entidades JPA generadas **deben coincidir** con los dominios XML (nombres de campos, tipos, relaciones).
-- Si al implementar el Java se detecta que un XML ya colocado tiene un error, **detente y notifica** — no lo edites: `DESIGN-ERRATA` si es una errata pequeña, `DESIGN-ERROR` si corregirlo requiere volver a `/sdd-designer` (§5).
+- Las firmas de los métodos Java **deben coincidir** con las acciones de las vistas (`<action-method method="action-..." class="..."/>` ↔ controlador.método).
+- Las entidades JPA generadas **deben coincidir** con los dominios XML (campos, tipos, relaciones).
+- XML ya colocado (o del diseño, §1) con un error → **detente y notifica**, no lo edites: `DESIGN-ERRATA` si es errata pequeña; si no, `DESIGN-ERROR: {tarea} — XML del diseño incorrecto: {detalle}` (§5).
 
 ---
 
 ## 5. Detenerse y reportar ante un bloqueo
 
-Reportar (no adivinar) es la respuesta correcta ante:
+Reportar, no adivinar (→ `SKILL.md` §9), ante:
 
-- Una dependencia declarada en el diseño que no existe o tiene una API diferente.
-- Una instrucción del diseño ambigua o contradictoria con el código existente.
-- Un recurso requerido (fichero, certificado, credencial, clase generada) que no está disponible.
-- Un fichero XML del diseño que contiene un error, el diseño referencia una entidad/campo/acción que él mismo no define, o dos reglas del diseño se contradicen.
+- Dependencia declarada en el diseño que no existe o tiene otra API.
+- Instrucción del diseño ambigua o contradictoria con el código existente.
+- Recurso requerido (fichero, certificado, credencial, clase generada) no disponible.
+- XML del diseño con error, referencia a entidad/campo/acción que el diseño no define, o dos reglas del diseño contradictorias.
 
-**CRITICAL**: **MUST NOT** adivinar ni inventar soluciones. Continuar a ciegas ante un bloqueo genera deuda técnica silenciosa. Reporta con el token adecuado:
+**CRITICAL**: **MUST NOT** adivinar ni inventar soluciones.
+Formato de los tokens y prioridad de `DESIGN-ERRATA` sobre `DESIGN-ERROR` → `SKILL.md` §2.4/§9; cuándo aplica cada uno:
 
-- `CONFLICT: {tarea} — {qué destino ya existe}` — cuando el problema es de sobrescritura (lo decide el usuario).
-- `BLOCKED: {tarea} — {motivo}` — un bloqueo del **entorno** (dependencia externa inexistente, recurso no disponible, instrucción ambigua que no es culpa del diseño).
-- `DESIGN-ERROR: {tarea} — {motivo detallado}` — el problema está **en el diseño** y no se resuelve escribiendo código: hay que volver a `/sdd-designer`.
-  Da el **máximo detalle**: qué fichero del diseño, qué es inconsistente o qué falta, y por qué no se puede resolver con código.
-  **MUST NOT** editar el diseño para forzar que cuadre.
-- `DESIGN-ERRATA: {tarea}` + sus líneas `ERRATA:` — el problema está en el diseño pero es una **errata pequeña**; tiene prioridad sobre `DESIGN-ERROR`. Definición y formato en `SKILL.md` §2.4/§9. **MUST NOT** editar el diseño: lo corrige el editor-diseño (`SKILL.md` §9.2).
+- `CONFLICT: {tarea} — {qué destino ya existe}` — problema de sobrescritura (lo decide el usuario).
+- `BLOCKED: {tarea} — {motivo}` — bloqueo del **entorno** (dependencia inexistente, recurso no disponible, ambigüedad que no es culpa del diseño).
+- `DESIGN-ERROR: {tarea} — {motivo detallado}` — el problema está en el diseño y no se resuelve con código: qué fichero del diseño, qué es inconsistente o falta y por qué no se resuelve con código.
+- `DESIGN-ERRATA: {tarea}` + sus líneas `ERRATA:` — errata pequeña del diseño; la corrige el editor-diseño (`SKILL.md` §9.2), **MUST NOT** editar el diseño tú.
 - `DONE: {tarea}` — solo cuando la tarea quedó materializada correctamente.
 
-**MUST NOT** pegar el código generado en la respuesta (ya está en disco): solo el token + 1-2 líneas de resumen.
+Respuesta: token + 1-2 líneas de resumen, sin pegar código (→ `SKILL.md` §2.3).
 
 ---
 
 ## 6. Marcar la tarea como completada en el índice
 
-**Solo al devolver `DONE`** (la tarea quedó materializada): **antes** de responder, marca **esta** tarea como completada en el índice `{iniciativa}/implementation/tasks.md`. Cambia su línea de `- [ ] [Tarea NN](task_NN.md)` a `- [x] [Tarea NN](task_NN.md)` (con `Edit`).
+**Solo al devolver `DONE`**, antes de responder, marca **esta** tarea en `{iniciativa}/implementation/tasks.md`: su línea pasa de `- [ ] [Tarea NN](task_NN.md)` a `- [x] [Tarea NN](task_NN.md)` (con `Edit`).
 
-- **MUST** marcar **solo** la línea de la tarea recibida; **MUST NOT** tocar las demás (las marca cada implementador al completar la suya).
-- **MUST NOT** marcar ante `CONFLICT`, `BLOCKED`, `DESIGN-ERROR` o `DESIGN-ERRATA`: el checkbox refleja tareas realmente terminadas.
+- **MUST** marcar solo la línea de la tarea recibida; **MUST NOT** tocar las demás.
+- **MUST NOT** marcar ante `CONFLICT`, `BLOCKED`, `DESIGN-ERROR` o `DESIGN-ERRATA`.
 - Si el índice se llama distinto o no existe (otra plantilla), omite este paso sin error.

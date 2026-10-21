@@ -1,43 +1,18 @@
 # Grid View
 
-## Table of Contents
-
-- [Field](#field)
-- [Button](#button)
-- [Toolbar](#toolbar)
-- [Menubar](#menubar)
-- [Hilite](#hilite)
-- [Summary bar](#summary-bar)
-  - [Field](#field-1)
-  - [Call](#call)
-    - [Field](#field-2)
-- [Advanced search](#advanced-search)
-- [Example](#example)
-
----
-
 The grid view shows data in a list with several columns.
-
-As the grid views fetch many records to display in as list, it's important to
-show only important information.
-
-A grid view can be defined like this:
+As it fetches many records, show only important information.
 
 ```xml
-<grid name="contact-grid" title="Contacts" model="com.axelor.contact.db.Contact"> <!-- 1 -->
-  <field name="fullName" /> <!-- 2 -->
+<grid name="contact-grid" title="Contacts" model="com.axelor.contact.db.Contact">
+  <field name="fullName" />
   <field name="email" />
   <field name="phone" />
   <field name="dateOfBirth" />
 </grid>
 ```
 
-1. define a grid view for the given domain model
-2. define a column bound to a field of the domain model
-
-The `<field>` tags can be used to define columns that bind to model fields.
-
-The grid view has the following attributes:
+Attributes of `<grid>`:
 
 | Attribute | Description |
 |---|---|
@@ -63,70 +38,37 @@ The grid view has the following attributes:
 | `onSave` | action to call on saving form in editable grid |
 | `onDelete` | action to call when deleting selected records |
 
-> **⚠️ Important:** With `canMove`, sequencing is done on field specified by `orderBy`, and it must be only one integer field. If not specified, not sequencing is done.
-> On top-level grid, `orderBy` is required with `canMove`.
+- With `canMove`, sequencing is done on the single integer field given by `orderBy`; on a top-level grid `orderBy` is required with `canMove`.
+- With `editable="true"`, `Enter` commits the current row; on the last row it also adds a new one.
+- `widget="expandable"` / `widget="tree-grid"`: see `widgets.md` §"Expandable" and §"TreeGrid". On a top-level grid `x-expand-all` is not supported.
+- TreeGrid limitations: first-level rows are added at the bottom only; `Ctrl+Enter` to add a subitem is not supported on first-level rows; grid `onSave` is not supported on subitems.
 
-> **Note:** With `editable="true"` (inline edit), pressing `Enter` commits the current row, but when it is the last row of the grid, it will also add a new row.
-
-See [Expandable](../web-client/widgets.md#expandable) and [TreeGrid](../web-client/widgets.md#treegrid) for usage and available widget attributes.
-On top-level grid, `x-expand-all` is not supported.
-
-With TreeGrid widget, there are some additional limitations:
-
-- On first-level rows, you can add a row to the bottom only, not between existing rows.
-- On first-level rows, `Ctrl+Enter` to add subitem is not supported.
-- On subitems, grid `onSave` is not supported.
-
-The grid view has the following child items:
-
-- `help` - define a help message shown above the list (must be the first child)
-- `field` - define a column bound to the model fields
-- `button` - define a button to execute an action
-- `toolbar` - define custom toolbar buttons
-- `menubar` - define custom menubar
-- `hilite` - define rules to highlight rows/cells
-
-Let's see them in details:
+Child items, in this order: `help` (first child), `field`, `button`, `toolbar`, `menubar`, `hilite`, `summary-bar` (after all `field`/`button`).
 
 ---
 
 ## Help
 
-The `<help>` item shows a help message to the user above the grid. On a grid view
-`help` is a **child element**, not an attribute (the `help` attribute only exists on
-fields/widgets, not on `<grid>`). It must appear as the **first** child of `<grid>`,
-before `toolbar`/`field`.
-
-```xml
-<grid name="contact-grid" title="Contacts" model="com.axelor.contact.db.Contact">
-  <help>This list shows all the contacts in the system.</help>
-  <field name="fullName"/>
-  <field name="email"/>
-</grid>
-```
+`help` is a **child element** (the `help` attribute exists only on fields/widgets) and MUST be the **first** child of `<grid>` (VAR-8.3). → `grids.md` §"Mensaje de ayuda (`<help>`)".
 
 ---
 
 ## Field
 
-The `<field>` is the most important and required item in a grid view definition.
-It defines a column that binds to some field of the given domain object.
-
-It has the following attributes:
+A `<field>` defines a column bound to a field of the domain model. → `grids.md` §"Field".
 
 | Attribute | Description |
 |---|---|
 | **`name`** | name of the field |
 | `title` | title to be shown as column header, calculated if not provided |
 
-Besides these attributes, fields can also have other attributes supported by
-form view fields. These attributes are used by the inline editors.
+Fields also accept the attributes of form view fields; they are used by the inline editors.
 
 ---
 
 ## Button
 
-The `<button>` item can be used to put buttons at any row.
+A `<button>` puts a button on every row.
 
 | Attribute | Description |
 |---|---|
@@ -141,8 +83,7 @@ The `<button>` item can be used to put buttons at any row.
 
 ## Toolbar
 
-The `<toolbar>` item can be used to define custom toolbar buttons. These buttons
-are shown along with the top toolbar.
+Custom buttons shown along with the top toolbar.
 
 ```xml
 <toolbar>
@@ -151,14 +92,13 @@ are shown along with the top toolbar.
 </toolbar>
 ```
 
-In the case of grid view displayed as child of a form view or as a dashlet, first three buttons will be displayed.
+When the grid is a child of a form view or a dashlet, only the first three buttons are displayed.
 
 ---
 
 ## Menubar
 
-The `<menubar>` item can be used to define custom menus. These menus are also
-shown in the top toolbar.
+Custom menus shown in the top toolbar.
 
 ```xml
 <menubar>
@@ -172,16 +112,13 @@ shown in the top toolbar.
 </menubar>
 ```
 
-In the case of grid view displayed as child of a form view or as a dashlet, first menu will be displayed.
+When the grid is a child of a form view or a dashlet, only the first menu is displayed.
 
 ---
 
 ## Hilite
 
-The `<hilite>` item should be applied on the grid view to highlight whole rows
-and on fields to highlight those specific cells.
-
-example:
+`<hilite>` on the grid highlights whole rows; on a `<field>` it highlights that cell.
 
 ```xml
 <grid ...>
@@ -190,8 +127,6 @@ example:
 </grid>
 ```
 
-The attributes are:
-
 | Attribute | Description |
 |---|---|
 | **`if`** | boolean expression |
@@ -199,7 +134,7 @@ The attributes are:
 | `background` | name of the background color style |
 | `strong` | whether to show text in bold fonts |
 
-The following color & background styles are defined:
+Color & background styles:
 
 | Style | Description |
 |---|---|
@@ -210,41 +145,13 @@ The following color & background styles are defined:
 | `danger` | highlight style to show criticality |
 | `info` | highlight style to indicate information |
 
-Besides those styles, these colors are also available:
-
-- `red`
-- `pink`
-- `purple`
-- `deeppurple`
-- `indigo`
-- `blue`
-- `lightblue`
-- `cyan`
-- `teal`
-- `green`
-- `lightgreen`
-- `lime`
-- `yellow`
-- `amber`
-- `orange`
-- `deeporange`
-- `brown`
-- `grey`
-- `bluegrey`
-- `black`
-- `white`
-
-The `<hilite>` item if applied on grid view it highlights the rows.
-The `<hilite>` item if applied on fields it highlights the cells.
+Also available as colors: `red`, `pink`, `purple`, `deeppurple`, `indigo`, `blue`, `lightblue`, `cyan`, `teal`, `green`, `lightgreen`, `lime`, `yellow`, `amber`, `orange`, `deeporange`, `brown`, `grey`, `bluegrey`, `black`, `white`.
 
 ---
 
 ## Summary bar
 
-The `<summary-bar>` item can be used to show a summary row at the bottom of the grid view
-and should be specified after all grid `<field>` and `<button>` items.
-
-Example:
+`<summary-bar>` shows a summary row at the bottom of the grid and MUST come after all grid `<field>` and `<button>` items.
 
 ```xml
 <summary-bar>
@@ -260,15 +167,13 @@ Example:
 </summary-bar>
 ```
 
-The attributes are:
-
 | Attribute | Description |
 |---|---|
 | `hint` | Optional placeholder text displayed when no summary values are available (for example, when no rows are selected) |
 
 ### Field
 
-The `<field>` item on which to perform an aggregation in the summary bar.
+Aggregation performed in the summary bar.
 
 | Attribute | Description |
 |---|---|
@@ -280,16 +185,12 @@ The `<field>` item on which to perform an aggregation in the summary bar.
 
 ### Call
 
-The `<call>` item can be used to specify a summary block whose values are computed on the server.
-This can be typically used for computation based on the entire dataset.
-It is only supported with main grid view, so when a grid view configured with summary-bar
-is used for a collection field, it will skip action call.
+Summary block whose values are computed on the server (typically over the entire dataset).
+Only supported on a main grid view: used for a collection field, the action call is skipped.
 
 | Attribute | Description |
 |---|---|
 | **`action`** | Action method used to retrieve summary values |
-
-Example action method:
 
 ```java
 public void fetchSummary(ActionRequest request, ActionResponse response) {
@@ -303,7 +204,7 @@ public void fetchSummary(ActionRequest request, ActionResponse response) {
 
 #### Field
 
-The `<field>` defines a summary value returned by a `<call>` action.
+A summary value returned by the `<call>` action.
 
 | Attribute | Description |
 |---|---|
@@ -316,8 +217,7 @@ The `<field>` defines a summary value returned by a `<call>` action.
 
 ## Advanced search
 
-The advanced search on grid view can be customized to search on nested fields
-or on o2m/m2m fields.
+`<search-filters>` customizes the advanced search (nested fields, o2m/m2m fields).
 
 ```xml
 <search-filters name="filter-sales" title="Filter Sale Orders" model="com.axelor.sale.db.Order">
@@ -341,19 +241,13 @@ or on o2m/m2m fields.
 </search-filters>
 ```
 
-The `<field>` and `<filter>` elements are optional but at least one element
-should be present in `<search-filters>`.
-
-The `<filter>` element can have a `name` attribute to be used in the list of names for the `default-search-filters` `view-param`.
-
-> **⚠️ Important:** Searching on o2m/m2m fields may result in duplicate records in view.
-> There is no generic optimal way to prevent this.
+- At least one `<field>` or `<filter>` MUST be present.
+- `<filter name>` is used in the list of names of the `default-search-filters` `view-param`.
+- Searching on o2m/m2m fields may return duplicate records; there is no generic way to prevent it.
 
 ---
 
 ## Example
-
-Here is a more complete example:
 
 ```xml
 <grid name="contact-grid" title="Contacts" model="com.axelor.contact.db.Contact" editable="true">
@@ -381,4 +275,3 @@ Here is a more complete example:
   <button name="btnGreet" title="Greet" onClick="action.contact.greet" />
 </grid>
 ```
-

@@ -1,6 +1,7 @@
 # Vista `<tree>` — referencia
 
-La vista `<tree>` muestra registros en estructura jerárquica de árbol con múltiples niveles (nodos padre–hijo). Se usa en los mismos sitios que un `<grid>` — como pantalla principal de listado desde menú, como dashlet, o como vista referenciada por un `<action-view>` — con la diferencia de que agrupa los registros en niveles jerárquicos en lugar de mostrarlos en una lista plana. Cuando haya que usar un grid, valorar si tiene sentido usar un tree para añadir agrupación visual.
+`<tree>` muestra registros en niveles jerárquicos (nodos padre–hijo) y se usa donde iría un `<grid>`: pantalla principal desde menú, dashlet o vista de un `<action-view>`.
+Criterio: cuando haya que usar un grid, valorar si un tree aporta agrupación visual.
 
 ---
 
@@ -14,12 +15,10 @@ La vista `<tree>` muestra registros en estructura jerárquica de árbol con múl
     <column name="campo2" type="date" width="100px" title="Fecha"/>
     <column name="btnAccion" type="button" title="Acción"/>
 
-    <!-- Nodo raíz (agrupador) — sin atributo parent -->
     <node model="com.educaflow.subsystem.xyz.db.ModeloPadre" domain="EXISTS (SELECT 1 FROM ModeloHijo h WHERE h.campoPadre=self)">
         <field name="name" as="name"/>
     </node>
 
-    <!-- Nodo hoja (registros reales) — con atributo parent -->
     <node model="com.educaflow.subsystem.xyz.db.ModeloHijo" domain="filtroJPQL" parent="campoPadre" draggable="false" onClick="prefijo.Nombre@Entidad-event-action">
         <field name="name"/>
         <field name="campo1"/>
@@ -47,7 +46,7 @@ La vista `<tree>` muestra registros en estructura jerárquica de árbol con múl
 
 ## Elemento `<column>`
 
-Define las columnas visibles del árbol. Todos los nodos comparten el mismo conjunto de columnas.
+Todos los nodos comparten el mismo conjunto de columnas.
 
 ```xml
 <column name="name" />
@@ -67,13 +66,14 @@ Define las columnas visibles del árbol. Todos los nodos comparten el mismo conj
 | `selection` | string | Nombre de la selección para columnas de tipo `enum`                                      |
 | `widget`    | string | Widget de renderizado personalizado                                                      |
 
-> **Nota:** `colSpan`, `multiple` y `required` están **prohibidos** en `<column>` de un tree.
+`colSpan`, `multiple` y `required` están **prohibidos** en `<column>` de un tree (VAR-11.3).
 
 ---
 
 ## Elemento `<node>`
 
-Define un nivel del árbol. Se declaran en orden de jerarquía: primero el nodo raíz (sin `parent`), luego los hijos (con `parent`). El árbol puede tener más de dos niveles añadiendo más nodos con sus respectivos `parent`.
+Un `<node>` es un nivel del árbol.
+Se declaran de raíz a hoja: primero el raíz (sin `parent`), luego los hijos (con `parent`); puede haber más de dos niveles (VAR-11.4).
 
 ```xml
 <node model="com.educaflow.subsystem.expedientes.db.Tramite" domain="EXISTS (SELECT 1 FROM Expediente e WHERE e.tipoExpediente.tramite=self)" orderBy="name">
@@ -119,13 +119,13 @@ Mapea un campo del modelo a una columna del árbol.
 | `as`        | string | Nombre de la columna del tree a la que se mapea. Si coincide, se puede omitir |
 | `selection` | string | Nombre de la selección para renderizar el valor como etiqueta               |
 
-> **Importante:** El nodo raíz (agrupador) normalmente solo necesita un `<field name="name" as="name"/>` para rellenar la primera columna. El nodo hoja debe mapear todos los campos que corresponden a columnas del tree.
+El nodo raíz (agrupador) normalmente solo necesita `<field name="name" as="name"/>`; el nodo hoja mapea todos los campos que corresponden a columnas del tree.
 
 ---
 
 ## Elemento `<button>` dentro de `<node>`
 
-Añade un botón en una columna de tipo `button`. El `name` debe coincidir con el `name` de la `<column type="button">` correspondiente.
+Añade un botón en una `<column type="button">`: el `name` MUST coincidir con el de la columna; se declara en el nodo hoja y no en el raíz (la columna queda vacía en los agrupadores).
 
 ```xml
 <button name="ayuda" onClick="sysTramites-mostrar-ayuda-action" icon="help" help="Descripción del trámite"/>
@@ -139,13 +139,11 @@ Añade un botón en una columna de tipo `button`. El `name` debe coincidir con e
 | `help`    | string | no          | Texto de tooltip que aparece al pasar el ratón                           |
 | `prompt`  | string | no          | Mensaje de confirmación antes de ejecutar la acción                      |
 
-> **Nota:** En botones dentro de `<node>`, los atributos `iconHover`, `link`, `outline`, `size`, `showTitle`, `widget`, `css`, `height`, `width`, `depends`, `colSpan`, `colOffset`, `rowSpan` y `rowOffset` están **prohibidos**.
+En botones de `<node>` están **prohibidos** `iconHover`, `link`, `outline`, `size`, `showTitle`, `widget`, `css`, `height`, `width`, `depends`, `colSpan`, `colOffset`, `rowSpan` y `rowOffset`.
 
 ---
 
 ## Integración con `<action-view>`
-
-Para abrir una vista tree desde un menú o acción se usa `type="tree"`:
 
 ```xml
 <action-view name="subsysExpedientes.Expediente@Esperando-action" title="Expedientes esperando" model="com.educaflow.subsystem.expedientes.db.Expediente">
@@ -154,9 +152,10 @@ Para abrir una vista tree desde un menú o acción se usa `type="tree"`:
 </action-view>
 ```
 
-- El atributo `model` del `<action-view>` puede omitirse si el tree tiene nodos de distintos modelos.
-- El atributo `home="true"` hace que la vista sea la pantalla de inicio al entrar al menú.
-- Los `<context>` del action-view se pasan como parámetros accesibles en los `domain` de los nodos mediante `:nombreParam`.
+- `<view type="tree" name="…"/>`.
+- `model` puede omitirse si el tree tiene nodos de distintos modelos.
+- `home="true"` hace que la vista sea la pantalla de inicio al entrar al menú.
+- Los `<context>` del action-view y los `<search-fields>` de un dashlet llegan a los `domain` de los nodos como `:nombreParam`.
 
 ---
 
@@ -164,7 +163,7 @@ Para abrir una vista tree desde un menú o acción se usa `type="tree"`:
 
 ### Árbol de dos niveles: agrupador + registros
 
-El patrón más común. El nodo raíz actúa como agrupador usando un `EXISTS` para filtrar solo los grupos que tienen hijos. El nodo hijo filtra los registros reales.
+El nodo raíz agrupa con un `EXISTS` que filtra solo los grupos con hijos; el nodo hijo filtra los registros reales.
 
 ```xml
 <tree name="subsysExpedientes.Expediente@Esperando-tree" title="Expedientes">
@@ -174,12 +173,10 @@ El patrón más común. El nodo raíz actúa como agrupador usando un `EXISTS` p
     <column name="nameState" width="30%" title="Estado"/>
     <column name="fechaUltimoEstado" type="date" width="100px" title="Fecha"/>
 
-    <!-- Nodo agrupador: agrupa por tipo de trámite -->
     <node model="com.educaflow.subsystem.expedientes.db.Tramite" domain="EXISTS (SELECT 1 FROM Expediente e WHERE e.abierto=true AND e.tipoExpediente.tramite=self)">
         <field name="name" as="name"/>
     </node>
 
-    <!-- Nodo hoja: los expedientes reales -->
     <node model="com.educaflow.subsystem.expedientes.db.Expediente" domain="abierto=true" parent="tipoExpediente.tramite" draggable="false" onClick="subsysTramitador-event-view-action">
         <field name="name"/>
         <field name="numeroExpediente"/>
@@ -192,7 +189,7 @@ El patrón más común. El nodo raíz actúa como agrupador usando un `EXISTS` p
 
 ### Árbol con columnas de botones
 
-Se define una `<column type="button">` en el árbol y un `<button>` en el nodo hoja con el mismo `name`. El nodo raíz no necesita declarar el botón (aparecerá vacío en esa columna para los agrupadores).
+→ §"Elemento `<button>` dentro de `<node>`".
 
 ```xml
 <tree name="sysTramites-nuevo-tree" title="Trámites disponibles" showHeader="false">
@@ -206,7 +203,6 @@ Se define una `<column type="button">` en el árbol y un `<button>` en el nodo h
         <field name="tituloTramites" as="name"/>
     </node>
 
-    <!-- Trámites con botones de acción -->
     <node model="com.educaflow.subsystem.expedientes.db.Tramite" parent="tipoUsuario" draggable="false" onClick="subsysExpedientes.Main@ContextoTramitacion-action">
         <field name="name" as="name"/>
         <button name="ayuda" onClick="sysTramites-mostrar-ayuda-action" icon="help" help="Descripción del trámite"/>
@@ -217,7 +213,7 @@ Se define una `<column type="button">` en el árbol y un `<button>` en el nodo h
 
 ### Árbol con parámetros de búsqueda (desde dashboard)
 
-Cuando el tree se usa dentro de un dashlet con `<search-fields>`, los parámetros de búsqueda se pasan al `domain` de los nodos mediante `:nombreParam`:
+Parámetros de `<search-fields>` → §"Integración con `<action-view>`".
 
 ```xml
 <tree name="subsysExpedientes.Expediente@Buscar-tree" title="Expedientes">
@@ -243,15 +239,7 @@ Cuando el tree se usa dentro de un dashlet con `<search-fields>`, los parámetro
 
 ## Convención de nombres
 
-Las vistas tree siguen la misma convención general del proyecto:
+Convención general → `SKILL.md` §"Nombre de las vistas y acciones"; el tree lleva sufijo `-tree` (`{Prefijo}.{Variante}@{Entidad}-tree`, p.ej. `subsysX.Esperando@Solicitud-tree`) y su action-view `-action`.
+Tree de sistema sin jerarquía de entidad: `sysTramites-nuevo-tree`.
 
-- `{Prefijo}.{Nombre}@{Entidad}-tree` para trees de mantenimiento o funcionales — **variante antes** de la `@`, **entidad después**.
-- Ejemplo en formato nuevo: para la variante `Esperando` de la entidad `Solicitud` en un subsistema `X` → `subsysX.Esperando@Solicitud-tree`.
-- Ejemplos:
-  - `subsysExpedientes.Expediente@Esperando-tree`
-  - `subsysExpedientes.Expediente@PruebaSearch-buscar-tree`
-  - `sysTramites-nuevo-tree` (tree de sistema sin jerarquía de entidad)
-
-> **Nota:** los ejemplos `subsysExpedientes.*` de este fichero conservan **a propósito** el formato legado `{Entidad}@{Variante}` (entidad antes de la `@`), porque el framework de expedientes no se ha migrado. **No los tomes como plantilla**: en un módulo NO-expedientes se aplica el formato nuevo `{Prefijo}.{Variante}@{Entidad}-tree` de arriba.
-
-La action-view que abre el tree sigue la convención normal: `{Prefijo}.{Nombre}@{Entidad}-action`.
+> **Nota:** los ejemplos `subsysExpedientes.*` de este fichero conservan **a propósito** el formato legado `{Entidad}@{Variante}` porque el framework de expedientes no se ha migrado. **No los tomes como plantilla**: en un módulo NO-expedientes se aplica `{Prefijo}.{Variante}@{Entidad}-tree`.

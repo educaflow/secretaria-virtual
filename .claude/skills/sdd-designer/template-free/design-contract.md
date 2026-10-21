@@ -1,29 +1,27 @@
 # Contrato del diseño de una feature libre
 
-Lo lee el **diseñador** (README §2.1) para producir el diseño; el **juez** y el **enriquecedor** lo usan como criterio; el **verificador** y el **corrector**, para saber qué debía cumplirse.
+Lo lee el **diseñador** (README §2.1) para producir el diseño; juez y enriquecedor lo usan como criterio; verificador y corrector, para saber qué debía cumplirse.
 
-**Principio de esta plantilla:** la **forma** del diseño es libre (no hay un esquema fijo de piezas), pero **el rigor no**: todo lo que el diseño decide **MUST** estar escrito, justificado y trazado, y la verificación sigue la regla de §3 `## 6`.
+**Principio:** la **forma** del diseño es libre, el rigor no: todo lo que el diseño decide **MUST** estar escrito, justificado y trazado, y la verificación sigue §3 `## 6`.
 
 ---
 
 ## 1. Qué es un diseño libre
 
-Un diseño libre describe, **sin escribir el código**, qué piezas hay que crear o modificar, dónde, con qué firmas públicas y qué regla de la spec cumple cada una, de forma que `/sdd-implementer` pueda materializarlo sin tomar decisiones de diseño.
+Describe, **sin escribir el código**, qué piezas se crean o modifican, dónde, con qué firmas públicas y qué regla de la spec cumple cada una, para que `/sdd-implementer` lo materialice sin tomar decisiones de diseño.
 
 ### 1.1 Prohibiciones en `design.md`
 
 - **MUST NOT** contener cuerpos de método Java/Kotlin (sí firmas, responsabilidades, colaboradores, pasos en prosa).
 - **MUST NOT** contener JPQL/SQL real (sí «filtra por los centros del usuario»).
-- **MUST NOT** acoplar el dominio de `subsystem/expedientes` al motor `subsystem/tramitador` ni ir contra `agent_docs/architecture-rules.md`.
-- **MUST NOT** dejar nada «a criterio del implementador»: si una decisión no está tomada, el diseño está incompleto.
+- **MUST NOT** acoplar `subsystem/expedientes` al motor `subsystem/tramitador` ni ir contra `agent_docs/architecture-rules.md`.
+- **MUST NOT** dejar nada «a criterio del implementador»: una decisión no tomada = diseño incompleto.
 
 ### 1.2 Crear vs. Modificar
 
-Lo normal en una feature libre es **modificar** partes existentes.
-
 - Toda fila de la tabla de ficheros lleva `Acción: Crear` (el fichero no existe en el árbol) o `Acción: Modificar` (existe).
-- Para una fila `Modificar`, el diseñador **MUST** leer el fichero real y describir el **delta**: qué se añade y qué cambia.
-- Si algo se quita, **MUST** declararse en `## Eliminaciones declaradas`.
+- Fila `Modificar`: el diseñador **MUST** leer el fichero real y describir el **delta** (qué se añade y qué cambia).
+- Lo que se quita **MUST** declararse en `## Eliminaciones declaradas`.
 - Todo lo no mencionado del fichero real **se conserva**.
 
 ---
@@ -45,16 +43,18 @@ template: <valor copiado verbatim del frontmatter de specification.md>
 **Carpeta de tests E2E:** src/test/e2e/<ruta>/
 ```
 
+`type: design` + `template:` verbatim: contrato fijo del motor (SKILL.md §1.2/§2.2).
+
 **CRITICAL — los dos campos son contrato con los skills de aguas abajo:**
 
-- `**Ubicación del código:**` — el descomponedor de `/sdd-implementer` resuelve contra él las rutas relativas de la tabla de ficheros. **MUST** listar **todas** las carpetas tocadas.
+- `**Ubicación del código:**` — contra él resuelve el descomponedor de `/sdd-implementer` las rutas relativas de la tabla de ficheros. **MUST** listar **todas** las carpetas tocadas.
   - ✅ CORRECTO: `**Ubicación del código:** base/web, system/gestioncentro, src/main/resources/axelor-config.properties`
   - ❌ INCORRECTO: `**Ubicación del código:** varios sitios` (no resoluble).
-- `**Carpeta de tests E2E:**` — `/sdd-create-tests-e2e` persiste ahí los tests. **MUST** ser **una sola** carpeta bajo `src/test/e2e/` y elegirse con esta regla, en orden:
-  1. Si **todo** el código vive en un único `<capa>/<sistema>` (`system/x` o `subsystem/x`) → `src/test/e2e/<capa>/<sistema>/` (la misma carpeta que usaría la plantilla de sistema).
-  2. Si todo el código vive en `base/` → `src/test/e2e/base/<slug-de-la-feature>/`.
-  3. Si toca varias partes → `src/test/e2e/transversal/<slug-de-la-feature>/`.
-  El `<slug-de-la-feature>` es el nombre corto de la iniciativa en kebab-case (sin el timestamp).
+- `**Carpeta de tests E2E:**` — ahí persiste `/sdd-create-tests-e2e` los tests. **MUST** ser **una sola** carpeta bajo `src/test/e2e/`, elegida con esta regla, en orden:
+  1. **Todo** el código en un único `<capa>/<sistema>` (`system/x` o `subsystem/x`) → `src/test/e2e/<capa>/<sistema>/` (la misma carpeta que la plantilla de sistema).
+  2. Todo el código en `base/` → `src/test/e2e/base/<slug-de-la-feature>/`.
+  3. Varias partes → `src/test/e2e/transversal/<slug-de-la-feature>/`.
+  `<slug-de-la-feature>` = nombre corto de la iniciativa en kebab-case, sin timestamp.
   - ✅ CORRECTO: `src/test/e2e/transversal/aviso-global-mantenimiento/`
   - ❌ INCORRECTO: `src/test/e2e/2026-06-12_18-30_aviso-global/` (lleva timestamp), `src/test/e2e/aviso-global/` (sin la carpeta de familia), dos carpetas.
 
@@ -62,19 +62,19 @@ template: <valor copiado verbatim del frontmatter de specification.md>
 
 ## 3. Secciones del `design.md` (en este orden)
 
-Tras la cabecera, **todas** estas secciones, en este orden. Una sección que no aplique se escribe igualmente con `*(no aplica — <motivo>)*`.
+Tras la cabecera, **todas** estas secciones, en este orden. Una que no aplique se escribe igualmente con `*(no aplica — <motivo>)*`.
 
 ### `## 1. Resumen de la solución`
 
-Cinco a diez líneas: qué se construye y cómo encaja en la aplicación, en términos técnicos pero sin detalle de implementación.
+Cinco a diez líneas: qué se construye y cómo encaja en la aplicación, en términos técnicos sin detalle de implementación.
 
 ### `## 2. Dónde vive el código y por qué`
 
-**REQUIRED — es la sección que distingue un diseño libre bueno de uno improvisado.**
-Para cada carpeta de `**Ubicación del código:**`: qué va ahí y **por qué ahí y no en las alternativas** (otra capa, un sistema nuevo, `base`, `tramites/shared`).
-**MUST** citar la regla de `agent_docs/architecture.md` / `architecture-rules.md` o el `CLAUDE.md` de carpeta que respalda la decisión.
-Si crea un sistema o subsistema nuevo, **MUST** justificar por qué no se usó la plantilla de sistema (normalmente: porque es solo una parte pequeña de una feature más amplia).
+**REQUIRED** — distingue un diseño libre bueno de uno improvisado.
 
+- Por cada carpeta de `**Ubicación del código:**`: qué va ahí y **por qué ahí y no en las alternativas** (otra capa, un sistema nuevo, `base`, `tramites/shared`).
+- **MUST** citar la regla de `agent_docs/architecture.md` / `architecture-rules.md` o el `CLAUDE.md` de carpeta que respalda la decisión.
+- Si crea un sistema o subsistema nuevo, **MUST** justificar por qué no se usó la plantilla de sistema (normalmente: es solo una parte pequeña de una feature más amplia).
 - ✅ CORRECTO: «El banner va en `base/web` porque lo pinta el marco común de todas las pantallas y `base` MUST NOT depender de ningún sistema (C-3); la pantalla de administración va en `system/gestioncentro` porque es configuración del administrador, como el resto de esa carpeta.»
 - ❌ INCORRECTO: «Se crea un paquete `avisos` en `base`» (sin alternativas ni regla que lo respalde).
 
@@ -106,7 +106,7 @@ Para un XML, un fichero de recursos o de configuración: qué contiene y, si se 
 
 ### `## 5. Trazabilidad`
 
-Una tabla, **Requisitos → piezas**: una fila por `REQ-NNN` de la spec: `| REQ | Pieza(s) que lo cumplen | Cómo se verifica (T-NNN y/o test unitario) |`. **Cada `REQ-` de la spec aparece** o está en «Requisitos descartados».
+Una tabla **Requisitos → piezas**, una fila por `REQ-NNN` de la spec: `| REQ | Pieza(s) que lo cumplen | Cómo se verifica (T-NNN y/o test unitario) |`. **Cada `REQ-` de la spec aparece** o está en «Requisitos descartados».
 
 La cobertura `ESC-` → `T-NNN` (y si es manual) está en la tabla 6.2 de `## 6`.
 
@@ -114,7 +114,7 @@ Y debajo, `### Requisitos descartados`: los `REQ-` que el diseño decide no cump
 
 ### `## 6. Estrategia de verificación`
 
-**CRITICAL — la sección que materializa la regla «TDD y E2E siempre que se pueda; si no, se justifica».**
+**CRITICAL** — materializa la regla «TDD y E2E siempre que se pueda; si no, se justifica».
 
 **6.1 Tests unitarios (TDD).** Tabla con **todas** las piezas Java/Kotlin de producción de la tabla de ficheros:
 
@@ -127,15 +127,11 @@ Y debajo, `### Requisitos descartados`: los `REQ-` que el diseño decide no cump
 Reglas:
 - «Tiene lógica» = cualquier rama, cálculo, validación, consulta o efecto. Un getter, un POJO generado, un XML, un fichero de propiedades no la tienen.
 - Toda pieza con lógica **MUST** tener test unitario, salvo justificación.
-  - Justificaciones válidas:
+  - Válidas:
     - la lógica es inseparable de la infraestructura y no existe forma de mockearla en el proyecto (**MUST** decir cuál es esa infraestructura y por qué `mockStatic`/Mockito no sirven);
     - la pieza es un adaptador fino de una línea que solo delega.
-  - Justificaciones inválidas:
-    - «es trivial»;
-    - «es difícil»;
-    - «se prueba por E2E» (el E2E complementa, no sustituye);
-    - «no da tiempo».
-- Si la lógica está en un sitio no testeable (una vista, un controlador gordo), la solución es **moverla** a un servicio o helper testeable, no renunciar al test.
+  - Inválidas: «es trivial»; «es difícil»; «se prueba por E2E» (el E2E complementa, no sustituye); «no da tiempo».
+- Lógica en un sitio no testeable (una vista, un controlador gordo) → **moverla** a un servicio o helper testeable, no renunciar al test.
 
 **6.2 Tests E2E.** Tabla con **todos** los `ESC-NNN` de la spec:
 
@@ -145,15 +141,15 @@ Reglas:
 | ESC-005 | T-005 | **no** (manual) | la firma abre AutoFirma__!! en la máquina del usuario |
 
 Reglas:
-- Cada `ESC-` tiene al menos un `T-NNN` (`tests-e2e.md`), también los manuales: se describen enteros y se persisten con la marca que la plantilla de `/sdd-create-tests-e2e` decida.
-- Un escenario es manual **solo** si exige la intervención de una persona fuera del navegador (firma con certificado en cliente, leer un correo real, un dispositivo físico). El marcador `*(manual: …)*` de la spec se respeta; el diseño puede **añadir** uno si descubre la imposibilidad (y lo anota en `decisiones.md`), pero **MUST NOT** quitar uno de la spec sin corregir la spec (vía errata).
+- Cada `ESC-` tiene al menos un `T-NNN` (`tests-e2e.md`), también los manuales: se describen enteros y los persiste `/sdd-create-tests-e2e` con la marca que su plantilla decida.
+- Un escenario es manual **solo** si exige la intervención de una persona fuera del navegador (firma con certificado en cliente, leer un correo real, un dispositivo físico). El marcador `*(manual: …)*` de la spec se respeta; el diseño puede **añadir** uno si descubre la imposibilidad (anotándolo en `decisiones.md`), pero **MUST NOT** quitar uno de la spec sin corregir la spec (vía errata).
 - **Justificaciones inválidas**: «es lento», «es complicado de pilotar», «depende de un cron» (un cron se sondea con timeout, ver la plantilla de ejecución de `/sdd-debug-with-test-e2e-desc`).
 
-**6.3 Otras verificaciones.** Si la feature toca algo que los tests existentes del proyecto vigilan (reglas ArchUnit de `architecture-rules.md`, tests de vistas de `view-rules.md`, orden de métodos, CPD, CRAP), dilo aquí y cómo el diseño las respeta. `./gradlew clean build` las ejecuta todas: un diseño que las rompa no compila.
+**6.3 Otras verificaciones.** Si la feature toca algo que los tests existentes del proyecto vigilan (reglas ArchUnit de `architecture-rules.md`, tests de vistas de `view-rules.md`, orden de métodos, CPD, CRAP), dilo aquí y cómo el diseño las respeta: `./gradlew clean build` las ejecuta todas y un diseño que las rompa no compila.
 
 ### `## 7. Pasos`
 
-Lista numerada con el orden de implementación. **Regla TDD**: para cada pieza con test unitario, el paso del test va **inmediatamente antes** del paso de la pieza de producción, y el paso de producción dice «hasta que `<Clase>Test` pase».
+Lista numerada con el orden de implementación. **Regla TDD**: para cada pieza con test unitario, el paso del test va **inmediatamente antes** del paso de la pieza de producción, y el de producción dice «hasta que `<Clase>Test` pase».
 
 Orden general:
 
@@ -177,7 +173,7 @@ Dos líneas que remiten a `test-e2e-desc.md` (tests E2E) y a `test-unit-desc.md`
 
 ## 4. XML materializados (solo si la solución los necesita)
 
-Si la feature crea o modifica **entidades**, **vistas**, **menús** o **datos iniciales**, el diseñador **MUST** materializar esos XML en `design/` (no describirlos en prosa), igual que la plantilla de sistema, porque `/sdd-implementer` los copia literalmente:
+Si la feature crea o modifica **entidades**, **vistas**, **menús** o **datos iniciales**, el diseñador **MUST** materializar esos XML en `design/` (no describirlos en prosa), porque `/sdd-implementer` los copia literalmente:
 
 | Qué | Dónde | Contrato |
 |---|---|---|
@@ -186,7 +182,7 @@ Si la feature crea o modifica **entidades**, **vistas**, **menús** o **datos in
 | Menús | `design/menus.xml` (solo los `<menuitem>` nuevos) | `k-vistas/menus.md` |
 | Datos iniciales | `design/data-init/…` | `k-datainit` |
 
-Cada XML **MUST** validar contra su XSD de AOP (`validacion.md` §1). Si la feature no toca nada de esto, no se crea ninguna de estas carpetas (sin error).
+Cada XML **MUST** validar contra su XSD de AOP → `validacion.md` §1. Si la feature no toca nada de esto, no se crea ninguna de estas carpetas (sin error).
 
 ---
 
@@ -199,13 +195,13 @@ Cada XML **MUST** validar contra su XSD de AOP (`validacion.md` §1). Si la feat
 
 ## 6. Las guías de diseño (`design-guidelines.md`)
 
-Si existe, es **input obligatorio**: cada guía se respeta y se cita en «Dónde vive el código y por qué» o en la pieza afectada. En una feature libre suele contener justo las decisiones de ubicación («esto va en `base`», «reutilizad X»), así que **MUST** leerse antes de decidir §2.
+Si existe, es **input obligatorio**: cada guía se respeta y se cita en «Dónde vive el código y por qué» o en la pieza afectada. Suele contener justo las decisiones de ubicación, así que **MUST** leerse antes de decidir §2.
 
 ---
 
 ## 7. Erratas de la spec
 
-Si al diseñar aparece una errata pequeña en la spec (un ID mal, un nombre inconsistente, un mensaje duplicado con distinto texto), el diseñador la anota en `decisiones.md` con `**Cambio en la especificación:** PENDIENTE` como manda el motor, y sigue diseñando con la lectura corregida. **MUST NOT** editar la spec él mismo.
+Una errata pequeña de la spec (un ID mal, un nombre inconsistente, un mensaje duplicado con distinto texto) se anota en `decisiones.md` como `**Cambio en la especificación:** PENDIENTE` y se diseña con la lectura corregida; el diseñador **MUST NOT** editar la spec → SKILL.md §2.6.
 
 ---
 

@@ -1,25 +1,28 @@
 # Descomposición: de `test-e2e-desc.md` a la carpeta `test-e2e-desc/` (feature libre)
 
-Lo lee el **descomponedor** (README §2.1). Tarea: trocear el `test-e2e-desc.md` en **un fichero autocontenido por test** + un **índice con checkbox por test**, respetando el campo `Manual` de cada test.
+Lo lee el **descomponedor** (README §2.1). Tarea: trocear el `test-e2e-desc.md` en un fichero autocontenido por test + un índice con checkbox por test, respetando el campo `Manual` de cada test.
 
 ---
 
 ## 1. Qué leer y qué escribir
 
 1. Lee el `test-e2e-desc.md` íntegro. Identifica:
-   - La **cabecera común**: todo lo anterior al primer `## T-`, en particular `## Estado inicial de la base de datos` con la tabla de credenciales (`| Login | Contraseña | Rol / Tipo | Centro |`). Guárdala **verbatim**.
-   - Los **bloques de test**: cada `## T-NNN — <nombre>` hasta el siguiente `## T-`, con sus cinco campos de cabecera (`Origen ESC`, `Verifica`, `Pantalla principal`, `Tipo`, **`Manual`**) y sus secciones. **Verbatim**.
+  - La **cabecera común**: todo lo anterior al primer `## T-`, en particular `## Estado inicial de la base de datos` con la tabla de credenciales (`| Login | Contraseña | Rol / Tipo | Centro |`). Verbatim.
+  - Los **bloques de test**: cada `## T-NNN — <nombre>` hasta el siguiente `## T-`, con sus cinco campos de cabecera (`Origen ESC`, `Verifica`, `Pantalla principal`, `Tipo`, `Manual`) y sus secciones. Verbatim.
 2. Escribe en `{iniciativa}/test-e2e-desc/` un `t-NNN-<slug>.desc.md` por test (§2) y el índice (§3).
 
-**MUST NOT** reescribir, resumir, renumerar ni «mejorar» nada. Eres un troceador, no un autor. Si a un test le falta el campo `Manual`, **no lo inventes**: trátalo como `Manual: no` y anótalo en la respuesta (es un fallo del diseño).
+**MUST NOT** reescribir, resumir, renumerar ni «mejorar» nada.
+Si a un test le falta el campo `Manual`, no lo inventes: trátalo como `Manual: no` y anótalo en la respuesta (es un fallo del diseño).
 
 ---
 
 ## 2. Plantilla de `t-NNN-<slug>.desc.md`
 
-**CRITICAL — autocontenido**: el ejecutor recibe **solo este fichero**: lleva la cabecera común además del bloque del test. Los `### Precondiciones` / `### Pasos` / `### Resultado esperado` del bloque fuente suben un nivel a `##` en este fichero; es el único cambio sobre el verbatim.
+**CRITICAL — autocontenido**: el ejecutor recibe solo este fichero, así que lleva la cabecera común además del bloque del test.
+Los `### Precondiciones` / `### Pasos` / `### Resultado esperado` del bloque fuente suben un nivel a `##`: es el único cambio sobre el verbatim.
 
-**Nombre**: `t-NNN` = `T-NNN` en minúsculas con tres dígitos; `<slug>` = el nombre en kebab-case (sin acentos ni signos, separadores colapsados a `-`); extensión `.desc.md`. Ej.: `T-001 — Publicar un aviso y que lo vea un usuario de otro centro` → `t-001-publicar-un-aviso-y-que-lo-vea-un-usuario-de-otro-centro.desc.md`.
+**Nombre**: `t-NNN` = `T-NNN` en minúsculas con tres dígitos; `<slug>` = el nombre en kebab-case (sin acentos ni signos, separadores colapsados a `-`); extensión `.desc.md`.
+Ej.: `T-001 — Publicar un aviso y que lo vea un usuario de otro centro` → `t-001-publicar-un-aviso-y-que-lo-vea-un-usuario-de-otro-centro.desc.md`.
 
 ```markdown
 ---
@@ -83,16 +86,14 @@ type: test-e2e-index
 ```
 
 - ✅ CORRECTO: `- [-] [T-005 — El usuario firma el documento](t-005-el-usuario-firma-el-documento.desc.md) — manual: la firma abre AutoFirma__!! en la máquina del usuario`
-- ❌ INCORRECTO: dejar `- [ ]` un test `Manual: sí` (atascaría al ejecutor), o `- [-]` uno `Manual: no` (se quedaría sin depurar en silencio), `- [x]` al crear, destino que no coincide con el fichero.
+- ❌ INCORRECTO: `- [ ]` en un test `Manual: sí` (atascaría al ejecutor) o `- [-]` en uno `Manual: no` (se quedaría sin depurar en silencio); `- [x]` al crear; destino que no coincide con el fichero.
 
 ---
 
 ## 4. Token de salida
 
-- Primera línea **exactamente** `ESCRITO: test-e2e-desc/`.
-- Una línea `=== TESTS ===` y debajo **una línea por test**: `{fichero} | {T-NNN} | {nombre}`.
-- Si a algún test le faltaba el campo `Manual` (§1), una línea más por cada uno indicándolo.
-- **MUST NOT** pegar el contenido de los ficheros.
+- Formato → `SKILL.md` §7: primera línea exactamente `ESCRITO: test-e2e-desc/`, luego `=== TESTS ===` y una línea por test `{fichero} | {T-NNN} | {nombre}`; **MUST NOT** pegar el contenido de los ficheros.
+- Además, una línea por cada test al que le faltaba el campo `Manual` (§1).
 
 ---
 
@@ -102,7 +103,7 @@ type: test-e2e-index
 
 - [ ] ¿Se leyó el `test-e2e-desc.md` íntegro y se localizaron la cabecera común y todos los `## T-NNN`?
 - [ ] ¿Exactamente un `t-NNN-<slug>.desc.md` por test, con `t-NNN` de tres dígitos y slug en kebab-case?
-- [ ] ¿Cada fichero tiene frontmatter `type: test-e2e` + `id: T-NNN`, los **cinco** campos de cabecera y la sección «Estado inicial de la base de datos» verbatim?
+- [ ] ¿Cada fichero tiene frontmatter `type: test-e2e` + `id: T-NNN`, los cinco campos de cabecera y la sección «Estado inicial de la base de datos» verbatim?
 - [ ] ¿El bloque del test se copió verbatim?
-- [ ] ¿El índice tiene `type: test-e2e-index`, una línea por test en orden, y el estado de cada una cuadra con su `Manual` (`- [-]` con motivo para `sí`, `- [ ]` para `no`), sin ningún `[x]`?
+- [ ] ¿El índice tiene `type: test-e2e-index`, una línea por test en orden, el estado de cada una cuadra con su `Manual` (`- [-]` con motivo para `sí`, `- [ ]` para `no`) y ningún `[x]`?
 - [ ] ¿La respuesta sigue el token de salida de §4?

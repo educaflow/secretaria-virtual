@@ -1,22 +1,20 @@
 # Generación: de `t-NNN-<slug>.desc.md` a su `.spec.ts` (feature libre)
 
-Lo lee el **generador** (README §2.1). Tarea: convertir **una** descripción autocontenida en su test Playwright hermano, pilotando la app real (salvo que sea manual, §6).
+Lo lee el **generador** (README §2.1): convierte **una** descripción autocontenida en su test Playwright hermano pilotando la app real (salvo manual, §6).
 
-**MUST** cargar `/k-playwright`. **MUST** usar las tools MCP `generator_setup_page` / `browser_*` / `generator_write_test` para grabar el test contra la app levantada.
-
-**CRITICAL — disciplina de tiempo:**
-
-1. **Antes** de pilotar, reutiliza los `.spec.ts` hermanos ya verdes de `{destino}` (y, si la carpeta es nueva, los de la parte de la aplicación más parecida bajo `src/test/e2e/`): ya resuelven login, navegación y locators de Axelor.
-2. Usa el navegador solo para lo específico de **este** test.
-3. **MUST** cerrar la sesión con `browser_close` al terminar.
+- Carga `/k-playwright` (README §2) y graba con las tools MCP `generator_setup_page` / `browser_*` / `generator_write_test`.
+- **Antes** de pilotar, reutiliza los `.spec.ts` hermanos ya verdes de `{destino}` (si la carpeta es nueva, los de la parte más parecida bajo `src/test/e2e/`): ya resuelven login, navegación y locators de Axelor.
+  El navegador, solo para lo específico de **este** test.
+- `browser_close` al terminar → README §2.
 
 ---
 
 ## 1. Qué leer de la descripción
 
-1. Frontmatter `id: T-NNN`, la línea `**Origen ESC:**` y **`**Manual:**`** → trazabilidad y vía (normal o manual, §6).
-2. **Usuario que inicia sesión**: `## Precondiciones` nombra el login; su contraseña está en la tabla **Usuarios de acceso**. Si el test cambia de usuario a mitad, cada login sale de esa tabla.
-3. **Pasos** → acciones. **Resultado esperado** → aserciones, **todas**, incluidas las de **no-regresión** y la de **deshacer lo global**.
+1. Frontmatter `id: T-NNN`, `**Origen ESC:**` y `**Manual:**` → trazabilidad y vía (normal o manual, §6).
+2. Usuario: `## Precondiciones` nombra el login; su contraseña está en la tabla **Usuarios de acceso**, igual que la de cada login adicional si el test cambia de usuario.
+3. **Pasos** → acciones.
+  **Resultado esperado** → aserciones, **todas**, incluidas las de **no-regresión** y la de **deshacer lo global**.
 
 ---
 
@@ -28,7 +26,9 @@ Lo lee el **generador** (README §2.1). Tarea: convertir **una** descripción au
 
 ## 3. Ciclo de autenticación
 
-Con el helper `src/test/e2e/_support/auth.ts`: `await ensureLoggedOut(page)` → `await login(page, '<login>', '<contraseña>')` → pasos y aserciones → `await logout(page)`. Si el escenario cambia de actor, repite `logout` → `login` en ese punto. El helper es test code: ajústalo si un selector no casa; **MUST NOT** tocar `src/main/...`.
+Con `src/test/e2e/_support/auth.ts`: `await ensureLoggedOut(page)` → `await login(page, '<login>', '<contraseña>')` → pasos y aserciones → `await logout(page)`.
+Cambio de actor: `logout` → `login` en ese punto.
+El helper es test code: ajústalo si un selector no casa (`src/main/...` → README §2).
 
 ---
 
@@ -38,7 +38,8 @@ Con el helper `src/test/e2e/_support/auth.ts`: `await ensureLoggedOut(page)` →
 
 1. **Nombres únicos por ejecución** (`Date.now()`) en todo dato que el test cree, usados en el `fill` y en **todas** las aserciones.
 2. **Teardown en `try/finally`**: borrar o revertir lo creado, aunque una aserción falle.
-3. **Estado global: restaurar siempre.** Si el test activa una configuración, publica un aviso, cambia un parámetro para todos… el `finally` **MUST** dejarlo exactamente como estaba (desactivar, borrar, restaurar el valor anterior leído al principio). Un test que deja estado global cambiado rompe tests de **otras** iniciativas en la puerta de regresión.
+3. **Estado global: restaurar siempre.** Si el test activa una configuración, publica un aviso, cambia un parámetro para todos…, el `finally` **MUST** dejarlo exactamente como estaba (desactivar, borrar, restaurar el valor leído al principio).
+  Motivo: el estado global cambiado rompe tests de **otras** iniciativas en la puerta de regresión.
 4. **Pre-limpieza defensiva**: si un run anterior abortó y dejó basura que afecta al test (p. ej. un aviso activo con el prefijo del test), límpiala al arrancar.
 5. **Datos poco contendidos** del seed, con comentario de por qué.
 6. **Excepción documentada**: si una regla impide borrar lo creado, confía en el nombre único y documenta el `.catch(() => {})`.
@@ -49,7 +50,7 @@ Con el helper `src/test/e2e/_support/auth.ts`: `await ensureLoggedOut(page)` →
 
 ## 5. Plantilla literal del `.spec.ts` (test normal)
 
-El import de `_support/auth` es siempre `'../../_support/auth'` (README §3.2).
+Import de `_support/auth` → README §3.2.
 
 ```ts
 import { test, expect } from '@playwright/test';
@@ -85,18 +86,22 @@ test.describe('<parte de la aplicación o pantalla>', () => {
 });
 ```
 
-- Comentario con el texto del paso antes de cada acción. Locators por rol/label; **nunca** IDs autogenerados ni `waitForTimeout`.
-- Elementos del **marco común** (banners, cabecera) existen en todas las pantallas: acota el locator al contenedor para no tener varios matches.
+- Comentario con el texto del paso antes de cada acción.
+  Locators por rol/label; **nunca** IDs autogenerados ni `waitForTimeout`.
+- Los elementos del **marco común** (banners, cabecera) están en todas las pantallas: acota el locator al contenedor para no tener varios matches.
 
 ---
 
 ## 6. `Manual: sí` — tag `@manual` y puerta manual
 
-Solo si el campo `Manual` es `sí`. El test se escribe **entero** (todos los pasos y aserciones) y **no se ejecuta** (ni 2 veces ni 1: el motor tampoco lo ejecuta). Cambian tres cosas:
+Solo si el campo `Manual` es `sí`.
+El test se escribe **entero** (todos los pasos y aserciones) y **no se ejecuta** (ni 2 veces ni 1).
+Cambian tres cosas:
 
 1. **Tag `@manual`** en las opciones del `test(...)`.
 2. **`test.setTimeout(...)`** amplio en la primera línea del test.
-3. **Puerta manual** donde está el paso humano: comentario `// === PASO MANUAL ===` con **qué hace la persona** y una aserción con timeout largo que **espera al efecto observable** de ese paso. **MUST NOT** `page.pause()` a secas ni `waitForTimeout`.
+3. **Puerta manual** donde está el paso humano: comentario `// === PASO MANUAL ===` con **qué hace la persona** y una aserción con timeout largo que **espera al efecto observable** de ese paso.
+  **MUST NOT** `page.pause()` a secas ni `waitForTimeout`.
 
 ```ts
 // T-NNN — <nombre del test>
@@ -117,14 +122,17 @@ test('<nombre del test>', { tag: '@manual' }, async ({ page }) => {
 });
 ```
 
-- **MUST NOT** acortar el test «porque no se ejecuta en CI». **MUST NOT** `test.skip`/`test.fixme`. **MUST NOT** poner el tag a un test `Manual: no`.
+- **MUST NOT** acortar el test «porque no se ejecuta en CI».
+  **MUST NOT** `test.skip`/`test.fixme`.
+  **MUST NOT** poner el tag a un test `Manual: no`.
 - Devuelve `ESCRITO:` igual que siempre.
 
 ---
 
 ## 7. Plantilla literal de `_support/auth.ts`
 
-El motor crea y valida este helper una vez (Fase 2 y §9.0 del skill). Si no existe, créalo con esta plantilla y ajusta los selectores a la UI real; si existe, reúsalo.
+El motor crea y valida este helper una vez (`SKILL.md` §7 paso 5 y §9.0).
+Si no existe, créalo con esta plantilla y ajusta los selectores a la UI real; si existe, reúsalo.
 
 ```ts
 import { Page, expect } from '@playwright/test';
@@ -171,15 +179,14 @@ export async function logout(page: Page): Promise<void> {
 
 **LIMIT**: 3 iteraciones de autocorrección.
 
-- [ ] ¿Mismo nombre base y misma carpeta `{destino}` que el `.desc.md`?
-- [ ] ¿Import de `_support/auth` igual a `'../../_support/auth'` (README §3.2)?
-- [ ] ¿`ensureLoggedOut` → `login(usuario, contraseña)` → pasos → `logout`, con los cambios de actor que marque el escenario?
-- [ ] ¿Una aserción real por **cada** punto del `Resultado esperado`, incluidas las de no-regresión?
-- [ ] ¿Locators por rol/label acotados al contenedor; sin IDs autogenerados ni `waitForTimeout`?
-- [ ] ¿Idempotente (§4): nombres únicos, `try/finally`, **estado global restaurado**, pre-limpieza defensiva?
-- [ ] Si `Manual: no`: ¿pasa **2 veces seguidas** en verde sin limpiar la BD, y **no** lleva `@manual`?
-- [ ] Si `Manual: sí`: ¿lleva `@manual`, `test.setTimeout`, el comentario `MANUAL:` y la puerta manual esperando a un efecto observable, sin `skip`/`fixme`, y **no** lo has ejecutado?
-- [ ] ¿Comentarios de trazabilidad (`// T-NNN`, `// origen:`, `// fuente:`)?
-- [ ] ¿`_support/auth.ts` existe y funciona?
-- [ ] ¿`browser_close` al terminar?
-- [ ] ¿La respuesta es **exactamente** `ESCRITO: {ruta del .spec.ts}` (o `BLOQUEADO: {T-NNN} — {motivo}`)?
+- [ ] Nombre y carpeta (§2).
+- [ ] Import de `_support/auth` (README §3.2).
+- [ ] Ciclo de auth con los cambios de actor del escenario (§3).
+- [ ] Una aserción real por **cada** punto del `Resultado esperado`, incluidas las de no-regresión (§1).
+- [ ] Locators por rol/label acotados al contenedor; sin IDs ni `waitForTimeout` (§5).
+- [ ] Idempotencia completa (§4) y, si `Manual: no`, 2 ejecuciones seguidas en verde sin `@manual`.
+- [ ] Si `Manual: sí`: las tres marcas de §6, sin `skip`/`fixme`, y **no** lo has ejecutado.
+- [ ] Comentarios de trazabilidad (`// T-NNN`, `// origen:`, `// fuente:`).
+- [ ] `_support/auth.ts` existe y funciona (§7).
+- [ ] `browser_close` al terminar.
+- [ ] La respuesta es **exactamente** `ESCRITO: {ruta del .spec.ts}` o `BLOQUEADO: {T-NNN} — {motivo}`.

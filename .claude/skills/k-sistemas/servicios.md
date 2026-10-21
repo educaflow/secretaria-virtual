@@ -1,35 +1,33 @@
 # Guía para desarrollar servicios de negocio en EducaFlow Secretaría Virtual
 
-**NOTA: Aunque vamos a usar ejemplos de Subsistemas, todo lo explicado aquí es aplicable a cualquier capa.**
+Los ejemplos son de subsistemas, pero aplica a cualquier capa.
 
-Un servicio de negocio en EducaFlow se compone de dos ficheros Java:
+Un servicio de negocio se compone de dos ficheros Java:
 - **Interfaz** (`NombreService.java`) — define el contrato público, extiende `ModelService<T>`
 - **Implementación** (`impl/NombreServiceImpl.java`) — extiende `DefaultModelService<T>` e implementa la interfaz
 
 ## Descubrimiento automático — sin registro en módulo
 
-`ModelServiceFactory` descubre la implementación **por convención de nombre y paquete** — instancia la clase por reflexión sobre FQN fijos. Para la entidad `com.pkg.db.MiEntidad` busca **exactamente** estas cuatro clases, en este orden:
+`ModelServiceFactory` instancia la implementación por reflexión sobre FQN fijos.
+Para la entidad `com.pkg.db.MiEntidad` busca **exactamente** estas cuatro clases, en este orden:
 
 1. `com.pkg.service.MiEntidadService`
 2. `com.pkg.service.MiEntidadServiceImpl`
 3. `com.pkg.service.impl.MiEntidadService`
 4. `com.pkg.service.impl.MiEntidadServiceImpl`
 
-**CRITICAL** — el nombre de la clase de implementación **MUST** ser `<Entidad>ServiceImpl`. La factoría construye los FQN candidatos concatenando el nombre simple de la entidad + el sufijo `Service`/`ServiceImpl`; si la clase se llama de otra forma, la factoría **NO** la encuentra y la entidad cae **silenciosamente** en `DefaultModelService` (`resolve(...)` nunca devuelve `null`): sin error de compilación ni de arranque, el servicio propio simplemente no se ejecuta — ni sus validaciones ni su `allowPropertiesXxx` (ver el CRITICAL de abajo).
-
-El prefijo `Default` pertenece **solo** a la clase padre (`DefaultModelService<T>`). **MUST NOT** anteponerlo al nombre de la implementación concreta.
+**CRITICAL** — el nombre de la implementación **MUST** ser `<Entidad>ServiceImpl`: si se llama de otra forma la entidad cae **silenciosamente** en `DefaultModelService` (`resolve(...)` nunca devuelve `null`) y no se ejecutan ni sus validaciones ni su `allowPropertiesXxx`.
+El prefijo `Default` pertenece **solo** a la clase padre (`DefaultModelService<T>`): **MUST NOT** anteponerlo a la implementación concreta.
 
 - ✅ CORRECTO: `CorreoServiceImpl extends DefaultModelService<Correo> implements CorreoService`
 - ❌ INCORRECTO: `DefaultCorreoService` (lleva el prefijo `Default` del padre y le falta el sufijo `Impl` — la factoría no lo encuentra)
-- ❌ INCORRECTO: `DefaultCorreoServiceImpl` (mezcla el prefijo `Default` del padre con el sufijo `Impl` de la implementación — la factoría no lo encuentra)
 - ❌ INCORRECTO: `CorreoSvcImpl` (sufijo abreviado no contemplado por la factoría)
 
-**No hace falta ningún fichero de módulo ni binding explícito.** La implementación **MUST** estar en uno de esos cuatro paquetes con **ese nombre exacto** y tener el constructor obligatorio (ver abajo).
+No hace falta módulo ni binding: la implementación **MUST** estar en uno de esos cuatro paquetes con ese nombre exacto y tener el constructor obligatorio (§"Constructor obligatorio").
 
-**CRITICAL** — la búsqueda es por el **nombre exacto** de la entidad y **no** recorre la jerarquía de herencia.
-Una subclase sin ninguna de esas cuatro clases cae en `DefaultModelService`: **no** hereda el servicio de su clase base, ni sus validaciones ni su `allowPropertiesXxx`.
+**CRITICAL** — la búsqueda es por el **nombre exacto** de la entidad y **no** recorre la herencia: una subclase sin ninguna de esas cuatro clases cae en `DefaultModelService` y no hereda el servicio de su base, ni sus validaciones ni su `allowPropertiesXxx`.
 Cada entidad que necesite servicio propio **MUST** declararlo, aunque su clase base ya tenga uno.
-Lo mismo vale para los permisos: `AuthSecurity` tampoco recorre superclases, así que una subclase necesita sus propias entradas en `auth-<sistema>.xml`.
+`AuthSecurity` tampoco recorre superclases: una subclase necesita sus propias entradas en `auth-<sistema>.xml`.
 
 ## Estructura de la interfaz
 
@@ -44,48 +42,40 @@ import java.util.Optional;
 
 public interface MiEntidadService extends ModelService<MiEntidad> {
 
-    // Acciones propias del subsistema (además de insert/update/remove, ya
-    // expuestos por Axelor vía /ws/rest/<FQN> y heredados de ModelService<T>).
+    // Acciones propias del subsistema (insert/update/remove ya vienen de ModelService<T>).
     MiEntidad hacerAlgoEspecial(MiEntidad entidad, MiEntidad original);
 
-    // Validaciones — UNA por cada acción propia del subsistema. NO se
-    // declaran validateInsert/Update/Remove aquí: DefaultModelService ya las
-    // implementa por defecto (Optional.empty()).
+    // Validaciones — UNA por cada acción propia.
     Optional<BusinessMessages> validateHacerAlgoEspecial(MiEntidad entidad, MiEntidad original);
 
-    // AllowProperties — UNA por cada acción que reciba la ENTIDAD construida
-    // desde el request (el controlador la obtiene con getModel(...)). Una acción
-    // de parámetros escalares (String dni, Long centroId) NO lo declara: no hay
-    // mapa del cliente que filtrar. NO se declara para insert/update/remove:
-    // el endpoint REST automático de Axelor no pasa por el controlador propio,
-    // y DefaultModelService ya trae sus defaults.
+    // AllowProperties — UNA por cada acción que reciba la ENTIDAD construida desde el request.
     AllowProperties allowPropertiesHacerAlgoEspecial();
 }
 ```
 
-**Orden de los métodos — la misma regla en la interfaz, en la `*Impl` y en el controlador.**
-La interfaz es la que fija el orden y las otras dos lo siguen:
+Los comentarios de la plantilla son explicación para ti: **MUST NOT** copiarlos a una interfaz real.
+
+**Orden de los métodos** — la interfaz fija el orden; la `*Impl` (§"Estructura de la implementación") y el controlador (`controladores.md` §"Orden de los métodos") lo siguen:
 
 - La interfaz **MUST** declarar primero todas las acciones, después todas las validaciones y por último todos los `allowProperties`.
 - Las validaciones y los `allowProperties` van en el mismo orden que sus acciones.
-- Los bloques se separan con **dos líneas en blanco, sin comentarios ni headers** (los comentarios de la plantilla de arriba son explicación para ti: **MUST NOT** copiarlos a una interfaz real).
-- La `*Impl` repite ese orden dentro de sus bloques (§"Estructura de la implementación") y el controlador dentro de los suyos (`controladores.md` §"Orden de los métodos").
+- Los bloques se separan con **dos líneas en blanco, sin comentarios ni headers**.
 
 - ✅ CORRECTO: `hacerA(…); hacerB(…);` ⏎⏎⏎ `validateHacerA(…); validateHacerB(…);` ⏎⏎⏎ `allowPropertiesHacerA();`
 - ❌ INCORRECTO: `hacerA(…); validateHacerA(…); hacerB(…); validateHacerB(…);` (bloques mezclados: cada validación pegada a su acción)
 - ❌ INCORRECTO: `hacerA(…); hacerB(…);` ⏎⏎⏎ `validateHacerB(…); validateHacerA(…);` (validaciones en otro orden que las acciones)
 
-> ⚠️ **Regla obligatoria**: la interfaz **MUST** declarar cada acción propia del subsistema `miAccion(...)` **junto con su validador** `validateMiAccion(...)`, **sin excepciones** — también las acciones de solo lectura. El par `acción + validador` es el contrato público mínimo de toda acción.
->
-> El `allowPropertiesMiAccion()` se añade **solo si la acción recibe la entidad construida desde el request**; el criterio exacto está en §"`allowPropertiesXxx` y campos `servidor`".
->
-> **¿Y para `insert` / `update` / `remove`?** **MUST NOT** re-declararlas, ni a ellas ni a sus `validateInsert/Update/Remove` ni a sus `allowPropertiesInsert/Update/Remove`. Estas acciones se invocan **siempre** desde el endpoint REST automático de Axelor (`/ws/rest/<FQN>`), nunca desde un `@CallMethod` del controlador propio. `ModelService<T>` ya declara las firmas y `DefaultModelService<T>` provee implementaciones por defecto (`Optional.empty()` para los `validate*`, defaults razonables para los `allowProperties*`, y el patrón `validate → repository.save/remove` dentro de `insert/update/remove`). Solo se sobrescribe en la `*Impl` lo que **realmente** se quiera cambiar.
->
-> **MUST NOT** olvidar el `validateMiAccion(...)` de una acción nueva: sin él quien la implemente acabará validando inline o reutilizando el validador de **otra** acción, y el controlador no tiene a qué llamar en su `Remote-validateMiAccion-action`. **MUST NOT** olvidar el `allowPropertiesMiAccion()` cuando la acción sí recibe la entidad del request: sin él el controlador no puede aplicar la whitelist.
+**Qué declara**:
 
-> **Nota sobre `BusinessMessage` / `BusinessMessages`**: son clases del framework Axelor (`com.axelor.db.modelservice.*`), no del proyecto. Siempre se importan desde ese paquete.
+- Por cada acción propia `miAccion(parametros)` **MUST** existir `validateMiAccion(parametros)`, con **la misma firma de parámetros** y retorno `Optional<BusinessMessages>`, **sin excepciones** — también las acciones de solo lectura.
+  Sin él quien implemente la acción acaba validando inline o reutilizando el validador de **otra** acción, y el controlador no tiene a qué llamar en su `Remote-validateMiAccion-action`.
+- `allowPropertiesMiAccion()` (sin parámetros, retorno `AllowProperties`) **solo** si la acción recibe la entidad construida desde el request: criterio en §"`allowPropertiesXxx` y campos `servidor`".
+  Sin él el controlador no puede aplicar la whitelist.
+- **MUST NOT** re-declarar `insert`/`update`/`remove`, ni sus `validateInsert/Update/Remove`, ni sus `allowPropertiesInsert/Update/Remove`: se invocan **siempre** desde el endpoint REST automático de Axelor (`/ws/rest/<FQN>`), nunca desde un `@CallMethod` propio, y `DefaultModelService<T>` ya trae sus implementaciones por defecto.
+  Solo se sobrescribe en la `*Impl` lo que **realmente** se quiera cambiar.
+- `BusinessMessage` / `BusinessMessages` son del framework Axelor (`com.axelor.db.modelservice.*`); se importan siempre de ahí.
 
-Los métodos declarados en `ModelService<T>` que ya hereda la interfaz son:
+Métodos que ya hereda de `ModelService<T>`, implementados por defecto en `DefaultModelService<T>`:
 - `T insert(T entity)`
 - `T update(T entity, T original)`
 - `void remove(T entity)`
@@ -97,19 +87,17 @@ Los métodos declarados en `ModelService<T>` que ya hereda la interfaz son:
 - `AllowProperties allowPropertiesRemove()`
 - `Map<String, Object> validate(Map<String, Object> json, Map<String, Object> context)`
 
-Todas estas firmas se heredan tal cual desde `ModelService<T>` y vienen implementadas por defecto en `DefaultModelService<T>`. **MUST NOT** re-declararlas en el interface del subsistema ni sobrescribirlas en la `*Impl` salvo que se quiera añadir lógica específica.
-
 ## Patrón validate + throw
 
-**MUST** que **toda** acción que escribas en la `*Impl` —tanto las acciones propias del subsistema como las sobrescrituras de `insert`/`update`/`remove`— empiece llamando a su validador correspondiente y dispare la excepción de negocio si la validación falla, usando la utilidad `BusinessMessages::throwIfInvalid`.
+**MUST** que **toda** acción de la `*Impl` —propia o sobrescritura de `insert`/`update`/`remove`— empiece llamando a su validador y dispare la excepción de negocio con `BusinessMessages::throwIfInvalid`.
 
-**Motivo**: una acción puede ser invocada desde dos vías distintas:
-- **Caso A — código directo** (otro servicio, job, etc.): nada valida automáticamente; debe hacerlo el propio servicio.
-- **Caso B — controller `@CallMethod`**: el UI llamó (o debería haber llamado) a `<action-validate>` antes; si llega al servicio con datos inválidos es un bug del controlador o un intento malicioso.
+Una acción tiene dos puntos de entrada y en los dos valida el servicio:
+- **Código directo** (otro servicio, job): nada valida automáticamente.
+- **Controller `@CallMethod`**: el UI debería haber llamado antes a `<action-validate>`; si llegan datos inválidos es un bug del controlador o un intento malicioso.
 
-**¿Y para `insert` / `update` / `remove`?** Hay dos situaciones:
-- **No los sobrescribes** → los hereda `DefaultModelService`, que ya hace `validateXxx(...).ifPresent(throwIfInvalid)` + `repository.save/remove` por ti. **MUST NOT** sobrescribirlos solo para replicar eso.
-- **Los sobrescribes** (para añadir action rules, decorar el bean, etc.) → como ya **NO** se llama a `super.insert/update/remove` (ver §"Persistir: siempre `repository`, nunca `super.*`"), **MUST** poner tú mismo `validateXxx(...).ifPresent(throwIfInvalid)` como primera línea y persistir con `repository.save/remove`. Aplican exactamente el mismo patrón que cualquier otra acción.
+`insert` / `update` / `remove`:
+- **No los sobrescribes** → `DefaultModelService` ya hace `validateXxx(...).ifPresent(throwIfInvalid)` + `repository.save/remove`. **MUST NOT** sobrescribirlos solo para replicar eso.
+- **Los sobrescribes** (action rules, decorar el bean…) → como no se llama a `super.*` (§"Persistir: siempre `repository`, nunca `super.*`"), **MUST** poner tú `validateXxx(...).ifPresent(throwIfInvalid)` como primera línea; si lo olvidas, persistes sin validar.
 
 **Forma canónica** (toda acción de la `*Impl`):
 
@@ -119,58 +107,55 @@ public MiEntidad miAccion(MiEntidad entidad, MiEntidad entidadOriginal) {
     validateMiAccion(entidad, entidadOriginal).ifPresent(BusinessMessages::throwIfInvalid);
 
     // …action rules…
-    entidad = repository.save(entidad);   // persiste con repository, NUNCA super.insert/update/remove
+    entidad = repository.save(entidad);
     // …action rules…
     return entidad;
 }
 ```
 
-✅ CORRECTO: la primera línea ejecutable del método es `validateMiAccion(...).ifPresent(BusinessMessages::throwIfInvalid)`.
-✅ CORRECTO: la acción persiste con `repository.save(...)` / `repository.remove(...)` (ver §"Persistir: siempre `repository`, nunca `super.*`").
-❌ INCORRECTO: la acción modifica el bean antes de validar; un valor inválido pasa por la validación parcialmente modificado.
-❌ INCORRECTO: reimplementar el patrón con `throw new IllegalArgumentException(...)` — `BusinessMessages::throwIfInvalid` ya lo encapsula y mantiene la semántica de errores de negocio.
-❌ INCORRECTO: persistir con `super.insert/update/remove` — está prohibido en la `*Impl` (ver §"Persistir: siempre `repository`, nunca `super.*`").
+- ✅ CORRECTO: la primera línea ejecutable del método es `validateMiAccion(...).ifPresent(BusinessMessages::throwIfInvalid)`.
+- ❌ INCORRECTO: la acción modifica el bean antes de validar (un valor inválido pasa por la validación parcialmente modificado).
+- ❌ INCORRECTO: reimplementar el patrón con `throw new IllegalArgumentException(...)` (`BusinessMessages::throwIfInvalid` ya lo encapsula y mantiene la semántica de errores de negocio).
 
 ## Persistir: siempre `repository`, nunca `super.*`
 
-> **CRITICAL** — En un `*ServiceImpl` **MUST NOT** llamar **nunca** a `super.insert` / `super.update` / `super.remove`. **Toda** acción que persista —las sobrescrituras de `insert`/`update`/`remove`, sus overloads (`insert(MiEntidadInsertDTO)`) y las acciones propias (`marcarComoFirmada`, `cambiarEstado`, `reenviar`, …)— sigue el **mismo patrón**: `validateXxx(...).ifPresent(throwIfInvalid)` como primera línea y luego `repository.save(entidad)` (alta/modificación) o `repository.remove(entidad)` (baja).
+**CRITICAL** — en un `*ServiceImpl` **MUST NOT** llamar **nunca** a `super.insert` / `super.update` / `super.remove`.
+**Toda** acción que persista —las sobrescrituras de `insert`/`update`/`remove`, sus overloads (`insert(MiEntidadInsertDTO)`) y las acciones propias (`marcarComoFirmada`, `cambiarEstado`, …)— sigue el mismo patrón: `validateXxx(...)` como primera línea y luego `repository.save(entidad)` (alta/modificación) o `repository.remove(entidad)` (baja).
 
-**Motivo 1 — coherencia y no duplicar la validación.** `super.insert/update/remove` **no** son un "persistir" neutro: en `DefaultModelService` su cuerpo es `validateXxx(...).ifPresent(throwIfInvalid)` **+** `repository.save/remove`. Si sobrescribes el método, tú ya ejecutas el `validateXxx` en la primera línea; llamar después a `super.*` **repetiría** esa misma validación. Persistiendo siempre con `repository` queda **una sola forma** de escribir cualquier acción: validas y llamas al repositorio.
+Motivos:
+- `super.insert/update/remove` ya ejecutan `validateXxx` + `repository.save/remove`: llamarlos tras tu `validateXxx` repetiría la validación.
+- Una acción propia tiene su propio validador; `super.update(...)` le impondría además `validateUpdate`, la validación de **otra** acción con un contrato distinto.
 
-**Motivo 2 — cada acción tiene su propio validador.** Una acción propia tiene su **propio validador** (y su propio `allowProperties` si recibe la entidad del request). `marcarComoFirmada` ya valida con `validateMarcarComoFirmada` (primera línea) y restringe el mass-assignment con `allowPropertiesMarcarComoFirmada`. Si llamara a `super.update(...)`, le impondría además `validateUpdate` — la validación de **otra** acción (la genérica `update`), diseñada para un contrato distinto. Aplicar la validación de otra acción no tiene sentido y puede bloquear el flujo legítimo o validar campos que esta acción nunca toca.
-
-> **CRITICAL — responsabilidad del autor**: como ya **no** llamas a `super.*`, la "salvaguarda" automática de `DefaultModelService` (validar antes de persistir) **solo** existe para los métodos que **no** sobrescribes. En cuanto sobrescribes `insert`/`update`/`remove`, **MUST** poner tú el `validateXxx(...).ifPresent(throwIfInvalid)` como primera línea: si lo olvidas, persistes sin validar.
-
-**No hay riesgo de mass-assignment** por usar `repository.save(...)`: la única vía por la que un **cliente** puede invocar una acción es el `@CallMethod` del controlador (que filtra el bean con `allowPropertiesXxx()`) o el endpoint REST genérico (que pasa por `validate(json, context)`, el cual también filtra con `allowPropertiesInsert/Update`). Si la acción la invoca código servidor de confianza (otro servicio, un job), no hay cliente que filtrar. En todos los casos al `repository.save(...)` le llega un bean ya seguro; `repository.save(...)` solo persiste.
+No hay riesgo de mass-assignment por usar `repository.save(...)`: el bean ya llega filtrado por `allowPropertiesXxx()` (controlador) o por `validate(json, context)` (REST), y `repository.save(...)` solo persiste.
 
 - ✅ CORRECTO: `insert` sobrescrito → `validateInsert(entidad).ifPresent(BusinessMessages::throwIfInvalid); ... return repository.save(entidad);`
-- ✅ CORRECTO: dentro de `marcarComoFirmada(...)` → `tareaFirma = repository.save(tareaFirma);`
-- ✅ CORRECTO: dentro de `insert(MiEntidadInsertDTO dto)` → `return repository.save(entidad);` (tras `validateInsert(dto).ifPresent(...)`).
-- ❌ INCORRECTO: dentro de un `insert`/`update`/`remove` sobrescrito → `super.insert/update/remove(...)` (prohibido; usa `repository` + tu `validateXxx` al inicio).
-- ❌ INCORRECTO: dentro de `marcarComoFirmada(...)` → `super.update(tareaFirma, original);` (arrastra `validateUpdate`, validación de otra acción).
-- ❌ INCORRECTO: dentro de una acción `borrarBorrador(...)` → `super.remove(entidad);` (debe ser `repository.remove(entidad)`).
+- ❌ INCORRECTO: dentro de `marcarComoFirmada(...)` → `super.update(tareaFirma, original);` (arrastra `validateUpdate`, validación de otra acción)
+- ❌ INCORRECTO: dentro de una acción `borrarBorrador(...)` → `super.remove(entidad);` (debe ser `repository.remove(entidad)`)
 
 ## Estructura de la implementación
 
 La implementación **MUST** ordenar sus métodos en estos cinco bloques, en este orden:
 
-1. **Acciones** (sin header) — métodos `public` que ejecutan la lógica de negocio: las acciones propias del subsistema y, **solo si se quieren sobrescribir**, `insert` / `update` / `remove`. **Toda** acción —propia o sobrescritura de `insert/update/remove`— **MUST** empezar con el patrón validate + throw (ver §"Patrón validate + throw") y persistir con `repository.save/remove`, **nunca** con `super.insert/update/remove` (ver §"Persistir: siempre `repository`, nunca `super.*`"). Entre el validate y el save la acción lleva **inline** lo que ella *es* (el estado que pone, los campos que fija, los pasos que la componen): quien la lee de arriba abajo sabe qué hace sin saltar a ningún privado.
-2. **Métodos de Validación** (con header) — métodos `public` que devuelven `Optional<BusinessMessages>`. Uno por cada acción propia del subsistema declarada en el interface. **NO** se sobrescriben `validateInsert/Update/Remove` salvo que se quieran añadir reglas: el default `Optional.empty()` ya viene de `DefaultModelService`.
-3. **AllowProperties** (con header) — métodos `public` que devuelven `AllowProperties`. Uno por cada acción propia del subsistema que **recibe la entidad construida desde el request** (ver §"`allowPropertiesXxx` y campos `servidor`"). **NO** se sobrescriben `allowPropertiesInsert/Update/Remove` salvo que se quieran restringir: los defaults vienen de `DefaultModelService`. Las reglas de qué forma usar (`createAllowProperties` vs `createAllowAllProperties`) y de cómo tratar los campos `servidor` en la acción están en `[[k-secure-coding]]` §3 — **CRITICAL**.
-4. **Action Rules** (con header) — métodos `private` cuyo nombre empieza por `fireActionRule_`. Encapsulan lo que el negocio exige **además** de la acción que los dispara (avisar, numerar, propagar); **nunca** el cuerpo de la acción ni mecánica técnica (transacciones, rollback, estados de error del software). Las dos pruebas que decide si un método lleva el prefijo están en `[[k-validaciones]]` `reglas-negocio.md` §1.0.
-5. **Otras funciones** (con header) — helpers `private` que no son ni validaciones, ni allow-properties, ni action rules: utilidades internas, conversiones, builders, métodos compartidos, y los trozos del cuerpo de una acción cuando de verdad hace falta trocearla.
+1. **Acciones** (sin header) — métodos `public` que ejecutan la lógica de negocio: las acciones propias y, **solo si se quieren sobrescribir**, `insert` / `update` / `remove`.
+   Toda acción sigue §"Patrón validate + throw" y §"Persistir: siempre `repository`, nunca `super.*`".
+   Entre el validate y el save la acción lleva **inline** lo que ella *es* (el estado que pone, los campos que fija, los pasos que la componen): quien la lee de arriba abajo sabe qué hace sin saltar a ningún privado.
+2. **Métodos de Validación** (con header) — métodos `public` que devuelven `Optional<BusinessMessages>`, uno por cada acción propia declarada en la interfaz.
+3. **AllowProperties** (con header) — métodos `public` que devuelven `AllowProperties`, uno por cada acción propia que recibe la entidad del request (§"`allowPropertiesXxx` y campos `servidor`").
+4. **Action Rules** (con header) — métodos `private` cuyo nombre empieza por `fireActionRule_`.
+   Encapsulan lo que el negocio exige **además** de la acción que los dispara (avisar, numerar, propagar); **nunca** el cuerpo de la acción ni mecánica técnica (transacciones, rollback, estados de error del software).
+   Las dos pruebas que deciden si un método lleva el prefijo están en `[[k-validaciones]]` `reglas-negocio.md` §1.0.
+   Se llaman antes o después de persistir, **dentro de la acción correspondiente**.
+5. **Otras funciones** (con header) — helpers `private` que no son ni validaciones, ni allow-properties, ni action rules: utilidades, conversiones, builders, métodos compartidos, y los trozos del cuerpo de una acción cuando de verdad hace falta trocearla.
 
-Dentro de los bloques 1, 2 y 3, los métodos **MUST** ir **en el mismo orden en que los declara la interfaz `*Service`**: la interfaz es la que fija el orden, y la `*Impl` y el controlador (ver `controladores.md` §"Orden de los métodos") lo siguen.
+Dentro de los bloques 1, 2 y 3 los métodos **MUST** ir **en el mismo orden en que los declara la interfaz `*Service`**.
 
-Los cuatro headers se ponen **siempre**, aunque su bloque no tenga métodos: así el fichero ya sirve de plantilla para lo que se añada después.
-
-Los headers son tres líneas de comentario `/************...************/`. **MUST** que las 3 líneas de un mismo bloque tengan **exactamente el mismo número de caracteres** (ajustar con `*` si difieren). Verifica con:
+Los cuatro headers se ponen **siempre**, aunque su bloque no tenga métodos: así el fichero sirve de plantilla para lo que se añada después.
+Son tres líneas de comentario `/************...************/` y las 3 líneas de un mismo bloque **MUST** tener **exactamente el mismo número de caracteres** (ajustar con `*`); cada header puede tener una longitud distinta de los otros.
+Verifica con:
 
 ```bash
 awk '/\/\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*\*/{print NR": "length($0)}' <fichero>
 ```
-
-Cada header puede tener una longitud distinta de los otros — lo que importa es la coherencia interna de las 3 líneas de cada bloque.
 
 ```java
 package com.educaflow.subsystem.SUBSYSTEM.service.impl;
@@ -198,18 +183,12 @@ public class MiEntidadServiceImpl extends DefaultModelService<MiEntidad> impleme
         super(model, repository);
     }
 
-    // NOTA: NO se sobrescriben insert/update/remove salvo que se quiera añadir
-    // lógica propia (p.ej. disparar una action rule, decorar el bean). Si NO los
-    // sobrescribes, DefaultModelService ya hace `validate + repository.save/remove`.
-    // Si SÍ los sobrescribes, MUST poner tú el validateXxx().ifPresent(throwIfInvalid)
-    // como primera línea y persistir con repository — NUNCA super.insert/update/remove.
-
     @Override
     public MiEntidad update(MiEntidad entidad, MiEntidad entidadOriginal) {
         validateUpdate(entidad, entidadOriginal).ifPresent(BusinessMessages::throwIfInvalid);
 
         fireActionRule_AsignarCampoCalculado(entidad);
-        entidad = repository.save(entidad);   // sobrescritura de update → repository, NUNCA super.update
+        entidad = repository.save(entidad);   // NUNCA super.update
         fireActionRule_NotificarCambio(entidad);
         return entidad;
     }
@@ -220,7 +199,7 @@ public class MiEntidadServiceImpl extends DefaultModelService<MiEntidad> impleme
 
         entidad.setEstado(Estado.ESPECIAL);   // cuerpo de la acción: lo que hacerAlgoEspecial ES, inline, nunca en un fireActionRule_
         fireActionRule_AsignarCampoCalculado(entidad);
-        entidad = repository.save(entidad);   // acción propia → repository, NUNCA super.*
+        entidad = repository.save(entidad);
         fireActionRule_NotificarCambio(entidad);
         return entidad;
     }
@@ -228,9 +207,6 @@ public class MiEntidadServiceImpl extends DefaultModelService<MiEntidad> impleme
     /****************************************************************************************/
     /******************************** Métodos de Validación *********************************/
     /****************************************************************************************/
-
-    // NOTA: NO se sobrescriben validateInsert/Update/Remove salvo que haya reglas.
-    // DefaultModelService devuelve Optional.empty() por defecto.
 
     @Override
     public Optional<BusinessMessages> validateHacerAlgoEspecial(MiEntidad entidad, MiEntidad entidadOriginal) {
@@ -249,9 +225,6 @@ public class MiEntidadServiceImpl extends DefaultModelService<MiEntidad> impleme
     /**************************************************************************************/
     /********************************   AllowProperties   *********************************/
     /**************************************************************************************/
-
-    // NOTA: NO se sobrescriben allowPropertiesInsert/Update/Remove salvo que se quiera
-    // restringir. Reglas de elección en [[k-secure-coding]] §3.
 
     @Override
     public AllowProperties allowPropertiesHacerAlgoEspecial() {
@@ -291,7 +264,7 @@ public class MiEntidadServiceImpl extends DefaultModelService<MiEntidad> impleme
 
 ## Constructor obligatorio
 
-`ModelServiceFactory` instancia el servicio **por reflexión** buscando exactamente este constructor:
+`ModelServiceFactory` instancia el servicio **por reflexión** buscando exactamente este constructor (si no existe lanza `IllegalStateException`):
 
 ```java
 public MiEntidadServiceImpl(Class<MiEntidad> model, Repository<MiEntidad> repository) {
@@ -299,15 +272,13 @@ public MiEntidadServiceImpl(Class<MiEntidad> model, Repository<MiEntidad> reposi
 }
 ```
 
-Reglas del constructor:
-- `Repository` **siempre** lleva el tipo genérico: `Repository<MiEntidad>` (nunca `Repository` sin tipo).
-- El `super()` recibe el parámetro `model` tal cual — **no** hardcodear `MiEntidad.class` ni hacer `(MiEntidadRepository) repository`. La forma canónica es exactamente `super(model, repository);`.
-- Si el constructor no existe, la factoría lanza `IllegalStateException`.
+- `Repository` **siempre** lleva el tipo genérico: `Repository<MiEntidad>`.
+- El `super()` recibe `model` tal cual — **no** hardcodear `MiEntidad.class` ni hacer `(MiEntidadRepository) repository`; la forma canónica es exactamente `super(model, repository);`.
 - Las dependencias adicionales **no van en el constructor**: se declaran como campos `@Inject` y Guice las inyecta después de construir el objeto.
 
 ## Usar `repository` en los métodos
 
-El `repository` pasado al constructor queda disponible como campo protegido heredado de `DefaultModelService`. **Úsalo directamente** — no vuelvas a crearlo con `JpaRepository.of(MiEntidad.class)`:
+El `repository` del constructor queda como campo protegido heredado de `DefaultModelService`: **úsalo directamente**, no vuelvas a crearlo con `JpaRepository.of(MiEntidad.class)`.
 
 ```java
 // MAL — crear otro repository para la misma entidad
@@ -318,11 +289,11 @@ List<MiEntidad> activos = JpaRepository.of(MiEntidad.class).all()
 List<MiEntidad> activos = ((MiEntidadRepository) repository).findActivos();
 ```
 
-`JpaRepository.of(OtraEntidad.class)` sí es válido cuando necesitas consultar una entidad **diferente** a la que gestiona el servicio.
+`JpaRepository.of(OtraEntidad.class)` sí es válido para consultar una entidad **diferente** a la que gestiona el servicio.
 
 ## Las consultas con filtros van en el repositorio, nunca en el servicio
 
-**REGLA CRÍTICA:** Cualquier consulta JPA que use `.filter()` / `.bind()` **no va inline en el servicio**. Pertenece al repositorio como un `<finder-method>` en el XML de dominio o como un método en el repositorio personalizado.
+**REGLA CRÍTICA:** cualquier consulta JPA que use `.filter()` / `.bind()` **no va inline en el servicio**: pertenece al repositorio, como `<finder-method>` en el XML de dominio o como método del repositorio personalizado.
 
 ```java
 // MAL — consulta JPA inline en el servicio
@@ -335,19 +306,14 @@ CertificadoDigital certificado = repository.all()
 CertificadoDigital certificado = ((CertificadoDigitalRepository) repository).findByDni(dni);
 ```
 
-El campo `repository` heredado de `DefaultModelService` es de tipo `Repository<T>` (interfaz genérica). El método `findByDni` se genera en la clase concreta `MiEntidadRepository` del paquete `db/repo/`. Por eso es necesario el cast: `((MiEntidadRepository) repository).findByMethod(param)`.
-
-Para definir el finder, añade `<finder-method>` en el XML de dominio de la entidad:
-
-```xml
-<finder-method name="findByDni" using="String:dni" filter="self.dni = :dni" />
-```
-
-Axelor genera automáticamente el método `findByDni(String dni)` en `MiEntidadRepository` (en `build/src-gen/.../db/repo/`). Si el finder necesita lógica más compleja que no cabe en el XML, crea un repositorio personalizado en `src/.../db/repo/MiEntidadRepository.java` que extienda el generado y añade el método allí.
+- El cast `((MiEntidadRepository) repository).findByMethod(param)` hace falta porque el campo heredado es `Repository<T>` y el finder se genera en la clase concreta `MiEntidadRepository` (`db/repo/`).
+- El finder se define en el XML de dominio: `<finder-method name="findByDni" using="String:dni" filter="self.dni = :dni" />` (API → `references/repositories.md`).
+- Si la lógica no cabe en el XML, crea un repositorio personalizado en `src/.../db/repo/MiEntidadRepository.java` que extienda el generado y añade el método allí.
 
 ## DTO de inserción (cuando el insert necesita datos especiales)
 
-Cuando la creación necesita parámetros que no coinciden exactamente con la entidad, se usa un `record` DTO en el mismo paquete del servicio:
+Cuando la creación necesita parámetros que no coinciden con la entidad, se usa un `record` DTO en el mismo paquete del servicio.
+El DTO valida los nulos en su constructor compacto con `Objects.requireNonNull`:
 
 ```java
 // MiEntidadInsertDTO.java — junto a MiEntidadService.java
@@ -364,7 +330,7 @@ public record MiEntidadInsertDTO(String campo1, OtraEntidad relacion) {
 }
 ```
 
-La interfaz del servicio declara la acción **y su validador**:
+La interfaz declara la acción **y su validador**:
 
 ```java
 public interface MiEntidadService extends ModelService<MiEntidad> {
@@ -373,7 +339,8 @@ public interface MiEntidadService extends ModelService<MiEntidad> {
 }
 ```
 
-La implementación aplica el patrón validate + throw con el validador de **esta** acción (`validateInsert(dto)`), construye la entidad y persiste con `repository.save()` — **nunca** `super.insert` (ver §"Persistir: siempre `repository`, nunca `super.*`"). La `validateInsert(MiEntidad)` (validador del overload de entidad) **no** corre aquí: el validador propio de esta acción es `validateInsert(dto)`, ya ejecutado:
+La implementación aplica validate + throw con el validador de **esta** acción (`validateInsert(dto)`), construye la entidad y persiste con `repository.save()`.
+`validateInsert(MiEntidadInsertDTO)` y `validateInsert(MiEntidad)` son overloads distintos: cada uno valida la entrada de su acción, ambos van en la interfaz y en la impl, y el de entidad **no** corre aquí.
 
 ```java
 @Override
@@ -395,30 +362,11 @@ public Optional<BusinessMessages> validateInsert(MiEntidadInsertDTO dto) {
 }
 ```
 
-> **Nota**: `validateInsert(MiEntidadInsertDTO)` y `validateInsert(MiEntidad)` son overloads distintos. Cada uno valida la entrada de su correspondiente acción. Ambos van en el interface y en la impl.
-
 ## Convenciones clave
 
-### Nombres y emparejamiento acción ↔ validador ↔ allowProperties
-- Por cada acción propia del subsistema `miAccion(parametros)` **MUST** existir un método `validateMiAccion(parametros)` con **la misma firma de parámetros** y retorno `Optional<BusinessMessages>`. Ambos van en el interface; ambos se implementan en el `*ServiceImpl`.
-- Si esa acción se invoca desde un `@CallMethod` del controlador propio, **MUST** además existir `allowPropertiesMiAccion()` (sin parámetros, retorno `AllowProperties`). También en el interface y en la `*Impl`.
-- Las acciones `insert` / `update` / `remove` heredadas de `ModelService<T>` ya tienen su validador (`validateInsert`/`validateUpdate`/`validateRemove`) y su `allowProperties*` con defaults en `DefaultModelService`. **MUST NOT** re-declararlos en el interface ni sobrescribirlos en la `*Impl` salvo que se añada lógica real.
-- `fireActionRule_NombreRegla(...)` — efecto secundario (asignar datos, notificar, callback). Se llama antes o después de persistir, **dentro de la acción correspondiente**.
-
-### Patrón validate + throw en cada acción
-- **Toda** acción `public` (propia o sobrescritura de `insert/update/remove`) **MUST** empezar con `validateXxx(...).ifPresent(BusinessMessages::throwIfInvalid);`. Ver §"Patrón validate + throw" arriba.
-- Si sobrescribes `insert/update/remove`, **MUST** poner tú el `validateXxx(...).ifPresent(throwIfInvalid)` como primera línea: como ya **no** llamas a `super.*`, nadie más lo hace por ti.
-- **MUST NOT** usar `throw new IllegalArgumentException(...)` para este patrón — la forma canónica es `BusinessMessages::throwIfInvalid`.
-
 ### Errores de negocio
-Los métodos de validación **nunca lanzan `BusinessException`**: acumulan en `BusinessMessages` y devuelven `Optional`. El controlador decide cómo mostrar los errores.
+Los métodos de validación **nunca lanzan `BusinessException`**: acumulan en `BusinessMessages` y devuelven `Optional`; el controlador decide cómo mostrar los errores.
 
-Un solo error:
-```java
-messages.add(new BusinessMessage("campo", "Mensaje del error"));
-```
-
-Varios errores:
 ```java
 messages.add(new BusinessMessage("campoA", "Es requerido"));
 messages.add(new BusinessMessage("campoB", "No puede estar vacío"));
@@ -427,9 +375,8 @@ return messages.isValid() ? Optional.empty() : Optional.of(messages);
 
 ### Obtener otro servicio desde un servicio
 
-**Esta regla aplica ÚNICAMENTE a `ModelService`** (servicios que extienden `ModelService<T>` / `DefaultModelService<T>` y viven en `service.impl`). Para clases que **no** son `ModelService` (infraestructura, callbacks, helpers, implementaciones de interfaces de terceros, etc.) sí está permitido inyectar con `@Inject` y registrar el binding en un módulo Guice del paquete `module/` del subsistema.
-
-**NUNCA** inyectar un `ModelService` con `@Inject` — ni dentro de otro servicio ni en un controlador. Siempre se usa `ModelServiceFactory`:
+**NUNCA** inyectar un `ModelService` con `@Inject` — ni en otro servicio ni en un controlador.
+Siempre se usa `ModelServiceFactory`:
 
 ```java
 // MAL — prohibido para ModelService
@@ -444,7 +391,8 @@ ModelServiceFactory modelServiceFactory;
 final OtroModelService otroServicio = (OtroModelService) modelServiceFactory.resolve(OtraEntidad.class);
 ```
 
-Para clases que **no son `ModelService`** (p. ej. `MailSender`, un `AlmacenClaveLoader`, un cliente HTTP de terceros…) el patrón normal de Guice es válido:
+La prohibición aplica **únicamente** a `ModelService`.
+Para clases que **no** lo son (infraestructura, callbacks, terceros: `MailSender`, un `AlmacenClaveLoader`, un cliente HTTP…) sí se inyecta con `@Inject`, con su binding en `module/<Subsistema>Module.java` (→ `SKILL.md` §`module/`).
 
 ```java
 // BIEN — clase que NO es ModelService: @Inject + binding en el módulo del subsistema
@@ -452,61 +400,53 @@ Para clases que **no son `ModelService`** (p. ej. `MailSender`, un `AlmacenClave
 private MailSender mailSender;
 ```
 
-Con su binding correspondiente en `module/<Subsistema>Module.java` — sin necesidad de registrarlo en `SecretariaVirtualModule`: el módulo extiende `AxelorModule` y Axelor lo descubre automáticamente.
-
-> **CRITICAL** → la forma de binding (`bind(Clase)`, `bind(Iface).to(Impl)`, `.toProvider(...)`, `@Provides`) **no** es intercambiable. Si la clase necesita valores de **configuración** o de **runtime** (no otros beans), un `bind(...).to(...)` directo falla en arranque con `Guice/MissingConstructor` y **MUST** usarse un `Provider`. Lee `[[k-guice]]` antes de escribir cualquier binding cuya construcción no sea trivial.
+Forma de binding y cuándo hace falta un `Provider` → `[[k-guice]]`.
 
 ## `allowPropertiesXxx` y campos `servidor`
 
-> **CRITICAL** → la decisión sobre qué forma usar (`createAllowProperties` vs `createAllowAllProperties`) y cómo asignar incondicionalmente los campos `servidor` en la acción está descrita en `[[k-secure-coding]]` §3. Es lectura **obligatoria** al implementar o revisar cualquier `allowPropertiesXxx` o cualquier acción que toque campos `servidor`.
+**CRITICAL** → qué forma usar (`createAllowProperties` vs `createAllowAllProperties`) y cómo asignar incondicionalmente los campos `servidor` en la acción está en `[[k-secure-coding]]` §3: lectura **obligatoria** al implementar o revisar cualquier `allowPropertiesXxx` o acción que toque campos `servidor`.
 
-**Cuándo hace falta.** `AllowProperties` es la whitelist del bind **cliente→entidad**: filtra el mapa JSON del request antes de copiarlo sobre el bean. El criterio es **qué recibe la acción**, no quién la llama:
+`AllowProperties` es la whitelist del bind **cliente→entidad**: filtra el mapa JSON del request antes de copiarlo sobre el bean.
+El criterio es **qué recibe la acción**, no quién la llama:
 
 - **MUST** declararlo la acción que recibe la **entidad construida desde el request** (el controlador la obtiene con `actionRequestHelper.getModel(...)`).
-- **MUST NOT** declararlo la acción de **parámetros escalares**: no hay mapa del cliente que filtrar, así que la whitelist no protegería nada.
+- **MUST NOT** declararlo la acción de **parámetros escalares** (`String dni`, `Long centroId`): no hay mapa del cliente que filtrar.
 
 - ✅ CORRECTO: `reenviar(Correo entidad, Correo original)` declara `allowPropertiesReenviar()` (el controlador construye el `Correo` con `getModel(...)`).
 - ✅ CORRECTO: `getSituacionFirmaByDni(String dni)` **sin** `allowProperties` (recibe un escalar; el `@CallMethod` es de tipo 2/3 y no toca ninguna entidad).
 - ❌ INCORRECTO: `allowPropertiesGetSituacionFirmaByDni()` (no hay entidad que filtrar; el método no protege nada).
 
-Estructuralmente:
-
-- El interface declara `AllowProperties allowPropertiesMiAccion()` para cada acción que recibe la entidad del request.
-- La `*Impl` ubica su implementación en el bloque (3) `AllowProperties` (ver §"Estructura de la implementación").
-- El controlador la consume con `service.allowPropertiesMiAccion()` (nunca construye el `AllowProperties` inline con `Map.of(...)`).
+La `*Impl` lo implementa en el bloque (3) `AllowProperties`; cómo lo consume el controlador (`service.allowPropertiesMiAccion()`, nunca inline) → `controladores.md` §"ActionRequestHelper y ActionResponseHelper".
 
 
 ## Checklist 
-Checklist única para desarrollar y revisar `*Service` / `*ServiceImpl`. Cada ítem es un tipo de problema concreto observado en revisiones reales o una regla obligatoria del patrón.
+Checklist única para desarrollar y revisar `*Service` / `*ServiceImpl`.
 
 ### Estructura básica
 
-- [ ] La interfaz extiende `ModelService<T>` del paquete `com.axelor.db.modelservice`.
-- [ ] La implementación extiende `DefaultModelService<T>` e implementa la interfaz.
-- [ ] La implementación está en `service.impl.MiEntidadServiceImpl` para que `ModelServiceFactory` la descubra sin registro explícito.
-- [ ] El constructor tiene la firma `(Class<T> model, Repository<T> repository)` y llama a `super(model, repository)`.
+- [ ] La interfaz extiende `ModelService<T>` de `com.axelor.db.modelservice`; la implementación extiende `DefaultModelService<T>` e implementa la interfaz.
+- [ ] La implementación está en `service.impl.MiEntidadServiceImpl` y su constructor es `(Class<T> model, Repository<T> repository)` → `super(model, repository)`.
 
 ### Interface (`*Service`)
 
-- [ ] Por cada acción propia del subsistema `miAccion(...)` está declarado su `validateMiAccion(...)` con la **misma firma de parámetros** y retorno `Optional<BusinessMessages>`.
-- [ ] Por cada acción propia que recibe la **entidad construida desde el request** está declarado su `allowPropertiesMiAccion()` (retorno `AllowProperties`). Las acciones de parámetros escalares (`String dni`, `Long centroId`) **NO** lo declaran.
-- [ ] **NO** re-declara `validateInsert/Update/Remove` ni `allowPropertiesInsert/Update/Remove`: vienen de `ModelService<T>` con defaults en `DefaultModelService<T>`.
-- [ ] **NO** declara `validateXxx` / `allowPropertiesXxx` cuyo cuerpo en la `*Impl` será un stub vacío (`Optional.empty()` / default). Esos casos se quedan con el heredado.
-- [ ] **NO** tiene acciones cuyo retorno `Optional<BusinessMessages>` las haga "validadores disfrazados" duplicando el `validate*` del par. O es acción, o es validador.
+- [ ] Por cada acción propia `miAccion(...)` está declarado su `validateMiAccion(...)` con la **misma firma de parámetros** y retorno `Optional<BusinessMessages>`.
+- [ ] Por cada acción que recibe la **entidad construida desde el request** está declarado su `allowPropertiesMiAccion()`; las de parámetros escalares **NO** lo declaran.
+- [ ] **NO** re-declara `validateInsert/Update/Remove` ni `allowPropertiesInsert/Update/Remove`.
+- [ ] **NO** declara `validateXxx` / `allowPropertiesXxx` cuyo cuerpo en la `*Impl` será un stub vacío (`Optional.empty()` / default): esos casos se quedan con el heredado.
+- [ ] **NO** tiene acciones cuyo retorno `Optional<BusinessMessages>` las haga "validadores disfrazados" duplicando el `validate*` del par: o es acción, o es validador.
 - [ ] Si el insert necesita parámetros especiales, se crea un `record` DTO en el paquete del servicio.
-- [ ] La interfaz declara primero las acciones, luego las validaciones y luego los `allowProperties`, cada bloque en el orden de las acciones, separados por dos líneas en blanco y sin comentarios.
+- [ ] Declara primero las acciones, luego las validaciones y luego los `allowProperties`, cada bloque en el orden de las acciones, separados por dos líneas en blanco y sin comentarios.
 
 ### Implementación (`*ServiceImpl`)
 
-- [ ] **NO** sobrescribe `insert/update/remove` salvo que añada lógica real (`fireActionRule_*`, decoración del bean). Si no la añade, los hereda de `DefaultModelService` (que ya hace `validate + repository.save/remove`).
-- [ ] Si sobrescribe `insert/update/remove`, **SÍ** pone `validateXxx().ifPresent(throwIfInvalid)` como primera línea y persiste con `repository.save/remove` — **NUNCA** `super.insert/update/remove`.
-- [ ] Tiene `@Override` en cada método que sobrescribe del interface o de la clase padre (acciones, `validateXxx`, `allowPropertiesXxx`).
-- [ ] Cada acción propia empieza con `validateMiAccion(...).ifPresent(BusinessMessages::throwIfInvalid);`. **NO** usa `throw new IllegalArgumentException(...)` ni `BusinessException` directamente para esto.
-- [ ] La acción **NO** incluye comprobaciones inline (`if (...) throw new BusinessException(...)`) que pertenecen al validador. Se delegan a `validateMiAccion` y se acumulan en `BusinessMessages`.
-- [ ] Las validaciones devuelven `Optional<BusinessMessages>`. **Nunca** lanzan `BusinessException` ni `IllegalArgumentException`.
-- [ ] Cada acción que persiste lo hace de verdad (**NO** devuelve la entidad sin persistir) con `repository.save(...)` / `repository.remove(...)`. **NUNCA** llama a `super.insert/update/remove` (prohibido en toda la `*Impl`, también en las sobrescrituras de `insert/update/remove` y sus overloads). Ver §"Persistir: siempre `repository`, nunca `super.*`".
-- [ ] Los `ModelService` adicionales **nunca** se inyectan con `@Inject` — se obtienen con `modelServiceFactory.resolve(OtraEntidad.class)`. Las dependencias que **no** son `ModelService` (infraestructura, terceros) sí pueden inyectarse con `@Inject`.
-- [ ] Las consultas JPA con `.filter()/.bind()` **nunca** están inline — se definen como `<finder>` en el XML de dominio o como métodos en el repositorio.
+- [ ] **NO** sobrescribe `insert/update/remove` salvo que añada lógica real (`fireActionRule_*`, decoración del bean).
+- [ ] Cada acción (propia o sobrescritura) empieza con `validateXxx(...).ifPresent(BusinessMessages::throwIfInvalid);` y persiste de verdad (**NO** devuelve la entidad sin persistir) con `repository.save/remove`, **NUNCA** `super.insert/update/remove`.
+- [ ] Tiene `@Override` en cada método que sobrescribe de la interfaz o de la clase padre.
+- [ ] La acción **NO** incluye comprobaciones inline (`if (...) throw new BusinessException(...)`) que pertenecen al validador.
+- [ ] Las validaciones devuelven `Optional<BusinessMessages>`; **nunca** lanzan `BusinessException` ni `IllegalArgumentException`.
+- [ ] Los `ModelService` adicionales **nunca** se inyectan con `@Inject`: se obtienen con `modelServiceFactory.resolve(OtraEntidad.class)`; las dependencias que **no** son `ModelService` sí.
+- [ ] Las consultas JPA con `.filter()/.bind()` **nunca** están inline: `<finder>` en el XML o método del repositorio.
+- [ ] Ningún `fireActionRule_` es el cuerpo de la acción que lo dispara (aunque dos acciones lo compartan) ni mecánica técnica (transacción, rollback, estado de error): pasa las dos pruebas de `[[k-validaciones]]` `reglas-negocio.md` §1.0.
 
 ### Orden de los métodos en la `*Impl`
 
@@ -519,8 +459,7 @@ Checklist única para desarrollar y revisar `*Service` / `*ServiceImpl`. Cada í
 - [ ] Los helpers privados que devuelven `Optional<BusinessMessages>` están en `Métodos de Validación`, no en `Otras funciones`.
 - [ ] Ningún método tiene `;` sobrante tras la `}` de cierre.
 - [ ] Nomenclatura `fireActionRule_<NombreEnPascalCase>` consistente (no `fireActionRule_asignarCosa` con minúscula tras el guion bajo).
-- [ ] Ningún `fireActionRule_` es el cuerpo de la acción que lo dispara (aunque dos acciones lo compartan) ni mecánica técnica (transacción, rollback, estado de error): pasa las dos pruebas de `[[k-validaciones]]` `reglas-negocio.md` §1.0.
 
 ### Seguridad — `allowPropertiesXxx` y campos `servidor`
 
-- [ ] Las reglas de elección (`createAllowProperties` whitelist vs `createAllowAllProperties` abierto) y de asignación incondicional de campos `servidor` están en `[[k-secure-coding]]` §3 y **MUST** aplicarse. Aplica los detectores mecánicos del §3.4 al revisar.
+- [ ] Aplica `[[k-secure-coding]]` §3 (elección de forma y asignación incondicional de campos `servidor`) y sus detectores mecánicos del §3.4 al revisar.

@@ -7,29 +7,22 @@
 
 ---
 
-The repository classes provides data access and manipulation methods for the domain
-models.
+Atributo `repository` de `<entity>`:
 
-The `repository` attribute on `<entity>` can be used to customize the repository
-class generation.
+- `default` - genera la clase repositorio (valor por defecto)
+- `abstract` - genera solo `Abstract<Entidad>Repository`; la implementación concreta la escribe el módulo
+- `none` - no genera repositorio
 
-- `default` - generate default repository class (it's default behavior)
-- `abstract` - generate abstract repository class (module may provide concrete implementation)
-- `none` - do not generate repository class (if not required or module provides custom repository class)
+Generar solo los repositorios necesarios; si hacen falta métodos extra, `abstract` + implementación concreta (más legible y mejor soportado por el IDE que `<extra-code>`).
+Solo una implementación de cada repositorio puede estar bound en Guice.
 
-Repository classes are further customized with `<finder>` and `<extra-code>` sections.
-However, it's always advisable to generate only required repositories and if extra
-features are required generate abstract repository and provide concrete implementation
-with more features.
-
-Modules can provide different implementation of a repository and configure them
-using Guice module (however, only one implementation can be bound).
+En el proyecto: cuándo es obligatorio `repository="abstract"` y dónde vive la implementación (`db/repo`) → `SKILL.md` §"`db/`"; las consultas con `filter`/`bind` van en el repositorio, nunca en el servicio → `servicios.md` §"Las consultas con filtros van en el repositorio, nunca en el servicio".
 
 ---
 
 ## Finders
 
-The `<finder-method>` tag can be used to define finder methods for the repository classes.
+`<finder-method>` dentro de `<entity>` define métodos de búsqueda del repositorio.
 
 | Attribute | Description |
 |---|---|
@@ -41,18 +34,14 @@ The `<finder-method>` tag can be used to define finder methods for the repositor
 | `cacheable` | whether the select query used is cacheable |
 | `flush` | whether the query flush mode is auto (default true) |
 
-The finder method parameters are specified by the `using` attribute value
-(comma-separated list). A parameter can be a field name defined above or/and
-a definition in the format `type:name` where `type` can be either of the
-following type:
+`using` es una lista separada por comas: cada elemento es un nombre de campo de la entidad o `type:name`, con `type` uno de:
 
 - `int`, `long`, `double`, `boolean`
 - `Integer`, `Long`, `Double`, `Boolean`
 - `String`, `BigDecimal`
 - `LocalDate`, `LocalTime`, `LocalDateTime`, `DateTime`
 
-If all the parameters are field names and `filter` is not given then an
-ANDed filter on the given names is generated.
+Si todos los parámetros son nombres de campo y no hay `filter`, se genera un filtro AND sobre ellos.
 
 examples:
 
@@ -72,12 +61,8 @@ examples:
 
 ## Extra Code
 
-The `<extra-import>` and `<extra-code>` tags are used to define additional code
-to be included in generated repository classes.
-
-Don't use this feature extensively. Use abstract repository class and provide
-more features using concrete implementation. This is more readable and better
-supported in IDE code editors.
+`<extra-imports>` y `<extra-code>` añaden código a la clase repositorio generada.
+No abusar: preferir `repository="abstract"` + implementación concreta.
 
 example:
 
@@ -113,7 +98,7 @@ public Title saveAndLog(Title title) {
 </extra-code>
 ```
 
-However, the same thing can be achieved like this:
+Equivalente con repositorio abstracto:
 
 ```xml
 <entity name="Title" repository="abstract">
@@ -121,7 +106,7 @@ However, the same thing can be achieved like this:
 </entity>
 ```
 
-and a concrete implementation of generated `AbstractTitleRepository` like this:
+y la implementación concreta de `AbstractTitleRepository` (en el proyecto, en `db/repo`):
 
 ```java
 package com.axelor.contact.db.repo;
@@ -151,4 +136,3 @@ public class TitleRepository extends AbstractTitleRepository {
   }
 }
 ```
-

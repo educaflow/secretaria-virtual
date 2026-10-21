@@ -17,15 +17,7 @@
 
 ---
 
-The form view shows a single record in form layout. It's the main view to see
-a record with details.
-
-Form view has two modes:
-
-- `readonly` - mode shows fields values as html text
-- `editable` - mode shows field editors with values
-
-A form view is defined like this:
+The form view shows a single record. Modes: `readonly` (field values as html text) and `editable` (field editors).
 
 ```xml
 <form name="contact-form" title="Contact" model="com.axelor.contact.db.Contact"> <!-- 1 -->
@@ -81,7 +73,7 @@ A form view is defined like this:
 6. a panel-related can be used to show o2m/m2m fields
 7. a panel to show in the right sidebar
 
-Form view can have the following attributes:
+Form attributes:
 
 | Attribute | Description |
 |---|---|
@@ -105,17 +97,11 @@ Form view can have the following attributes:
 | `canAttach` | whether to allow attaching files to record (JavaScript expression) |
 | `width` | The preferred width style of the view: `mini`, `mid`, `large` or `*` (occupy all the available width). |
 
-The form uses responsive layout that adjusts according to the available screen
-size. The form is divided into 12 columns. The first 8 columns are used to place
-main panels and the rest 4 columns are used to place the sidebar panels.
-If sidebar panels are not provided the normal panels will occupy all the 12
-columns.
+Responsive layout of 12 columns: the first 8 hold the main panels and the last 4 the sidebar panels; without sidebar panels the main panels take all 12.
 
 ---
 
 ## Panels
-
-Let's see each type of panel.
 
 - `panel` - panel with 12 columns, generally used to put simple fields
 - `panel-tabs` - contains other panels which are shown as notebook tabs
@@ -125,8 +111,6 @@ Let's see each type of panel.
 - `panel-dashlet` - dashlet panel can be used to embed other views
 
 ### Panel
-
-A `panel` can have the following attributes:
 
 | Attribute | Description |
 |---|---|
@@ -159,8 +143,7 @@ A `panel` can have the following attributes:
 
 ### Panel Tabs
 
-A `panel-tabs` contains other panels which are shown as notebook tabs. It includes
-all `panel` attributes except for `itemSpan`, `title` and `showTitle`.
+Other panels shown as notebook tabs. All `panel` attributes except `itemSpan`, `title` and `showTitle`.
 
 ```xml
 <panel-tabs>
@@ -173,10 +156,7 @@ all `panel` attributes except for `itemSpan`, `title` and `showTitle`.
 
 ### Panel Stack
 
-A `panel-stack` contains other panels. It is a stack of panels and child panels
-are placed one by one.
-
-It include all `panel` attributes except for `itemSpan`, `title` and `showTitle`.
+Child panels placed one by one. All `panel` attributes except `itemSpan`, `title` and `showTitle`.
 
 ```xml
 <panel-stack showIf="color">
@@ -188,11 +168,7 @@ It include all `panel` attributes except for `itemSpan`, `title` and `showTitle`
 
 ### Panel Related
 
-A `panel-related` is used to put o2m/m2m fields. It shows a separate panel bellow
-the normal panels with a grid widget having fields defined inside.
-
-It includes all `panel` and `relational` attributes except for `itemSpan`.
-A `panel-related` includes the following attributes:
+Grid widget for o2m/m2m fields, shown below the normal panels. All `panel` and `relational` attributes except `itemSpan`, plus:
 
 | Attribute     | Description                                                                                               |
 |---------------|-----------------------------------------------------------------------------------------------------------|
@@ -217,13 +193,9 @@ A `panel-related` includes the following attributes:
 </panel-related>
 ```
 
-> **Note:** See widgets [Tags](../web-client/widgets.md#tags), [MasterDetail](../web-client/widgets.md#masterdetail), [Expandable](../web-client/widgets.md#expandable) and [TreeGrid](../web-client/widgets.md#treegrid) for usage and available widget attributes.
+> **Note:** See widgets [Tags](widgets.md#tags), [MasterDetail](widgets.md#masterdetail), [Expandable](widgets.md#expandable) and [TreeGrid](widgets.md#treegrid) for usage and available widget attributes.
 
 ### Panel Include
-
-A `panel-include` includes another panel form.
-
-A `panel-include` can have following attributes:
 
 | Attribute | Description |
 |---|---|
@@ -237,9 +209,7 @@ A `panel-include` can have following attributes:
 
 ### Panel Dashlet
 
-A `panel-dashlet` can be used to embed other views like chart, portlet, iframe…
-
-A `panel-dashlet` can have following attributes:
+Embeds other views (chart, portlet, iframe…).
 
 | Attribute | Description |
 |---|---|
@@ -266,8 +236,6 @@ A `panel-dashlet` can have following attributes:
 
 ## Panel Widgets
 
-The `panel` can use the following widgets:
-
 - `menu` - define a custom menu for the panel
 - `field` - binds a model field, automatically selects appropriate widget
 - `spacer` - can be used to skip a cell
@@ -282,21 +250,13 @@ The `panel` can use the following widgets:
 - `panel-include` - an embedded panel-include
 - `panel-related` - an embedded panel-related
 
-The field has few properties, but most common of them are:
-
-- `name` - name of the widget
-- `hidden` - whether the widget is hidden
-- `readonly` - whether the widget is readonly
-- `required` - whether the field is required
+Most common field properties: `name`, `hidden`, `readonly`, `required`.
 
 ---
 
 ## Dummy fields
 
-Form view can have dummy fields. These fields are not bound to any of the model
-fields but used to provide additional context.
-
-Dummy fields can be specified like:
+Fields not bound to the model, used to provide additional context.
 
 ```xml
 <!-- string field if type is not specified -->
@@ -308,14 +268,12 @@ Dummy fields can be specified like:
 <field name="some" type="many-to-one" x-target="com.axelor.contact.db.Contact" x-target-name="fullName" />
 ```
 
-Dummy field can also have `x-dirty="false"` attribute to avoid dirty flag on the form when
-that field is updated.
+`x-dirty="false"` avoids the dirty flag on the form when the field is updated.
 
-The legacy way is to prefix field name with `$`. The rules are:
+Legacy way: `$` prefix on the field name (deprecated, scheduled to be removed). Rules:
 
-- in server side, setting the dummy field value, use `$` prefix but when accessing the dummy field value,
-  don't use `$` prefix.
-- in client side, always accessing the dummy field value with the `$` prefix.
+- server side: set the value with the `$` prefix, read it without it.
+- client side: always access it with the `$` prefix.
 
 ```xml
 <!-- avoid dirty flag, using `x-dirty="false"` attribute
@@ -324,13 +282,11 @@ or prefix the field name with `$` -->
 <field name="$another" type="integer"/>
 ```
 
-> **Note:** The legacy dirty checking behavior of the `$` prefixed fields is now deprecated and is scheduled to be removed.
-
 ---
 
 ## Field editor
 
-We can define custom editor for fields using `<editor>` child element on a field.
+Custom editor with an `<editor>` child element on a field.
 
 ```xml
 <!-- editor for a computed field -->
@@ -362,7 +318,7 @@ We can define custom editor for fields using `<editor>` child element on a field
 </field>
 ```
 
-The `editor` can have the following properties:
+`editor` properties:
 
 - `layout` - alternative layout (`panel` (default) or `table`)
 - `onNew` - an action to call when creating new record (only for one-to-many editors)
@@ -370,27 +326,19 @@ The `editor` can have the following properties:
 - `x-show-titles` - whether to show titles on editor fields
 - `x-show-on-new` - whether to show the editor when creating new record
 
-The `toggle` widget is specifically created for one-to-many editors to set boolean flags on the record.
-The `toggle` widget has following attributes:
+`toggle` widget (boolean flags in one-to-many editors):
 
 - `x-icon` - the icon to show when field value is not set or `false`
 - `x-icon-active` - the icon to show when field value is `true`
 - `x-exclusive` - if `true` than the field of only this line of o2m list can be `true`
 
-The `editor` can use the following widgets:
-
-- `field` - binds a model field, automatically selects appropriate widget
-- `button` - a button widget that executes some action
-- `spacer` - can be used to skip a cell
-- `separator` - can be used to define a boundary
-- `label` - can be used to set a static label
-- `panel` - an embedded panel
+Widgets allowed in an `editor`: `field`, `button`, `spacer`, `separator`, `label`, `panel`.
 
 ---
 
 ## Field viewer
 
-We can define custom viewer for fields using `<viewer>` child element on a field.
+Custom template with a `<viewer>` child element on a field.
 
 ```xml
 <!-- custom viewer on a normal field -->
@@ -421,12 +369,9 @@ We can define custom viewer for fields using `<viewer>` child element on a field
 </field>
 ```
 
-The viewer uses template to render the values.
+Fields used by the viewer but not in the form view MUST be listed, comma separated, in `depends=""`.
 
-If viewer uses fields not in current form view, they should be listed as a comma
-seperated list of fields with `depends=""` attribute.
-
-The viewer template can have following helper functions to render values:
+Template helpers:
 
 - `$get(name)` - get the nested value
 - `$moment(date)` - covert date value to `moment.js` instance
@@ -438,7 +383,7 @@ The viewer template can have following helper functions to render values:
 
 ## Field tooltip
 
-We can define a details template on a field to show extra information about the cell with mouse over.
+A `<tooltip>` template on a field shows extra information on mouse over.
 
 ```xml
 <field name="customer">
@@ -451,4 +396,3 @@ We can define a details template on a field to show extra information about the 
   </tooltip>
 </field>
 ```
-

@@ -1,22 +1,12 @@
 # Plantilla de diseño de un tipo de expediente — guía e índice
 
-Esta carpeta de plantillas define **todo lo específico de convertir una especificación funcional en el DISEÑO de un trámite y de su tipo de expediente** (la carpeta `tramites/<tramite>/` y su carpeta de versión `<vN>/`). El skill `sdd-designer` aporta solo el **flujo** (localizar la spec, decidir modo, lanzar los diseñadores en paralelo, elegir el mejor con un juez, enriquecer, verificar/corregir, describir y verificar los tests unitarios, cerrar) y es **agnóstico**: no sabe nada de qué se diseña. Lo lee todo de aquí.
+Esta carpeta define todo lo específico de convertir una especificación funcional en el DISEÑO de un trámite y de su tipo de expediente (`tramites/<tramite>/` y su carpeta de versión `<vN>/`); el skill `sdd-designer` aporta solo el flujo y lo lee todo de aquí.
 
-Este `README.md` es **el único fichero que el motor conoce por nombre**. **Lo leen los nueve roles de subagente**, y cada uno hace una tarea distinta sobre el mismo diseño:
+Este `README.md` es el único fichero que el motor conoce por nombre y lo leen los nueve roles de subagente (§2), cada uno para una tarea distinta.
+A través de él cada subagente lee solo los ficheros de esta carpeta que su tarea necesita (§1, §2).
+**MUST NOT** copiarse ningún bloque explicativo de esta plantilla al `design.md` de salida.
 
-- **diseñador** — **crea** un diseño completo desde cero (§2.1).
-- **juez** — **elige** entre dos diseños, detallando las ventajas **y los defectos** de cada uno (§2.2).
-- **verificador** — **busca problemas** en el diseño ganador y los reporta (§2.3).
-- **corrector** — **corrige** los problemas reportados e **incorpora** las mejoras del enriquecedor (§2.4).
-- **enriquecedor** — **detecta** qué ventajas de los descartados incorporar y qué **defectos del propio ganador** siguen presentes (§2.5).
-- **test-unitarios** — **escribe** `design/test-unit-desc.md` (§2.6).
-- **verificador-test-unitarios** — **comprueba** que `test-unit-desc.md` es coherente con el diseño (§2.7).
-- **corrector-test-unitarios** — **corrige** `test-unit-desc.md` (§2.8).
-- **crítico** — **critica** la calidad del diseño ganador con **una sola lente**; hay un crítico por lente (§2.9).
-
-A través de este README cada subagente descubre y lee **solo los ficheros de esta carpeta que su tarea necesita** (§1, §2). **MUST NOT** copiarse ningún bloque explicativo de esta plantilla al `design.md` de salida.
-
-> **Contrato fijo (lo garantiza el motor, no lo cambia esta plantilla):** la entrada es `specification.md` (frontmatter `type: specification`) y la salida es una **carpeta `design/`** dentro de la carpeta de la iniciativa, cuyo índice es `design.md` con frontmatter `type: design` más la clave `template:` copiada del `specification.md` de la iniciativa. Todo lo demás (el resto de la estructura de `design/`, la conversión spec→diseño, la validación, los tests) lo define esta plantilla.
+> **Contrato fijo (lo garantiza el motor, no lo cambia esta plantilla):** la entrada es `specification.md` (frontmatter `type: specification`) y la salida es una carpeta `design/` en la carpeta de la iniciativa, cuyo índice es `design.md` con frontmatter `type: design` más la clave `template:` copiada del `specification.md` (→ `sdd-designer/SKILL.md` §1.2/§2.2). Todo lo demás lo define esta plantilla.
 
 ---
 
@@ -24,37 +14,35 @@ A través de este README cada subagente descubre y lee **solo los ficheros de es
 
 **CRITICAL.** Esta plantilla describe **el patrón**, nunca un trámite concreto.
 
-- **MUST NOT** aparecer en la parte normativa el nombre de ningún trámite, fase, estado, evento, campo, enum, perfil, panel ni documento reales. Se usan los **placeholders** de `design-contract.md` §0.1 (`<tramite>`, `<Code>`, `<vN>`, `<VN>`, `<Entidad>`, `<FASE>`/`<fase>`, `<ESTADO>`, `<EVENTO>`, `<PERFIL>`, `<campo>`, `<panel>`, `<doc>`).
-- **MUST NOT** escribirse ninguna regla que solo valga para un número fijo de fases, estados, eventos, documentos PDF, perfiles o registros. El patrón **MUST** funcionar con **1, 2, 3 o N fases**; con **0, 1 o N** documentos PDF; con firma **en cliente, en servidor, en ambas o en ninguna**; con **0, 1 o N** registros de entrada/salida; con estados **con y sin** `profile`; con eventos **con y sin** guarda.
-- Todo ejemplo **MUST** ir encerrado en un bloque que empiece por `> **Ejemplo** (ilustrativo, NO normativo):`, y con nombres **inventados**.
-- El **diseño producido**, en cambio, es concreto: usa los nombres reales que la especificación fija. La regla de generalidad aplica a la **plantilla**, no a su salida.
+- **MUST NOT** aparecer en la parte normativa el nombre de ningún trámite, fase, estado, evento, campo, enum, perfil, panel ni documento reales: se usan los placeholders de `design-contract.md` §0.1.
+- **MUST NOT** escribirse ninguna regla que solo valga para un número fijo de fases, estados, eventos, documentos PDF, perfiles o registros. El patrón **MUST** funcionar con 1..N fases; 0..N documentos PDF; firma en cliente, en servidor, en ambas o en ninguna; 0..N registros de entrada/salida; estados con y sin `profile`; eventos con y sin guarda.
+- Todo ejemplo **MUST** ir en un bloque que empiece por `> **Ejemplo** (ilustrativo, NO normativo):`, con nombres inventados.
+- El diseño producido, en cambio, es concreto, con los nombres reales que fija la especificación: la generalidad aplica a la plantilla, no a su salida.
 
 ---
 
 ## 1. Ficheros de esta carpeta de plantillas
 
-El motor abre `README.md` y, a través de él, los subagentes usan los demás. **MUST NOT** copiarse ninguno al output.
+**MUST NOT** copiarse ninguno al output.
 
 | Fichero | Qué define | Quién lo lee |
 |---|---|---|
-| `README.md` | **Esta guía/índice**: contrato fijo, reparto por rol, estructura de salida, contexto del proyecto a cargar y las partes condicionales del diseño. | Los **nueve** roles (es el contrato que el motor nombra). |
-| `design-contract.md` | **Qué produce el diseño y cómo**: la estructura de `design/` (§1), las 15 secciones obligatorias del `design.md` (§2), qué se materializa verbatim y qué se describe, la máquina de estados y el `.puml`, el modelo, los documentos PDF, la tabla de ficheros, el orden de los pasos, la especificación quirúrgica del `InitialEventManagerImpl` y de los `PhaseEventManagerImpl` (con la **notación de acciones** de los `trigger*`), el **DSL del `StateEventValidatorImpl`**, el reparto de reglas por capa, la asignación de perfiles y el **checklist del diseñador**. | El **diseñador** (para producir); el **juez** y el **enriquecedor** (como criterios); el **verificador** (para saber qué *debería* existir); el **corrector** (la regla a la que ajustar cada corrección); los tres roles de tests unitarios (§15.2). |
-| `vistas.md` | **Parte del diseño — las vistas**: el formato **preprocesado** de las vistas de un tipo de expediente (form plantilla `exp-<Entidad>-Templates` de la raíz de la versión, `<form state= profile=>` por estado en cada fase, `<include-panels>` y el prefijo `-`, `<footer>` y botones, cabecera `header`), la maquetación de los paneles con **ASCII Layout** (§2.7, la única pieza de `k-vistas` que sí aplica), las reglas duras verificadas por test (X1–X3, Y1–Y3), los patrones (visor de PDF, firma en cliente) y su checklist (§8). | El **diseñador** (materializa cada `views.xml` y pasa §8); el **juez** y el **enriquecedor** (criterios sobre vistas); el **verificador** (reaplica §4 y §8); el **corrector** (si un fallo afecta a una vista); los roles de tests (por qué botón se dispara cada evento). |
-| `validacion.md` | **Reglas de verificación**: la validación **mecánica** de cada XML materializado (qué se valida contra XSD y qué solo se comprueba bien formado) y la lista numerada de **comprobaciones semánticas**, cada una con qué se mira, qué es fallo y cuál es la corrección esperada. | El **verificador** (la aplica entera, ejecutando él mismo los comandos con `Bash`); el **corrector** (para entender por qué cada cosa es un fallo y cuál es la corrección esperada). |
-| `tests-e2e.md` | **Parte del diseño — tests E2E**: el contrato de `design/test-e2e-desc.md` (un escenario por transición y por perfil, datos de demo, plantilla exacta, trazabilidad `ESC-NNN → test`, checklist). Es **contrato fijo hacia abajo**: lo consume `/sdd-debug-with-test-e2e-desc`. | El **diseñador** (lo produce); el **verificador** (comprueba cobertura y formato); el **corrector** (si un fallo afecta a `test-e2e-desc.md`). |
-| `tests-unitarios.md` | **Parte del diseño — tests unitarios**: el contrato de `design/test-unit-desc.md`, que en un tipo de expediente es una **declaración explícita de que no procede** (con su motivo, su plantilla literal y el criterio de excepción para clases auxiliares propias), más las **comprobaciones de coherencia** que aplica su verificador. | El **test-unitarios** (lo produce); el **verificador-test-unitarios** (aplica §4); el **corrector-test-unitarios** (la plantilla a la que ajustar la corrección). |
+| `README.md` | Esta guía/índice: contrato fijo, reparto por rol, estructura de salida, contexto del proyecto a cargar y partes condicionales del diseño. | Los nueve roles. |
+| `design-contract.md` | Qué produce el diseño y cómo: estructura de `design/` (§1), las 15 secciones del `design.md` (§2), qué se materializa verbatim y qué se describe, máquina de estados y `.puml`, modelo, documentos PDF, tabla de ficheros, orden de pasos, especificación quirúrgica del `InitialEventManagerImpl` y de los `PhaseEventManagerImpl` (notación de acciones de los `trigger*`), DSL del `StateEventValidatorImpl`, reparto de reglas, asignación de perfiles y checklist del diseñador (§17). | Diseñador (produce); juez y enriquecedor (criterio); verificador (qué debería existir); corrector (regla a la que ajustar); los tres roles de tests unitarios (§15.2). |
+| `vistas.md` | Las vistas, en formato preprocesado (form plantilla `exp-<Entidad>-Templates`, `<form state= profile=>` por estado, `<include-panels>` y prefijo `-`, `<footer>`, `header`), la maquetación ASCII Layout (§2.7, única pieza de `k-vistas` que aplica), las reglas duras X1–X3/Y1–Y3 (§4), los patrones (visor PDF, firma en cliente) y su checklist (§8). | Diseñador (materializa y pasa §8); juez y enriquecedor (criterio); verificador (§4 y §8); corrector (si el fallo afecta a una vista); roles de tests (qué botón dispara cada evento). |
+| `validacion.md` | Validación mecánica de cada XML (§1) y comprobaciones semánticas numeradas (§2), cada una con qué se mira, qué es fallo y la corrección esperada. | Verificador (entera, ejecutando él los comandos con `Bash`); corrector (por qué es fallo y corrección esperada). |
+| `tests-e2e.md` | Contrato de `design/test-e2e-desc.md` (escenario por transición y perfil, datos de demo, plantilla, trazabilidad `ESC-NNN → test`, checklist). Contrato fijo hacia abajo: lo consume `/sdd-debug-with-test-e2e-desc`. | Diseñador (produce); verificador (cobertura y formato); corrector (si el fallo afecta a `test-e2e-desc.md`). |
+| `tests-unitarios.md` | Contrato de `design/test-unit-desc.md`: en un tipo de expediente, declaración explícita de que no procede (motivo, plantilla literal, criterio de excepción) y las comprobaciones de coherencia de su verificador (§4). | test-unitarios (produce); verificador-test-unitarios (§4); corrector-test-unitarios (plantilla §3). |
 
-**MUST NOT** existir en esta carpeta ningún script de validación: la validación mecánica son comandos que `validacion.md` §1 escribe y que **ejecuta el verificador**.
+**MUST NOT** existir en esta carpeta ningún script de validación: los comandos los escribe `validacion.md` §1 y los ejecuta el verificador.
 
 ---
 
 ## 2. Tareas de los nueve roles
 
-El motor lanza nueve roles. Los nueve reciben las **mismas rutas de entrada** (este `README.md`, el `specification.md` y, si existe, `design-guidelines.md`), más su **entrada propia**; pero cada uno hace una tarea distinta y lee un subconjunto distinto de esta carpeta.
+Los nueve reciben las mismas rutas de entrada (este `README.md`, `specification.md` y, si existe, `design-guidelines.md`) más su entrada propia.
 
-> **Común a los nueve:** **MUST** leer este `README.md` y seguir desde él a los ficheros que su tarea necesite. **MUST NOT** usar `AskUserQuestion`. **MUST NOT** escribir, editar ni borrar nada fuera de su carpeta de trabajo (`design_<n>/` o `design/`): el diseño es un **plan**, y todo cambio en el árbol real se **describe**, nunca se aplica. En particular **MUST NOT** tocarse `src/**`, `build.gradle` ni `axelor-config.properties`.
-
-**Resumen por rol** (detalle en §2.1–§2.9):
+> **Común a los nueve:** **MUST** leer este `README.md` y seguir desde él a los ficheros que su tarea necesite. **MUST NOT** usar `AskUserQuestion`. **MUST NOT** escribir, editar ni borrar nada fuera de su carpeta de trabajo (`design_<n>/` o `design/`): el diseño es un plan y todo cambio en el árbol real se describe, nunca se aplica; en particular **MUST NOT** tocarse `src/**`, `build.gradle` ni `axelor-config.properties`.
 
 | Rol | Qué hace | Entrada propia | Lee de esta plantilla | Produce | Token de salida |
 |---|---|---|---|---|---|
@@ -68,80 +56,79 @@ El motor lanza nueve roles. Los nueve reciben las **mismas rutas de entrada** (e
 | **corrector-test-unitarios** (§2.8) | **Corrige** `test-unit-desc.md` | `design/test-unit-desc.md` + las líneas JSONL | `tests-unitarios.md` (plantilla §3) | `test-unit-desc.md` corregido en sitio | informe de lo corregido |
 | **crítico** (§2.9), uno por lente | **Critica** la calidad con una sola lente | `design/` + el rasero de su lente (§2.9) | `design-contract.md` (+ `vistas.md` si la crítica toca una vista) | la lista de críticas (no las aplica) | `OK-SIN-CRITICAS` o líneas JSONL `C-<lente>-NNN` |
 
-Solo el **diseñador** carga el contexto del proyecto de §4 y cada **crítico** el rasero de su lente (§2.9); los otros siete trabajan sobre lo que ya está en disco, salvo las lecturas puntuales del **verificador** que §4.3 autoriza expresamente.
+Solo el diseñador carga el contexto del proyecto de §4 y cada crítico el rasero de su lente (§2.9); los otros siete trabajan sobre lo que ya está en disco, salvo las lecturas del verificador que §4.3 autoriza.
 
 ### 2.1 Diseñador — crea el diseño
 
-**Tarea:** producir un diseño **completo y autosuficiente** del trámite y de su tipo de expediente en su carpeta `design_<n>/`, a partir del `specification.md` (y de las guías, si existen), siguiendo el contrato al pie de la letra.
+Produce en `design_<n>/` un diseño completo y autosuficiente del trámite y de su tipo de expediente a partir del `specification.md` (y las guías, si existen).
 
-- **Lee de esta plantilla:** `design-contract.md` (**siempre y entero**: qué producir, la estructura de `design/`, las 15 secciones del `design.md`, la notación de acciones, el DSL del validador, el orden de los pasos y el **checklist §17**); `vistas.md` (**siempre**: todo tipo de expediente tiene vistas, incluido su checklist §8); `tests-e2e.md` (**siempre**: `test-e2e-desc.md` lo escribe él).
-- **Carga además** el contexto del proyecto de §4 (skills + código real). Es el único rol que lo necesita para producir.
-- **Produce:** todos los ficheros de `design-contract.md` §1 — el índice `design.md`, los XML materializados verbatim, el `estados.puml`, un `fases/<fase>/views.xml` por cada fase y `test-e2e-desc.md` — más las partes condicionales de §5 cuando apliquen.
-- **MUST NOT** materializar ningún `.java` ni `.kt`: las clases se **describen** con precisión quirúrgica en el `design.md` (`design-contract.md` §10, §11, §12). La **única excepción** es el DSL del validador, que sí se escribe con su sintaxis literal.
-- **MUST NOT** escribir `design/test-unit-desc.md`: lo produce el rol **test-unitarios** en una fase posterior del motor.
-- **MUST NOT** inventar fases, estados, eventos, campos, perfiles ni documentos que la especificación no pida.
-- **MUST NOT** dar el diseño por terminado sin pasar el checklist de `design-contract.md` §17 y el de `vistas.md` §8 (**LIMIT**: 5 pasadas de autocorrección; lo que quede sin cumplir se anota en «Notas y supuestos»).
+- Lee **siempre y entero** `design-contract.md` (incluido el checklist §17), `vistas.md` (incluido el checklist §8) y `tests-e2e.md` (`test-e2e-desc.md` lo escribe él).
+- Carga además el contexto del proyecto de §4.
+- Produce todos los ficheros de `design-contract.md` §1 más las partes condicionales de §5 cuando apliquen.
+- **MUST NOT** materializar `.java`/`.kt` (única excepción: el DSL del validador) → `design-contract.md` §1.1/§1.2.
+- **MUST NOT** escribir `design/test-unit-desc.md` (§3).
+- **MUST NOT** inventar fases, estados, eventos, campos, perfiles ni documentos → `design-contract.md` §1.2.
+- **MUST NOT** dar el diseño por terminado sin pasar los checklists de `design-contract.md` §17 y `vistas.md` §8 (**LIMIT** 5 pasadas → `design-contract.md` §17; lo que quede se anota en «Notas y supuestos»).
 
 ### 2.2 Juez — elige entre dos diseños
 
-**Tarea:** dadas **dos** carpetas de diseño completas, decidir cuál cumple mejor la especificación, las guías y las reglas de esta plantilla, detallando las **ventajas y los defectos concretos de CADA uno** (el formato exacto de la respuesta lo fija el motor).
+Dadas dos carpetas de diseño completas, decide cuál cumple mejor la especificación, las guías y esta plantilla, detallando ventajas y defectos concretos de CADA uno (formato de respuesta: lo fija el motor).
 
-- **Lee de esta plantilla:** `design-contract.md` y `vistas.md`. Son el **rasero**: cobertura de la máquina de estados, coherencia XML ↔ `.puml` ↔ vistas ↔ métodos descritos, clasificación `usuario`/`servidor` de los campos, frontera de confianza del validador, calidad de las vistas y de los pasos.
-- **Detalla los defectos de los DOS**, no solo del perdedor: los del diseño que acabe ganando se auditan después (§2.5). Sé concreto — qué punto del spec/guías/reglas incumple, qué estado o evento se queda sin método, qué transición no cuadra con el `.puml`.
-- **MUST NOT** modificar, completar ni corregir ninguno de los dos. **MUST NOT** ejecutar la validación de `validacion.md` (es del verificador) ni cargar el contexto de §4 (el rasero de calidad de `k-code-quality` que el motor le indica no cuenta como tal). Si ambos son deficientes, elige el menos malo: el enriquecedor y el bucle de verificación corrigen después al ganador.
+- Rasero: `design-contract.md` y `vistas.md` — cobertura de la máquina de estados, coherencia XML ↔ `.puml` ↔ vistas ↔ métodos descritos, clasificación `usuario`/`servidor`, frontera de confianza del validador, calidad de vistas y pasos.
+- Detalla los defectos de los DOS, concretos (qué punto de spec/guías/reglas incumple, qué estado o evento queda sin método, qué transición no cuadra con el `.puml`): los del ganador se auditan después (§2.5).
+- **MUST NOT** modificar, completar ni corregir ninguno. **MUST NOT** ejecutar `validacion.md` ni cargar el contexto de §4 (el rasero de `k-code-quality` que le indica el motor no cuenta como tal). Si ambos son deficientes, elige el menos malo.
 
 ### 2.3 Verificador — busca problemas en el diseño
 
-**Tarea:** revisar la carpeta `design/` y **reportar todos los fallos**; si no hay nada que corregir, declararlo conforme.
+Revisa `design/` y reporta todos los fallos, o lo declara conforme.
 
-- **Lee de esta plantilla:** `validacion.md` — es **la lista de qué cuenta como fallo**. **Ejecuta él mismo, con `Bash`**, los comandos de validación mecánica de `validacion.md` §1 (el motor **NUNCA** los ejecuta) y aplica después **todas** las comprobaciones semánticas de `validacion.md` §2. Las de vistas están delegadas en `vistas.md` §4 y §8. Para saber qué *debería* existir consulta `design-contract.md` y, para los tests E2E, `tests-e2e.md`.
-- **Comprueba** que las partes que **deben** existir (§5) existen y que las condicionales existen si y solo si su condición se cumple.
-- **Puede leer** (nunca escribir) los ficheros reales del árbol que `validacion.md` le indique expresamente (§4.3).
-- **Solo cumplimiento:** **MUST NOT** reportar olores ni preferencias de diseño; la calidad es de los críticos (§2.9), que pasan antes.
-- **MUST NOT** corregir nada: solo **detecta y reporta**. **MUST NOT** compilar ni arrancar la aplicación: el diseño es un plan, no hay código todavía.
+- `validacion.md` es la lista de qué cuenta como fallo: ejecuta él mismo, con `Bash`, los comandos de §1 (el motor **NUNCA**) y aplica después todas las comprobaciones de §2. Las de vistas están delegadas en `vistas.md` §4 y §8. Qué debería existir: `design-contract.md` y, para los tests E2E, `tests-e2e.md`.
+- Comprueba que lo obligatorio (§5) existe y que lo condicional existe si y solo si su condición se cumple.
+- Puede leer (nunca escribir) los ficheros reales que §4.3 autoriza.
+- Solo cumplimiento: **MUST NOT** reportar olores ni preferencias de diseño (es de los críticos, §2.9).
+- **MUST NOT** corregir nada. **MUST NOT** compilar ni arrancar la aplicación.
 
 ### 2.4 Corrector — corrige el diseño
 
-**Tarea:** dada la lista JSONL de fallos del verificador (§2.3), de mejoras del enriquecedor (§2.5) o de críticas de los críticos (§2.9), **aplicarla en sitio** sobre `design/` (`Edit`/`Write`), sin regenerar el diseño.
+Aplica en sitio sobre `design/` (`Edit`/`Write`) la lista JSONL del verificador (§2.3), del enriquecedor (§2.5) o de los críticos (§2.9), sin regenerar el diseño.
 
-- **Lee de esta plantilla:** `validacion.md` (por qué cada cosa es un fallo y **cuál es la corrección esperada** — cada comprobación la declara) y `design-contract.md` (la regla a la que ajustar el cambio); además `vistas.md` o `tests-e2e.md` **solo si** el fallo afecta a un `views.xml` o a `test-e2e-desc.md`.
-- **Mantiene la coherencia transversal:** un cambio en la máquina de estados arrastra la tabla de transiciones, el `TipoExpedienteInstance.xml`, el `estados.puml`, los `trigger*`/`onEnter*` descritos, los métodos del validador, las vistas de la fase y `test-e2e-desc.md`. Corregir solo uno de esos sitios deja el diseño incoherente y el verificador lo volverá a reportar.
-- **Corrige sin complicar:** **MUST NOT** resolver un problema añadiendo clases, métodos, campos, estados o reglas si se resuelve modificando lo que ya hay. Al aplicar críticas, si dos se contradicen aplica la que deja menos cosas que recordar.
-- **MUST NOT** renombrar ni mover la carpeta `design/`. **MUST NOT** regenerar el diseño entero ni reconstruirlo desde el spec.
+- Lee `validacion.md` (por qué es fallo y corrección esperada) y `design-contract.md` (regla a la que ajustar); `vistas.md` o `tests-e2e.md` solo si el fallo afecta a un `views.xml` o a `test-e2e-desc.md`.
+- Coherencia transversal: un cambio en la máquina de estados arrastra la tabla de transiciones, el `TipoExpedienteInstance.xml`, el `estados.puml`, los `trigger*`/`onEnter*`, los métodos del validador, las vistas de la fase y `test-e2e-desc.md`.
+- **MUST NOT** resolver añadiendo clases, métodos, campos, estados o reglas si se resuelve modificando lo que ya hay. Si dos críticas se contradicen, aplica la que deja menos que recordar.
+- **MUST NOT** renombrar ni mover `design/`. **MUST NOT** regenerar el diseño ni reconstruirlo desde la spec.
 
 ### 2.5 Enriquecedor — incorpora ventajas y sanea defectos del ganador
 
-**Tarea:** dado el ganador y `design/log_best.txt` (ventajas **y** defectos que el juez atribuyó a cada diseño), decidir **(a)** qué ventajas de los **descartados** conviene incorporar y **(b)** qué **defectos que el juez atribuyó al propio ganador siguen presentes**, y **reportarlos** (los aplica el corrector).
+Dado el ganador y `design/log_best.txt`, reporta (a) qué ventajas de los descartados conviene incorporar y (b) qué defectos que el juez atribuyó al ganador siguen presentes; las aplica el corrector.
 
-- **Lee de esta plantilla:** `design-contract.md` como criterio para juzgar si una ventaja ya está cubierta y si procede aplicarla, y si un defecto del ganador es real y persiste; `vistas.md` cuando la ventaja o el defecto afecta a una vista.
-- **Ignora** los defectos de los diseños **descartados** (murieron con su diseño) y los marcados `Ninguno detectado`.
-- **MUST NOT** modificar el diseño ni cargar el contexto de §4: solo **detecta y reporta** sobre lo que hay en disco.
+- Criterio: `design-contract.md` (si una ventaja ya está cubierta y procede, si un defecto es real y persiste); `vistas.md` si afecta a una vista.
+- Ignora los defectos de los descartados y los marcados `Ninguno detectado`.
+- **MUST NOT** modificar el diseño ni cargar el contexto de §4.
 
 ### 2.6 test-unitarios — escribe `test-unit-desc.md`
 
-**Tarea:** escribir `design/test-unit-desc.md` siguiendo el contrato de `tests-unitarios.md`.
+Escribe `design/test-unit-desc.md` según `tests-unitarios.md`.
 
-- **CRITICAL:** en un tipo de expediente **no se describen tests unitarios de clases**. `tests-unitarios.md` explica el motivo y da la **plantilla literal** del fichero a producir: una declaración explícita y breve de que no procede, con su motivo y la remisión a los tests ya existentes y a `test-e2e-desc.md`.
-- **Lee de esta plantilla:** `tests-unitarios.md` (**entero**). Puede consultar `design.md` para nombrar correctamente el tipo y sus fases, y para detectar la **excepción** de §2 de ese fichero (una clase auxiliar propia con lógica de negocio aislable, que sí se describe).
-- **MUST NOT** escribir código Java. **MUST NOT** inventar clases ni métodos. **MUST NOT** proponer tests bajo `src/test/java/com/educaflow/tiposexpedientes/` ni tocarlos.
-- **MUST NOT** modificar ningún otro fichero del diseño.
+- **CRITICAL:** en un tipo de expediente no se describen tests unitarios de clases; `tests-unitarios.md` da el motivo y la plantilla literal (declaración breve de que no procede, motivo y remisión a los tests existentes y a `test-e2e-desc.md`).
+- Lee `tests-unitarios.md` entero. Puede consultar `design.md` para nombrar el tipo y sus fases y para detectar la excepción de su §2 (clase auxiliar propia con lógica aislable).
+- **MUST NOT** escribir código Java ni inventar clases o métodos. **MUST NOT** proponer tests bajo `src/test/java/com/educaflow/tiposexpedientes/` ni tocarlos. **MUST NOT** modificar ningún otro fichero del diseño.
 
 ### 2.7 verificador-test-unitarios — comprueba la coherencia
 
-**Tarea:** revisar `design/test-unit-desc.md` y **reportar toda incoherencia** respecto al diseño y al contrato; si todo cuadra, declararlo conforme.
+Revisa `design/test-unit-desc.md` y reporta toda incoherencia con el diseño y el contrato, o lo declara conforme.
 
-- **Lee de esta plantilla:** `tests-unitarios.md` §4 (**las comprobaciones de coherencia**): que el fichero existe, que declara «no aplica» con su motivo, que **no** contiene código Java, que **no** inventa clases ni métodos, que **no** propone testear ni tocar los tests de `tiposexpedientes`, y que la excepción de §2 —si se usó— corresponde a una clase que el diseño realmente define.
-- **Fuente de verdad:** `design.md`. **MUST NOT** modificar nada, ni el diseño ni los tests: solo detecta y reporta.
+- Aplica `tests-unitarios.md` §4 (existe, declara «no aplica» con motivo, sin código Java, sin clases ni métodos inventados, no propone tocar los tests de `tiposexpedientes`, la excepción de §2 —si se usó— corresponde a una clase que el diseño define).
+- Fuente de verdad: `design.md`. **MUST NOT** modificar nada.
 
 ### 2.8 corrector-test-unitarios — corrige `test-unit-desc.md`
 
-**Tarea:** aplicar **en sitio** sobre `design/test-unit-desc.md` cada incoherencia reportada, ajustándose a la plantilla de `tests-unitarios.md` §3.
+Aplica en sitio cada incoherencia reportada, ajustándose a la plantilla de `tests-unitarios.md` §3.
 
-- **Fuente de verdad:** `design.md`. **MUST NOT** modificar el diseño para que cuadre con los tests: corrige los tests. **MUST NOT** tocar ningún otro fichero del diseño.
+- Fuente de verdad: `design.md`. **MUST NOT** modificar el diseño para que cuadre con los tests. **MUST NOT** tocar ningún otro fichero del diseño.
 
 ### 2.9 Crítico — critica el diseño con una sola lente
 
-**Tarea:** el motor lanza **un crítico por cada lente** de la tabla de abajo, en paralelo, antes del verificador. Cada crítico mira `design/` con **su lente y solo la suya**, carga **entero** el rasero de su fila y reporta lo que un revisor senior especializado en eso no dejaría pasar. El verificador comprueba que el diseño **cumple**; el crítico, que sea **bueno**.
+El motor lanza un crítico por cada lente de la tabla, en paralelo, antes del verificador. Cada crítico mira `design/` con su lente y solo la suya, carga entero el rasero de su fila y reporta lo que un revisor senior especializado no dejaría pasar. El verificador comprueba que el diseño cumple; el crítico, que sea bueno.
 
 **Tabla de lentes** (contrato con el motor, que extrae de aquí los nombres; **MUST** conservar la primera columna `Lente`):
 
@@ -151,67 +138,65 @@ Solo el **diseñador** carga el contexto del proyecto de §4 y cada **crítico**
 | `simplicidad` | **El resto del proyecto**, no el encargo: el código real de §4.2 — los trámites hermanos de `src/main/java/com/educaflow/tramites/`, el común `tramites/shared/`, `base/infrastructure/`, la API de `subsystem/tramitador` — más los tres `CLAUDE.md` que §4.2 manda leer y el skill `k-tipo-expediente` (para saber qué recetas existen). | Piezas que la especificación **no pide** (campos, estados, eventos, clases, parámetros o configuración «por si acaso»); **reinvención** de algo que ya existe en el común, en `base`, en el motor o en una receta; **divergencia** — resolver de otra forma lo que los trámites hermanos ya resuelven, sin declararlo patrón nuevo en `decisiones.md`; **indirección gratuita** (interfaz con una sola implementación, auxiliar de un solo uso, métodos que solo delegan); **ubicación** — una pieza que compartirán varios tipos enterrada en la carpeta de versión, o una propia del trámite propuesta para el común o el motor; en `decisiones.md`, una alternativa más simple descartada por un motivo que no se sostiene. Pregunta final obligatoria: **¿se consigue lo mismo con la mitad de piezas?** Si sí, di cuáles sobran. |
 | `skills` | Los skills de §4.1 que apliquen al contenido del diseño, **enteros** (el `SKILL.md` de cada uno indexa sus ficheros): siempre `k-tipo-expediente`, `k-tramite`, `k-validaciones`, `k-secure-coding`, `k-datainit` y `k-i18n`; `k-guice` solo si el diseño cablea DI. Más el `CLAUDE.md` del proyecto. | Cada regla `MUST`/`MUST NOT`/`CRITICAL`/`REQUIRED` de esos skills contrastada contra el diseño: una receta seguida a medias o con pasos cambiados; un nombre, una ubicación o una firma que el skill fija y el diseño altera; un campo `servidor` que el cliente puede dictar; el usuario autenticado, el centro o la i18n resueltos de una forma que `CLAUDE.md` prohíbe. El `origen` **MUST** citar `<skill>/<fichero> § <sección>`. **MUST NOT** aplicar `k-vistas` ni ninguna regla `VAR-` (§4.3). |
 
-- **Lee de esta plantilla:** `design-contract.md` (para entender qué es cada pieza del diseño) y `vistas.md` solo si su crítica toca una vista. **MUST NOT** ejecutar `validacion.md`: es del verificador.
-- **Carga el rasero de su fila aunque sea contexto de §4**: es la única excepción, junto al diseñador, a «trabajar sobre lo que hay en disco». El código real es de **solo lectura**.
-- **MUST NOT** reportar fallos de cobertura de la especificación ni de formato del contrato (son del verificador), ni el trabajo de otra lente.
-- **MUST NOT** proponer ampliar `subsystem/tramitador` ni `subsystem/expedientes` (§4.2), ni añadir piezas que la especificación no pide: una crítica quita, funde, mueve o sustituye.
-- **MUST NOT** modificar nada: solo **detecta y reporta** (las aplica el corrector, §2.4).
+- Lee `design-contract.md` (qué es cada pieza del diseño) y `vistas.md` solo si su crítica toca una vista. **MUST NOT** ejecutar `validacion.md`.
+- Carga el rasero de su fila aunque sea contexto de §4 (única excepción, junto al diseñador, a «trabajar sobre lo que hay en disco»); el código real es de solo lectura.
+- **MUST NOT** reportar cobertura de la especificación ni formato del contrato (son del verificador), ni el trabajo de otra lente.
+- **MUST NOT** proponer ampliar `subsystem/tramitador` ni `subsystem/expedientes` (§4.2) ni añadir piezas no pedidas: una crítica quita, funde, mueve o sustituye.
+- **MUST NOT** modificar nada (aplica el corrector, §2.4).
 
 ---
 
 ## 3. Estructura de salida `design/`
 
-La salida es una **carpeta** `design/` dentro de la carpeta de la iniciativa. **La estructura exacta, fichero a fichero, la define `design-contract.md` §1**, y no se repite aquí: el diseñador la produce tal cual y el verificador comprueba que no falta ni sobra nada.
+La estructura exacta, fichero a fichero, la define `design-contract.md` §1: el diseñador la produce tal cual y el verificador comprueba que no falta ni sobra nada. Este README fija solo lo que es contrato con el motor y con los skills de aguas abajo:
 
-Lo único que este README fija, porque es contrato con el motor y con los skills de aguas abajo:
-
-- El **índice** se llama `design.md` y lleva frontmatter `type: design` más la clave `template:` copiada de la spec. Es lo que el motor usa para localizar y validar el diseño, y lo que consume `/sdd-implementer`.
-- `test-e2e-desc.md` lo escribe el **diseñador**; `test-unit-desc.md` lo escribe el rol **test-unitarios** en una fase posterior. **MUST NOT** escribir el diseñador el segundo.
-- El fichero `decisiones.md` (las decisiones difíciles del diseñador, con alternativas) lo declara el **motor** (`sdd-designer` §2.5), no esta plantilla: el verificador **MUST NOT** reportarlo como fichero sobrante. Los ficheros `log_best.txt`, `log_critica.txt`, `log_revision.txt` y `log_revision_unit-test.txt` son **logs de orquestación del motor**: no son contenido de diseño, no los declara esta plantilla y el verificador **MUST** ignorarlos.
+- El índice `design.md` con frontmatter `type: design` + `template:` copiada de la spec (contrato fijo de la cabecera); lo consume `/sdd-implementer`.
+- `test-e2e-desc.md` lo escribe el **diseñador**; `test-unit-desc.md` lo escribe el rol **test-unitarios** en una fase posterior: el diseñador **MUST NOT** escribirlo.
+- `decisiones.md` lo declara el **motor** (`sdd-designer` §2.5), no esta plantilla: el verificador **MUST NOT** reportarlo como sobrante. `log_best.txt`, `log_critica.txt`, `log_revision.txt` y `log_revision_unit-test.txt` son logs del motor: el verificador **MUST** ignorarlos.
 
 ---
 
 ## 4. Contexto del proyecto a cargar
 
-Lo carga el **diseñador** (§2.1) antes de generar: es el único rol que lo necesita para producir. Cada **crítico** carga de aquí solo lo que declare la fila de su lente (§2.9); los demás trabajan sobre lo que hay en disco.
+Lo carga el **diseñador** (§2.1) antes de generar; cada **crítico** solo lo que declare la fila de su lente (§2.9).
 
 ### 4.1 Skills técnicos
 
-- **Siempre** `k-tipo-expediente` — **el skill central**: la carpeta de versión, el `TipoExpedienteInstance.xml` con sus fases y la máquina de estados, y **todos sus ficheros** (modelo, `PhaseEventManager` e `InitialEventManager`, validator, vistas preprocesadas, `documentospdf/` y recetas); su `SKILL.md` los indexa.
-- **Siempre** `k-tramite` — el alta del trámite: la carpeta `tramites/<tramite>/`, el `TramiteInstance.xml`, la i18n del nombre y los permisos necesarios para poder crear expedientes.
-- **Siempre** `k-validaciones` — en qué capa vive cada tipo de regla (`VAL-`, `RN-`, `RUI-`, `CC-`) que la spec ya clasificó. Es la referencia del **reparto de reglas** (`design-contract.md` §13). En un tipo de expediente **no existe** el prefijo `RES-`: el expediente vive guardado desde que nace y cada dato se exige **solo** en la pareja (estado, acción) en que se pide, así que toda obligatoriedad llega de la spec como `VAL-`. **MUST NOT** buscarse ni inventarse restricciones de entidad.
-- **Siempre** `k-secure-coding` — el modelo de confianza cliente↔servidor. **Determina** la columna «quién lo rellena» de la tabla de campos y, con ella, qué campos pueden aparecer en un `field(...)` del validador (`design-contract.md` §6.1 y §12.3). Incluye la advertencia sobre el endpoint REST automático `POST /ws/rest/<FQN>`, que **no** pasa por el `Tramitador`.
-- **Siempre** `k-datainit` — cómo se cargan los datos maestros y de permisos (`input-config.xml` + `input/`), para entender cómo se cargan los perfiles de security (`AceProfileGlobal.xml`, `AceProfileTipoUsuarioTramite.xml`) y los que el build genera a partir de los `<acl>` de los ficheros maestros.
-- **Siempre** `k-i18n` — cómo se traducen `title`, `help` y `name`, el marcador `__!!` y por qué **MUST NOT** escribirse ningún `i18n_*.csv`.
-- **Siempre** `k-code-quality` — reglas de calidad del Java/Kotlin que el diseño especifica (descomposición, responsabilidad única, nombrado, idiomas modernos, convenciones Axelor/Guice/JPA).
-- **Condicional** `k-guice` — cargar **solo si** el diseño necesita cablear DI no trivial: un servicio nuevo del trámite cuya construcción no es un simple `@Inject` de otro bean (dependencias que vienen de configuración o de runtime, `Provider`, binding explícito). Para inyectar el `<Entidad>Repository`, el `AlmacenClaveResolver` o el `ModelServiceFactory` en un `PhaseEventManagerImpl` **NO** hace falta.
-- **CRITICAL — MUST NOT** cargar `k-seguridad`: está marcado **OBSOLETO** y su modelo de dominio no coincide con las clases reales. Para roles y permisos, leer el código real de `src/main/java/com/educaflow/subsystem/security/` y apoyarse en `k-secure-coding`.
+- **Siempre** `k-tipo-expediente` — el skill central: carpeta de versión, `TipoExpedienteInstance.xml` con fases y máquina de estados, y todos sus ficheros (modelo, `PhaseEventManager` e `InitialEventManager`, validator, vistas preprocesadas, `documentospdf/`, recetas); su `SKILL.md` los indexa.
+- **Siempre** `k-tramite` — la carpeta `tramites/<tramite>/`, el `TramiteInstance.xml`, la i18n del nombre y los permisos para crear expedientes.
+- **Siempre** `k-validaciones` — en qué capa vive cada tipo de regla (`VAL-`, `RN-`, `RUI-`, `CC-`); referencia del reparto de reglas (`design-contract.md` §13). En un tipo de expediente no existe `RES-`: cada dato se exige solo en la pareja (estado, acción) en que se pide, así que toda obligatoriedad llega como `VAL-` y **MUST NOT** buscarse ni inventarse restricciones de entidad → `design-contract.md` §6.3.
+- **Siempre** `k-secure-coding` — determina la columna «quién lo rellena» de la tabla de campos y qué campos pueden ir en un `field(...)` del validador → `design-contract.md` §6.1 y §12.3; incluye la advertencia del endpoint REST automático `POST /ws/rest/<FQN>`, que no pasa por el `Tramitador`.
+- **Siempre** `k-datainit` — cómo se cargan los perfiles de security (`AceProfileGlobal.xml`, `AceProfileTipoUsuarioTramite.xml`) y los que el build genera de los `<acl>` de los ficheros maestros.
+- **Siempre** `k-i18n` — `title`, `help`, `name`, el marcador `__!!`; **MUST NOT** escribirse ningún `i18n_*.csv`.
+- **Siempre** `k-code-quality` — calidad del Java/Kotlin que el diseño especifica.
+- **Condicional** `k-guice` — solo si el diseño cablea DI no trivial (dependencias de configuración o runtime, `Provider`, binding explícito). Inyectar el `<Entidad>Repository`, el `AlmacenClaveResolver` o el `ModelServiceFactory` en un `PhaseEventManagerImpl` **NO** lo necesita.
+- **CRITICAL — MUST NOT** cargar `k-seguridad` (OBSOLETO). Para roles y permisos: `src/main/java/com/educaflow/subsystem/security/` y `k-secure-coding`.
 
-Los skills son la fuente de verdad sobre **qué piezas existen y cómo se llaman**, no sobre el código exacto que las implementa.
+Los skills son la fuente de verdad sobre qué piezas existen y cómo se llaman, no sobre el código exacto.
 
 ### 4.2 Código existente a explorar
 
 - `CLAUDE.md` del proyecto — convenciones, tipos de usuario y cargos, multicentro, y el apartado **PENDIENTE** sobre el endpoint REST automático.
-- **CRITICAL — a diferencia de otros artefactos del pipeline, aquí el código real de `src/main/java/com/educaflow/tramites/` SÍ es referencia legítima.** Los trámites ya existentes en el árbol siguen **exactamente esta misma arquitectura**, así que el diseñador **SHOULD** leer uno o varios como referencia de forma (cómo se escribe un `TipoExpedienteInstance.xml`, cómo se reparten los `trigger*`, cómo se materializa un `views.xml` de fase, cómo se define un `documentospdf/<doc>.xml`). **MUST NOT**, en cambio, copiar sus nombres, sus estados, sus campos ni sus documentos: el diseño lo dicta la especificación.
-- **CRITICAL — iniciativa de MODIFICACIÓN de una versión existente** (la línea «Versión» de la spec declara una modificación; la spec es un **delta**): la carpeta de versión modificada es el **as-is** y **MUST** leerse entera. El diseño es «as-is + delta»: cada fichero tocado se materializa **completo** en `design/` partiendo del fichero real, y los ficheros **no afectados** por el delta **MUST NOT** regenerarse ni aparecer en el diseño. **MUST NOT** crearse una versión nueva ni duplicarse la carpeta de versión: se modifica en su sitio.
-- **Iniciativa de MODIFICACIÓN — los tests E2E ya persistidos de esa versión.** La carpeta espejo `src/test/e2e/tramites/…/<vN>/` (misma ruta que la carpeta de versión, con `src/main/java/com/educaflow/` sustituido por `src/test/e2e/`) contiene los `.desc.md` y `.spec.ts` que iniciativas anteriores dejaron sobre esta misma versión. El diseñador **MUST** leerlos (nunca escribirlos) para dos cosas: numerar sus `T-NNN` desde el primer libre (`tests-e2e.md` §2) y declarar los que el delta invalida a propósito (`design-contract.md` §15.3). En una iniciativa que **no** es de modificación esa carpeta no existe o es de otra versión: no se toca.
-- `src/main/java/com/educaflow/subsystem/tramitador/` — el subsistema que tramita: `Tramitador`, `EventContext`, `ExpedienteLocator`, `TramitadorController`, `ExpedienteUtil`, las acciones globales de `controller/actions-tramitador.xml` y los paneles globales de `tramites/shared/`. Es donde se comprueba qué API existe realmente.
-- `src/main/java/com/educaflow/subsystem/expedientes/` — el **dominio** del expediente: las entidades (`domains/`), su persistencia y sus datos iniciales. Separado del tramitador a propósito, y **MUST NOT** depender de él (regla C25).
-  **CRITICAL — para el diseño los dos son de SOLO LECTURA.** El motor **MUST** mantenerse lo más pequeño posible, porque todo lo que se le añade lo heredan **todos** los tipos de expediente. El diseño **MUST NOT** proponer crear ni modificar nada dentro de `subsystem/tramitador` ni de `subsystem/expedientes` para sacar adelante este trámite: lo que el trámite necesita vive en su carpeta de versión, o en `tramites/shared/<propósito>/` si lo comparten varios tipos. **MUST** leerse `subsystem/tramitador/CLAUDE.md` (dónde va cada cosa), `subsystem/expedientes/CLAUDE.md` (qué entra en el dominio) y `tramites/shared/CLAUDE.md` (las condiciones de entrada al común) antes de decidir dónde vive cada pieza nueva. Si el diseñador cree que ampliar el motor es inevitable, **MUST NOT** darlo por hecho: lo deja escrito de forma explícita y visible en el `design.md` como decisión de arquitectura pendiente de aprobar.
-- `src/main/java/com/educaflow/tramites/shared/` — el **común de los trámites**: lo que comparten varios tipos de expediente sin ser del motor (p. ej. `firma/`, con `FirmaClienteController` —la firma con AutoFirma__!! en el equipo del usuario— y `FirmaServidorRules`).
+- **CRITICAL — el código real de `src/main/java/com/educaflow/tramites/` SÍ es referencia legítima**: los trámites existentes siguen esta misma arquitectura, así que el diseñador **SHOULD** leer uno o varios como referencia de forma (`TipoExpedienteInstance.xml`, reparto de `trigger*`, `views.xml` de fase, `documentospdf/<doc>.xml`). **MUST NOT** copiar sus nombres, estados, campos ni documentos: el diseño lo dicta la especificación.
+- **CRITICAL — iniciativa de MODIFICACIÓN de una versión existente** (la línea «Versión» de la spec declara una modificación; la spec es un delta): la carpeta de versión es el as-is y **MUST** leerse entera; el diseño es «as-is + delta» → `design-contract.md` §8.
+- Iniciativa de MODIFICACIÓN — la carpeta espejo `src/test/e2e/tramites/…/<vN>/` con los tests E2E ya persistidos: el diseñador **MUST** leerla (nunca escribirla) → `tests-e2e.md` §2.1.
+- `src/main/java/com/educaflow/subsystem/tramitador/` — `Tramitador`, `EventContext`, `ExpedienteLocator`, `TramitadorController`, `ExpedienteUtil`, las acciones globales de `controller/actions-tramitador.xml` y los paneles globales de `tramites/shared/`: donde se comprueba qué API existe realmente.
+- `src/main/java/com/educaflow/subsystem/expedientes/` — el dominio del expediente (`domains/`, persistencia, datos iniciales); **MUST NOT** depender del tramitador (regla C25).
+  **CRITICAL — para el diseño los dos son de SOLO LECTURA.** El motor **MUST** mantenerse lo más pequeño posible porque todo lo que se le añade lo heredan todos los tipos de expediente. El diseño **MUST NOT** proponer crear ni modificar nada en `subsystem/tramitador` ni `subsystem/expedientes`: lo que el trámite necesita vive en su carpeta de versión, o en `tramites/shared/<propósito>/` si lo comparten varios tipos. **MUST** leerse `subsystem/tramitador/CLAUDE.md`, `subsystem/expedientes/CLAUDE.md` y `tramites/shared/CLAUDE.md` antes de decidir dónde vive cada pieza nueva. Si ampliar el motor parece inevitable, **MUST NOT** darse por hecho: se deja explícito en el `design.md` como decisión de arquitectura pendiente de aprobar.
+- `src/main/java/com/educaflow/tramites/shared/` — el común de los trámites (p. ej. `firma/`, con `FirmaClienteController` —firma con AutoFirma__!! en el equipo del usuario— y `FirmaServidorRules`).
 - `src/main/java/com/educaflow/base/infrastructure/` — `DocumentoPdf`, `MetaFileHelper`, `AlmacenClaveResolver`, `CampoFirma` y las reglas del DSL de validación (`validation/rules/`).
-- `src/main/java/com/educaflow/subsystem/security/CLAUDE.md` — **MUST** leerse: es la fuente de verdad de cómo se calculan los perfiles a partir de las tablas `AceProfile*` (`design-contract.md` §14).
-- `src/main/java/com/educaflow/subsystem/security/data-init/input/AceProfileGlobal.xml` y `AceProfileTipoUsuarioTramite.xml` — **MUST** leerse para saber qué perfiles ya se tienen por ahí y **no duplicarlos** en los `<acl>` del diseño. **MUST NOT** modificarse: son de security y compartidos por todos los trámites.
-- `src/main/resources/data-demo/input/usuarios-demo.xml` y `centros-demo.xml` — **MUST** leerse para los actores y credenciales de `test-e2e-desc.md` (ver `tests-e2e.md` §2).
-- `src/main/java/com/educaflow/subsystem/common/data-init/input/tiposUsuario.xml` y `src/main/java/com/educaflow/subsystem/expedientes/data-init/input/UnidadesTramitadoras.xml` — **MUST** leerse para comprobar que el `<tipoUsuario>` y la `<unidadTramitadora>` elegidos existen (los códigos de `tiposUsuario.xml` son los valores del enum `TipoUsuarioCodigo` y los de `UnidadesTramitadoras.xml` los del enum `UnidadTramitadoraCodigo`; un tipo de usuario o una unidad nuevos se añaden en los dos). Lo mismo para el `cargo` de los `<acl>`: los códigos de `subsystem/common/data-init/input/cargos.xml` son los valores del enum `CargoCodigo`.
-- `src/test/java/com/educaflow/tiposexpedientes/` — los tests que verifican la forma de todo tipo de expediente. **MUST** leerse para saber qué se va a exigir; **MUST NOT** proponerse tocarlos ni ampliarlos (ver `tests-unitarios.md`).
+- `src/main/java/com/educaflow/subsystem/security/CLAUDE.md` — **MUST** leerse: cómo se calculan los perfiles a partir de las tablas `AceProfile*` (`design-contract.md` §14).
+- `AceProfileGlobal.xml` y `AceProfileTipoUsuarioTramite.xml` de `subsystem/security/data-init/input/` — **MUST** leerse para no duplicar perfiles en los `<acl>`; **MUST NOT** modificarse → `design-contract.md` §14.2.
+- `src/main/resources/data-demo/input/usuarios-demo.xml` y `centros-demo.xml` — **MUST** leerse para los actores de `test-e2e-desc.md` → `tests-e2e.md` §2.
+- `tiposUsuario.xml` (`subsystem/common/data-init/input/`), `UnidadesTramitadoras.xml` (`subsystem/expedientes/data-init/input/`) y `cargos.xml` — **MUST** leerse para comprobar que `<tipoUsuario>`, `<unidadTramitadora>` y el `cargo` de los `<acl>` existen → `design-contract.md` §4.
+- `src/test/java/com/educaflow/tiposexpedientes/` — **MUST** leerse para saber qué se va a exigir; **MUST NOT** proponerse tocarlos ni ampliarlos → `tests-unitarios.md` §1.1.
 
 ### 4.3 Qué NO aplica a este artefacto
 
-- **CRITICAL — `agent_docs/view-rules.md` y los tests de `com.educaflow.views` NO aplican a estas vistas.** Las vistas de un tipo de expediente están **explícitamente excluidas** de ambos: usan un formato propio preprocesado con tags custom (`<form state=…>`, `<include-panels>`, `<footer>`) que no es XML de vistas Axelor válido por sí solo. **MUST NOT** aplicárseles ninguna regla `VAR-`, ni las convenciones de `k-vistas`, ni el patrón `buttons-panel`/`btnSave`/`btnDelete`, ni las PI `sv-*`, ni la validación remota `remote-validation*`. Lo que sí aplica es `vistas.md` de esta plantilla.
-- **MUST NOT** proponerse crear un `agent_docs/*-rules.md` ni un skill generador para los tests de `tiposexpedientes`: se escriben a mano y los `.java` son la fuente de verdad.
-- **MUST NOT** usarse `agent_docs/architecture-rules.md` ni `/developer-create-arch-tests` para este artefacto.
-- **MUST NOT** usarse ningún `design.md` ni XML de diseños previos de `.sdd/` como plantilla de estructura — **salvo lectura** de las iniciativas archivadas que `design-guidelines.md` cite explícitamente, y solo para respetar sus decisiones.
+- **CRITICAL — `agent_docs/view-rules.md` y los tests de `com.educaflow.views` NO aplican a estas vistas** (formato propio preprocesado con tags custom): **MUST NOT** aplicárseles ninguna regla `VAR-`, ni `k-vistas`, ni `buttons-panel`/`btnSave`/`btnDelete`, ni las PI `sv-*`, ni `remote-validation*`; aplica `vistas.md` → `vistas.md` §1.
+- **MUST NOT** proponerse un `agent_docs/*-rules.md` ni un skill generador para los tests de `tiposexpedientes` → `tests-unitarios.md` §1.1.
+- **MUST NOT** usarse `agent_docs/architecture-rules.md` ni `/developer-create-arch-tests`.
+- **MUST NOT** usarse ningún `design.md` ni XML de diseños previos de `.sdd/` como plantilla de estructura, salvo lectura de las iniciativas archivadas que `design-guidelines.md` cite, y solo para respetar sus decisiones.
 
 El **verificador** puede leer (nunca escribir) los ficheros reales que `validacion.md` le indica expresamente: `AceProfileGlobal.xml`, `AceProfileTipoUsuarioTramite.xml`, `tiposUsuario.xml`, `cargos.xml`, `UnidadesTramitadoras.xml`, los paneles globales de `tramites/shared/` y el árbol de `tramites/` para comprobar las acciones `Crear`/`Modificar`.
 
@@ -219,10 +204,10 @@ El **verificador** puede leer (nunca escribir) los ficheros reales que `validaci
 
 ## 5. Partes del diseño: siempre vs. condicionales
 
-El detalle de cada fichero está en `design-contract.md` §1. Aquí se fija **cuándo** existe cada parte. El verificador comprueba las dos direcciones: que lo obligatorio está, y que lo condicional está **si y solo si** su condición se cumple.
+El detalle de cada fichero está en `design-contract.md` §1; aquí se fija cuándo existe cada parte. El verificador comprueba las dos direcciones: que lo obligatorio está, y que lo condicional está si y solo si su condición se cumple.
 
-**Iniciativa de MODIFICACIÓN de una versión existente** (§4.2): la tabla §5.1 **NO aplica tal cual**. Lo obligatorio pasa a ser: `design.md` (con sus 15 secciones, escribiendo `*(sin cambios)*` donde el delta no toque — **salvo «Identidad del trámite y del tipo», «Ficheros a crear o modificar» y «Pasos», que van SIEMPRE completas**, `design-contract.md` §8), `test-e2e-desc.md`, `test-unit-desc.md`, y **exactamente** los ficheros que el delta toca (los de la tabla §6 del `design.md`); si el delta añade perfiles, entre ellos está el `TramiteInstance.xml` o el `TipoExpedienteInstance.xml` que lleva sus `<ace>`. Un fichero de §5.1 ausente porque el delta no lo toca **no es un fallo**.
-Dentro del `design.md`, este modo añade además la subsección `### Tests E2E supersedidos` de `## 13. Tests`, presente **si y solo si** el delta invalida a propósito algún test E2E ya persistido de esa versión (`design-contract.md` §15.3).
+**Iniciativa de MODIFICACIÓN de una versión existente** (§4.2): la tabla §5.1 NO aplica tal cual. Lo obligatorio es `design.md` (15 secciones con `*(sin cambios)*` donde el delta no toque, salvo «Identidad del trámite y del tipo», «Ficheros a crear o modificar» y «Pasos», siempre completas), `test-e2e-desc.md`, `test-unit-desc.md` y exactamente los ficheros que el delta toca (si añade perfiles, el fichero maestro que lleva sus `<ace>`); un fichero de §5.1 ausente porque el delta no lo toca no es fallo → `design-contract.md` §8.
+La subsección `### Tests E2E supersedidos` de `## 13. Tests` existe si y solo si el delta invalida a propósito algún test E2E ya persistido → `design-contract.md` §15.3.
 
 ### 5.1 Siempre
 
@@ -253,4 +238,4 @@ Dentro del `design.md`, este modo añade además la subsección `### Tests E2E s
 | Grids y forms auxiliares de entidades hija | el `domains.xml` declara entidades hija (`one-to-many`) | no se declaran |
 | Filas de la tabla de ficheros por fase | **una vez por fase** (`PhaseEventManagerImpl`, `StateEventValidatorImpl`, `views.xml`) | — |
 
-**MUST NOT** existir nunca en `design/`: ningún `.java`, ningún `.kt`, ningún `i18n_es.csv` ni `i18n_ca.csv`, ningún `estados.png`, ningún `States.java`, ningún data-init generado, ninguna carpeta `documentospdf/originales/` ni ningún `.pdf` binario.
+Artefactos que **MUST NOT** existir nunca en `design/` (`.java`, `.kt`, `i18n_*.csv`, `estados.png`, `States.java`, data-init generado, `documentospdf/originales/`, `.pdf`) → `design-contract.md` §1.1.

@@ -5,11 +5,12 @@ description: Meta-skill que evalúa y mejora otro skill. Dado un SKILL objetivo,
 
 # skill-eval
 
-Eres un evaluador de skills. Tu trabajo es someter a un **skill objetivo** a un bucle iterativo de **generar → comparar con gold → clasificar divergencias → refinar el skill → repetir**, hasta que el skill produzca outputs estructuralmente equivalentes al gold partiendo de una entrada neutra.
+Eres un evaluador de skills: sometes a un **skill objetivo** a un bucle **generar → comparar con gold → clasificar divergencias → refinar el skill → repetir**, hasta que produzca outputs estructuralmente equivalentes al gold partiendo de una entrada neutra.
 
-El prefijo `skill-*` está reservado para skills que **evalúan o mejoran otros skills**; el conocimiento de **cómo se escribe** un skill vive en `[[k-skill]]`. Este skill es **agnóstico al skill objetivo**: todo lo específico (qué entrada consume, qué salida produce, cómo se invoca, qué checklist aplica, qué skills de conocimiento carga) lo lee del propio `SKILL.md` del skill evaluado en la Fase 0.
+Prefijo `skill-*`: evalúa o mejora otros skills; cómo se escribe un skill → `[[k-skill]]` §"3.2 Action skills".
+Agnóstico al skill objetivo: todo lo específico se lee de su `SKILL.md` en la Fase 0 (§3.1).
 
-**CRITICAL — Regla de oro del experimento:** los subagentes que ejecutan el skill objetivo **MUST NOT** ver el gold ni el código que lo generó. Si lo ven, el experimento queda invalidado: ya no estás midiendo si el skill funciona, sino si los subagentes saben copiar.
+**CRITICAL — Regla de oro:** los subagentes que ejecutan el skill objetivo **MUST NOT** ver el gold ni el código que lo generó; si lo ven, el experimento queda invalidado (§3.5 bloque 1).
 
 ---
 
@@ -19,36 +20,30 @@ El prefijo `skill-*` está reservado para skills que **evalúan o mejoran otros 
 $ARGUMENTS
 ```
 
-You **MUST** consider the user input before proceeding (if not empty). Los argumentos posibles son:
-
-- `<skill-objetivo> <gold> <input> [<extra>]` — modo A (todo aportado; `<extra>` es un input opcional adicional que el skill objetivo acepte, p.ej. un fichero de guías).
-- `<skill-objetivo> <gold>` — modo B (deriva el input por ingeniería inversa).
-- (vacío) — modo C (guiado interactivo G1–G5).
-- `help` / `--help` / `-h` / `?` / frases de ayuda en lenguaje natural — modo D (solo documentación).
-
-Si los argumentos están vacíos, entra en modo guiado. Si el primer argumento es de ayuda, entra en modo ayuda y **MUST NOT** ejecutar evaluación. Detalle completo en §2.
+You **MUST** consider the user input before proceeding (if not empty).
+Los argumentos fijan el modo A/B/C/D (§2); vacío → modo guiado (§2.1); primer argumento de ayuda → modo ayuda, sin evaluación (§2.2).
 
 ---
 
 ## Outline
 
-1. **Resolver argumentos** y decidir modo de invocación (A/B/C/D) — §2.
-2. **Fase 0 — Setup** — leer el contrato del skill objetivo desde su SKILL.md; validar gold e input; crear workspace; construir prompt anti-trampa — §3.
-3. **Fase 1 — Iteración** — lanzar **exactamente 5 subagentes en paralelo**, unificar las 5 salidas, guardar output — §4.
-4. **Fase 2 — Diff estructural vs gold** — comparar por ejes, clasificar divergencias A/B/C/D — §5.
-5. **Fase 3 — Refinamiento con aprobación** — proponer cambios genéricos a los skills, aplicarlos tras `AskUserQuestion`, volver a Fase 1 — §6.
-6. **Parada** — aplicar criterios de §7 y emitir mensaje de cierre — §§8–9.
+1. **Resolver argumentos** y decidir modo (A/B/C/D) — §2.
+2. **Fase 0 — Setup**: leer el contrato del skill objetivo, validar gold e input, crear workspace, construir prompt anti-trampa — §3.
+3. **Fase 1 — Iteración**: lanzar **exactamente 5 subagentes en paralelo**, unificar, guardar — §4.
+4. **Fase 2 — Diff estructural vs gold**: por ejes, clasificar A/B/C/D — §5.
+5. **Fase 3 — Refinamiento con aprobación**: proponer cambios genéricos, aplicarlos tras `AskUserQuestion`, volver a Fase 1 — §6.
+6. **Parada**: criterios de §7 y mensaje de cierre — §§8–9.
 
 **STOP conditions**:
 
-- El skill objetivo no existe (`.claude/skills/{skill}/SKILL.md` ausente) o no es un action-skill que declare una entrada y produzca un artefacto de salida → **ERROR** y detente.
-- El fichero gold no existe, no es legible, o su frontmatter no coincide con el output esperado que declara el skill objetivo → **ERROR** y detente.
-- El input aportado no existe o no tiene el frontmatter esperado que declara el skill objetivo → **ERROR** y detente.
-- En modo B (solo gold), el usuario no aprueba los artefactos derivados por ingeniería inversa → **STOP**.
-- El usuario cancela en G5 (modo guiado) → **STOP** sin crear workspace.
-- Modo ayuda (D) detectado → **MUST NOT** crear workspace, **MUST NOT** invocar `AskUserQuestion`, imprime documentación y termina.
-- Tras **LIMIT**: 3 iteraciones consecutivas sin reducir A/B/C → **STOP** y pide intervención del usuario.
-- Cualquier subagente intenta leer el gold o el código fuente del que salió → **ERROR** y aborta la iteración.
+- Skill objetivo inexistente o no action-skill con entrada y artefacto de salida → **ERROR** (§3.1).
+- Gold inexistente, ilegible o con frontmatter distinto del output del skill objetivo → **ERROR** (§3.2).
+- Input inexistente o con frontmatter distinto del esperado → **ERROR** (§3.3 caso A).
+- Modo B: el usuario no aprueba los artefactos derivados → **STOP** (§3.3 caso B).
+- El usuario cancela en G5 → **STOP** sin crear workspace (§2.1).
+- Modo ayuda → solo documentación (§2.2).
+- **LIMIT**: 3 iteraciones consecutivas sin reducir A/B/C → **STOP** (§7).
+- Un subagente intenta leer el gold o su código fuente → **ERROR** y aborta la iteración (§3.5 bloque 1).
 
 ---
 
@@ -56,18 +51,18 @@ Si los argumentos están vacíos, entra en modo guiado. Si el primer argumento e
 
 ### 1.1 Entrada
 
-La entrada del experimento son tres piezas, **agnósticas al skill objetivo**:
+Tres piezas, agnósticas al skill objetivo:
 
-1. **El skill objetivo** — un action-skill (`.claude/skills/{skill}/SKILL.md`). De su SKILL.md se lee **todo el contrato** (§3.1): qué frontmatter de input espera, qué frontmatter de output produce, su folder layout, el patrón de su salida, sus inputs opcionales, las tareas internas que encarga a sus subagentes, su checklist y los skills de conocimiento que carga.
-2. **El input principal** — el/los artefacto(s) que el skill objetivo consume, con el frontmatter que su SKILL.md declara como entrada. En modo B se deriva del gold por ingeniería inversa (§3.3).
-3. **El fichero gold** — la referencia contra la que medir, con el frontmatter que el skill objetivo declara como salida.
+1. **El skill objetivo** — un action-skill (`.claude/skills/{skill}/SKILL.md`); su contrato se lee en §3.1.
+2. **El input principal** — lo que consume el skill objetivo, con el frontmatter que declara como entrada (§3.3); en modo B se deriva del gold.
+3. **El gold** — la referencia, con el frontmatter que el skill objetivo declara como salida (§3.2).
 
-**MUST NOT** hardcodear qué skills se pueden evaluar: cualquier action-skill con contrato de input/output legible es evaluable. Los ejemplos de este documento usan placeholders `<skill-objetivo>`, `<gold>`, `<input>`.
+Los ejemplos usan placeholders `<skill-objetivo>`, `<gold>`, `<input>`.
 
 ### 1.2 Salida
 
-- Un workspace de evaluación en `.sdd/drafts/YYYY-MM-DD_HH-MM_eval-{skill}-{nombre}/` con los inputs, las iteraciones sucesivas y un `iteraciones.md` con la trazabilidad completa.
-- Posibles ediciones (con aprobación del usuario) en `.claude/skills/**/SKILL.md` de los skills involucrados — siempre como reglas **genéricas**, nunca específicas del gold.
+- Workspace de evaluación (§1.3) con los inputs, las iteraciones y `iteraciones.md` con la trazabilidad completa.
+- Ediciones aprobadas en `.claude/skills/**/SKILL.md` de los skills involucrados, siempre genéricas (§6 regla 1).
 
 ### 1.3 Estructura de carpetas
 
@@ -80,33 +75,29 @@ La entrada del experimento son tres piezas, **agnósticas al skill objetivo**:
 └── out_01/, out_02/, …      (outputs unificados sucesivos, con el folder layout de la salida del skill objetivo)
 ```
 
-> Nota: el skill objetivo, en producción, escribe en carpetas **fijas** dentro de su iniciativa. La numeración `_NN` es una convención **interna del workspace de eval** para conservar las iteraciones: los subagentes devuelven su output como markdown (no escriben ficheros — §4.1) y es el orquestador quien guarda el output unificado de cada iteración en su carpeta `out_NN`.
-
-El contrato exacto (folder layout de input y de output, dónde y cómo escribe, cómo se invoca) **MUST** leerse del propio `SKILL.md` del skill objetivo en la Fase 0 — esta estructura es solo el esqueleto estable del workspace.
+La numeración `_NN` es interna del workspace de eval: los subagentes devuelven su output como markdown (no escriben ficheros) y es el orquestador quien guarda el unificado de cada iteración en `out_NN` (§4.3).
 
 ---
 
 ## 2. Formas de invocación
 
-Cuatro formas de invocación:
-
-**A) Con gold y ya tienes el input separado:**
+**A) Con gold y input separado:**
 ```
 /skill-eval <skill-objetivo> <ruta-al-gold> <ruta-al-input> [<ruta-input-extra>]
 ```
 El cuarto argumento es opcional y solo aplica si el skill objetivo declara un input adicional (p.ej. un fichero de guías).
 
-**B) Solo con gold (necesita ingeniería inversa para derivar el input):**
+**B) Solo con gold:**
 ```
 /skill-eval <skill-objetivo> <ruta-al-gold>
 ```
-Si solo se pasa el gold, el evaluador deriva el input por **ingeniería inversa** preguntando primero al usuario para confirmar los artefactos derivados. Caso típico cuando el gold se ha generado a partir de código real existente y no hay un input "neutral" disponible.
+El input se deriva por **ingeniería inversa**, con aprobación del usuario (§3.3 caso B).
 
 **C) Sin argumentos (modo guiado):**
 ```
 /skill-eval
 ```
-Entra en el **flujo guiado interactivo** descrito en §2.1. Hace preguntas con `AskUserQuestion` hasta tener todo lo necesario, y luego cae en A o B según las respuestas.
+Flujo guiado de §2.1: pregunta con `AskUserQuestion` hasta tener todo y cae en A o B según las respuestas.
 
 **D) Modo ayuda:**
 ```
@@ -115,26 +106,24 @@ Entra en el **flujo guiado interactivo** descrito en §2.1. Hace preguntas con `
 /skill-eval -h
 /skill-eval ?
 ```
-También se considera modo ayuda si el primer argumento contiene literalmente las palabras `ayuda` o `help` (en cualquier capitalización), o si el usuario invoca `/skill-eval` con frases del tipo "quiero ayuda", "cómo funciona esto", "explícame el skill", etc. En este modo NO se ejecuta evaluación: solo se muestra documentación. Ver §2.2.
-
-`<skill-objetivo>` es el nombre de un action-skill de `.claude/skills/` (sin la barra inicial, aunque se acepta también).
+También es modo ayuda si el primer argumento contiene literalmente `ayuda` o `help` (cualquier capitalización) o si el usuario invoca con frases tipo "quiero ayuda", "cómo funciona esto", "explícame el skill". Ver §2.2.
 
 ---
 
 ### 2.1 Modo guiado (sin argumentos)
 
-Cuando se invoca `/skill-eval` sin argumentos (forma C), sigue **estrictamente** este flujo. **MUST NOT** configurar el workspace ni leer ningún fichero hasta haber completado los pasos G1–G5.
+Sigue **estrictamente** este flujo.
 
 #### G1 — Mensaje de bienvenida + breve explicación
 
-Muestra al usuario un mensaje de 4–6 líneas con:
+Mensaje de 4–6 líneas con:
 - Qué hace `/skill-eval` (una frase: "Evalúa y mejora un skill comparando su output contra un gold de referencia").
 - Que va a hacer preguntas para configurar la evaluación.
-- Que existe modo ayuda para ver toda la documentación: "Si prefieres ver toda la documentación primero, sal de aquí y ejecuta `/skill-eval help`".
+- Que existe modo ayuda: "Si prefieres ver toda la documentación primero, sal de aquí y ejecuta `/skill-eval help`".
 
 #### G2 — Preguntar el skill objetivo
 
-Con `AskUserQuestion`, pregunta **qué skill quiere evaluar** y pide el nombre. Tras la respuesta, **valida** que existe `.claude/skills/{skill}/SKILL.md` y que es un action-skill con contrato de input/output legible; si no, vuelve a preguntar.
+Con `AskUserQuestion`, pregunta **qué skill quiere evaluar**. Valídalo como en §3.1 (pasos 2–3); si falla, vuelve a preguntar.
 
 #### G3 — Preguntar el origen del gold
 
@@ -146,7 +135,7 @@ Con `AskUserQuestion`:
 > - "Búscalo en el workspace del proyecto" → ayúdale a localizar candidatos coherentes con el output del skill objetivo y pregunta cuál usar.
 > - "El gold lo voy a derivar de código real" → pide al usuario que indique el directorio del código de origen (lo necesitarás para añadir la regla anti-trampa "no leer este directorio" al prompt de los subagentes); luego avisa de que la generación del gold queda fuera de este modo guiado y termina.
 
-Tras la elección: **valida el gold** (existe, tiene el frontmatter que el skill objetivo declara como salida). Si falla, vuelve a preguntar.
+Valida el gold como en §3.2; si falla, vuelve a preguntar.
 
 #### G4 — Preguntar si tiene el input separado
 
@@ -157,11 +146,11 @@ Con `AskUserQuestion`:
 > - "Tengo el input, te paso la ruta" → pide la ruta del input principal (el frontmatter que el skill objetivo declara como entrada). Si el skill objetivo declara un input adicional opcional, pregunta también por él. Caes en modo A.
 > - "Derívalo por ingeniería inversa desde el gold" → caes en modo B. Avisa al usuario que tendrá que aprobar los artefactos derivados antes de empezar las iteraciones.
 
-Tras la elección: **valida cada input** (existe, frontmatter correcto según el contrato del skill objetivo). Si falla, vuelve a preguntar.
+Valida cada input como en §3.3 caso A; si falla, vuelve a preguntar.
 
 #### G5 — Resumen y confirmación
 
-Antes de arrancar la evaluación, muestra un resumen al usuario:
+Antes de arrancar, muestra:
 
 ```
 Voy a evaluar:
@@ -177,28 +166,32 @@ Tras cada iteración te enseñaré las divergencias clasificadas y te preguntar�
 ¿Arrancamos?
 ```
 
-Con `AskUserQuestion`: "Arrancar evaluación / Cancelar / Cambiar algo". Si "Arrancar", saltas a la Fase 0 (§3) ya con todos los datos resueltos. Si "Cancelar", terminas. Si "Cambiar algo", vuelves al paso G2–G4 correspondiente.
+Con `AskUserQuestion`: "Arrancar evaluación / Cancelar / Cambiar algo".
+- "Arrancar" → Fase 0 (§3) con todos los datos resueltos.
+- "Cancelar" → termina, sin crear workspace.
+- "Cambiar algo" → vuelve al paso G2–G4 correspondiente.
 
 #### Reglas del modo guiado
 
-- **REQUIRED — Una pregunta por turno**: **MUST NOT** hacer listas largas con `AskUserQuestion` multiSelect en un solo turno; el usuario quiere conversar, no rellenar formularios.
-- **Recuérdale el modo ayuda** una sola vez en G1; **MUST NOT** repetir.
-- **MUST NOT** cargar skills, crear carpetas ni escribir ficheros hasta haber pasado G5 (confirmación). El usuario podría cancelar.
-- Si el usuario escribe una respuesta libre que no encaja en las opciones, interpreta su intención y reformula la pregunta o procede según corresponda.
+- **REQUIRED — Una pregunta por turno**: **MUST NOT** hacer listas largas con `AskUserQuestion` multiSelect en un solo turno.
+- Recuerda el modo ayuda una sola vez en G1; **MUST NOT** repetirlo.
+- **MUST NOT** configurar el workspace, leer ningún fichero (salvo las validaciones de G2–G4), cargar skills, crear carpetas ni escribir ficheros hasta pasar G5.
+- Respuesta libre que no encaja en las opciones → interpreta la intención y reformula o procede.
 
 ---
 
 ### 2.2 Modo ayuda
 
-Cuando se detecta el modo ayuda (forma D), **NO ejecutes evaluación**. Imprime un resumen breve en un único mensaje markdown y termina.
+**NO ejecutes evaluación**: imprime un resumen breve en un único mensaje markdown y termina.
 
 **Reglas del modo ayuda**:
 
-- **MUST** imprimir todo en un solo mensaje. **MUST NOT** partir la ayuda en varios turnos.
-- **MUST NOT** leer nada del proyecto. El modo ayuda funciona offline.
-- **MUST NOT** invocar `AskUserQuestion`. El usuario quiere leer documentación, no responder preguntas.
-- **MUST NOT** ofrecer "¿quieres que arranque ahora?" al final. El usuario decidirá invocar de nuevo.
-- **MUST NOT** duplicar el contenido detallado del SKILL.md. El resumen es la puerta de entrada; el detalle vive en este propio fichero.
+- **MUST** imprimir todo en un solo mensaje; **MUST NOT** partir la ayuda en varios turnos.
+- **MUST NOT** leer nada del proyecto (funciona offline).
+- **MUST NOT** crear workspace.
+- **MUST NOT** invocar `AskUserQuestion`.
+- **MUST NOT** ofrecer "¿quieres que arranque ahora?" al final.
+- **MUST NOT** duplicar el contenido detallado del SKILL.md; el resumen es la puerta de entrada.
 
 **Estructura mínima del mensaje** (puedes ampliar pero no duplicar §§3–9):
 
@@ -234,56 +227,56 @@ clasificación de divergencias (§5), criterios de parada (§7) y artefactos (§
 
 ### 3.1 Resolver el skill objetivo y leer su contrato
 
-1. Normaliza el nombre del skill objetivo (quita `/` inicial si lo tiene).
-2. Comprueba que existe `.claude/skills/{skill-objetivo}/SKILL.md`. Si no, detente con **ERROR**.
-3. Comprueba que es un action-skill que declara una entrada y produce un artefacto de salida. Si no (p.ej. es un knowledge-skill `k-*` sin proceso), detente con **ERROR** indicando que solo se evalúan skills que generan artefactos.
-4. **Lee el SKILL.md del skill objetivo completo.** De ahí extrae **todo el contrato**:
-   - Frontmatter de input que espera (el `type:` de su entrada principal y, si lo hay, de sus inputs opcionales).
-   - Frontmatter de output que produce.
-   - Folder layout que usa en producción y el **patrón de su salida** (qué ficheros la componen) — el eval replica ese patrón al guardar cada iteración unificada en `out_NN/` (§4.3).
-   - Referencias a inputs opcionales (p.ej. un fichero de guías).
-   - **Las tareas internas** que el skill objetivo encarga a sus subagentes generadores (§3.5.6).
-   - **El checklist** que el skill objetivo aplica antes de dar por bueno su output.
-   - **Los skills de conocimiento que carga** (`k-*` u otros) — los necesitarás para inline en el prompt de los subagentes (§3.5.4).
+**MUST NOT** hardcodear qué skills se pueden evaluar: cualquier action-skill con contrato de input/output legible es evaluable.
+
+1. Normaliza el nombre (`<skill-objetivo>` es un action-skill de `.claude/skills/`; quita la `/` inicial si la trae).
+2. Comprueba que existe `.claude/skills/{skill-objetivo}/SKILL.md`; si no, **ERROR** y detente.
+3. Comprueba que es un action-skill que declara una entrada y produce un artefacto de salida; si no (p.ej. un knowledge-skill `k-*` sin proceso), **ERROR** indicando que solo se evalúan skills que generan artefactos.
+4. **Lee su SKILL.md completo** y extrae **todo el contrato**:
+   - Frontmatter de input (`type:` de la entrada principal y de los inputs opcionales).
+   - Frontmatter de output.
+   - Folder layout de producción y **patrón de su salida** (qué ficheros la componen), que se replica en `out_NN/` (§4.3).
+   - Inputs opcionales (p.ej. un fichero de guías).
+   - **Tareas internas** que encarga a sus subagentes generadores (§3.5 bloque 6).
+   - **Checklist** que aplica antes de dar por bueno su output.
+   - **Skills de conocimiento que carga** (`k-*` u otros), para inline en el prompt (§3.5 bloque 4).
 
 ### 3.2 Validar el gold
 
-1. Lee el frontmatter del fichero gold.
-2. Comprueba que su `type:` coincide con el output esperado que declara el skill objetivo. Si no:
+1. Lee el frontmatter del gold (debe existir y ser legible).
+2. Si su `type:` no coincide con el output que declara el skill objetivo:
    > Error: el gold tiene `type: {x}` pero `{skill-objetivo}` produce `type: {z}`. Revisa que estás evaluando el skill correcto.
    Detente.
-3. Lee el contenido completo del gold y guárdalo en una variable de trabajo (no se le pasa a los subagentes — pero sí lo usarás tú para el diff).
+3. Lee el gold completo en una variable de trabajo: no se pasa a los subagentes, solo lo usas tú para el diff.
 
 ### 3.3 Resolver el input (con o sin ingeniería inversa)
 
 **Caso A (input proporcionado):**
-- Lee el fichero de input. Valida frontmatter (`type:` debe coincidir con el input que el skill objetivo espera). Si no, **ERROR** y detente.
+- Lee el input (debe existir) y valida que su `type:` coincide con el que espera el skill objetivo; si no, **ERROR** y detente.
 - Si el skill objetivo declara un input adicional y el usuario pasó un argumento extra, valídalo contra el frontmatter que ese input requiere.
 - Salta a §3.4.
 
 **Caso B (solo gold):**
 - Avisa al usuario: "Solo recibí el gold; voy a derivar por ingeniería inversa el input neutral. **El input derivado describirá el QUÉ, no el CÓMO** — no debe contener nombres concretos de clases ni decisiones de implementación que el skill objetivo deba inferir por sí mismo."
-- Deriva el input **siguiendo la plantilla que define el skill que produce ese input** (el skill objetivo lo referencia como su fuente de entrada). Rellena el QUÉ funcional a partir del gold, **eliminando** todo lo que el skill objetivo debería inferir: nombres técnicos concretos, decisiones de implementación, detalles del framework.
-- Si el gold contiene decisiones que **no son derivables** del input funcional (p.ej. un mecanismo concreto de callback, un formato de fichero), y el skill objetivo acepta un input adicional de guías, deriva también ese input opcional y avisa al usuario para que confirme qué debe permanecer (lo no derivable) y qué se elimina (lo que "fuga" demasiado del gold).
-- Muestra al usuario los artefactos derivados y pídele aprobación con `AskUserQuestion` antes de continuar.
+- Deriva el input **siguiendo la plantilla del skill que produce ese input**: rellena el QUÉ funcional desde el gold y **elimina** lo que el skill objetivo debería inferir (nombres técnicos, decisiones de implementación, detalles del framework).
+- Si el gold tiene decisiones **no derivables** del input funcional (p.ej. un mecanismo de callback, un formato de fichero) y el skill objetivo acepta un input de guías, deriva también ese input y pide al usuario confirmar qué permanece y qué se elimina por fugar demasiado del gold.
+- Muestra los artefactos derivados y pide aprobación con `AskUserQuestion` antes de continuar; sin aprobación → **STOP**.
 
 ### 3.4 Crear estructura de carpetas
 
-Crea el workspace según §1.3. Reglas:
+Crea el workspace según §1.3:
 
-- El gold se copia a `gold/` con el **mismo folder layout que produce el skill objetivo**: si su salida es multi-fichero, copia la carpeta completa; si es un único fichero, cópialo. Si solo dispones de una parte de una salida multi-fichero, avisa al usuario de que el diff perderá los ejes que dependan de los ficheros ausentes.
-- Las iteraciones se guardan en `out_01/`, `out_02/`, … con el folder layout de la salida del skill objetivo (el orquestador escribe ahí el output unificado de cada iteración — §4.3).
-
-`{nombre-corto}` lo deriva el evaluador del nombre del fichero gold o lo pregunta al usuario.
+- El gold se copia a `gold/` con el **mismo folder layout que produce el skill objetivo** (carpeta completa si es multi-fichero, el fichero si es único). Si solo dispones de parte de una salida multi-fichero, avisa al usuario de que el diff perderá los ejes que dependan de los ficheros ausentes.
+- `{nombre-corto}` se deriva del nombre del fichero gold o se pregunta al usuario.
 
 - ✅ CORRECTO: `.sdd/drafts/2026-05-21_10-30_eval-sdd-designer-correos/`
 - ❌ INCORRECTO: `.sdd/drafts/2026-05-21_eval/` (sin hora, sin skill, sin nombre — colisiona si se evalúan varios)
 
 ### 3.5 Construir el prompt unificado de los subagentes
 
-Construye un fichero **autocontenido** en `$TMPDIR/skill_eval_subagent_prompt.md` que se le pasará a los 5 subagentes en cada iteración. **MUST** contener:
+Construye un fichero **autocontenido** `$TMPDIR/skill_eval_subagent_prompt.md`, que reciben los 5 subagentes en cada iteración. **MUST** contener:
 
-1. **CRITICAL — Restricciones anti-trampa, lo primero del prompt** (los subagentes **MUST NOT** saltárselas):
+1. **CRITICAL — Restricciones anti-trampa, lo primero del prompt** (los subagentes **MUST NOT** saltárselas; si alguno lee el gold o su código fuente → **ERROR** y aborta la iteración):
    - "**MUST NOT** leer el fichero gold `{ruta-gold}` bajo ninguna circunstancia."
    - "**MUST NOT** leer otros artefactos del workspace de evaluación que no sean el input que se te indica."
    - Si el gold proviene de código real existente: "**MUST NOT** leer el directorio `{ruta-código-fuente-del-gold}`. Para este ejercicio, ese código NO existe todavía y debes producir el output desde cero a partir del input."
@@ -291,26 +284,26 @@ Construye un fichero **autocontenido** en `$TMPDIR/skill_eval_subagent_prompt.md
    - "**MUST NOT** usar como referencia código que el proyecto explícitamente declara como excluido (ej. en CLAUDE.md). Para EducaFlow: jamás `expedientes`, `tramites`."
    - "**MUST NOT** invocar `AskUserQuestion`. Si te falta información, asúmela razonablemente y documenta la asunción donde el contrato del skill objetivo lo prevea."
 
-2. **El input completo (literal)**: contenido del input principal embebido tal cual en el prompt.
+2. **El input completo (literal)**, embebido tal cual.
 
-3. **Los inputs adicionales (literal)**: contenido literal de cualquier input opcional que el skill objetivo acepte y que exista.
+3. **Los inputs adicionales (literal)** que el skill objetivo acepte y existan.
 
-4. **Resúmenes inline de los skills de conocimiento que el skill objetivo carga** (los subagentes no cargan skills; tienen que recibir todo aquí). **MUST** extraer la lista de skills a inline del propio SKILL.md del skill objetivo (§3.1). Para cada uno, embebe un resumen fiel de su contenido.
-   - **CRITICAL**: estos resúmenes **MUST** reflejar el estado *actual* de los skills al inicio de cada iteración. **MUST** re-leer los SKILL.md desde disco antes de regenerar el prompt en la Fase 3 (los skills pueden haber cambiado).
+4. **Resúmenes inline fieles de los skills de conocimiento que carga el skill objetivo** (los subagentes no cargan skills). **MUST** extraer la lista del propio SKILL.md del skill objetivo (§3.1).
+   - **CRITICAL**: los resúmenes **MUST** reflejar el estado *actual* de los skills; **MUST** re-leer los SKILL.md desde disco antes de regenerar el prompt en la Fase 3.
    - Si el skill objetivo carga un skill marcado como OBSOLETO en su descripción, **MUST NOT** inline ese skill.
 
-5. **FQNs de la infraestructura reutilizable** relevante para el input — clases base, interfaces, utilidades que el subagente debería referenciar en lugar de reinventar.
+5. **FQNs de la infraestructura reutilizable** relevante (clases base, interfaces, utilidades a referenciar en lugar de reinventar).
    - ✅ CORRECTO: `com.educaflow.base.infrastructure.validation.ValidationEngine`, `com.educaflow.base.infrastructure.mapper.BeanMapperModel`.
    - ❌ INCORRECTO: "Usa las utilidades habituales del proyecto." (vago — el subagente no las conoce sin FQN explícito)
 
-6. **Las tareas internas** que el skill objetivo encarga a sus subagentes generadores (las extraes de su SKILL.md; el contrato real manda, pero típicamente son del estilo):
+6. **Las tareas internas** que el skill objetivo encarga a sus subagentes generadores, extraídas de su SKILL.md; el contrato real manda, y si no las declara, por defecto:
    - Tarea 1 — construir el output.
    - Tarea 2 — detallar contenido y trazabilidad.
    - Tarea 3 — aplicar el checklist y corregir antes de devolver.
 
 7. **El checklist literal** del skill objetivo.
 
-8. **Formato de salida esperado** (la cabecera frontmatter NO se incluye — la añade el orquestador al guardar).
+8. **Formato de salida esperado** (sin la cabecera frontmatter: la añade el orquestador al guardar).
 
 9. **Instrucción final**: "Devuelve únicamente el output en markdown. NO escribas ficheros. NO añadas metacomentarios. NO devuelvas múltiples versiones."
 
@@ -318,27 +311,27 @@ Construye un fichero **autocontenido** en `$TMPDIR/skill_eval_subagent_prompt.md
 
 ## 4. Fase 1 — Iteración (ejecutar el skill objetivo)
 
-Esta fase se ejecuta una vez por iteración. La numeración de iteración empieza en 1.
+Una vez por iteración; la numeración empieza en 1.
 
 ### 4.1 Lanzar 5 subagentes en paralelo
 
-**CRITICAL — REQUIRED**: exactamente 5 subagentes, ni más ni menos. **MUST** lanzarlos en **una única respuesta** con 5 invocaciones a `Agent` simultáneas. Mismo prompt para los 5 (apuntando al fichero del paso §3.5).
+**CRITICAL — REQUIRED**: exactamente 5 subagentes, ni más ni menos, lanzados en **una única respuesta** con 5 invocaciones a `Agent` simultáneas y el mismo prompt (apuntando al fichero de §3.5).
 
-- **MUST NOT** usar `run_in_background` — necesitas las salidas para la unificación.
-- **MUST NOT** los subagentes invocar `AskUserQuestion`. Solo el orquestador (tú) lo usa antes (G1–G5) y después (Fase 3).
-- **MUST NOT** abreviar el prompt asumiendo contexto previo; el prompt del paso §3.5 es autocontenido.
+- **MUST NOT** usar `run_in_background` (necesitas las salidas para unificar).
+- Los subagentes **MUST NOT** invocar `AskUserQuestion`; solo el orquestador lo usa, antes (G1–G5) y después (Fase 3).
+- **MUST NOT** abreviar el prompt asumiendo contexto previo; el de §3.5 es autocontenido.
 
 Prompt de cada subagente: "Lee el fichero `$TMPDIR/skill_eval_subagent_prompt.md` completo y sigue al pie de la letra las instrucciones que contiene. Eres uno de 5 subagentes ejecutándose en paralelo con contexto fresco — produce decisiones genuinamente independientes. Devuelve únicamente el output en markdown como mensaje final, sin escribir ficheros, sin metacomentarios. Respeta las restricciones anti-trampa."
 
 ### 4.2 Unificar las 5 salidas
 
-**Tú** (no un subagente) produces la salida unificada aplicando el algoritmo de unificación que el skill objetivo describe en su SKILL.md. Si el skill objetivo no describe uno, aplica este algoritmo genérico:
+**Tú** (no un subagente) unificas con el algoritmo de unificación del SKILL.md del skill objetivo; si no describe uno, este genérico:
 
 1. Compara las 5 salidas sección por sección.
-2. Para cada divergencia, escoge la mejor opción según los principios de los skills de conocimiento que aplican. En empate, escoge la que minimiza ambigüedad para el siguiente consumidor del artefacto.
+2. En cada divergencia, escoge la mejor opción según los skills de conocimiento que aplican; en empate, la que minimiza ambigüedad para el siguiente consumidor del artefacto.
 3. Construye una matriz de trazabilidad consolidada (si el output la contempla).
-4. **Renumeración**: renumera solo lo que el contrato del skill objetivo permita/exija renumerar; **MUST NOT** renumerar identificadores que el contrato del skill objetivo prohíbe renumerar. Si el contrato no dice nada, no renumeres.
-5. Aplica el checklist completo del skill objetivo sobre el output unificado.
+4. **Renumeración**: solo lo que el contrato del skill objetivo permita/exija; **MUST NOT** renumerar lo que prohíbe; si no dice nada, no renumeres.
+5. Aplica el checklist completo del skill objetivo sobre el unificado.
 
 #### 4.2.1 Checklist de la unificación
 
@@ -348,18 +341,18 @@ Prompt de cada subagente: "Lee el fichero `$TMPDIR/skill_eval_subagent_prompt.md
 - [ ] ¿El frontmatter del output coincide con el `type:` esperado?
 - [ ] ¿Ninguna sección incluye contenido inventado por un subagente que no esté en el input?
 
-**LIMIT**: máximo 3 iteraciones de auto-corrección sobre el unificado antes de guardarlo. Si tras la 3ª siguen quedando puntos del checklist sin cumplir, documenta las inconsistencias residuales en `iteraciones.md` y continúa con la Fase 2.
+**LIMIT**: máximo 3 iteraciones de auto-corrección sobre el unificado antes de guardarlo; si tras la 3ª quedan puntos sin cumplir, documenta las inconsistencias residuales en `iteraciones.md` y continúa con la Fase 2.
 
 ### 4.3 Guardar el output
 
-- Guarda en `out_NN/` con `NN = max(out_NN/ existentes) + 1`, replicando el folder layout de la salida del skill objetivo (§3.1). El fichero principal lleva el frontmatter (`type:`) que el skill objetivo declara como salida.
-- El diff de la Fase 2 compara `out_NN/` contra `gold/` (si el gold es multi-fichero y solo hay parte, compara lo disponible y anótalo en `iteraciones.md`).
+- Guarda en `out_NN/` con `NN = max(out_NN/ existentes) + 1`, replicando el folder layout de la salida del skill objetivo (§3.1); el fichero principal lleva el frontmatter `type:` que el skill objetivo declara como salida.
+- El diff de la Fase 2 compara `out_NN/` contra `gold/`; si el gold multi-fichero está incompleto (§3.4), compara lo disponible y anótalo en `iteraciones.md`.
 
 ---
 
 ## 5. Fase 2 — Diff estructural vs gold
 
-Compara el output unificado con el gold. Hazlo por **ejes**, no en bruto. **Deriva los ejes concretos de la estructura del gold y del contrato de salida del skill objetivo** (§3.1): cada tipo de artefacto tiene sus propios ejes. Ejes genéricos aplicables a casi cualquier output:
+Compara por **ejes**, no en bruto, derivando los ejes concretos de la estructura del gold y del contrato de salida del skill objetivo (§3.1). Ejes genéricos:
 
 | Eje | Qué comparar | Cómo |
 |---|---|---|
@@ -371,78 +364,69 @@ Compara el output unificado con el gold. Hazlo por **ejes**, no en bruto. **Deri
 | Bloques de código / firmas (si aplica) | Estructura de entidades, firmas de métodos/endpoints, XML | Lista de firmas y diff |
 | Elementos sin origen en el input | Contenido presente en el output que no se deriva del input (inventado) | Lista y diff |
 
-Instancia estos ejes con los **detalles concretos** del artefacto que produce el skill objetivo: si su salida tiene tablas con reglas numeradas, compara esas reglas por ID/atributo; si tiene decisiones de seguridad (p.ej. frontera de confianza, origen `cliente`/`servidor` de campos), añade un eje que las compare y consulta `[[k-secure-coding]]`; si tiene vistas, compara granularidad de ficheros y nombres. **MUST NOT** limitarte a los ejes genéricos si el gold tiene estructura más rica.
+Instancia los ejes con los detalles del artefacto:
+- reglas numeradas en tablas → compáralas por ID/atributo;
+- decisiones de seguridad (frontera de confianza, origen `cliente`/`servidor` de campos) → eje propio, consultando `[[k-secure-coding]]`;
+- vistas → granularidad de ficheros y nombres.
 
-Para cada eje produce un veredicto: **OK**, **diferencia cosmética**, o **divergencia significativa**.
+**MUST NOT** limitarte a los ejes genéricos si el gold tiene estructura más rica.
+
+Veredicto por eje: **OK**, **diferencia cosmética** o **divergencia significativa**.
 
 ### Clasificación de divergencias significativas (obligatorio)
 
-Cada divergencia significativa se clasifica en una de estas categorías:
-
-- **A — Falta de instrucción en el skill**: el skill objetivo (o un skill de conocimiento que aplica) no le dice al subagente que produzca/respete eso. **Acción:** modificar el skill correspondiente con una regla genérica.
-
-- **B — Conocimiento técnico ausente**: el subagente no sabe qué patrón aplicar porque falta en los skills de conocimiento (`k-*`). **Acción:** añadir el patrón al skill `k-*` correspondiente.
-
-- **C — Ambigüedad en el input**: el input no aporta suficiente información para que el subagente decida bien. **Acción:** mejorar el skill que produce ese input (o añadir guía al input opcional del skill objetivo, si acepta uno y la decisión es local).
-
-- **D — Alternativa legítima**: dos opciones igualmente válidas. El gold escogió una; el unificado escogió otra; ambas son aceptables. **Acción:** ninguna (documentar y pasar).
+- **A — Falta de instrucción en el skill** (objetivo o de conocimiento) → modificar el skill correspondiente con una regla genérica.
+- **B — Conocimiento técnico ausente** en los `k-*` → añadir el patrón al skill `k-*` correspondiente.
+- **C — Ambigüedad en el input** → mejorar el skill que produce ese input (o añadir guía al input opcional del skill objetivo, si acepta uno y la decisión es local).
+- **D — Alternativa legítima** (gold y unificado eligieron opciones igualmente válidas) → ninguna acción; documentar y pasar.
 
 ---
 
 ## 6. Fase 3 — Refinamiento (con aprobación del usuario)
 
-Para cada divergencia A/B/C, propone al usuario con `AskUserQuestion` qué hacer:
+Por cada divergencia A/B/C, propone con `AskUserQuestion`:
 
-- Texto exacto del cambio a aplicar al skill (path al fichero + sección + diff propuesto).
-- Justificación: qué divergencia resuelve y por qué la solución es genérica (no específica del gold actual).
+- Texto exacto del cambio (path + sección + diff propuesto).
+- Justificación: qué divergencia resuelve y por qué es genérica.
 - Opciones: aplicar / posponer / descartar.
 
 **Reglas críticas para los cambios al skill:**
 
-1. **CRITICAL — Genéricos, jamás específicos del gold.** Si el cambio menciona el nombre del subsistema/sistema/caso concreto del gold, está mal — replantéalo.
+1. **CRITICAL — Genéricos, jamás específicos del gold.** Las ediciones de `.claude/skills/**/SKILL.md` solo con aprobación del usuario. Si el cambio menciona el nombre del subsistema/sistema/caso concreto del gold, replantéalo.
 
    - ✅ CORRECTO: "Cuando hay múltiples `<action-view>` por estado/perfil/caso de uso, cada uno va en su propio fichero."
    - ❌ INCORRECTO: "Para el subsistema de firmas, usa 4 ficheros de vistas." (menciona el nombre del caso del gold)
    - ❌ INCORRECTO: "Añade el campo `firmaDigital` al dominio `Documento`." (nombres concretos del gold — esto va al input opcional de guías, no al skill)
 
-2. **Razonamiento incluido.** Cada regla nueva **MUST** incluir el porqué (en formato `> **Razón:** ...` o equivalente), para que el lector futuro entienda y pueda decidir en casos límite.
+2. **Razonamiento incluido.** Cada regla nueva **MUST** incluir el porqué (`> **Razón:** ...` o equivalente).
 
-3. **Coherencia con el resto del skill.** Si el cambio entra en un checklist, **MUST** haber también un bullet en las "reglas obligatorias" o sección equivalente. Si el cambio modifica un ejemplo, **MUST** actualizar los ejemplos paralelos. Aplica `[[k-skill]]` a cualquier edición de un SKILL.md.
+3. **Coherencia con el resto del skill.** Si el cambio entra en un checklist, **MUST** haber también un bullet en las "reglas obligatorias" o equivalente; si modifica un ejemplo, **MUST** actualizar los ejemplos paralelos. Edición de un SKILL.md → `[[k-skill]]` §"9. Checklist final del skill".
 
-4. **MUST NOT** tocar el skill que **consume** la salida del skill objetivo (el consumidor aguas abajo) salvo que el problema sea claramente suyo. Aquí se evalúa el productor del output, no su consumidor.
+4. **MUST NOT** tocar el skill que **consume** la salida del skill objetivo salvo que el problema sea claramente suyo.
 
-5. **Si la divergencia se debe a una regla local del caso concreto** (no genérica), el cambio **MUST NOT** ir al skill — va al input opcional de guías del workspace de evaluación (si el skill objetivo acepta uno). Avisa al usuario que esa regla quedará guardada como "decisión local de este caso", no como regla del framework.
+5. **Regla local del caso concreto** (no genérica) → **MUST NOT** ir al skill: va al input opcional de guías del workspace (si el skill objetivo acepta uno), avisando al usuario de que queda como "decisión local de este caso".
 
 Tras aplicar los cambios:
-- Re-construye el prompt del subagente (paso §3.5) con los skills actualizados.
-- **MUST NOT** borrar outputs anteriores; simplemente apunta a la nueva iteración.
+- Re-construye el prompt de §3.5 (bloque 4: re-leer skills desde disco).
+- **MUST NOT** borrar outputs anteriores; apunta a la nueva iteración.
 - Vuelve a Fase 1 con `iteración = N+1`.
 
 ---
 
 ## 7. Criterios de parada
 
-Detén el bucle cuando se cumpla **alguno** de estos:
+Detén el bucle cuando se cumpla **alguno**:
 
-1. La cobertura semántica vs gold es ≥ 95% (todas las divergencias significativas son D, o solo quedan diferencias cosméticas).
+1. Cobertura semántica vs gold ≥ 95% (todas las divergencias significativas son D, o solo quedan cosméticas).
 2. El usuario decide cerrar (`AskUserQuestion` lo permite).
-3. **LIMIT**: 3 iteraciones consecutivas sin reducción del número de divergencias A/B/C → el skill no converge; **STOP** y pide intervención del usuario para revisar el caso de prueba o el algoritmo de unificación.
+3. **LIMIT**: 3 iteraciones consecutivas sin reducción del número de divergencias A/B/C → **STOP** y pide intervención del usuario para revisar el caso de prueba o el algoritmo de unificación.
 4. Una divergencia A/B/C **no es resoluble sin una regla específica del gold** → es D enmascarada; clasifícala como D y continúa.
 
 ---
 
 ## 8. Artefactos generados
 
-Al final del experimento, el workspace contiene:
-
-```
-.sdd/drafts/YYYY-MM-DD_HH-MM_eval-{skill}-{nombre}/
-├── input/               (el input del skill objetivo)
-├── extra/               (input opcional adicional, si aplica)
-├── iteraciones.md
-├── gold/                (folder layout del output del skill objetivo — ver §3.4)
-└── out_01/, out_02/, …  (iteraciones sucesivas)
-```
+Al final, el workspace tiene la estructura de §1.3.
 
 `iteraciones.md` tiene esta estructura exacta (cabecera + un bloque repetible por iteración + cierre):
 
@@ -499,21 +483,19 @@ Workspace: .sdd/drafts/YYYY-MM-DD_HH-MM_eval-{skill}-{nombre}/
 Trazabilidad completa: {workspace}/iteraciones.md
 ```
 
-**MUST NOT** ejecutar el skill objetivo de forma "de producción" tras evaluar — los workspaces de eval son experimentos, no entregables.
+**MUST NOT** ejecutar el skill objetivo "de producción" tras evaluar: los workspaces de eval son experimentos, no entregables.
 
 ---
 
 ## Quick Guidelines
 
-- **CRITICAL — Anti-trampa**: los 5 subagentes **MUST NOT** ver el gold, ni el código del que salió, ni otros artefactos análogos del proyecto. Si lo ven, el experimento queda invalidado.
-- **Agnóstico al skill objetivo**: el contrato (input, output, checklist, tareas internas, skills de conocimiento a inline) se lee del propio SKILL.md del skill evaluado (§3.1). **MUST NOT** hardcodear qué skills son evaluables.
-- **REQUIRED**: exactamente 5 subagentes en una **única respuesta** con 5 invocaciones a `Agent`. **MUST NOT** usar `run_in_background`. Los subagentes **MUST NOT** invocar `AskUserQuestion`.
-- **LIMIT**: máximo 3 iteraciones consecutivas sin reducción de A/B/C antes de **STOP** y pedir intervención al usuario.
-- Diff por ejes (no en bruto), instanciados desde la estructura del gold: clasifica cada divergencia como **A** (falta instrucción), **B** (falta conocimiento `k-*`), **C** (input ambiguo) o **D** (alternativa legítima).
-- Cambios a los skills **MUST** ser genéricos y aplicar `[[k-skill]]`. Si necesitan mencionar el nombre del caso del gold, van al input opcional de guías del workspace, no al skill.
-- Cada regla nueva añadida a un skill **MUST** llevar `> **Razón:** ...` para que el lector futuro entienda el porqué.
-- Modo ayuda (`/skill-eval help`): un solo mensaje, **MUST NOT** leer ficheros del proyecto, **MUST NOT** invocar `AskUserQuestion`, **MUST NOT** crear workspace.
-- Modo guiado (sin args): pasos G1–G5 secuenciales, una pregunta por turno; **MUST NOT** crear nada hasta confirmar en G5.
+- **CRITICAL — Anti-trampa** → §3.5 bloque 1.
+- Agnóstico al skill objetivo; **MUST NOT** hardcodear qué skills son evaluables → §3.1.
+- **REQUIRED**: 5 subagentes en una única respuesta, sin `run_in_background`, sin `AskUserQuestion` → §4.1.
+- **LIMIT**: 3 iteraciones sin reducir A/B/C → **STOP** → §7.
+- Diff por ejes y clasificación A/B/C/D → §5.
+- Cambios a skills genéricos; lo del caso va a guías → §6 reglas 1 y 5; con `> **Razón:**` → §6 regla 2.
+- Modo ayuda → §2.2; modo guiado → §2.1.
 
 ---
 

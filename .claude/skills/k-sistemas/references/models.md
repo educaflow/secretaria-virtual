@@ -35,8 +35,6 @@
 
 ## Definition
 
-The entity classes represents domain models and are defined using xml format.
-
 Each file should have proper declaration:
 
 ```xml
@@ -54,9 +52,7 @@ Each file should have proper declaration:
 > **⚠️ Important:** Java reserved keywords can't be used as field names. SQL reserved
 > keywords (PostgreSQL, MySQL & Oracle) can't be used as column names.
 
-Let's see with an example:
-
-**`axelor-contact/src/main/resources/domains/Address.xml`**
+Example (`axelor-contact/src/main/resources/domains/Address.xml`):
 
 ```xml
 <module name="contact" package="com.axelor.contact.db" />
@@ -88,13 +84,9 @@ Let's see with an example:
 </entity>
 ```
 
-1. define a many-to-one field `title` referencing `Title` object
-2. define a string field `firstName`
-3. define a calculated string field `fullName`
-4. define a one-to-many field `addresses` referencing `Address` object
-5. define a custom finder method `findByName`
+1 many-to-one `title` → `Title`; 2 string `firstName`; 3 calculated string `fullName` (Java body); 4 one-to-many `addresses` → `Address`; 5 custom finder `findByName`.
 
-A domain model is defined using `<entity>` tag, it supports some attributes.
+`<entity>` attributes:
 
 - `name` - name of the Entity (should begin with upper case letter)
 - `cacheable` - whether to make this entity cacheable (default is false)
@@ -111,54 +103,31 @@ A domain model is defined using `<entity>` tag, it supports some attributes.
 
 ### strategy
 
-The `strategy` attribute can be used on base entity only. Each strategy results in a different database structure with
-specific trade-offs regarding performance and data integrity.
+The `strategy` attribute can be used on base entity only.
 
-- `SINGLE`: The Single table strategy creates one table for the entire class hierarchy. This is the default if it is
-  not explicitly specified.
-- `JOINED`: The Joined strategy creates a separate table for each class, containing only its specific fields. The child
-  table links to the parent table via a Foreign Key. This is the most normalized approach.
-- `CLASS`: The Class strategy (referring `InheritanceType.TABLE_PER_CLASS`) creates separate and independent table for
-  every concrete class. Each table contains all columns (inherited and specific).
+- `SINGLE`: one table for the entire class hierarchy (default).
+- `JOINED`: a separate table for each class with only its specific fields, linked to the parent table via a Foreign Key.
+- `CLASS` (`InheritanceType.TABLE_PER_CLASS`): separate and independent table for every concrete class, each with all columns.
 
-> **⚠️ Warning: Choose your strategy carefully.**
->
-> Changing the inheritance strategy after going to production requires a complex data migration.
+> **⚠️ Warning: Choose your strategy carefully.** Changing the inheritance strategy after going to production requires a complex data migration.
 >
 > - **Recommended:** Use `SINGLE` for simple hierarchies or `JOINED` for complex data models requiring strict data integrity.
-> - **Caution with `CLASS`:** While the `CLASS` strategy may seem convenient, it has significant drawbacks related to
->   performance: queries targeting the parent entity can become extremely slow as data grows (due to `UNION ALL` operations).
+> - **Caution with `CLASS`:** queries targeting the parent entity can become extremely slow as data grows (due to `UNION ALL` operations).
 
 ### persistable
 
-The `persistable` attribute can be used to define a non-persistable entity class
-annotated with `@MappedSuperclass` that can be used as base class of other entities.
+The `persistable` attribute can be used to define a non-persistable entity class annotated with `@MappedSuperclass` that can be used as base class of other entities.
 
 ### allocationSize
 
-The `allocationSize` attribute controls ID generation performance by determining how many IDs Hibernate pre-allocates
-from the database sequence in a single call.
-
-When Hibernate requests one value from the sequence, the database increments the sequence by the given `allocationSize`
-and gives a "block" of, let's say 50 IDs (e.g., 100–149). Hibernate keeps these in RAM and assigns them instantly. It
-only calls the DB again when it runs out (after the 50th insert). So with, let's say `allocationSize=50`, you save 49
-database round trips per block, significantly improving insert performance in high-volume scenarios.
-
-The default allocation size is `1` for backward compatibility, meaning every insert requires a database call. While
-this ensures strict sequential IDs, it impacts performance.
-
-Here is how to determinate the right value:
+The `allocationSize` attribute determines how many IDs Hibernate pre-allocates from the database sequence in a single call.
+The default is `1` (every insert requires a database call).
 
 | Allocation Size | Use Case | Trade-offs |
 |---|---|---|
 | **1** | Low-volume entities, when strict sequential IDs are required | Slowest: DB call per insert |
 | **10-20** | Medium-volume entities (users, products) | Balanced performance and waste |
 | **50-100** | High-volume entities (logs, events, orders) | Best performance, more wasted IDs on restart |
-
-- **ID Gaps:** IDs may not be strictly sequential, especially in multi-instance deployments
-- **Wasted IDs:** Restarting an application instance loses any unused cached IDs
-- **Multi-Instance:** Each application instance maintains its own independent ID cache
-- **No Collisions:** Despite gaps, ID uniqueness is guaranteed across all instances
 
 **Global Default:**
 
@@ -169,8 +138,6 @@ application.entity.sequence.default_allocation_size = 50
 
 **Per-Entity Configuration:**
 
-You can override the allocation size for specific sequences using:
-
 ```properties
 # Format: application.entity.sequence.<SEQUENCE_NAME>.allocation_size
 application.entity.sequence.MY_ENTITY_SEQ.allocation_size = 100
@@ -178,20 +145,14 @@ application.entity.sequence.MY_ENTITY_2_SEQ.allocation_size = 20
 application.entity.sequence.MY_ENTITY_3_SEQ.allocation_size = 1
 ```
 
-**Configuration Priority:**
-
-The allocation size is determined in the following order (highest to lowest priority):
+**Configuration Priority** (highest to lowest):
 
 1. `allocationSize` defined in entity XML definition
 2. Per-entity configuration: `application.entity.sequence.<SEQUENCE_NAME>.allocation_size`
 3. Global default: `application.entity.sequence.default_allocation_size`
 4. Fallback default: `1`
 
-> **⚠️ Warning: Database Sequence Alignment**
->
-> The allocation size configuration must match the database sequence's `INCREMENT BY` value. Mismatches can cause
-> ID collisions, gaps, or other unexpected behavior. Make sure to CREATE or ALTER the database sequence with the right
-> increment:
+> **⚠️ Warning: Database Sequence Alignment.** The allocation size configuration must match the database sequence's `INCREMENT BY` value, else ID collisions or gaps:
 >
 > ```sql
 > -- in case of a new entity
@@ -202,7 +163,7 @@ The allocation size is determined in the following order (highest to lowest prio
 
 ### `<module>` tag
 
-The `<module>` tag can be used to define package names of the generated entities and repositories:
+Defines package names of the generated entities and repositories:
 
 ```xml
 <!-- default behavior -->
@@ -223,16 +184,13 @@ The `<module>` tag can be used to define package names of the generated entities
 - `repo-package` - is optional, used as java package name of the generated repository class, defaults to `<package>.repo`
 - `table-prefix` - is optional, used as table name prefix, defaults to module `name`
 
-> **⚠️ Warning:** If package name ends with `.db`, the second to last part of package name is used instead of module `name`
-> for default table prefix, e.g. if package is named `com.axelor.sale.db`, `sale` will be used as default table prefix.
+> **⚠️ Warning:** If package name ends with `.db`, the second to last part of package name is used instead of module `name` for default table prefix, e.g. if package is named `com.axelor.sale.db`, `sale` will be used as default table prefix.
 
 ---
 
 ## Fields
 
-Fields of different types are used to define model properties.
-
-The following are the common attributes for all field types:
+Common attributes for all field types:
 
 | Attribute | Description |
 |---|---|
@@ -252,7 +210,7 @@ The following are the common attributes for all field types:
 | `initParam` | whether to use the field as a contractor parameter |
 | `massUpdate` | whether to allow mass update on this field |
 
-Non-relational fields have the following extra attributes:
+Extra attributes of non-relational fields:
 
 | Attribute | Description |
 |---|---|
@@ -265,9 +223,7 @@ Non-relational fields have the following extra attributes:
 
 #### String
 
-The `<string>` field is used to define textual data fields.
-
-The field accepts following additional attributes:
+`<string>`: textual data.
 
 | Attribute | Description |
 |---|---|
@@ -283,33 +239,17 @@ The field accepts following additional attributes:
 | `json` | whether the field is used to store json data |
 | `namecolumn` | whether this is a name column (used by UI components to display the record) |
 
-example:
-
 ```xml
 <string name="firstName" min="1" />
 <string name="lastName"/>
 <string name="notes" large="true" multiline="true"/>
+<string name="name" translatable="true" />
 ```
 
-The `translatable` attribute can be used to mark the field values as translatable.
-For example:
-
-```xml
-<entity name="Product">
-  <string name="name" translatable="true" />
-</entity>
-```
-
-Translated values are stored in same general translation table (no context saved).
-
-The `encrypted` field values are stored in database using AES-256 encrypted values.
-The password should be provided from application config file using `encryption.password` key.
+`translatable` values are stored in same general translation table (no context saved).
+`encrypted` values are stored using AES-256 with the `encryption.password` key of the application config file.
 
 #### Boolean
-
-The `<boolean>` field is used to define boolean type fields.
-
-example:
 
 ```xml
 <boolean name="active" />
@@ -317,14 +257,12 @@ example:
 
 #### Integer
 
-The `<integer>` field is used to define non-decimal numeric fields.
+`<integer>`: non-decimal numeric.
 
 | Attribute | Description |
 |---|---|
 | `min` | minimum value (inclusive) |
 | `max` | maximum value (inclusive) |
-
-example:
 
 ```xml
 <integer name="quantity" min="1" max="100"/>
@@ -333,18 +271,14 @@ example:
 
 #### Long
 
-The `<long>` field is used to define non-decimal numeric field where value can't
-be represented by `integer` type.
+`<long>`: non-decimal numeric where value can't be represented by `integer` type.
 
-> **⚠️ Important:** Avoid using this field type as some dbms (oracle) only allows one
-> long column per table (we already have one for `id` column)
+> **⚠️ Important:** Avoid using this field type as some dbms (oracle) only allows one long column per table (we already have one for `id` column)
 
 | Attribute | Description |
 |---|---|
 | `min` | minimum value (inclusive) |
 | `max` | maximum value (inclusive) |
-
-example:
 
 ```xml
 <long name="counter"/>
@@ -352,7 +286,7 @@ example:
 
 #### Decimal
 
-The `<decimal>` field is used to define decimal type fields using `java.math.BigDecimal` java type.
+`<decimal>`: `java.math.BigDecimal`.
 
 | Attribute | Description |
 |---|---|
@@ -361,17 +295,13 @@ The `<decimal>` field is used to define decimal type fields using `java.math.Big
 | `precision` | precision of the decimal value (total number of digits) |
 | `scale` | scale of the decimal value (total number of digits in decimal part) |
 
-example:
-
 ```xml
 <decimal name="price" precision="8" scale="2" />
 ```
 
 #### Date
 
-The `<date>` field is used to define fields to store date using `java.time.LocalDate` java type.
-
-example:
+`<date>`: `java.time.LocalDate`.
 
 ```xml
 <date name="orderDate" />
@@ -379,10 +309,7 @@ example:
 
 #### Time
 
-The `<time>` field is used to define fields to store time values using the
-`java.time.LocalTime` java type.
-
-example:
+`<time>`: `java.time.LocalTime`.
 
 ```xml
 <time name="duration" />
@@ -390,16 +317,11 @@ example:
 
 #### DateTime
 
-The `<datetime>` field is used to define fields to store datetime values using
-the `java.time.LocalDateTime` java type.
+`<datetime>`: `java.time.LocalDateTime`; with `tz="true"`, `java.time.ZonedDateTime`.
 
 | Attribute | Description |
 |---|---|
 | `tz` | whether to use timezone info |
-
-In case of `tz` is true, the java type is `java.time.ZonedDateTime`
-
-example:
 
 ```xml
 <datetime name="startsOn" />
@@ -408,19 +330,17 @@ example:
 
 #### Enum
 
-The `<enum>` field is used to define fields with Java enumeration type.
+`<enum>`: Java enumeration type.
 
 | Attribute | Description |
 |---|---|
 | `ref` | the fully qualified type name of the enumeration |
 
-example:
-
 ```xml
 <enum name="status" ref="OrderStatus" />
 ```
 
-The `OrderStatus` enumeration should be defined using domain xml like this:
+The `OrderStatus` enumeration is defined in domain xml.
 
 **Enum with default values**
 
@@ -484,7 +404,7 @@ Query<Order> q = Query.of(Order.class)
   .filter("self.status = ?1 OR self.status = ?2", "DRAFT", OrderStatus.OPEN);
 ```
 
-In scripting expressions, `enum` should be referenced using its type name. For example:
+In scripting expressions, `enum` should be referenced using its type name:
 
 ```xml
 <check
@@ -495,7 +415,7 @@ In scripting expressions, `enum` should be referenced using its type name. For e
 
 #### Binary
 
-The `<binary>` field is used to store binary blobs.
+`<binary>`: binary blobs.
 
 | Attribute | Description |
 |---|---|
@@ -503,19 +423,10 @@ The `<binary>` field is used to store binary blobs.
 | `encrypted` | whether the field is encrypted |
 | `large` | whether the data is very large |
 
-> **💡 Tip:** only use this field for small or non-reusable binary data, prefer using
-> a `many-to-one` to `com.axelor.meta.db.MetaFile`.
+> **💡 Tip:** only use this field for small or non-reusable binary data, prefer using a `many-to-one` to `com.axelor.meta.db.MetaFile`.
 
-By default, a binary field is mapped to a `bytea` database type. When using `large="true"`, it will map it to an `oid`
-database type. It references to a large object stored in `pg_largeobject` system table. Use it only when data
-stored is very large and needs streaming access but also considers the following downsides:
-
-- Manual cleanup needed: Deleting a row doesn't delete the Large Object. You need to call `lo_unlink()` or use the `lo`
-  extension with triggers to avoid orphaned data.
-- Harder to backup/restore: Since OIDs are stored in a global system table (`pg_largeobject`), they can complicate
-  backups.
-
-example:
+By default a binary field maps to `bytea`; `large="true"` maps to `oid` (large object in `pg_largeobject`).
+Use `large` only when data is very large and needs streaming access: deleting a row doesn't delete the Large Object (manual `lo_unlink()` or the `lo` extension with triggers), and OIDs in a global system table complicate backups.
 
 ```xml
 <binary name="photo" image="true" />
@@ -524,8 +435,7 @@ example:
 
 #### ManyToOne
 
-The `<many-to-one>` field is used to define a single value reference field using
-many-to-one relationship.
+`<many-to-one>`: single value reference.
 
 | Attribute | Description |
 |---|---|
@@ -533,16 +443,13 @@ many-to-one relationship.
 | `table` | specify the join table name. |
 | `column2` | name of the foreign key column in the underlying database table referring the non-owning table. |
 
-example:
-
 ```xml
 <many-to-one name="customer" ref="com.axelor.contact.db.Contact" />
 ```
 
 #### OneToOne
 
-The `<one-to-one>` field is used to define a single value reference field using
-one-to-one relationship.
+`<one-to-one>`: single value reference, one-to-one relationship.
 
 | Attribute | Description |
 |---|---|
@@ -562,8 +469,7 @@ one-to-one relationship.
 
 #### OneToMany
 
-The `<one-to-many>` field is used to define multi-value fields using one-to-many
-relationship.
+`<one-to-many>`: multi-value field, one-to-many relationship.
 
 | Attribute | Description |
 |---|---|
@@ -581,8 +487,7 @@ relationship.
 
 #### ManyToMany
 
-The `<many-to-many>` field is used to define multi-value fields using many-to-many
-relationship.
+`<many-to-many>`: multi-value field, many-to-many relationship.
 
 | Attribute | Description |
 |---|---|
@@ -600,13 +505,10 @@ relationship.
 
 #### Formula
 
-The `formula="true"` on a field is used to define a SQL fragment (aka formula) instead of mapping a property into a column.
-This kind of property is read-only (its value is calculated by your formula fragment). This field will not be created/saved
-in database.
+`formula="true"` defines a read-only SQL fragment (subselects allowed) instead of mapping a property into a column; the field is not created/saved in database.
+The other variant of a calculated field, a Java body without `formula`, is the `fullName` of the `Contact` example in [Definition](#definition).
 
-The SQL fragment defined can be as complex as you want, and it can even include subselects.
-
-> **⚠️ Warning:** You should be aware that the formula field usage takes a native SQL clause which may affect database portability.
+> **⚠️ Warning:** the formula field usage takes a native SQL clause which may affect database portability.
 
 ```xml
 <string name="fullName" namecolumn="true" search="firstName,lastName" formula="true">
@@ -617,19 +519,13 @@ The SQL fragment defined can be as complex as you want, and it can even include 
         END
   ]]>
 </string>
-
-<string name="owner" formula="true">
-  <![CDATA[
-        ( SELECT CASE WHEN c.type = 'owner' THEN c.firstname + ' ' + c.lastname END FROM contacts c where c.folder_id = id )
-  ]]>
-</string>
 ```
 
 ---
 
 ## Index
 
-The `<index>` tag can be used to define a composite index.
+`<index>` defines a composite index.
 
 - `columns` : comma-separated list of field names (database column name from field `column` attribute can also be used)
 - `name` : and optional name for the unique constraint.
@@ -638,9 +534,7 @@ The `<index>` tag can be used to define a composite index.
 <index columns="firstName,lastName,fullName" name="idx_names"/>
 ```
 
-An index can be defined on a field using `index` attribute.
-A custom index name can be provided (starting with 'idx_' prefix), else default
-index name is generated using table name and column name.
+On a field, `index="true"` or a custom name starting with `idx_` (else default index name is generated using table name and column name).
 By default, all reference fields, namecolumn, name, and code are automatically indexed.
 
 ```xml
@@ -652,9 +546,7 @@ By default, all reference fields, namecolumn, name, and code are automatically i
 
 ## Unique Constraint
 
-The `<unique-constraint>` tag can be used to define a composite unique constraint.
-
-It is defined by specifying:
+`<unique-constraint>` defines a composite unique constraint.
 
 - `columns` : comma-separated list of field names (database column name from field `column` attribute can also be used)
 - `name` : and optional name for the unique constraint.
@@ -668,8 +560,7 @@ It is defined by specifying:
 
 ## Field Encryption
 
-Starting from 5.0, we can now encrypt sensitive fields. In order to use this
-feature, following application settings are required:
+Required application settings:
 
 ```properties
 # Encryption
@@ -681,27 +572,21 @@ encryption.password = MySuperSecretKey
 #encryption.algorithm = CBC
 ```
 
-We can mark `<string>` and `<binary>` fields as encrypted like this:
+`<string>` and `<binary>` fields are marked as encrypted:
 
 ```xml
 <string name="myEmail" encrypted="true" />
 <binary name="myPicture" encrypted="true" />
 ```
 
-Encrypted values will be longer than actual values, so you should make sure that
-the field size is reasonably good enough to hold the encrypted value in database.
+Encrypted values will be longer than actual values, so make sure that the field size is reasonably good enough to hold the encrypted value in database.
 
 ---
 
 ## Extra Code
 
-The `<extra-imports-model>` and `<extra-code-model>` tags are used to define additional code
-to be included in generated model classes.
-
-Don't use this feature extensively. Prefer keeping business logic in services whenever possible.
-Use it only for model-level utility code that truly belongs to the entity class.
-
-example:
+`<extra-imports-model>` and `<extra-code-model>` add code to the generated model class (unlike `<extra-imports>`/`<extra-code>`, which go to the repository class).
+Don't use this feature extensively: keep business logic in services; use it only for model-level utility code that truly belongs to the entity class.
 
 ```xml
 <entity name="Title">
@@ -721,14 +606,12 @@ example:
 </entity>
 ```
 
-Unlike `<extra-imports>` and `<extra-code>`, these tags generate code in the model class,
-not in the repository class.
-
 ---
 
 ## Entity Listeners
 
-One or more `<entity-listener>` tags can be used to define [entity listeners](https://javaee.github.io/javaee-spec/javadocs/javax/persistence/EntityListeners.html). This would add an `@EntityListeners` annotation to the generated entity class:
+One or more `<entity-listener>` tags add an `@EntityListeners` annotation to the generated entity class.
+El proyecto casi nunca lo usa: → `SKILL.md`.
 
 ```xml
 <entity name="Contact">
@@ -741,12 +624,11 @@ One or more `<entity-listener>` tags can be used to define [entity listeners](ht
 |---|---|
 | `class` | fully qualified name of the entity listener class |
 
-You may then define your own entity listener classes with callback methods annotated with lifecycle event annotations for which they are invoked:
+The listener class defines callback methods annotated with lifecycle event annotations (`@PrePersist`, `@PostPersist`, `@PreRemove`, `@PostRemove`, `@PreUpdate`, `@PostUpdate`, `@PostLoad`):
 
 ```java
 public class ContactListener {
 
-  // Called upon PostPersist or PostUpdate events on Contact objects.
   @PostPersist
   @PostUpdate
   private void onPostPersistOrUpdate(Contact contact) {
@@ -754,14 +636,3 @@ public class ContactListener {
   }
 }
 ```
-
-Lifecycle event annotations:
-
-- `@PrePersist`
-- `@PostPersist`
-- `@PreRemove`
-- `@PostRemove`
-- `@PreUpdate`
-- `@PostUpdate`
-- `@PostLoad`
-

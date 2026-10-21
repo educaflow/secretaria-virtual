@@ -1,27 +1,31 @@
 # Contrato del diseño de un sistema
 
-Define **qué produce el diseño de un sistema y cómo**: la conversión de las reglas del spec a la taxonomía técnica, la clasificación de campos, las reglas arquitectónicas y de seguridad, la estructura del diseño, el orden de los pasos y el checklist. Lo lee, según su rol (`README.md` §2): el **diseñador** para producir el diseño completo en su carpeta `design_<n>/`; el **juez** como criterios para comparar dos diseños; el **verificador** para saber qué *debería* existir; y el **corrector** para conocer la regla a la que debe ajustar cada corrección. El contrato de las vistas, las partes condicionales y las reglas de verificación viven en ficheros aparte (ver `vistas.md`, `reglas-complejas.md`, `tests-e2e.md`, `validacion.md`), referenciados desde `README.md`.
+Define **qué produce el diseño de un sistema y cómo**: conversión de las reglas del spec a V/R/U, clasificación de campos, reglas arquitectónicas y de seguridad, estructura del diseño, orden de los pasos y checklist.
+Lo leen, según su rol (`README.md` §2), el **diseñador** (produce el diseño en `design_<n>/`), el **juez** (criterios para comparar), el **verificador** (qué *debería* existir) y el **corrector** (regla a la que ajustar cada corrección).
+Vistas, partes condicionales y verificación viven aparte: `vistas.md`, `reglas-complejas.md`, `tests-e2e.md`, `validacion.md`.
 
-> **REQUIRED — coherencia con los skills técnicos.** Los §2, §3 y §5 **resumen** reglas cuya fuente de verdad son `k-validaciones`, `k-sistemas` y `k-secure-coding` (solo el diseñador carga esos skills; el juez, el verificador y el corrector solo ven este contrato). Si se modifica algo de validaciones/reglas/capas aquí o en esos skills, **MUST** mantenerse sincronizados — como exige `CLAUDE.md` para `architecture.md` ↔ `architecture-rules.md`.
+> **REQUIRED — coherencia con los skills técnicos.** §2, §3 y §5 **resumen** reglas cuya fuente de verdad son `k-validaciones`, `k-sistemas` y `k-secure-coding` (solo el diseñador carga esos skills; juez, verificador y corrector solo ven este contrato). Si cambia algo aquí o allí, **MUST** sincronizarse.
 
 ---
 
 ## 1. Qué produce el diseño (estructura de salida)
 
-El diseñador escribe, dentro de su carpeta `design_<n>/`, un diseño completo y autosuficiente:
+El diseñador escribe en `design_<n>/` un diseño completo y autosuficiente:
 
-- `design.md` — índice del diseño, con frontmatter `type: design` más la clave `template:` copiada de la spec (§10). Contiene firmas Java, comentarios descriptivos, matriz de trazabilidad `Origen spec` → V/R/U → ubicación y un **resumen estructural** de cada fichero XML. **No** duplica el XML completo: cada XML vive en su fichero.
-- `domains/<Entidad>.xml` — uno por entidad. XML completo, válido contra `domain-models.xsd` (ver `validacion.md`).
-- `views/<Fichero>.xml` — uno por `<action-view>` (regla de `vistas.md` §1.1). XML completo, válido contra `object-views.xsd`.
-- `menus.xml` — XML con los `<menuitem>` a añadir al fichero único del proyecto. Válido contra `object-views.xsd`.
-- `test-e2e-desc.md` — tests E2E (ver `tests-e2e.md`), si el spec tiene escenarios.
-- `rules/R-<Entidad>-NNN.md` — solo para reglas de negocio complejas (ver `reglas-complejas.md`).
+- `design.md` — índice: frontmatter `type: design` + `template:` copiada de la spec (§10); firmas Java con comentario descriptivo, matriz de trazabilidad `Origen spec` → V/R/U → ubicación y un **resumen estructural** de cada XML. **No** duplica el XML: cada XML vive en su fichero.
+- `domains/<Entidad>.xml` — uno por entidad, XML completo, válido contra `domain-models.xsd` (ver `validacion.md`).
+- `views/<Fichero>.xml` — uno por `<action-view>` (`vistas.md` §1.1), válido contra `object-views.xsd`.
+- `menus.xml` — los `<menuitem>` a añadir al fichero único del proyecto, válido contra `object-views.xsd`.
+- `test-e2e-desc.md` — tests E2E (`tests-e2e.md`), si el spec tiene escenarios.
+- `rules/R-<Entidad>-NNN.md` — solo reglas de negocio complejas (`reglas-complejas.md`).
 
-(Cuando el diseño gana el torneo, su carpeta `design_<n>/` se renombra a `design/`.) Los ficheros XML de `domains/`, `views/` y `menus.xml` están **completos y materializados**: `/sdd-implementer` los **copia verbatim** a su ubicación final en `src/main/...` (los `<menuitem>` de `menus.xml` se fusionan en el fichero único del proyecto). **MUST NOT** modificarlos, reescribirlos ni regenerarlos durante la implementación: se colocan en su sitio **tal cual están**. El diseño no inventa nada que no se vaya a usar tal cual.
+Al ganar el torneo, `design_<n>/` se renombra a `design/`.
+Los XML de `domains/`, `views/` y `menus.xml` están **completos y materializados**: `/sdd-implementer` los **copia verbatim** a `src/main/...` (los `<menuitem>` se fusionan en el fichero único) y **MUST NOT** modificarlos, reescribirlos ni regenerarlos.
+El diseño no inventa nada que no se vaya a usar tal cual.
 
 ### 1.1 Diseño vs implementación: qué SÍ va y qué NO va
 
-Un diseño describe **la estructura** del software (qué ficheros existen, qué clases, qué métodos con qué firma, qué vistas, qué acciones, dónde va cada regla) y materializa **como ficheros XML reales** todas las partes declarativas. **No contiene el código Java de implementación** — eso lo escribe `/sdd-implementer`.
+Un diseño describe **la estructura** (ficheros, clases, firmas, vistas, acciones, dónde va cada regla) y materializa como XML real las partes declarativas. **No contiene el código Java de implementación**: eso lo escribe `/sdd-implementer`.
 
 | Va en… | Contenido |
 |--------|-----------|
@@ -31,29 +35,28 @@ Un diseño describe **la estructura** del software (qué ficheros existen, qué 
 | `menus.xml` | XML completo de los `<menuitem>` a añadir al `menus.xml` único del proyecto. |
 | `test-e2e-desc.md` | Tests E2E `T-NNN` en lenguaje de negocio Given/When/Then (sin código ni selectores). |
 
-**MUST NOT** en cualquier parte del diseño:
+**MUST NOT** en ninguna parte del diseño:
 
-- **MUST NOT** incluir cuerpos de métodos Java implementados. Nada de `validateInsert` con su lógica, nada de `for`/`if` reales, nada de `messages.add(...)` con strings literales dentro de un método. Solo firmas + comentario descriptivo.
-- **MUST NOT** incluir mensajes de error literales para validaciones Java — se describe el contenido que debe transmitir (valor recibido, dominio válido), no el literal. (Los literales de `<action-validate>` XML sí se escriben porque el XML va completo; y los mensajes que cita `test-e2e-desc.md` se toman tal cual del spec/vista.)
-- **MUST NOT** inventar elementos que no estén en la especificación. Si el spec no menciona una pantalla, un campo o una regla, **MUST NOT** añadirse. **Excepción**: los elementos preexistentes tomados del fichero real base de una fila `Modificar` (§1.3) NO son invención — conservarlos es obligatorio.
+- **MUST NOT** cuerpos de método Java implementados (`for`/`if` reales, `messages.add(...)` con literales): solo firmas + comentario descriptivo.
+- **MUST NOT** mensajes de error literales para validaciones Java: se describe qué transmite (valor recibido, dominio válido). Los literales de `<action-validate>` XML sí van (el XML es completo); los que cita `test-e2e-desc.md` se toman del spec/vista.
+- **MUST NOT** inventar elementos ausentes del spec (pantalla, campo, regla). **Excepción**: lo preexistente tomado del fichero real base de una fila `Modificar` (§1.3) no es invención; conservarlo es obligatorio.
 - **MUST NOT** usar como referencia el código de `expedientes`/`tramites` ni JPQL real.
 
 ### 1.2 XML real vs descripción markdown
 
-Los XML son **ficheros reales** dentro de `design_<n>/` (p.ej. `design_<n>/domains/Bar.xml`), escritos directamente por el diseñador. El `design.md` **no** los lleva inline: contiene, por cada fichero XML, un **resumen estructural** corto (qué vistas declara, qué acciones, propósito); el XML completo vive en su fichero.
-
-Para el código Java es al revés: **no** se generan ficheros `.java` — solo firmas y comentarios dentro del `design.md`.
+- XML: ficheros reales en `design_<n>/` (p.ej. `design_<n>/domains/Bar.xml`); en `design.md` solo un **resumen estructural** corto por fichero (vistas, acciones, propósito).
+- Java: al revés, sin ficheros `.java`; solo firmas y comentarios en `design.md` (§1.1).
 
 ### 1.3 Ficheros existentes — Acción `Modificar`
 
-Cuando la spec declara que la iniciativa modifica un sistema existente (línea `**Modifica:**` bajo `# Objetivo`, o cualquier `entity-*.md`/`screen-*.md` marcado como existente), los ficheros del proyecto que el diseño cambia van en la tabla con `Acción: Modificar` y siguen estas reglas:
+Aplica cuando la spec declara que modifica un sistema existente (línea `**Modifica:**` bajo `# Objetivo`, o `entity-*.md`/`screen-*.md` marcado como existente). Esos ficheros van en la tabla con `Acción: Modificar` y:
 
-- **XML (dominio o vista) existente**: el diseñador **MUST** leer el fichero real de `src/main/...` como **base** y producir en `design_<n>/` el **fichero completo resultante** (base + delta de la spec). NO es una porción a fusionar: `/sdd-implementer` lo sobrescribirá verbatim, así que el fichero del diseño debe llevar **todo** lo que debe quedar en el destino.
-- **Conservación por defecto**: **MUST NOT** eliminar ni alterar elementos preexistentes (campos, enums, finders, paneles, botones, acciones) que el delta de la spec no mencione, salvo que figuren en la sección `## Eliminaciones declaradas` del `design.md`.
-- **`## Eliminaciones declaradas`** (sección opcional del `design.md`): lista cada elemento preexistente que el diseño elimina, con la ruta del fichero, el nombre del elemento y el ID de spec que justifica la eliminación. Sección ausente = nada se elimina. `/sdd-implementer` la usa en su comprobación de conservación antes de sobrescribir.
-- **Resumen estructural**: en el `design.md`, el resumen de un XML modificado **MUST** separar "preexistente (se conserva)" de "nuevo/cambiado (delta)" — sin volcar el detalle campo a campo de lo preexistente (el fichero XML del diseño ya lo lleva; el código real es la fuente del as-is).
-- **Mínima intrusión**: en una iniciativa que modifica, el diseño **MUST** preferir ampliar clases/vistas/servicios existentes frente a crear piezas paralelas; a igual cobertura del spec, es mejor el diseño con **menor superficie de cambio** sobre el sistema existente. (El juez del torneo y el enriquecedor usan este criterio al comparar diseños.)
-- **`## Tests E2E supersedidos`** (sección opcional del `design.md`): rutas de `src/test/e2e/**/t-NNN-*.spec.ts` de iniciativas anteriores cuyo comportamiento el delta cambia **intencionadamente**, cada una con el ID de spec que lo justifica. Sección ausente = ninguno. `/sdd-create-tests-e2e` la usa en su puerta de regresión para distinguir un test invalidado a propósito de una regresión real.
+- **XML existente**: el diseñador **MUST** leer el fichero real de `src/main/...` como **base** y producir en `design_<n>/` el **fichero completo resultante** (base + delta). No es una porción a fusionar: `/sdd-implementer` lo sobrescribe verbatim.
+- **Conservación por defecto**: **MUST NOT** eliminar ni alterar elementos preexistentes (campos, enums, finders, paneles, botones, acciones) que el delta no mencione, salvo los listados en `## Eliminaciones declaradas`.
+- **`## Eliminaciones declaradas`** (sección opcional de `design.md`): por elemento eliminado, ruta del fichero, nombre e ID de spec que lo justifica. Ausente = nada se elimina. `/sdd-implementer` la usa en su comprobación de conservación.
+- **Resumen estructural** de un XML modificado: **MUST** separar «preexistente (se conserva)» de «nuevo/cambiado (delta)», sin detallar campo a campo lo preexistente.
+- **Mínima intrusión**: **MUST** preferir ampliar clases/vistas/servicios existentes a crear piezas paralelas; a igual cobertura gana la **menor superficie de cambio** (criterio del juez y del enriquecedor).
+- **`## Tests E2E supersedidos`** (sección opcional): rutas `src/test/e2e/**/t-NNN-*.spec.ts` de iniciativas anteriores cuyo comportamiento el delta cambia **a propósito**, cada una con el ID de spec. Ausente = ninguno. `/sdd-create-tests-e2e` la usa en su puerta de regresión.
 
 - ✅ CORRECTO: la spec añade el campo `observaciones` a `Correo`; el `design_<n>/domains/Correo.xml` es el fichero real actual + el campo nuevo, y su resumen dice "preexistente (se conserva): 9 campos; delta: + observaciones".
 - ❌ INCORRECTO: `design_<n>/domains/Correo.xml` con solo los 3 campos que la spec del delta menciona (perdería los preexistentes al sobrescribir).
@@ -62,21 +65,22 @@ Cuando la spec declara que la iniciativa modifica un sistema existente (línea `
 
 ## 2. Conversión spec → taxonomía técnica V/R/U (con trazabilidad)
 
-El spec ya trae sus reglas **clasificadas y numeradas** en categorías de negocio. El diseño las **convierte** a la taxonomía técnica V/R/U y las ubica en su capa. La numeración V/R/U es **local** por entidad o pantalla, empezando en `001`; el prefijo (`V-<Entidad>-NNN`, `U-<slug-pantalla>-NNN`) garantiza unicidad global.
+El spec trae sus reglas clasificadas y numeradas; el diseño las **convierte** a V/R/U y las ubica en su capa (§5).
+Numeración **local** por entidad o pantalla desde `001`; el prefijo (`V-<Entidad>-NNN`, `R-<Entidad>-NNN`, `U-<slug-pantalla>-NNN`) da unicidad global.
 
-**Mapeo spec → V/R/U** (correlación natural; la decisión final depende del **efecto real**: bloquea → V, actúa → R, cambia formulario → U):
+**Mapeo** (la decisión final la fija el **efecto real**: bloquea → V, actúa → R, cambia formulario → U):
 
-- `RES-<Entidad>-NNN` (restricción, invariante de entidad) → **V** aplicable a todas las acciones: declarativa en el modelo si un atributo la cubre (única, obligatoria, min/max); si no es declarable (p.ej. comparación entre campos), en `validate*` de **todas** las operaciones aplicables (ver `k-validaciones/restricciones.md`).
-- `VAL-<Entidad>-NNN` (validación de una acción) → **V**, anclada a la operación correspondiente.
-- `RN-<Entidad>-NNN` (regla de negocio) → **R**. El atributo `fase` del spec (`antes_de_commit`/`después_de_commit`) orienta el momento `Antes`/`Después` de la R.
-- `RUI-<pantalla>-<vista>-NNN` (regla de UI) → **U**, anclada a la vista de la pantalla que su propio ID indica (en el spec cada regla de UI pertenece a **una** vista; si la misma conducta existe en varias vistas, el spec trae una `RUI-` por vista y cada una se materializa como su propia U).
-- `CC-<Entidad>-NNN` (campo calculado) → campo con **origen `servidor`** + una **R** con momento `Antes` que lo asigna/recalcula (si `momento: escritura`), o campo derivado de solo lectura (si `momento: lectura`). Si `sobreescribible` lista roles, documentarlo en la R.
+- `RES-<Entidad>-NNN` → **V** en todas las acciones: declarativa en el modelo si un atributo la cubre (única, obligatoria, min/max); si no (p.ej. comparación entre campos), en `validate*` de **todas** las operaciones aplicables (`k-validaciones/restricciones.md`).
+- `VAL-<Entidad>-NNN` → **V** anclada a su operación.
+- `RN-<Entidad>-NNN` → **R**; el atributo `fase` del spec (`antes_de_commit`/`después_de_commit`) orienta `Antes`/`Después`.
+- `RUI-<pantalla>-<vista>-NNN` → **U** anclada a la vista de su ID (una `RUI-` por vista en el spec → una U cada una).
+- `CC-<Entidad>-NNN` → campo **`servidor`** + **R** `Antes` que lo asigna/recalcula (`momento: escritura`), o campo derivado de solo lectura (`momento: lectura`). Si `sobreescribible` lista roles, documentarlo en la R.
 
-**Trazabilidad obligatoria — columna/atributo `Origen spec`:**
+**Trazabilidad — `Origen spec`:**
 
-- Cada V/R/U del diseño declara su `Origen spec`: la lista de IDs `RES-`/`VAL-`/`RN-`/`RUI-`/`CC-` que la originaron (`VAL-SolicitudCertificado-001` o `RN-SolicitudCertificado-002, RES-SolicitudCertificado-001`), o `—` si el diseño la añadió por necesidad técnica (no provenía de ninguna regla del spec — señal de "repásala").
-- **Cobertura inversa**: cada `RES-`/`VAL-`/`RN-`/`RUI-`/`CC-` del spec **MUST** aparecer como Origen de al menos una V/R/U (o, para un `CC-` de lectura, de un campo del modelo); en otro caso **MUST** listarse en la sección **"Reglas del spec descartadas"** del `design.md` con justificación.
-- Si el efecto real de una regla contradice su categoría en el spec (p.ej. una `RUI-` que en realidad bloquea), mapéala según su efecto real y documenta el motivo.
+- Cada V/R/U declara su `Origen spec`: IDs `RES-`/`VAL-`/`RN-`/`RUI-`/`CC-` que la originaron, o `—` si la añadió el diseño por necesidad técnica (señal de «repásala»).
+- **Cobertura total / inversa (REQUIRED)**: cada regla del spec **MUST** ser Origen de ≥1 V/R/U (o de un campo del modelo para un `CC-` de lectura), con entrada en la matriz apuntando a método o acción concreta con comentario; si no, **MUST** listarse en **«Reglas del spec descartadas»** con justificación. Sin ubicación ni justificación, el diseño está incompleto.
+- Si el efecto real contradice la categoría del spec (p.ej. una `RUI-` que bloquea), mapear por efecto real y documentar el motivo.
 
 - ✅ CORRECTO: `V-SolicitudCertificado-002` con Origen spec `VAL-SolicitudCertificado-004, RES-SolicitudCertificado-002`
 - ❌ INCORRECTO: `V-001` (sin entidad), `V-solicitudCertificado-001` (entidad no en PascalCase), `U-MisSolicitudes-001` (slug de pantalla debe ir en kebab-case), Origen spec `VAL-004` (ID del spec sin entidad: formato global antiguo), Origen spec `VAL-SolicitudCertificado-4` (sin 3 dígitos), celda vacía (debe ir `—` si fue añadida por el diseño)
@@ -85,45 +89,43 @@ El spec ya trae sus reglas **clasificadas y numeradas** en categorías de negoci
 
 ## 3. Clasificación `cliente`/`servidor` por campo (apoyada en el spec)
 
-El diseño clasifica el **origen del valor** de cada campo en `cliente` (lo aporta el usuario; validable con V; permitido en `AllowProperties`) o `servidor` (lo dicta el servidor — timestamps, estados iniciales, contadores, snapshots, valores calculados — asignado/recalculado **incondicionalmente** en `*ServiceImpl.insert/update`). Ver `[[k-secure-coding]]` §3.1.
+Cada campo se clasifica por el **origen del valor**: `cliente` (lo aporta el usuario; validable con V; permitido en `AllowProperties`) o `servidor` (lo dicta el servidor: timestamps, estados iniciales, contadores, snapshots, calculados; asignado **incondicionalmente** en `*ServiceImpl.insert/update`). Ver `[[k-secure-coding]]` §3.1.
 
-La clasificación **no se inventa**: se deriva del spec, que ya da la información de negocio:
+Se deriva del spec, no se inventa:
 
-- Un campo listado en alguna línea `**Input AllowProperties:**` de una acción → `cliente` para esa acción.
-- Un `CC-` (campo calculado) → siempre `servidor`.
-- Un campo que **nunca** aparece en ninguna línea `Input AllowProperties` y que el servidor fija (estado, auditoría, snapshots) → `servidor`.
-- Un campo **inmutable** (aparece en `Crear` pero no en `Modificar`) → `cliente` en alta, excluido de la whitelist de `update`.
+- Campo en alguna línea `**Input AllowProperties:**` de una acción → `cliente` para esa acción.
+- `CC-` → siempre `servidor`.
+- Campo que **nunca** aparece en `Input AllowProperties` y que fija el servidor (estado, auditoría, snapshots) → `servidor`.
+- Campo **inmutable** (en `Crear` pero no en `Modificar`) → `cliente` en alta, excluido de la whitelist de `update`.
 
-**Coherencia obligatoria:** cada campo `servidor` **DEBE** estar respaldado por al menos una `R-<Entidad>-NNN` con momento `Antes` que lo asigna — salvo los derivados de solo lectura (`CC-` con `momento: lectura`), que no se persisten (documentar el cálculo en notas). Un campo `cliente` **NO** debe aparecer asignado por una R-Antes-de-Crear (eso lo convertiría implícitamente en `servidor`).
+**Coherencia:** cada `servidor` **DEBE** estar respaldado por ≥1 `R-<Entidad>-NNN` con momento `Antes` que lo asigna, salvo los derivados de solo lectura (`CC-` `momento: lectura`), que no se persisten (documentar el cálculo en notas). Un `cliente` **NO** debe asignarse en una R-Antes-de-Crear (lo convertiría en `servidor`).
 
 ---
 
 ## 4. Cobertura total de las reglas del spec
 
-**REQUIRED**: **todas** las reglas del spec — `RES-`/`VAL-`/`RN-`/`RUI-`/`CC-` — deben quedar **ubicadas** en el diseño (convertidas a una V/R/U con una entrada en la matriz de trazabilidad apuntando a un método o acción concreta, con un comentario que describa su lógica) **o** listadas en "Reglas del spec descartadas" con justificación. Si alguna regla no tiene ni ubicación ni justificación, el diseño está incompleto.
+→ §2, «Cobertura total / inversa»: toda regla `RES-`/`VAL-`/`RN-`/`RUI-`/`CC-` ubicada o descartada con justificación.
 
 ---
 
 ## 5. Mapeo de capas
 
-Cada categoría de regla tiene su capa de implementación:
-
-- **`V-<Entidad>-NNN`** (validación) — **el servidor es siempre la fuente de verdad** (`k-validaciones`): una V que solo exista en cliente no existe (la siguiente llamada por API la salta).
-  - Capa servidor (**obligatoria** para toda V): atributo declarativo del modelo XML (`required`, `unique`, `min`, `max`) si lo cubre; en otro caso `validateInsert`/`validateUpdate`/`validateRemove` del `*ServiceImpl`. Las vistas la invocan antes de guardar/borrar vía las acciones globales `remote-validationSave-action`/`remote-validationDelete-action` de `DefaultModelController`.
-  - Capa cliente (**opcional**, solo UX): duplicar en `<action-validate>`/`<action-condition>` las V de campo individual o entre campos del mismo registro, para feedback sin roundtrip. **MUST NOT** ser la única capa de una V.
-  - **Excepción — entidad detalle editada en form modal (`panel-related`): la capa cliente es REQUIRED y lo más completa posible.** `save-modal`/`delete-modal` no llaman al servidor y el modal **MUST NOT** llevar `remote-validation*` (el maestro puede no existir en BD); la validación de servidor del detalle solo corre al guardar el **maestro** (`ModelServiceValidationWalker`). Por eso el `Local-validate*` del modal **MUST** duplicar **todas** las V del detalle evaluables en cliente (obligatorios, formatos, comparaciones entre campos y con `__parent__`) — es el único aviso al usuario antes de cerrar el modal. La capa servidor del detalle sigue existiendo (en el `validate*` del servicio del detalle); solo cambia cuándo corre. Ver `k-vistas/forms.md` §"Form modal" y `k-validaciones/validaciones.md` §3.
-- **`R-<Entidad>-NNN`** (regla de negocio): servidor, como método `fireActionRule_*` del `*ServiceImpl` invocado desde `insert`/`update`/`remove`/operación custom, **Antes** de `repository.save/remove` si escribe en el mismo registro o **Después** si tiene efectos colaterales. La persistencia es siempre `repository.save/remove` — **MUST NOT** `super.insert/update/remove` (ver `k-sistemas/servicios.md`).
-- **`U-<slug-pantalla>-NNN`** (regla de UI): vista, como atributo `showIf`/`hideIf`/`readonlyIf`/`requiredIf` en `<field>`/`<panel>`, o `<action-attrs>`/`<action-record>` referenciado desde `onNew`/`onLoad`/`onChange`.
+- **`V-<Entidad>-NNN`** — **el servidor es siempre la fuente de verdad** (`k-validaciones`): una V solo en cliente no existe.
+  - Servidor (**obligatoria**): atributo declarativo del modelo (`required`, `unique`, `min`, `max`) si lo cubre; si no, `validateInsert`/`validateUpdate`/`validateRemove` del `*ServiceImpl`. Las vistas la invocan antes de guardar/borrar vía `remote-validationSave-action`/`remote-validationDelete-action` de `DefaultModelController`.
+  - Cliente (**opcional**, solo UX): duplicar en `<action-validate>`/`<action-condition>` las V de campo o entre campos del mismo registro. **MUST NOT** ser la única capa.
+  - **Excepción — detalle editado en form modal (`panel-related`): capa cliente REQUIRED y lo más completa posible.** `save-modal`/`delete-modal` no llaman al servidor y el modal **MUST NOT** llevar `remote-validation*`; la validación de servidor del detalle corre al guardar el **maestro** (`ModelServiceValidationWalker`). Por eso el `Local-validate*` del modal **MUST** duplicar **todas** las V del detalle evaluables en cliente (obligatorios, formatos, comparaciones entre campos y con `__parent__`). La capa servidor sigue existiendo en el `validate*` del servicio del detalle. → `vistas.md` §1.6; `k-vistas/forms.md` §"Form modal"; `k-validaciones/validaciones.md` §3.
+- **`R-<Entidad>-NNN`** — servidor, método `fireActionRule_*` del `*ServiceImpl` invocado desde `insert`/`update`/`remove`/operación custom: **Antes** de `repository.save/remove` si escribe en el mismo registro, **Después** si tiene efectos colaterales. Persistencia siempre `repository.save/remove`; **MUST NOT** `super.insert/update/remove` (`k-sistemas/servicios.md`).
+- **`U-<slug-pantalla>-NNN`** — vista: `showIf`/`hideIf`/`readonlyIf`/`requiredIf` en `<field>`/`<panel>`, o `<action-attrs>`/`<action-record>` desde `onNew`/`onLoad`/`onChange`.
 
 ---
 
 ## 6. Reglas arquitectónicas obligatorias
 
-- **Vistas (`views/*.xml` + `menus.xml`) = contrato de `vistas.md`.** Todas las reglas de las vistas del diseño — un `<action-view>` por fichero y nomenclatura `{Variante}-{Entidad}.xml`, menús en el fichero único del proyecto, PI `sv-*`, patrón `buttons-panel` (nunca la toolbar nativa de Axelor), acciones globales `remote-validation*` y cierre `save` → `force-back`, forms modales de detalle, y la maquetación **ASCII Layout** — viven en `vistas.md`: §1 (creación), §2 (checklist) y §3 (verificación y detectores). El diseñador **MUST** aplicarlas al producir cada vista y pasar su checklist; el juez y el verificador las usan como criterios.
-- **MUST NOT** crear módulos Guice para `ModelService` — `ModelServiceFactory` los descubre automáticamente.
-- **Cableado Guice no trivial**: para un objeto que NO es `ModelService` y cuya construcción no es trivial (necesita un `Provider`, binding explícito, o dependencias de configuración/runtime y no de otros beans inyectables), el diseño **MUST** describir su módulo `module/<Subsistema>Module.java` siguiendo `[[k-guice]]` (forma de binding y, si procede, `Provider`). El caso `ModelService` sigue sin módulo.
-- **MUST NOT** crear listeners JPA para lógica de negocio — esa lógica va en el servicio como `fireActionRule_*`.
-- **Naming de parámetros del controlador** (regla de `k-sistemas/controladores.md`): cuando una firma del controlador recibe `ActionRequest`/`ActionResponse`, los parámetros **MUST** llamarse `actionRequest` y `actionResponse` (camelCase completo).
+- **Vistas (`views/*.xml` + `menus.xml`) = contrato de `vistas.md`** (§1 creación, §2 checklist, §3 verificación y detectores): un `<action-view>` por fichero y nomenclatura `{Variante}-{Entidad}.xml`, menús en el fichero único, PI `sv-*`, `buttons-panel` (nunca la toolbar nativa), `remote-validation*` y `save` → `force-back`, forms modales de detalle, **ASCII Layout**. El diseñador **MUST** aplicarlas y pasar su checklist; juez y verificador las usan como criterios.
+- **MUST NOT** crear módulos Guice para `ModelService`: `ModelServiceFactory` los descubre.
+- **Cableado Guice no trivial** (objeto que NO es `ModelService` y necesita `Provider`, binding explícito o dependencias de configuración/runtime): el diseño **MUST** describir su `module/<Subsistema>Module.java` según `[[k-guice]]` (forma de binding y, si procede, `Provider`).
+- **MUST NOT** crear listeners JPA para lógica de negocio: va al servicio como `fireActionRule_*`.
+- **Parámetros del controlador** (`k-sistemas/controladores.md`): con `ActionRequest`/`ActionResponse` **MUST** llamarse `actionRequest` y `actionResponse`.
 
   - ✅ CORRECTO: `public void miAccion(ActionRequest actionRequest, ActionResponse actionResponse)`
   - ❌ INCORRECTO: `public void miAccion(ActionRequest req, ActionResponse resp)` (abreviado)
@@ -133,7 +135,7 @@ Cada categoría de regla tiene su capa de implementación:
 
 ## 7. Estructura del diseño que produce el diseñador
 
-El diseñador escribe en su carpeta `design_<n>/` el diseño completo. El **índice** `design.md` tiene esta estructura:
+El **índice** `design.md` tiene esta estructura:
 
 ```markdown
 ---
@@ -193,58 +195,55 @@ Reglas de la columna `Acción`:
 
 ### 7.1 Tareas internas del diseñador (en orden)
 
-1. **Leer la especificación dos veces.** 1.ª pasada: enmarcar el alcance (entidades, pantallas). 2.ª pasada: **convertir cada regla del spec** (`RES-`/`VAL-`/`RN-`/`RUI-`/`CC-`) a su V/R/U (§2) y **clasificar cada campo** `cliente`/`servidor` (§3, apoyándose en las líneas `Input AllowProperties` y los `CC-` del spec).
-2. **Escribir el `design.md`**: cabecera (Objetivo, Capa, Especificación de origen, Skills necesarios), tabla de ficheros a crear o modificar, y lista de pasos respetando el orden obligatorio (§8).
-3. **Escribir los ficheros reales del diseño** en `design_<n>/`:
-   - **Dominios** — un fichero `design_<n>/domains/<Entidad>.xml` por entidad, XML completo, válido contra `domain-models.xsd`. En el `design.md`, un resumen estructural corto de cada uno.
-   - **Servicios y controladores** — en el `design.md`, clases con FQN y, para cada una, todas las firmas de método (modificadores, retorno, parámetros, excepciones) con comentario descriptivo del cuerpo (qué reglas aplica, qué llamadas hace, qué efectos colaterales). **Sin código Java real dentro.**
-   - **Vistas** — un fichero `design_<n>/views/<Fichero>.xml` por `<action-view>`, XML completo válido contra `object-views.xsd`. En el `design.md`, un resumen estructural corto.
-   - **Menús** — `design_<n>/menus.xml`, válido contra `object-views.xsd`.
-   - **Seguridad** — en el `design.md`, permisos, roles, grupos por nombre y la regla de acceso en lenguaje natural.
-   - **Trazabilidad** — matriz con tres bloques (`V-<Entidad>-NNN`, `R-<Entidad>-NNN`, `U-<slug>-NNN`), cada fila con su **`Origen spec`** (IDs `RES-`/`VAL-`/`RN-`/`RUI-`/`CC-` o `—`) y su **ubicación** (clase.método o fichero XML + nombre de acción), demostrando que **toda regla del spec está ubicada** según el mapeo de capas de §5. Las reglas del spec que no se mapeen van a "Reglas del spec descartadas" con justificación.
-   - **Partes condicionales** — `rules/R-*.md` (ver `reglas-complejas.md`) y `test-e2e-desc.md` (ver `tests-e2e.md`), cuando apliquen.
-4. **Aplicar el checklist (§9) y corregir antes de terminar.** El diseñador NO debe dar el diseño por terminado hasta que todos los puntos del checklist estén satisfechos.
+1. **Leer la especificación dos veces.** 1.ª: enmarcar el alcance (entidades, pantallas). 2.ª: convertir cada regla del spec a su V/R/U (§2) y clasificar cada campo `cliente`/`servidor` (§3).
+2. **Escribir el `design.md`**: cabecera (Objetivo, Capa, Especificación de origen, Skills necesarios), tabla de ficheros y pasos en el orden obligatorio (§8).
+3. **Escribir los ficheros reales** en `design_<n>/`:
+   - **Dominios**: `domains/<Entidad>.xml` por entidad, completo y válido contra `domain-models.xsd`; resumen estructural en `design.md`.
+   - **Servicios y controladores**: en `design.md`, clases con FQN y todas las firmas (modificadores, retorno, parámetros, excepciones) con comentario descriptivo del cuerpo; sin código Java (§1.1).
+   - **Vistas**: `views/<Fichero>.xml` por `<action-view>`, válido contra `object-views.xsd`; resumen en `design.md`.
+   - **Menús**: `menus.xml`, válido contra `object-views.xsd`.
+   - **Seguridad**: en `design.md`, permisos, roles, grupos por nombre y regla de acceso en lenguaje natural.
+   - **Trazabilidad**: matriz con tres bloques (`V-<Entidad>-NNN`, `R-<Entidad>-NNN`, `U-<slug>-NNN`), cada fila con `Origen spec` y **ubicación** (clase.método o fichero XML + acción), según §5; lo no mapeado, en «Reglas del spec descartadas» con justificación.
+   - **Condicionales**: `rules/R-*.md` (`reglas-complejas.md`) y `test-e2e-desc.md` (`tests-e2e.md`), cuando apliquen.
+4. **Aplicar el checklist (§9) y corregir**; **MUST NOT** dar el diseño por terminado con algún punto sin cumplir.
 
 ---
 
 ## 8. Reglas para los pasos
 
-Cada paso del `design.md` debe:
+Cada paso del `design.md`:
 
-- Tener un título claro.
-- Indicar qué se va a crear o modificar **a nivel de estructura**, no a nivel de implementación.
-- Para **dominios**: escribir el fichero `design_<n>/domains/<Entidad>.xml` (XML completo, válido contra `domain-models.xsd`) y resumirlo en el paso.
-- Para **servicios/controladores**: clase con FQN y, para cada método, firma completa + comentario descriptivo del cuerpo. **MUST NOT** incluir el cuerpo implementado.
-- Para **vistas**: escribir el fichero `design_<n>/views/<Fichero>.xml` (XML completo, válido contra `object-views.xsd`) y resumirlo en el paso.
-- Para **menús**: escribir `design_<n>/menus.xml` con los `<menuitem>`.
-- Para **seguridad**: permisos, roles, grupos y reglas descritas en lenguaje natural.
-- Ser lo suficientemente pequeño para implementarse y verificarse de forma independiente (≤ 30 minutos).
-- Indicar qué verificar al final (¿compila?, ¿qué grep confirma que está bien?).
+- Título claro; qué se crea o modifica **a nivel de estructura**, no de implementación.
+- **Dominios**/**vistas**/**menús**: el fichero XML correspondiente en `design_<n>/` (§1), resumido en el paso.
+- **Servicios/controladores**: FQN + firma completa + comentario del cuerpo por método; sin cuerpo implementado (§1.1).
+- **Seguridad**: permisos, roles, grupos y reglas en lenguaje natural.
+- Lo bastante pequeño para implementarse y verificarse de forma independiente (≤ 30 minutos).
+- Qué verificar al final (¿compila?, ¿qué grep confirma que está bien?).
 
 **Orden obligatorio de los pasos:**
 
-1. **Ficheros estáticos y recursos** (si los hay) — plantillas PDF, esquemas XSD, certificados.
-2. **Dominios** — un fichero `design_<n>/domains/<Entidad>.xml` por entidad.
-3. **Servicios** — interfaz `<Entidad>Service` (extiende `ModelService<Entidad>`) + implementación `<Entidad>ServiceImpl` (extiende `DefaultModelService<Entidad>`). Firma completa + comentario del cuerpo para cada método (constructor, CRUD, `validateInsert`/`validateUpdate`/`validateRemove`, `fireActionRule_*`, métodos de negocio).
-4. **Repositorios** (si hay queries propias) — `db/repo/` con la lista de finders adicionales (firma + comentario del cuerpo).
-5. **Controladores** (si hay lógica de botones) — clase con FQN; para cada `@CallMethod`, firma y comentario que indique en qué método de servicio delega. Parámetros llamados **siempre** `actionRequest` y `actionResponse` (§6).
-6. **Módulos Guice** (si hay cableado DI no trivial, §6) — `module/<Subsistema>Module.java`: forma de binding de cada objeto no trivial y, si procede, el `Provider`, según `[[k-guice]]`. Omitir si todo es `ModelService`.
-7. **Jobs programados** (si el spec implica una tarea recurrente) — clase del job + entrada `MetaSchedule` (cron, descripción), según `[[k-scheduler]]`.
-8. **Vistas** — un fichero XML por `<action-view>` (regla "un `<action-view>` por fichero").
-9. **Menús** — modificación del `menus.xml` único del proyecto; en `design_<n>/menus.xml` la porción a fusionar.
-10. **Seguridad** — `data-init/input/` con la lista de permisos, roles, grupos y la descripción en lenguaje natural de cada regla de acceso.
-11. **Datos iniciales** — catálogos precargados (descripción de qué registros se cargan, no el XML de import).
-12. **Verificación final** — compilar y confirmar que arranca sin errores. Comando exacto.
+1. **Ficheros estáticos y recursos** (si los hay): plantillas PDF, esquemas XSD, certificados.
+2. **Dominios**: `design_<n>/domains/<Entidad>.xml` por entidad.
+3. **Servicios**: interfaz `<Entidad>Service` (extiende `ModelService<Entidad>`) + `<Entidad>ServiceImpl` (extiende `DefaultModelService<Entidad>`); firma + comentario por método (constructor, CRUD, `validateInsert`/`validateUpdate`/`validateRemove`, `fireActionRule_*`, negocio).
+4. **Repositorios** (si hay queries propias): `db/repo/` con los finders adicionales (firma + comentario).
+5. **Controladores** (si hay lógica de botones): FQN; por `@CallMethod`, firma y a qué método de servicio delega; parámetros según §6.
+6. **Módulos Guice** (solo cableado DI no trivial, §6): `module/<Subsistema>Module.java`, binding y `Provider` según `[[k-guice]]`. Omitir si todo es `ModelService`.
+7. **Jobs programados** (si el spec implica tarea recurrente): clase del job + entrada `MetaSchedule` (cron, descripción), según `[[k-scheduler]]`.
+8. **Vistas**: un XML por `<action-view>`.
+9. **Menús**: la porción a fusionar en el `menus.xml` único, en `design_<n>/menus.xml`.
+10. **Seguridad**: `data-init/input/` con permisos, roles, grupos y la regla de acceso de cada uno en lenguaje natural.
+11. **Datos iniciales**: qué registros se precargan (descripción, no el XML de import).
+12. **Verificación final**: compilar y confirmar que arranca; comando exacto.
 
 ### 8.1 Detalle del paso de servicios (cómo documentar V y R)
 
-Cada firma de `validateInsert`/`validateUpdate`/`validateRemove` (para V-) y de `fireActionRule_*` (para R-) lleva un comentario que describe, **para cada regla ubicada en ese método**:
+El comentario de cada `validateInsert`/`validateUpdate`/`validateRemove` (V) y `fireActionRule_*` (R) lleva, **por cada regla ubicada ahí**:
 
-1. **Identificador** (`V-<Entidad>-NNN` o `R-<Entidad>-NNN`) y su **`Origen spec`** (IDs `RES-`/`VAL-`/`RN-`/`CC-` o `—`).
-2. **Lógica resumida** — qué se comprueba (V) o qué hace el sistema (R).
-3. Para V: **contenido del mensaje de error** descrito por lo que debe transmitir (valor recibido + dominio válido). **No el literal.**
-4. Para R: **momento** (Antes/Después de `repository.save/remove` — nunca `super.*`) y **efectos colaterales** previstos.
-5. Si los valores válidos o las dependencias vienen de BD, indicar la fuente (catálogo, repositorio, etc.).
+1. **Identificador** (`V-<Entidad>-NNN` / `R-<Entidad>-NNN`) y su **`Origen spec`** (IDs o `—`).
+2. **Lógica resumida**: qué se comprueba (V) o qué hace el sistema (R).
+3. V: **contenido del mensaje de error** (valor recibido + dominio válido), **no el literal**.
+4. R: **momento** (Antes/Después de `repository.save/remove`, nunca `super.*`) y **efectos colaterales**.
+5. Si los valores válidos o dependencias vienen de BD, la fuente (catálogo, repositorio…).
 
 Ejemplo:
 
@@ -263,11 +262,11 @@ public Optional<BusinessMessages> validateInsert(Bar entidad);
 
 ### 8.2 Detalle del paso de servicios (cómo documentar campos `servidor` — defensa anti mass-assignment)
 
-Para cada R-<Entidad>-NNN con momento `Antes` que asigna un campo clasificado como `servidor` (§3), el comentario del `fireActionRule_*` correspondiente **MUST** documentar explícitamente:
+Por cada R `Antes` que asigna un campo `servidor` (§3), el comentario del `fireActionRule_*` **MUST** documentar:
 
-1. Que la asignación es **incondicional** (sin `if (campo == null)`). Ver `[[k-secure-coding]]` §3.3.
-2. El origen del valor (`LocalDateTime.now()`, `SecurityUtil.getUser().getCentro()`, constante del enum, etc.).
-3. Que el cliente NO puede dictar este campo aunque venga relleno en el JSON del endpoint REST genérico.
+1. Que la asignación es **incondicional** (sin `if (campo == null)`); `[[k-secure-coding]]` §3.3.
+2. El origen del valor (`LocalDateTime.now()`, `SecurityUtil.getUser().getCentro()`, constante del enum…).
+3. Que el cliente NO puede dictar el campo aunque venga en el JSON del endpoint REST genérico.
 
 ✅ CORRECTO (comentario en `design.md`):
 
@@ -286,13 +285,13 @@ private void fireActionRule_AsignarFechaCreacion(Bar bar);
 //   Si fechaCreacion es null, asignar LocalDateTime.now().
 ```
 
-Para campos inmutables tras crear (típico `fechaCreacion`, `numeroSecuencial`), el `design.md` **MUST** excluirlos de la whitelist `allowPropertiesUpdate` para que el cliente no pueda enviarlos (ver `[[k-secure-coding]]` §3.2, forma whitelist). El spec lo refleja porque esos campos aparecen en la línea `Input AllowProperties` de `Crear` pero **no** en la de `Modificar`.
+Campos inmutables tras crear (típico `fechaCreacion`, `numeroSecuencial`; en `Input AllowProperties` de `Crear` pero no de `Modificar`): el `design.md` **MUST** excluirlos de la whitelist `allowPropertiesUpdate` (`[[k-secure-coding]]` §3.2).
 
 ### 8.3 Sección "Frontera de confianza — AllowProperties por acción"
 
-El `design.md` **MUST** llevar una sección `## Frontera de confianza — AllowProperties por acción` siempre que el diseño declare al menos una acción del servicio invocada desde un `@CallMethod`, con una tabla por cada una de esas acciones. La tabla materializa la decisión de seguridad sobre qué campos del bean acepta esa acción, partiendo de las líneas `**Input AllowProperties:**` del `entity-*.md` del spec. (Si el diseño no tiene ningún `@CallMethod`, la sección se omite.)
+El `design.md` **MUST** llevar `## Frontera de confianza — AllowProperties por acción` siempre que declare al menos una acción del servicio invocada desde un `@CallMethod`, con una tabla por acción, partiendo de las líneas `**Input AllowProperties:**` del `entity-*.md` del spec. Sin `@CallMethod`, la sección se omite.
 
-> Las reglas de validez (qué forma elegir, qué campos pueden o no estar) viven en `[[k-secure-coding]]` §3. Este apartado solo fija **el formato del documento**; las reglas no se repiten aquí.
+> Las reglas de validez (qué forma elegir, qué campos pueden estar) viven en `[[k-secure-coding]]` §3; aquí solo el **formato**.
 
 **Formato de cada tabla**:
 
@@ -309,15 +308,15 @@ Entidad: `Bar`. **Forma elegida**: `createAllowProperties` | `createAllowAllProp
 | `estado`         | servidor | **NO**       | Recalculada en `BarServiceImpl.update` → `fireActionRule_…`. |
 ```
 
-Si hay alta programática vía DTO (`record`), añadir sub-apartado `### DTO de alta programática` con los campos del record y justificación de cualquier `servidor` que aparezca.
+Alta programática vía DTO (`record`): sub-apartado `### DTO de alta programática` con los campos del record y justificación de cualquier `servidor`.
 
-Esta sección es el contrato de seguridad. El verificador la comprueba aplicando `[[k-secure-coding]]` §3, `/sdd-implementer` la usa para generar el `allowPropertiesXxx` real, y los code-reviews humanos la consultan ante cualquier campo nuevo.
+Es el contrato de seguridad: el verificador lo comprueba con `[[k-secure-coding]]` §3, `/sdd-implementer` genera de él el `allowPropertiesXxx` real y los code-reviews lo consultan ante cualquier campo nuevo.
 
 ---
 
 ## 9. Checklist del diseño
 
-El diseñador revisa su diseño contra esta lista y corrige antes de terminar. Si algún punto no se cumple, **MUST NOT** dar el diseño por terminado. (El verificador la vuelve a aplicar; ver `validacion.md`.)
+El diseñador revisa y corrige contra esta lista antes de terminar; con algún punto sin cumplir **MUST NOT** dar el diseño por terminado. El verificador la vuelve a aplicar (`validacion.md`).
 
 - [ ] ¿Cada paso tiene toda la información para que un implementador entienda qué hay que crear sin leer el resto del diseño?
 - [ ] ¿Los nombres de clases, métodos, ficheros y acciones son coherentes entre todos los pasos?
@@ -356,7 +355,7 @@ El diseñador revisa su diseño contra esta lista y corrige antes de terminar. S
 
 ## 10. El `design.md`: estructura y secciones obligatorias
 
-El `design.md` es el índice del diseño, con frontmatter `type: design` más la clave `template:` copiada del frontmatter del `specification.md` de la iniciativa:
+Frontmatter del `design.md`:
 
 ```
 ---
@@ -367,6 +366,5 @@ template: <valor copiado del specification.md>
 {contenido del diseño, con resumen estructural por cada XML — no el XML inline}
 ```
 
-- `template:` se **copia verbatim** del frontmatter del `specification.md` de la iniciativa, incluido el valor `external`. **MUST NOT** escribirse de memoria el nombre de esta carpeta de plantillas: con un `--template-dir` externo sería un dato falso, y `/sdd-implementer` lo heredaría tal cual.
-
-El `design.md` **no contiene** los XML completos inline (esos viven en sus ficheros); en su lugar contiene, por cada fichero XML generado, una entrada con su ruta y el resumen estructural (vistas, acciones, propósito), más la matriz de trazabilidad `Origen spec → V/R/U → ubicación`, la sección "Frontera de confianza — AllowProperties por acción" (§8.3) y, si aplican, "Reglas del spec descartadas", "Eliminaciones declaradas" y "Tests E2E supersedidos" (§1.3). Incluye además una sección "Tests" que referencia `test-unit-desc.md` (tests unitarios), materializado en una fase posterior del pipeline. Las decisiones tomadas ante ambigüedades van en "Notas y supuestos".
+- `template:` se **copia verbatim** del frontmatter del `specification.md` de la iniciativa, incluido el valor `external`. **MUST NOT** escribirse de memoria el nombre de esta carpeta de plantillas: con un `--template-dir` externo sería un dato falso y `/sdd-implementer` lo heredaría.
+- Secciones y contenido: los de la estructura de §7 (resumen estructural por XML en vez del XML inline, matriz de trazabilidad, «Frontera de confianza» de §8.3, «Tests» referenciando `test-unit-desc.md`, «Notas y supuestos» y, si aplican, las secciones opcionales de §1.3 y «Reglas del spec descartadas»).

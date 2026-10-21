@@ -1,10 +1,12 @@
 # Contrato de generación de código de tests (TDD, fase red)
 
-Lo leen el **descomponedor** (README §2.1, para crear las tareas de test) y el **implementador** (README §2.2, para materializarlas). Define cómo convertir `design/test-unit-desc.md` en **código real** de tests JUnit 5 + Mockito en `src/test/java/...`, **antes** de que exista la pieza de producción.
+Lo leen el **descomponedor** y el **implementador** (quién lee qué → `README.md`).
+Convierte `design/test-unit-desc.md` en código real de tests JUnit 5 + Mockito en `src/test/java/...`, **antes** de que exista la pieza de producción.
 
-**CRITICAL — esto es TDD de verdad:** el test se escribe **contra las firmas que el diseño declara** (`design.md` → «Piezas»), no contra código existente. Cuando se materializa, la clase bajo test normalmente **aún no existe**: el test no compila todavía o falla. Es lo esperado (fase **red**). La tarea **siguiente** implementa la pieza hasta que el test pase (`implementation.md` §3).
+**CRITICAL — TDD de verdad:** el test se escribe contra las firmas de «Piezas» del `design.md`, no contra código existente; que no compile o falle es lo esperado (fase **red**).
+Orden test → pieza: → `decomposition.md` §2.
 
-> Si el diseño no trae `test-unit-desc.md`, no se crea ninguna tarea de test (sin error): el diseño lo justificó en su «Estrategia de verificación».
+> Sin `test-unit-desc.md` no se crea ninguna tarea de test (sin error): el diseño lo justificó en su «Estrategia de verificación».
 
 ---
 
@@ -20,7 +22,7 @@ El paquete del test **MUST** reflejar el de la clase que prueba.
 
 ## 2. Tareas de test que crea el descomponedor
 
-**Una tarea por `## Clase:`** de `test-unit-desc.md`, colocada **inmediatamente antes** de la tarea de su pieza de producción (`decomposition.md` §2).
+**Una tarea por `## Clase:`** de `test-unit-desc.md`; su posición → `decomposition.md` §2.
 
 Plantilla del `<texto del prompt>` de una tarea de test:
 
@@ -53,13 +55,12 @@ Firmas de la pieza según design.md:
 
 ## 3. Materialización (implementador)
 
-1. Una tarea de test es **código Java** → aplica `implementation.md` §2: carga los skills y delega en `developer-code-implementer` con el texto verbatim.
-2. Al terminar, **MUST** comprobar que el test **compila sintácticamente** en lo que depende de sí mismo (imports de JUnit/Mockito, estructura), aceptando que falle o no compile por la **ausencia de la clase bajo test**.
+1. Una tarea de test es código Java → `implementation.md` §2.
+2. Al terminar, **MUST** comprobar que el test compila sintácticamente en lo que depende de sí mismo (imports de JUnit/Mockito, estructura), aceptando que falle o no compile por la ausencia de la clase bajo test; **MUST NOT** crear la clase de producción «para que compile»: eso es la tarea siguiente.
 3. No ejecutes `./gradlew test` (la clase no existe).
 4. Devuelve `DONE` con el resumen «fase red: N tests escritos contra las firmas del diseño; la clase <FQN> la crea `task_MM.md`».
 
 **MUST NOT**:
 
-- **MUST NOT** crear la clase de producción «para que compile»: eso es la tarea siguiente.
 - **MUST NOT** adaptar el test a una superficie distinta de la del diseño.
 - **MUST NOT** convertir en tests unitarios lo que la «Estrategia de verificación» del diseño asignó solo a E2E.

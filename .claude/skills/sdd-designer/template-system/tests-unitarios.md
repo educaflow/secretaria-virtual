@@ -1,10 +1,9 @@
 # Parte del diseño: tests unitarios
 
-Como parte del diseño, **el subagente `test-unitarios`** escribe `design/test-unit-desc.md`: la **descripción** (no el código) de los tests unitarios JUnit 5 + Mockito necesarios para las clases Java que el diseño planifica. `/sdd-implementer` genera el código de los tests a partir de esta descripción.
+El subagente **`test-unitarios`** (`README.md` §2.6) escribe `design/test-unit-desc.md`: la **descripción** (no el código) de los tests unitarios JUnit 5 + Mockito de las clases Java que el diseño planifica; `/sdd-implementer` genera el código a partir de ella.
+Ningún otro rol lo modifica.
 
-**CRITICAL — todavía no hay código.** Cuando se ejecuta esta fase, las clases Java del sistema **aún no existen** (las crea `/sdd-implementer`). El subagente `test-unitarios` enumera las clases y sus métodos **desde el diseño** (`design.md`: la sección de ficheros a crear/modificar, los servicios, controladores y helpers, y las reglas `V`/`R`/`CC` que cada método aplica), **no** del árbol de fuentes. La descripción de los tests se escribe **antes** del código, a partir del diseño.
-
-**Quién lo usa** (`README.md` §2): lo produce el subagente `test-unitarios` (§2.6); ningún otro rol lo modifica.
+**CRITICAL — todavía no hay código.** Las clases Java del sistema **aún no existen** (las crea `/sdd-implementer`): las clases y sus métodos se enumeran **desde el diseño** (`design.md`: ficheros a crear/modificar, servicios, controladores y helpers, y las reglas `V`/`R`/`CC` que cada método aplica), **no** del árbol de fuentes.
 
 ---
 
@@ -12,44 +11,41 @@ Como parte del diseño, **el subagente `test-unitarios`** escribe `design/test-u
 
 - **MUST** describir tests para **cada clase Java con lógica** que el diseño crea o modifica: servicios (`*ServiceImpl` y sus `validate*`, reglas de negocio `R`, campos calculados `CC`), controladores (`@CallMethod`) y helpers/calculadores/clases de apoyo.
 - **MUST NOT** describir tests para:
-  - Entidades de dominio generadas por Axelor (POJOs) sin lógica propia → decláralas «sin lógica testable» y omítelas (sus getters calculados se testan en el servicio al que delegan, ver §3).
-  - Reglas que viven **solo en la capa cliente/XML** (`U-` de vistas: `showIf`/`readonlyIf`/`<action-validate>`/`<action-condition>` de cliente) → no son testables con JUnit; **MUST** listarlas como **excluidas** (van como E2E en `test-e2e-desc.md`).
-  - Interfaces, enums y DTOs sin comportamiento.
-- Para una clase que el diseño **modifica** (ya existe en `src/main/java/...`), describe **solo** los tests del comportamiento nuevo/cambiado; puedes leer el fichero real para conocer su forma.
+  - entidades de dominio generadas por Axelor (POJOs) sin lógica propia → declararlas «sin lógica testable» con su razón (sus getters calculados se testan en el servicio al que delegan, §3);
+  - reglas que viven **solo en la capa cliente/XML** (`U-`: `showIf`/`readonlyIf`/`<action-validate>`/`<action-condition>` de cliente) → **MUST** listarlas como **excluidas** (van como E2E en `test-e2e-desc.md`);
+  - interfaces, enums y DTOs sin comportamiento.
+- Clase que el diseño **modifica** (ya existe en `src/main/java/...`): **solo** los tests del comportamiento nuevo/cambiado; se puede leer el fichero real para conocer su forma.
 
 ## 2. Qué describir en cada test (y qué NO)
 
 - **MUST NOT** escribir código Java: ni `@Test`, ni imports, ni cuerpos de método, ni aserciones en código. **Solo descripción.**
-- Cada test se describe con estos campos:
-  - **Nombre** — descriptivo, estilo `metodo_condicion_resultadoEsperado` (p.ej. `validateInsert_cursoNulo_lanzaValidationException`).
+- Campos de cada test:
+  - **Nombre** — `metodo_condicion_resultadoEsperado` (p.ej. `validateInsert_cursoNulo_lanzaValidationException`).
   - **Tipo** — `happy` | `error` | `borde`.
-  - **Verifica** — la(s) regla(s) `V-`/`R-`/`CC-` del diseño que ejerce, o `—`.
-  - **Arrange** — los objetos de entrada y **qué colaboradores se mockean y qué devuelve cada stub**.
+  - **Verifica** — la(s) regla(s) `V-`/`R-`/`CC-` del diseño que ejerce, o `—` (método sin regla asociada, p.ej. un helper de cálculo puro).
+  - **Arrange** — la entrada y **qué colaboradores se mockean y qué devuelve cada stub**.
   - **Act** — el método que se invoca.
-  - **Assert** — el resultado esperado: valor de retorno, **excepción esperada + mensaje exacto** (tal cual lo define la regla del spec) y/o **interacciones a verificar** (`verify(...)`).
-- **MUST** cubrir, por método con lógica: el **camino feliz**, **una rama por cada validación/regla** que el método aplica (caso de fallo) y los **casos borde** (nulos, vacíos, límites numéricos —p.ej. «máx. 3 MH»—, colecciones vacías).
+  - **Assert** — valor de retorno, **excepción esperada + mensaje exacto** (tal cual lo define la regla del spec) y/o **interacciones a verificar** (`verify(...)`).
+- **MUST** cubrir, por método con lógica: el **camino feliz**, **una rama por cada validación/regla** que aplica (caso de fallo) y los **casos borde** (nulos, vacíos, límites numéricos —p.ej. «máx. 3 MH»—, colecciones vacías).
 
 - ✅ CORRECTO (un test descrito): `validateUpdate_grupoCerrado_lanzaExcepcion` — error — Verifica `V-Nota-015`; Arrange: nota de un grupo en estado `CERRADO`, mock `grupoRepository.find(id)` → ese grupo; Act: `validateUpdate(nota)`; Assert: lanza `ValidationException` con mensaje «No se pueden modificar notas de un grupo cerrado».
-- ❌ INCORRECTO: pegar `@Test void x(){ ... }` (eso es código; aquí solo se describe), o un test sin `Arrange`/`Assert` (no es accionable por el implementador).
+- ❌ INCORRECTO: pegar `@Test void x(){ ... }` (eso es código), o un test sin `Arrange`/`Assert` (no es accionable por el implementador).
 
 ## 3. Estrategia de mocking (stack Axelor / Guice / JPA)
 
-- **Convenciones del proyecto** (ya en uso): JUnit 5 (Jupiter) con `org.junit.jupiter.api.Assertions` (`assertThrows`, `assertEquals`…) —**no** AssertJ— y Mockito con `@ExtendWith(MockitoExtension.class)` y `MockedStatic` para los estáticos. JUnit 5 + Mockito ya están en el proyecto (Axelor + `mockito-junit-jupiter`); **no** hace falta añadir dependencias. **MUST**: describe los tests siguiendo el estilo de los tests existentes en `src/test/java/com/educaflow/...` (incluidos helpers como `JUnitHelper`), para que sean coherentes.
-- **Clase bajo test**: instánciala (o `@InjectMocks`) e inyéctale **mocks** de sus colaboradores. **MUST NOT** tocar la base de datos real.
-- **Repositorios** (`*Repository`, finders JPA): **mock**; programa cada finder para devolver el objeto/lista preparado del `Arrange`.
-- **Otros servicios** de los que dependa la clase: **mock**.
-- **Métodos estáticos** del stack — `SecurityUtil` (`isAdmin`, usuario/centro activo), `Beans.get(...)`, `ModelServiceFactory`, `I18n.get(...)`: describe mockearlos con **`Mockito.mockStatic(...)`** (try-with-resources o setup/teardown). Indica, por test, qué devuelve cada estático (p.ej. `SecurityUtil.isAdmin()` → `false`; usuario actual → supervisor del centro X).
-- **Entidades de dominio**: instáncialas directamente (`new <Entidad>()`) y rellena campos con setters; **no** se mockean.
-- **Controladores**: mockea `ActionRequest`/`ActionResponse`; describe qué devuelve `request.getContext()`/`getBean(...)` y **verifica** las interacciones sobre `response` (`setValue`, `setError`, `setFlash`, …).
-- **Campos calculados `CC`** (getters transient que delegan en `Beans.get(ModelServiceFactory).resolve(...).metodo(this)`): describe el test **sobre el método del servicio** que hace el cálculo; añade, si aporta, **un** test de delegación del getter con `mockStatic(Beans)`.
-- **Autorización / multi-centro**: programa el usuario actual (rol/centro) vía el estático correspondiente y describe **ambas ramas** (autorizado → OK; no autorizado → excepción).
+- Convenciones ya en uso: JUnit 5 (Jupiter) con `org.junit.jupiter.api.Assertions` (`assertThrows`, `assertEquals`…) —**no** AssertJ— y Mockito con `@ExtendWith(MockitoExtension.class)` y `MockedStatic` para los estáticos; ya están en el proyecto, **no** hace falta añadir dependencias. **MUST** seguir el estilo de los tests existentes en `src/test/java/com/educaflow/...` (incluidos helpers como `JUnitHelper`).
+- **Clase bajo test**: instanciada (o `@InjectMocks`) con **mocks** de sus colaboradores. **MUST NOT** tocar la base de datos real.
+- **Repositorios** (`*Repository`, finders JPA) y **otros servicios**: **mock**; cada finder devuelve el objeto/lista preparado en el `Arrange`.
+- **Estáticos del stack** — `SecurityUtil` (`isAdmin`, usuario/centro), `Beans.get(...)`, `ModelServiceFactory`, `I18n.get(...)`: **`Mockito.mockStatic(...)`** (try-with-resources o setup/teardown); indicar por test qué devuelve cada uno (p.ej. `SecurityUtil.isAdmin()` → `false`; usuario actual → supervisor del centro X).
+- **Entidades de dominio**: `new <Entidad>()` + setters; **no** se mockean.
+- **Controladores**: mockear `ActionRequest`/`ActionResponse`; describir qué devuelve `request.getContext()`/`getBean(...)` y **verificar** las interacciones sobre `response` (`setValue`, `setError`, `setFlash`, …).
+- **Campos calculados `CC`** (getters transient que delegan en `Beans.get(ModelServiceFactory).resolve(...).metodo(this)`): el test va **sobre el método del servicio** que calcula; si aporta, **un** test de delegación del getter con `mockStatic(Beans)`.
+- **Autorización / multi-centro**: programar el usuario actual (rol/centro) vía el estático correspondiente y describir **ambas ramas** (autorizado → OK; no autorizado → excepción).
 
 ## 4. Trazabilidad y cobertura
 
-- **MUST**: cada clase Java con lógica del diseño aparece en `test-unit-desc.md` (las omitidas, declaradas «sin lógica testable» con su razón).
-- **MUST**: cada regla **server-side** (`V-`/`R-`/`CC-`) del diseño está cubierta por **≥1 test** (con su rama de fallo y, donde aplique, la rama OK).
-- **MUST**: las reglas **solo-cliente** (`U-`) se listan como **excluidas** (E2E en `test-e2e-desc.md`), no se testean aquí.
-- Cada test declara en `Verifica` la regla que ejerce (o `—` si es un método sin regla asociada, p.ej. un helper de cálculo puro).
+- **MUST**: cada regla **server-side** (`V-`/`R-`/`CC-`) del diseño está cubierta por **≥1 test** (rama de fallo y, donde aplique, rama OK), y cada test la declara en `Verifica` (o `—`).
+- Qué clases aparecen (todas las de lógica; las omitidas, «sin lógica testable» con su razón) y qué `U-` van como excluidas → §1.
 
 ## 5. Plantilla de `test-unit-desc.md`
 
@@ -100,13 +96,13 @@ Descripción de los tests unitarios (JUnit 5 + Mockito) por clase y método para
 
 ## 6. Checklist del subagente `test-unitarios`
 
-- [ ] ¿Cada clase Java con lógica del diseño tiene su sección (o está declarada «sin lógica testable» con motivo)?
-- [ ] ¿Cada método público con lógica tiene camino feliz + una rama por validación/regla + casos borde?
-- [ ] ¿Cada regla server-side `V`/`R`/`CC` del diseño está en algún `Verifica`?
-- [ ] ¿Las reglas solo-cliente `U-` están listadas como excluidas (no testeadas aquí)?
-- [ ] ¿Cada test indica `Arrange` (mocks + qué devuelven), `Act` y `Assert` (con mensaje exacto si es excepción)?
-- [ ] ¿La estrategia de mocking respeta §3 (estáticos con `mockStatic`, repos/servicios mockeados, sin BD real, entidades instanciadas)?
-- [ ] ¿NO hay nada de código Java (ni `@Test`, ni imports, ni cuerpos)? Solo descripción.
+- [ ] ¿Cada clase Java con lógica tiene su sección, o está declarada «sin lógica testable» con motivo? (§1)
+- [ ] ¿Cada método público con lógica tiene camino feliz + una rama por validación/regla + casos borde? (§2)
+- [ ] ¿Cada regla server-side `V`/`R`/`CC` del diseño está en algún `Verifica`? (§4)
+- [ ] ¿Las reglas solo-cliente `U-` están listadas como excluidas? (§1)
+- [ ] ¿Cada test indica `Arrange` (mocks + qué devuelven), `Act` y `Assert` (mensaje exacto si es excepción)? (§2)
+- [ ] ¿El mocking respeta §3?
+- [ ] ¿NO hay nada de código Java (ni `@Test`, ni imports, ni cuerpos)? (§2)
 - [ ] ¿La estructura sigue la plantilla §5?
 
 El subagente **MUST NOT** devolver `ESCRITO: test-unit-desc.md` si queda algún punto sin cumplir. **LIMIT**: máximo 3 iteraciones de autocorrección.
@@ -115,7 +111,8 @@ El subagente **MUST NOT** devolver `ESCRITO: test-unit-desc.md` si queda algún 
 
 ## 7. Verificación de coherencia con el diseño (post-generación)
 
-Tras escribir `test-unit-desc.md`, el skill lanza un bucle aparte con dos subagentes: **`verificador-test-unitarios`** (busca incoherencias entre `test-unit-desc.md` y el diseño) y **`corrector-test-unitarios`** (las corrige). Esta sección define **qué cuenta como incoherencia** — es la referencia del verificador. La **fuente de verdad** es el diseño (`design.md`): si un test no cuadra con el diseño, se corrige el **test**, nunca el diseño.
+Tras escribir `test-unit-desc.md`, el skill lanza un bucle aparte con **`verificador-test-unitarios`** (busca incoherencias entre `test-unit-desc.md` y el diseño) y **`corrector-test-unitarios`** (las corrige).
+La **fuente de verdad** es el diseño (`design.md`): si un test no cuadra con el diseño, se corrige el **test**, nunca el diseño.
 
 ### 7.1 Comprobaciones del `verificador-test-unitarios`
 

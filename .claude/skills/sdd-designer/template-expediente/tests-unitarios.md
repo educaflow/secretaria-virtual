@@ -1,20 +1,20 @@
 # Parte del diseño — los tests unitarios
 
-Define el contrato de **`design/test-unit-desc.md`**, que el motor genera **siempre** (es una fase fija suya, con su propio bucle de coherencia).
+Contrato de **`design/test-unit-desc.md`**, que el motor genera **siempre** (fase fija con su propio bucle de coherencia).
+Lo escribe **test-unitarios**, lo verifica **verificador-test-unitarios** (§4) y lo corrige **corrector-test-unitarios** (plantilla §3); quién no lo escribe → `README.md` §3.
 
-Lo escribe el rol **test-unitarios**; lo verifica el **verificador-test-unitarios** (§4) y lo corrige el **corrector-test-unitarios** (plantilla §3). Ningún otro rol lo toca, y **el diseñador MUST NOT escribirlo**.
-
-> **REGLA DE GENERALIDAD.** Este fichero describe **el patrón**. **MUST NOT** aparecer en la parte normativa el nombre de ningún trámite, fase, estado, evento, campo ni clase reales; se usan los placeholders de `design-contract.md` §0.1. Los ejemplos van en bloques `> **Ejemplo** (ilustrativo, NO normativo):` con nombres inventados.
+Regla de generalidad (placeholders de `design-contract.md` §0.1, ejemplos en bloque) → `README.md` §0.
 
 ---
 
 ## 1. CRITICAL — en un tipo de expediente NO se describen tests unitarios de clases
 
-**Esta es la decisión de contrato de esta plantilla, y el motivo MUST quedar escrito en el propio `test-unit-desc.md`.** No es un olvido ni una simplificación: es la conclusión de dos hechos del proyecto.
+Es la decisión de contrato de esta plantilla, por los dos motivos de §1.1 y §1.2, y **el motivo MUST quedar escrito en el propio `test-unit-desc.md`** (la plantilla §3 ya lo redacta).
+**Conclusión normativa:** `test-unit-desc.md` es una declaración **explícita y breve** de que no procede, con su motivo y sus remisiones; **MUST NOT** ser una lista de tests inventados para rellenar el fichero.
 
 ### 1.1 La conformidad ya la dan tests existentes, escritos a mano
 
-`src/test/java/com/educaflow/tiposexpedientes/` contiene tests **genéricos** que recorren automáticamente **todos** los tipos de expediente del árbol y comprueban que lo escrito a mano concuerda con el `TipoExpedienteInstance.xml` y con el `domains.xml`. Cubren, entre otras, estas familias de reglas:
+`src/test/java/com/educaflow/tiposexpedientes/` contiene tests **genéricos** que recorren **todos** los tipos de expediente del árbol y comprueban que lo escrito a mano concuerda con el `TipoExpedienteInstance.xml` y el `domains.xml` (redacción para el fichero → plantilla §3, motivo 1):
 
 | Familia | Qué comprueba |
 |---|---|
@@ -32,44 +32,34 @@ Lo escribe el rol **test-unitarios**; lo verifica el **verificador-test-unitario
 | **Y1–Y3** | Que todo botón del footer es un evento de su estado o uno común, que todo evento tiene botón, y que todo `onClick` incluye `subsysTramitador-event-action` |
 | **P1** | Que toda expresión Groovy de los `documentospdf/` (cada `nombreCampo`, cada `${expresion}` inline y cada `visible`, leídas del XML resuelto que deja el build) **compila** con `@TypeChecked` contra la entidad del tipo (`self`) y `now: LocalDateTime`: propiedades existentes, FQCN que resuelven, sintaxis válida. No ve lo que depende de los datos (relación a `null` en la cadena, patrón de fecha) |
 
-Esos tests **se escriben A MANO** y los `.java` son la **fuente de verdad**. Por tanto:
+Esos tests **se escriben A MANO** y los `.java` son la **fuente de verdad**; por tanto:
 
 - **MUST NOT** describirse ni proponerse ningún test nuevo bajo `src/test/java/com/educaflow/tiposexpedientes/`.
 - **MUST NOT** proponerse modificarlos, ampliarlos ni «adaptarlos» al trámite diseñado: son genéricos y ya lo cubren por construcción.
-- **MUST NOT** proponerse crear un `agent_docs/*-rules.md` ni un skill generador para ellos, ni regenerarlos con `/developer-create-arch-tests` ni con `/developer-create-view-tests`.
+- **MUST NOT** proponerse un `agent_docs/*-rules.md` ni un skill generador para ellos, ni regenerarlos con `/developer-create-arch-tests` ni con `/developer-create-view-tests`.
 - **MUST NOT** proponerse tests de vistas bajo `com.educaflow.views`: las vistas de los tipos de expediente están **excluidas** de `agent_docs/view-rules.md` y de esos tests.
 
 ### 1.2 Las clases del tipo no son unitariamente testeables con sentido
 
-Las tres clases que el diseño especifica —`InitialEventManagerImpl`, `PhaseEventManagerImpl` y `StateEventValidatorImpl`— **no tienen lógica propia aislable**:
-
-- No deciden nada por sí mismas: el `Tramitador` es quien resuelve la clase, comprueba el perfil, valida el evento, filtra los campos que el cliente puede dictar, invoca el `trigger*`, persiste y llama al `onEnterState`.
-- Todo lo que un `trigger*` hace pasa por el `EventContext` (`updateState`, `createRegistroEntrada`, `createRegistroSalida`), por la **persistencia** (el `<Entidad>Repository`, la cascada del `HistorialEstado`), por la **generación y firma de PDF** (`getDocumentoPdf`, inyectado por el build; `AlmacenClaveResolver`, que carga claves reales) o por la clase **`States` generada**, que no existe hasta que corre `GenerateStatesTask`.
-- El `StateEventValidatorImpl` no ejecuta nada: **declara** reglas. Su efecto real —rechazar el evento y construir el `AllowProperties`— lo produce el `Tramitador` al interpretarlas.
-
-Mockear todo eso verificaría **el mock**, no el trámite: el test pasaría igual con un `updateState` a un estado equivocado si el mock lo acepta. El comportamiento real —que la transición lleva al estado correcto, que el PDF sale relleno, que el registro se crea, que la validación impide avanzar— **se verifica E2E**, y para eso está `design/test-e2e-desc.md`.
-
-**Conclusión normativa:** el contenido de `test-unit-desc.md` en este artefacto es una **declaración explícita y breve de que no procede**, con su motivo y sus remisiones. **MUST NOT** ser una lista de tests inventados para rellenar el fichero.
+`InitialEventManagerImpl`, `PhaseEventManagerImpl` y `StateEventValidatorImpl` no tienen lógica propia aislable (dependen del `Tramitador`, del `EventContext`, de la persistencia, de la generación y firma de PDF y de la clase `States` generada): un test unitario verificaría el mock, no el trámite; el comportamiento real se verifica E2E en `design/test-e2e-desc.md` (redacción para el fichero → plantilla §3, motivo 2).
 
 ---
 
 ## 2. La excepción: una clase auxiliar propia con lógica de negocio aislable
 
-Si el diseño introduce una **clase propia del trámite que no es ninguna de las tres anteriores** y que contiene lógica de negocio **aislable**, esa clase **SÍ** se describe, con la profundidad habitual de un test unitario.
-
-**Criterio para distinguirla.** Se describe una clase **solo si cumple las cuatro condiciones**:
+Una clase propia del trámite **SÍ** se describe, con la profundidad habitual de un test unitario, **solo si cumple las cuatro condiciones**:
 
 1. **El diseño la define.** Aparece en la tabla «Ficheros a crear o modificar» del `design.md` y tiene su propia especificación. **MUST NOT** describirse una clase que el diseño no declara.
 2. **No es** `InitialEventManagerImpl`, `PhaseEventManagerImpl` ni `StateEventValidatorImpl` (ni una subclase suya).
 3. **Tiene lógica propia**: un cálculo, una transformación, una decisión con ramas, un formato — algo que se puede ejercer pasándole entradas y comprobando la salida.
-4. **Es aislable**: su comportamiento se puede comprobar sin `Tramitador`, sin `EventContext`, sin base de datos, sin generación de PDF y sin la clase `States` generada. Sus colaboradores, si los tiene, son mockeables sin que el test acabe verificando el mock.
+4. **Es aislable**: se comprueba sin `Tramitador`, sin `EventContext`, sin base de datos, sin generación de PDF y sin la clase `States` generada; sus colaboradores, si los tiene, son mockeables sin que el test acabe verificando el mock.
 
 Si alguna condición falla, la clase **MUST NOT** describirse: se declara en el apartado de exclusiones con su motivo.
 
 - ✅ CORRECTO (se describe): un helper propio del trámite que, dados unos valores de la entidad, **calcula** un dato derivado con reglas de negocio propias, sin tocar BD ni PDF.
 - ❌ INCORRECTO (no se describe): un `PhaseEventManagerImpl`; un servicio que solo delega en un subsistema; una clase cuyo test exigiría mockear el `EventContext` o el `<Entidad>Repository` para que el aserto tenga sentido.
 
-Cuando la excepción aplica, se sigue la estructura opcional de la plantilla (§3, apartado «Clases auxiliares con lógica propia»), con **solo descripción**: nombre del test, tipo, propósito, `Arrange` (entradas y qué devuelve cada mock), `Act` y `Assert` (retorno, o excepción con su mensaje exacto). **MUST NOT** escribirse código Java en ningún caso.
+Cuando aplica, se sigue la estructura opcional de §3 («Clases auxiliares con lógica propia») con **solo descripción**: nombre del test, tipo, propósito, `Arrange` (entradas y qué devuelve cada mock), `Act` y `Assert` (retorno, o excepción con su mensaje exacto). **MUST NOT** escribirse código Java en ningún caso.
 
 ---
 
@@ -142,23 +132,23 @@ Cuando —y **solo** cuando— la excepción de §2 se cumple, se añaden al fin
 
 Reglas de forma:
 
-- El fichero **MUST** empezar por el apartado `## No aplican tests unitarios de clases`. Es lo primero que lee el verificador.
+- El fichero **MUST** empezar por el apartado `## No aplican tests unitarios de clases`: es lo primero que lee el verificador.
 - El apartado `## Tests nuevos a crear` **MUST** existir siempre, y decir `**Ninguno.**` cuando la excepción de §2 no aplica.
 - El marcador `<cláusula de tests nuevos: …>` del primer párrafo **MUST** sustituirse por **una** de estas dos frases, literal:
   - `**no se añade ningún test nuevo** al proyecto` — cuando la excepción de §2 **NO** aplica;
   - `los únicos tests nuevos son los de las clases auxiliares descritas en «Clases auxiliares con lógica propia»` — cuando **sí** aplica.
   **MUST NOT** quedarse la primera en un fichero que lleve el apartado «Clases auxiliares con lógica propia» o cuyo `## Tests nuevos a crear` no diga `**Ninguno.**`: sería una contradicción dentro del propio fichero.
-- La tabla de exclusiones **MUST** listar el `InitialEventManagerImpl` y, **por cada fase del diseño**, su `PhaseEventManagerImpl` y su `StateEventValidatorImpl`. Los nombres se toman del `design.md`.
+- La tabla de exclusiones **MUST** listar el `InitialEventManagerImpl` y, **por cada fase del diseño**, su `PhaseEventManagerImpl` y su `StateEventValidatorImpl`, con los nombres del `design.md`.
 - **MUST NOT** contener el fichero ningún bloque de código Java: ni `@Test`, ni `import`, ni cuerpo de método, ni aserción en código.
-- **MUST NOT** superar lo necesario: el objetivo es una declaración **breve y explícita**, no un documento largo.
+- **MUST NOT** superar lo necesario: declaración **breve y explícita**, no un documento largo.
 
 ---
 
 ## 4. Comprobaciones de coherencia (verificador-test-unitarios)
 
-Esta sección es la referencia del **verificador-test-unitarios**. La **fuente de verdad** es el diseño (`design.md`): si algo no cuadra, se corrige `test-unit-desc.md`, **nunca** el diseño.
+La **fuente de verdad** es el diseño (`design.md`): si algo no cuadra, se corrige `test-unit-desc.md`, **nunca** el diseño.
 
-**CRITICAL — qué NO se comprueba aquí.** En este artefacto el diseño **no** define reglas con identificadores `V-`/`R-`/`CC-`: las reglas viven en el DSL del validador y en la lista de acciones de los `trigger*`. Por tanto **MUST NOT** reportarse como incoherencia que `test-unit-desc.md` no referencie ninguna `V-`/`R-`/`CC-`, ni exigirse una «cobertura de reglas server-side». Tampoco se exige una sección por clase Java del diseño: la ausencia de tests de clases **es** el contrato.
+**CRITICAL — qué NO se comprueba aquí.** En este artefacto el diseño **no** define reglas con identificadores `V-`/`R-`/`CC-` (viven en el DSL del validador y en las acciones de los `trigger*`): **MUST NOT** reportarse como incoherencia que `test-unit-desc.md` no las referencie, ni exigirse una «cobertura de reglas server-side», ni una sección por clase Java del diseño (la ausencia de tests de clases **es** el contrato).
 
 | ID | Qué se comprueba | Qué es incoherencia | Severidad | Corrección esperada |
 |---|---|---|---|---|
@@ -182,15 +172,12 @@ Esta sección es la referencia del **verificador-test-unitarios**. La **fuente d
 
 ## 5. Checklist del rol test-unitarios
 
-Se aplica antes de responder `ESCRITO: test-unit-desc.md` (**LIMIT**: 3 pasadas de autocorrección). El objetivo es que el bucle de coherencia del motor pase **a la primera**.
+Se aplica antes de responder `ESCRITO: test-unit-desc.md` (**LIMIT**: 3 pasadas de autocorrección), para que el bucle de coherencia del motor pase **a la primera**.
 
-- [ ] ¿El fichero existe y empieza por `## No aplican tests unitarios de clases`?
-- [ ] ¿Lleva la cláusula de tests nuevos que le corresponde (la de «**no se añade ningún test nuevo**» si la excepción de §2 no aplica; la de las clases auxiliares si sí aplica), con los **dos** motivos?
-- [ ] ¿Remite a los tests existentes de `src/test/java/com/educaflow/tiposexpedientes/` y a `design/test-e2e-desc.md`?
-- [ ] ¿La tabla de exclusiones lista el `InitialEventManagerImpl` y, **por cada fase del diseño**, su `PhaseEventManagerImpl` y su `StateEventValidatorImpl`, con los nombres del `design.md`?
-- [ ] ¿El apartado `## Tests nuevos a crear` existe y dice `**Ninguno.**` (salvo que la excepción de §2 aplique)?
-- [ ] ¿**No** hay nada de código Java (ni `@Test`, ni imports, ni cuerpos, ni aserciones en código)?
-- [ ] ¿**No** se nombra ninguna clase ni ningún método que el `design.md` no defina?
-- [ ] ¿**No** se propone crear, modificar ni regenerar nada bajo `src/test/java/com/educaflow/tiposexpedientes/` ni `com.educaflow.views`, ni un `agent_docs/*-rules.md`, ni un skill generador?
-- [ ] Si se ha descrito alguna clase auxiliar: ¿cumple **las cuatro** condiciones de §2, y cada uno de sus tests lleva `Arrange`, `Act` y `Assert` con el mensaje exacto en los de error?
-- [ ] ¿Se ha mantenido breve, sin inventar contenido para rellenar?
+- [ ] ¿Empieza por `## No aplican tests unitarios de clases`, con los **dos** motivos y la cláusula de tests nuevos que le corresponde (§3, reglas de forma)?
+- [ ] ¿Remite a `src/test/java/com/educaflow/tiposexpedientes/` y a `design/test-e2e-desc.md`?
+- [ ] ¿La tabla de exclusiones lista el `InitialEventManagerImpl` y, por cada fase, su `PhaseEventManagerImpl` y su `StateEventValidatorImpl`, con los nombres del `design.md`?
+- [ ] ¿`## Tests nuevos a crear` existe y dice `**Ninguno.**` (salvo excepción de §2)?
+- [ ] ¿Sin código Java, sin clases ni métodos que el `design.md` no defina, y sin proponer tocar los tests de §1.1?
+- [ ] Si hay clase auxiliar: ¿cumple **las cuatro** condiciones de §2 y cada test lleva `Arrange`, `Act` y `Assert` (mensaje exacto en los de error)?
+- [ ] ¿Breve, sin inventar contenido para rellenar?

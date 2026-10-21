@@ -1,67 +1,67 @@
 # Generación: de `t-NNN-<slug>.desc.md` a su `.spec.ts`
 
-Lo lee el **generador** (§2.1 del `README.md`). Tarea: convertir **una** descripción autocontenida en su test Playwright hermano, pilotando la app real.
+Lo lee el **generador** (§2.1 del `README.md`): convierte **una** descripción autocontenida en su test Playwright hermano, pilotando la app real.
 
-**MUST** cargar `/k-playwright` antes de empezar (convenciones de locators, baseURL, estructura). **MUST** usar las tools MCP `generator_setup_page` / `browser_*` / `generator_write_test` para grabar el test ejecutando los pasos contra la app levantada.
+- Cargar `/k-playwright`, cerrar la sesión con `browser_close` y lo que no se toca → `README.md` §2.
+- **MUST** usar las tools MCP `generator_setup_page` / `browser_*` / `generator_write_test` para grabar el test contra la app levantada.
 
-**CRITICAL — disciplina de tiempo** (redescubrir toda la UI en cada test es el mayor coste de tiempo del flujo):
+**CRITICAL — disciplina de tiempo** (redescubrir la UI en cada test es el mayor coste del flujo):
 
-1. **Reutiliza los `.spec.ts` hermanos ya verdes** de la misma carpeta `src/test/e2e/<capa>/<sistema>/` **antes** de pilotar nada: ya tienen resueltos el login, la navegación a las pantallas, los locators de Axelor y el patrón de idempotencia (§4). Cópialos como base y usa el navegador **solo** para lo específico de **este** test.
+1. **Reutiliza los `.spec.ts` hermanos ya verdes** de `src/test/e2e/<capa>/<sistema>/` **antes** de pilotar: ya resuelven login, navegación, locators de Axelor e idempotencia (§4). Cópialos como base y usa el navegador **solo** para lo específico de **este** test.
 2. **MUST NOT** explorar la UI de forma exhaustiva si un spec hermano ya muestra el camino.
-3. **MUST** cerrar tu sesión de navegador con `browser_close` al terminar: una sesión MCP huérfana bloquea al siguiente subagente durante minutos.
 
 ---
 
 ## 1. Qué leer de la descripción
 
-El `.desc.md` es **autocontenido**. Extrae:
+El `.desc.md` es autocontenido. Extrae:
 
-1. **Frontmatter** `id: T-NNN` y la línea `**Origen ESC:**` → para los comentarios de trazabilidad.
-2. **Usuario que inicia sesión**: lo dice `## Precondiciones` (p.ej. "El usuario `supervisor1@mislata.es` ha iniciado sesión"). Busca ese login en la tabla **Usuarios de acceso** de `## Estado inicial de la base de datos` para obtener su **contraseña**. Si la precondición no nombra usuario, usa el más razonable según el bloque (normalmente el actor del escenario).
-3. **Pasos** (`## Pasos`, Given/When/Then) → las acciones del test.
-4. **Resultado esperado** (`## Resultado esperado`) → las **aserciones** (`expect`). **MUST** materializar **todas**; no omitir ninguna.
+1. Frontmatter `id: T-NNN` y la línea `**Origen ESC:**` → comentarios de trazabilidad.
+2. **Usuario**: lo nombra `## Precondiciones` (p.ej. "El usuario `supervisor1@mislata.es` ha iniciado sesión"); su **contraseña** está en la tabla **Usuarios de acceso** de `## Estado inicial de la base de datos`. Si la precondición no nombra usuario, el más razonable (normalmente el actor del escenario).
+3. `## Pasos` (Given/When/Then) → las acciones.
+4. `## Resultado esperado` → las aserciones (`expect`). **MUST** materializar **todas**.
 
 ---
 
 ## 2. Nombre y ubicación del fichero
 
 - **MUST** escribir el `.spec.ts` con **el mismo nombre base** que el `.desc.md` y en **la misma carpeta**: `t-001-crear-un-grupo-con-sus-alumnos.desc.md` → `t-001-crear-un-grupo-con-sus-alumnos.spec.ts`.
-- ❌ INCORRECTO: nombre distinto, otra carpeta, repartir en varios ficheros.
+- ❌ nombre distinto, otra carpeta, repartir en varios ficheros.
 
 ---
 
 ## 3. Ciclo de autenticación (autocontenido)
 
-Cada test **MUST** gestionar su propio ciclo de sesión con el helper `src/test/e2e/_support/auth.ts`:
+Cada test **MUST** gestionar su propia sesión con `src/test/e2e/_support/auth.ts`:
 
-1. `await ensureLoggedOut(page)` — logout defensivo si quedó sesión de un test anterior.
+1. `await ensureLoggedOut(page)` — logout defensivo.
 2. `await login(page, '<login>', '<contraseña>')` — el usuario de la precondición.
-3. Los pasos del escenario + las aserciones del resultado esperado.
-4. `await logout(page)` — cerrar sesión al final.
+3. Pasos + aserciones.
+4. `await logout(page)`.
 
-**El helper `_support/auth.ts` es test code, no código de la app**: si los selectores de login/logout no casan con la UI real, **MUST** ajustarlo (lo verificas pilotando la app). **MUST NOT** tocar `src/main/...`.
+`_support/auth.ts` es test code: si sus selectores no casan con la UI real, **MUST** ajustarlo pilotando la app (lo que no se toca → `README.md` §2).
 
 ---
 
 ## 4. Idempotencia OBLIGATORIA (BD compartida, sin reset)
 
-**CRITICAL** — la BD es **compartida entre todos los tests y NO se resetea** entre ejecuciones (lo recuerda el §3 del `README.md`). Un `.spec.ts` que pasa una vez pero falla al reejecutarse es un test **ROTO**. Cada test **MUST** poder ejecutarse en verde **repetidamente** sin limpiar la BD a mano:
+**CRITICAL** — la BD es compartida y NO se resetea entre ejecuciones: un `.spec.ts` que pasa una vez y falla al reejecutarse está **ROTO**. Cada test **MUST** pasar en verde **repetidamente** sin limpiar la BD a mano:
 
-1. **Nombres únicos por ejecución**: a cualquier dato que el test cree (grupos, etc.) **MUST** añadirle un sufijo único con `Date.now()`. Un nombre fijo choca con datos de runs previos y con las restricciones de unicidad.
-   - ✅ CORRECTO: ``const grupo = `1º DAM A t001-${Date.now()}`;`` y usar `grupo` en el `fill` y en **todas** las aserciones que comparan el nombre.
-   - ❌ INCORRECTO: `await nombre.fill('1º DAM A');` (nombre fijo → al reejecutar la app no vuelve a la lista y el test cuelga/falla).
-2. **Teardown en `try/finally`**: lo que el test crea **MUST** borrarlo al final, **aunque una aserción falle** (el cuerpo del test va en `try`, el borrado en `finally`). Borrar el registro padre libera sus hijos (composición/orphanRemoval).
-3. **Pre-limpieza defensiva (self-healing)** para recursos que una **regla de negocio** deja "pegados": si un run anterior abortó y dejó basura (p.ej. un alumno que no puede estar en dos grupos del mismo curso académico queda atado a un grupo residual), el test **MUST** liberar ese recurso **al arrancar**, no solo al final. Así un run roto no envenena los siguientes.
-4. **Datos poco contendidos**: elige del seed datos que otros tests no fijen; documenta en comentario por qué usas ese alumno/curso concreto.
-5. **Excepción documentada**: si una regla de negocio impide borrar lo creado (p.ej. un grupo cerrado no se puede borrar), confía en el nombre único para no colisionar; documenta en comentario por qué el teardown no lo borra (y que el `.catch(() => {})` es intencional, no un error tapado).
+1. **Nombres únicos por ejecución**: todo dato que el test cree **MUST** llevar sufijo `Date.now()`, usado en el `fill` y en **todas** las aserciones que comparan el nombre.
+   - ✅ ``const grupo = `1º DAM A t001-${Date.now()}`;``
+   - ❌ `await nombre.fill('1º DAM A');` (choca con runs previos y con la unicidad).
+2. **Teardown en `try/finally`**: lo creado **MUST** borrarse al final **aunque falle una aserción** (cuerpo en `try`, borrado en `finally`); borrar el padre libera sus hijos (orphanRemoval).
+3. **Pre-limpieza defensiva (self-healing)**: si una regla de negocio puede dejar un recurso "pegado" por un run abortado (p.ej. un alumno atado a un grupo residual), el test **MUST** liberarlo **al arrancar**, no solo al final.
+4. **Datos poco contendidos**: elige del seed datos que otros tests no fijen y documenta en comentario por qué.
+5. **Excepción documentada**: si una regla de negocio impide borrar lo creado (p.ej. grupo cerrado), confía en el nombre único y documenta en comentario por qué el teardown no borra y que el `.catch(() => {})` es intencional.
 
-**MUST** comprobar la idempotencia ejecutando el test **2 veces seguidas** en verde **sin** limpiar la BD entre medias antes de devolver `ESCRITO`.
+**MUST** comprobar la idempotencia ejecutando el test **2 veces seguidas** en verde **sin** limpiar la BD antes de devolver `ESCRITO`.
 
 ---
 
 ## 5. Plantilla literal del `.spec.ts`
 
-**CRITICAL — profundidad del import**: el test vive en `src/test/e2e/<capa>/<sistema>/`, así que `_support/` está **dos** niveles arriba. **MUST** usar `'../../_support/auth'`; `'../_support/auth'` no resuelve y deja el test rojo.
+**CRITICAL — profundidad del import**: el test vive en `src/test/e2e/<capa>/<sistema>/`, así que **MUST** importar `'../../_support/auth'` (`'../_support/auth'` no resuelve y deja el test rojo).
 
 ```ts
 import { test, expect } from '@playwright/test';
@@ -89,15 +89,14 @@ test.describe('<pantalla o grupo del escenario>', () => {
 ```
 
 - Comentario con el texto del paso **antes** de cada acción.
-- Locators por rol/label (`getByRole`, `getByLabel`), **nunca** IDs autogenerados de Axelor ni `waitForTimeout` (usa `expect(...).toBeVisible()`). Lo detalla `/k-playwright`.
+- Locators por rol/label (`getByRole`, `getByLabel`); **nunca** IDs autogenerados de Axelor ni `waitForTimeout` (usa `expect(...).toBeVisible()`).
 
 ---
 
 ## 6. Plantilla literal de `_support/auth.ts`
 
-El motor **comprueba y crea** este helper al lanzar (Fase 2) y **valida su login/logout contra la app real una vez** antes de generar ningún test (Fase 4 §9.0): ahí se ajustan los selectores best-effort a la UI real. Por eso, al generar cada test, **asume que `_support/auth.ts` ya funciona** y solo corrígelo si aún ves un selector roto.
-
-Si el helper no existe, créalo con esta plantilla (best-effort; **ajusta los selectores a la UI real** pilotando la app). Si ya existe, reúsalo (y corrígelo solo si un selector falla).
+El motor lo crea si falta (SKILL.md §7 paso 5) y valida su login/logout contra la app una vez antes de generar (SKILL.md §9.0): **asume que ya funciona** y corrígelo solo si ves un selector roto.
+Si no existe, créalo con esta plantilla ajustando los selectores a la UI real; si existe, reúsalo.
 
 ```ts
 import { Page, expect } from '@playwright/test';
@@ -150,14 +149,13 @@ export async function logout(page: Page): Promise<void> {
 
 **MUST NOT** terminar si queda algún punto sin cumplir. **LIMIT**: 3 iteraciones de autocorrección.
 
-- [ ] ¿El `.spec.ts` tiene **el mismo nombre base** que el `.desc.md` y está en **la misma carpeta**?
-- [ ] ¿Importa y usa `ensureLoggedOut` → `login(usuario, contraseña)` → pasos → `logout`?
-- [ ] ¿El usuario y la contraseña salen de la precondición + la tabla de credenciales del `.desc.md`?
-- [ ] ¿Hay una **aserción por cada punto** del `## Resultado esperado` (ninguna omitida ni debilitada)?
-- [ ] ¿Los locators son por rol/label, sin IDs autogenerados ni `waitForTimeout`?
-- [ ] ¿El test es **idempotente** (§4): nombres únicos `Date.now()`, teardown `try/finally`, y pre-limpieza defensiva si una regla de negocio puede dejar recursos pegados?
-- [ ] ¿Has comprobado que pasa **2 veces seguidas** en verde sin limpiar la BD?
-- [ ] ¿Lleva los comentarios de trazabilidad (`// T-NNN`, `// origen: ESC-NNN`, `// fuente: …`)?
-- [ ] ¿`_support/auth.ts` existe y sus selectores funcionan contra la app real (si no, ajustado)?
-- [ ] ¿Has **cerrado la sesión de navegador** (`browser_close`) al terminar?
-- [ ] ¿La respuesta es **exactamente** `ESCRITO: {ruta del .spec.ts}` (o `BLOQUEADO: {T-NNN} — {motivo}`)?
+- [ ] Mismo nombre base y misma carpeta que el `.desc.md` (§2).
+- [ ] `ensureLoggedOut` → `login(usuario, contraseña)` → pasos → `logout` (§3).
+- [ ] Usuario y contraseña de la precondición + tabla de credenciales (§1).
+- [ ] Una aserción por cada punto del `## Resultado esperado`, ninguna omitida ni debilitada (§1).
+- [ ] Locators por rol/label, sin IDs autogenerados ni `waitForTimeout` (§5).
+- [ ] Idempotente: `Date.now()`, `try/finally`, pre-limpieza defensiva; verde **2 veces seguidas** sin limpiar la BD (§4).
+- [ ] Comentarios de trazabilidad `// T-NNN`, `// origen: ESC-NNN`, `// fuente: …` (§5).
+- [ ] `_support/auth.ts` funciona contra la app real; si no, ajustado (§6).
+- [ ] `browser_close` hecho (`README.md` §2).
+- [ ] Respuesta **exactamente** `ESCRITO: {ruta del .spec.ts}` o `BLOQUEADO: {T-NNN} — {motivo}`.
