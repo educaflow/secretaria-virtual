@@ -2,7 +2,7 @@
 
 Define **qué cuenta como fallo en un diseño**: la validación XML mecánica (§1) y las comprobaciones de cobertura, coherencia y seguridad (§2); las de vistas, incluida la **auditoría de layout**, viven en `vistas-verificacion.md` (invocado desde §2.f).
 
-**Contrato de salida del verificador:** cualquier fallo se reporta claro (qué falla, en qué fichero, por qué); sin nada que corregir, responde **exactamente** `OK-CORRECTO`.
+Salida → contrato del verificador del motor (`../prompts/verificador.md`, cárgalo cuando actúes de verificador).
 
 ---
 
@@ -14,21 +14,21 @@ Define **qué cuenta como fallo en un diseño**: la validación XML mecánica (�
   - **Vistas y menús** (`design/views/*.xml`, `design/menus.xml`) → `../axelor-open-platform/axelor-core/src/main/resources/object-views.xsd`
 
 ```bash
-# Desde la raíz del proyecto, con la carpeta del diseño a validar:
-bash {ruta-de-esta-plantilla}/validate.sh .sdd/drafts/{iniciativa}/design
+# Desde la raíz del proyecto:
+bash {ruta-de-esta-plantilla}/validate.sh {iniciativa}/design
 # Imprime "FAIL: <fichero>" (con el error de xmllint) por cada XML inválido,
 # y como última línea "VALIDACION-XML: OK" (código 0) o "VALIDACION-XML: FAIL" (código ≠0).
 ```
 
-- Cada `FAIL: <fichero>` (o código `≠0`) es **fallo bloqueante**: **MUST** reportarse con el error de `xmllint` y el fichero.
+- Cada `FAIL: <fichero>` (o código `≠0`) es **fallo bloqueante**, reportado con el error de `xmllint`.
 
 ---
 
 ## 2. Comprobaciones del diseño
 
-Cada punto incumplido es un **fallo** a reportar con su ubicación; las referencias `design-contract.md §N` son la regla que el diseño debía cumplir.
+Cada punto incumplido es un **fallo** a reportar con su ubicación.
 
-- **a) Estructura.** `decisiones.md` y los `log_*.txt` los declara el motor (`sdd-designer` §2.5): no son fallos de estructura.
+- **a) Estructura.** `decisiones.md` y los `log_*.txt` los declara el motor (`../SKILL.md` §1.2): no son fallos de estructura.
   `design.md` con frontmatter `type: design` (más `template:` copiada de la spec) y las secciones canónicas (cabecera + metadatos, `## Ficheros a crear o modificar`, `## Pasos` en el orden obligatorio, la matriz de trazabilidad — `design-contract.md` §7, §8, §10).
   Un `domains/<Entidad>.xml` por entidad del spec; un `views/<Fichero>.xml` por `<action-view>`; `menus.xml`.
   Cada `rules/R-*.md` referenciado desde `design.md` y viceversa.
@@ -38,7 +38,7 @@ Cada punto incumplido es un **fallo** a reportar con su ubicación; las referenc
 - **d) Frontera de confianza — AllowProperties y campos `servidor`** (`design-contract.md` §3, §8.2, §8.3 + `[[k-secure-coding]]` §3). Con acciones invocadas desde `@CallMethod`, la sección **MUST** existir; columnas `Origen` coherentes con las líneas `Input AllowProperties` y los `CC-` del spec; cualquier incumplimiento de `[[k-secure-coding]]` §3 es vulnerabilidad de mass-assignment.
   Detector del anti-patrón en campos `servidor`:
   ```bash
-  grep -nE "if\s*\(.*==\s*null\s*\).*set[A-Z]" .sdd/drafts/{iniciativa}/design/design.md
+  grep -nE "if\s*\(.*==\s*null\s*\).*set[A-Z]" {iniciativa}/design/design.md
   ```
   Cualquier coincidencia sobre un campo `servidor` es fallo (corrección: eliminar el `if`).
 - **e) Reglas arquitectónicas** (`design-contract.md` §6; capas en §5; sin cuerpos Java, §1.1). FQN coherentes (`com.educaflow.subsystem.X.…` / `com.educaflow.system.X.…`); cada V/R/U en su capa; ningún módulo Guice para `ModelService`; ningún listener JPA para lógica de negocio; parámetros del controlador `actionRequest`/`actionResponse`.

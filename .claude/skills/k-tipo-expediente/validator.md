@@ -139,16 +139,11 @@ Las reglas del evento que presenta un documento firmado por el usuario (`ifSitua
 
 ## 5. Los tests que comprueban el validator
 
-Tests de `tests.md`, **fase a fase**; el mensaje de fallo trae el código del método que falta.
-
-1. **V0**: existe `<paquete de la fase>.StateEventValidatorImpl` e implementa `StateEventValidator`.
-2. **V1**: por cada pareja (estado, evento) **de la fase** —eventos de sistema incluidos—, **salvo las de `DELETE`**, exactamente un `@BeanValidationRulesForStateAndEvent getForState<Estado>InEvent<Evento>(): BeanValidationRules` sin parámetros.
-3. **V2**: no sobra ningún método cuya pareja no sea de la propia fase.
+Qué exige cada test (V0–V2) → `tests.md`; el mensaje de fallo trae el código del método que falta.
 
 - Se cuenta por **pareja**, no por evento: un evento declarado en tres estados son **tres** métodos, aunque en el `PhaseEventManagerImpl` sea un único `trigger`.
 - **MUST NOT** escribir el método de `DELETE` (no valida ni copia campos).
 - Al añadir, quitar o renombrar estados o eventos en el XML, actualiza los métodos según digan los tests; si **mueves un estado de fase**, sus métodos se mudan de fichero con el mismo nombre.
-- Solo cuentan los métodos declarados en la propia clase de la fase → `tests.md`.
 
 ## 6. Anti-patrones
 
@@ -157,4 +152,3 @@ Tests de `tests.md`, **fase a fase**; el mensaje de fallo trae el código del m�
 - **MUST NOT** confiar en `readonly`/`showIf`/`hidden` de la vista como defensa: la única frontera real es esta whitelist (`k-secure-coding`).
 - **MUST NOT** factorizar los `getForState<Estado>InEvent<Evento>` comunes a una superclase compartida entre fases o versiones → `tests.md`.
 - **MUST NOT** crear una `ValidationRule` en la carpeta de la versión: función `boolean` en `<Code>Util` + `Lambda`/`ifLambda` (§3.1); solo es regla nueva si ninguna combinación lo consigue (§3) y la comparten varios tipos, y entonces vive en `tramites/shared/` (`tramites/shared/CLAUDE.md`) o en el catálogo base.
-- **MUST NOT** usar `Lambda` para lo que ya hace una genérica (tentaciones de §3).

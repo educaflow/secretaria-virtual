@@ -2,7 +2,7 @@
 
 Qué contiene cada fichero de la spec de un **trámite y su tipo de expediente**, cómo se clasifican sus elementos y cómo se numeran.
 Dirige la redacción (Fase 2) y la revisión (Fase 3) de la spec; **MUST NOT** copiarse al output ninguno de sus bloques explicativos.
-Es el único fichero de esta carpeta que el skill conoce por nombre (→ `SKILL.md` §1.2).
+Es el único fichero de esta carpeta que el skill conoce por nombre (→ `../SKILL.md` §1.2).
 
 ## 0. REGLA DE GENERALIDAD — léela antes que nada
 
@@ -10,7 +10,7 @@ Es el único fichero de esta carpeta que el skill conoce por nombre (→ `SKILL.
 
 - **MUST NOT** aparecer en la parte normativa el nombre **real** de ningún trámite, fase, estado, acción, dato, perfil ni documento: se usan placeholders (`<FASE>`, `<ESTADO>`, `<ACCION>`, `<PERFIL>`, `<dato>`).
 - **MUST NOT** escribirse ninguna regla que solo valga para un número fijo de cosas: el patrón **MUST** funcionar con 1..N fases, N estados por fase, 0..N documentos, firma en el equipo del interesado / del centro / en ambos / en ninguno, 0..N registros de entrada o de salida, estados con y sin perfil, y acciones con y sin ramificación.
-- Todo ejemplo va en un bloque que empieza por `> **Ejemplo** (ilustrativo, NO normativo):`.
+- Todo ejemplo va en un bloque que empieza por `> **Ejemplo** (ilustrativo, NO normativo):`, salvo los ✅/❌ de formato.
 - `example/` está exento (§10).
 
 ---
@@ -24,7 +24,7 @@ Es el único fichero de esta carpeta que el skill conoce por nombre (→ `SKILL.
 | `estados.md` | **Plantilla del ciclo de vida.** | Se instancia **una sola vez** por spec, con el nombre `estados.md`. |
 | `pantallas.md` | **Plantilla de las pantallas de una fase.** | Se instancia **una vez por fase**, con el nombre `pantallas-<fase>.md`. |
 | `documentos.md` | **Plantilla de los documentos.** | Se instancia **una sola vez** por spec, con el nombre `documentos.md`, **solo si** el trámite genera algún documento (§2). |
-| `barridos.md` | **Tabla y reglas de los barridos de completitud** (§9). | La leen el motor del barrido (`SKILL.md` §6.4) y cada subagente de barrido. **MUST NOT** copiarse al output. |
+| `barridos.md` | **Tabla y reglas de los barridos de completitud** (§9). | La leen el motor del barrido (`../SKILL.md` §6.4) y cada subagente de barrido. **MUST NOT** copiarse al output. |
 | `mapeo-spec-diseno.md` | **Tabla de mapeo spec → diseño** (§8). | Se recorre en la comprobación final de completitud. **MUST NOT** copiarse al output. |
 | `ejemplos-traduccion.md` | **Ejemplo de traducciones** de enunciado técnico a lenguaje de negocio (§3.3). | Se consulta cuando el enunciado trae vocabulario técnico. **MUST NOT** copiarse al output. |
 | `catalogos/` | **Catálogos de referencia**, uno por barrido: `catalogo-cobertura-estados.md`, `catalogo-historias-escenarios.md`, `catalogo-pasos-escenario.md`, `catalogo-validaciones.md`, `catalogo-reglas-negocio.md`, `catalogo-datos-calculados.md` y `catalogo-reglas-ui.md`. | Se consultan al rellenar cada apartado y son la referencia de los barridos (§9). **MUST NOT** copiarse al output. |
@@ -32,7 +32,7 @@ Es el único fichero de esta carpeta que el skill conoce por nombre (→ `SKILL.
 
 ## Exploración del contexto
 
-Pasos de la Fase 1 (→ `SKILL.md` §5):
+Pasos de la Fase 1 (→ `../SKILL.md` §5):
 
 1. **Lista los trámites reales** (no de memoria):
    ```bash
@@ -50,13 +50,13 @@ La spec es un conjunto de ficheros dentro de la carpeta de la iniciativa:
 
 | Fichero | Plantilla | Cardinalidad | Qué contiene |
 |---|---|---|---|
-| `specification.md` | `specification.md` | **exactamente 1** | El **índice**: objetivo, el trámite, actores y perfiles, historias de usuario con sus escenarios, resumen de fases y estados, tablas de enlaces, registros y avisos, seguridad, datos iniciales y fuera de alcance. El único con frontmatter `type: specification`. |
-| `estados.md` | `estados.md` | **exactamente 1** (en una **modificación**, §3.8: solo si cambia el ciclo de vida) | El **ciclo de vida completo**: qué pasa al crear el expediente, las fases con sus estados, por cada estado sus acciones con sus `VAL-`, sus `RN-` y sus transiciones, la tabla de transiciones y los `CC-`. |
-| `pantallas-<fase>.md` | `pantallas.md` | **una por fase** (en una **modificación**, §3.8: solo las fases con alguna pantalla nueva o cambiada) | Las **pantallas** de los estados de esa fase: una por pareja (estado, perfil), más la de solo consulta para el resto de perfiles, con sus bloques, sus botones y sus `RUI-`. |
-| `documentos.md` | `documentos.md` | **0 o 1** (en una **modificación**, §3.8: solo si cambian los documentos) | Los **documentos** que el trámite genera: cuándo, quién los firma y dónde, si se registran y qué datos llevan. **No se crea** si el trámite no genera ninguno. |
+| `specification.md` | `specification.md` | **exactamente 1** | El **índice** (§4). |
+| `estados.md` | `estados.md` | **exactamente 1** (en una **modificación**, §3.8: solo si cambia el ciclo de vida) | El **ciclo de vida completo** (§5). |
+| `pantallas-<fase>.md` | `pantallas.md` | **una por fase** (en una **modificación**, §3.8: solo las fases con alguna pantalla nueva o cambiada) | Las **pantallas** de los estados de esa fase (§6). |
+| `documentos.md` | `documentos.md` | **0 o 1** (en una **modificación**, §3.8: solo si cambian los documentos) | Los **documentos** que el trámite genera (§7). **No se crea** si el trámite no genera ninguno. |
 
 - `<fase>` es el nombre de la fase **en minúsculas**, con `_` sustituido por `-`. `specification.md`, `estados.md` y `documentos.md` son **nombres fijos**.
-- Solo `specification.md` lleva frontmatter; los demás empiezan por su `# …` (→ `SKILL.md` §8).
+- Solo `specification.md` lleva frontmatter; los demás empiezan por su `# …` (→ `../SKILL.md` §8).
 - **MUST NOT** producirse ningún otro fichero: ni diagramas, ni ficheros de modelo, ni de entidad, ni un fichero por estado o por documento.
 
 > **Ejemplo** (ilustrativo, NO normativo): un trámite con las fases `PRESENTACION` y `RESOLUCION` que genera dos documentos produce cinco ficheros: `specification.md`, `estados.md`, `pantallas-presentacion.md`, `pantallas-resolucion.md` y `documentos.md`.
@@ -85,7 +85,7 @@ La spec es un conjunto de ficheros dentro de la carpeta de la iniciativa:
 
 ### 3.2 Lenguaje de negocio y prohibiciones
 
-Regla de oro del supervisor y prohibiciones transversales → `SKILL.md` §2.1 y §2.3. Aplican a **todos** los ficheros de la spec: índice, `estados.md`, `pantallas-<fase>.md` y `documentos.md`.
+Regla de oro del supervisor y frontera spec/diseño → `../SKILL.md` §2.1 y §2.3. Aplican a **todos** los ficheros de la spec: índice, `estados.md`, `pantallas-<fase>.md` y `documentos.md`.
 
 **MUST NOT** aparecer en ningún fichero de la spec:
 
@@ -97,6 +97,7 @@ Regla de oro del supervisor y prohibiciones transversales → `SKILL.md` §2.1 y
 | Campos internos | `codePhase`, `codeState`, `abierto`, `usuarioRegistrador`, `personaSolicitante`, `numeroExpediente`, `MetaFile`, o un nombre de campo tal cual (`importeSolicitado`, `pdfAutorizacion`) | «la fase y el estado en que está», «quién creó el expediente», «el importe que se pide», «el documento de autorización» |
 | Identificadores de código | `Profile.CREADOR`, `States.<Fase>.<ESTADO>`, `EXIT`, `DELETE`, `@WhenEvent`, `onEnter…`, `trigger…`, `getForState…` | `CREADOR`, `<FASE> / <ESTADO>`, «el botón «Salir»», «borrar el expediente» |
 | Firma | `AutoFirma` como nombre de aplicación o de clase, `FirmaPdf`, `serial:`, `CampoFirma`, `Rectangulo` | «se firma en el equipo del interesado con su certificado digital», «lo firma el centro con la firma del Director», «el recuadro de firma va en la esquina inferior derecha de la última página» |
+| Framework y capas | tipos de Axelor (`ActionRequest`, `ActionResponse`, `ModelService`, `@Inject`, `@CallMethod`), nombres técnicos de acciones/vistas (`@Main-action`, `@View-form`), detalles de capa («en el servicio», «en el controlador») | «lo que hace el sistema», «la pantalla», «las comprobaciones de la acción» |
 | Tipos y consultas | tipos Java, FQN `com.educaflow.*`, `many-to-one`, `one-to-many`, `enum`, JPQL, SQL, Groovy, `self.<algo>` | «un dato que apunta a otra ficha», «una lista de opciones», «los expedientes de su centro» |
 | Códigos de configuración | el código de la categoría del trámite (`PROFESOR`, `ALUMNO`…), el código del tipo de expediente, el nombre de la carpeta de versión | «va dirigido al profesorado», «al alumnado», «la primera versión del trámite» |
 | Taxonomías ajenas | cualquier prefijo de identificador distinto de los de §3.4, y en particular `RES-` | los prefijos de §3.4 |
@@ -106,7 +107,7 @@ Regla de oro del supervisor y prohibiciones transversales → `SKILL.md` §2.1 y
 - ❌ INCORRECTO: *«El `trigger*` llama a `GENERAR_PDF`, `FIRMAR_SERVIDOR(cargo=DIRECTOR)` y `createRegistroSalida`.»* (identificadores de código)
 
 - **Excepción — esta plantilla NO usa `AllowProperties`**: **MUST NOT** aparecer; su equivalente es la lista «Datos que el usuario envía al lanzarla» de cada acción (§3.5).
-- Pistas técnicas o de diseño del usuario, y las decisiones técnicas que imponga → `design-guidelines.md` (`SKILL.md` §6.3).
+- Pistas técnicas o de diseño del usuario, y las decisiones técnicas que imponga → `design-guidelines.md` (`../SKILL.md` §6.3).
 
 ### 3.3 El enunciado inicial del usuario suele venir cargado de vocabulario técnico
 
@@ -114,9 +115,9 @@ Regla de oro del supervisor y prohibiciones transversales → `SKILL.md` §2.1 y
 
 - **MUST** traducir cada frase a lenguaje de negocio antes de escribirla; **MUST NOT** copiarla tal cual «porque el usuario lo dijo así».
 - **MUST** conservar el **contenido**: se filtra el vocabulario, nunca el requisito.
-- Decisión técnica impuesta → §3.2; duda de negocio al traducir → `SKILL.md` §2.2.
+- Decisión técnica impuesta → §3.2; duda de negocio al traducir → `../SKILL.md` §2.2.
 
-→ `ejemplos-traduccion.md` (cárgalo cuando el enunciado del usuario traiga vocabulario técnico —ficheros, clases, campos, atributos— que haya que traducir): siete traducciones de ejemplo.
+→ `ejemplos-traduccion.md` (cárgalo cuando el enunciado traiga vocabulario técnico que traducir).
 
 ### 3.4 Identificadores y numeración
 
@@ -124,40 +125,39 @@ Regla de oro del supervisor y prohibiciones transversales → `SKILL.md` §2.1 y
 |---|---|---|---|
 | Historias de usuario | `HU-NNN` | **Global a la spec** | `specification.md` |
 | Escenarios | `ESC-NNN` | **Global a la spec** (no por historia) | `specification.md` |
-| Comprobaciones de una acción | `VAL-<ESTADO>-<ACCION>-NNN` | **Por pareja (estado, acción)**: cada pareja arranca su cuenta en `001` | `estados.md` |
+| Comprobaciones de una acción | `VAL-<FASE>-<ESTADO>-<ACCION>-NNN` | **Por pareja (estado, acción)**, con el estado como `<FASE>-<ESTADO>`: cada pareja arranca su cuenta en `001` | `estados.md` |
 | Reglas de negocio | `RN-NNN` | **Global a la spec** | `estados.md` |
 | Datos que rellena el sistema | `CC-NNN` | **Global a la spec** | `estados.md` |
-| Reglas de pantalla | `RUI-<ESTADO>-<PERFIL>-NNN` | **Por pantalla** (pareja estado + perfil): cada pantalla arranca su cuenta en `001` | `pantallas-<fase>.md` |
+| Reglas de pantalla | `RUI-<FASE>-<ESTADO>-<PERFIL>-NNN` | **Por pantalla** (pareja estado + perfil, con el estado como `<FASE>-<ESTADO>`): cada pantalla arranca su cuenta en `001` | `pantallas-<fase>.md` |
 
 Reglas:
 
 - Numeración desde `001`, **tres dígitos**, sin huecos al crear.
-- `<ESTADO>`, `<ACCION>` y `<PERFIL>` van tal cual, en MAYÚSCULAS con guiones bajos. En la pantalla de solo consulta para el resto de perfiles, `<PERFIL>` es la palabra `GENERICA`.
-- El ámbito es **local**: para añadir una `VAL-` basta mirar las de su pareja (estado, acción); para una `RUI-`, las de su pantalla. Solo `RN-` y `CC-` obligan a mirar `estados.md` entero.
-- **Los identificadores no se renumeran nunca.** Al borrar un elemento su número queda como hueco. Si se renombra un estado, una acción o un perfil, sus identificadores cambian con él y el renombrado **MUST** propagarse a toda la spec.
+- `<FASE>`, `<ESTADO>`, `<ACCION>` y `<PERFIL>` van tal cual, en MAYÚSCULAS con guiones bajos; `<FASE>` es el `name` de la fase. En la pantalla de solo consulta para el resto de perfiles, `<PERFIL>` es la palabra `GENERICA`; en las comprobaciones del borrado del expediente, `<ACCION>` es la palabra `BORRADO`.
+- **MUST** llevar la fase todo identificador que nombra un estado: dos fases pueden tener un estado con el mismo nombre y sus identificadores chocarían.
+- **Los identificadores no se renumeran nunca.** Al borrar un elemento su número queda como hueco. Si se renombra una fase, un estado, una acción o un perfil, sus identificadores cambian con él y el renombrado **MUST** propagarse a toda la spec.
 - **MUST NOT** usarse el prefijo `RES-`: toda obligatoriedad es una `VAL-` de la pareja (estado, acción).
 - **MUST NOT** usarse ningún otro prefijo ni taxonomía: la conversión a la taxonomía técnica es trabajo del diseño.
-- ✅ CORRECTO: `HU-002`, `ESC-007`, `VAL-PENDIENTE_INFORME-INFORMAR-001`, `RN-004`, `CC-002`, `RUI-REVISION_DATOS-CREADOR-003`, `RUI-REVISION_DATOS-GENERICA-001`
-- ❌ INCORRECTO: `VAL-001` (sin estado ni acción), `VAL-Pendiente-Informar-001` (no va en mayúsculas con guiones bajos), `RUI-001` (sin estado ni perfil: se duplicaría entre pantallas), `RES-Expediente-001` (prefijo prohibido en esta plantilla), `RN-PENDIENTE-001` (`RN-` no lleva ámbito), `VAL_001` (guión bajo como separador de prefijo), `HU-001-ESC-001` (el escenario no anida el identificador de la historia)
+- ✅ CORRECTO: `HU-002`, `ESC-007`, `VAL-INFORME-PENDIENTE_INFORME-INFORMAR-001`, `RN-004`, `CC-002`, `RUI-REVISION-REVISION_DATOS-CREADOR-003`, `RUI-REVISION-REVISION_DATOS-GENERICA-001`
+- ❌ INCORRECTO: `VAL-001` (sin estado ni acción), `VAL-PENDIENTE_INFORME-INFORMAR-001` (sin fase: chocaría con un estado homónimo de otra fase), `VAL-Informe-Pendiente_Informe-Informar-001` (no va en mayúsculas con guiones bajos), `RUI-001` (sin fase, estado ni perfil: se duplicaría entre pantallas), `RN-PENDIENTE-001` (`RN-` no lleva ámbito), `VAL_001` (guión bajo como separador de prefijo), `HU-001-ESC-001` (el escenario no anida el identificador de la historia)
 
 ### 3.5 La lista de datos por acción es una lista de permisos
 
 **CRITICAL — es la regla de seguridad de esta plantilla.** Cada acción declara, en `estados.md`, la lista **cerrada** de «Datos que el usuario envía al lanzarla»:
 
 - Un dato que **falta** en la lista **no se guarda** (se pierde en silencio). **MUST** figurar **todo** dato que la pantalla de ese estado deje rellenar.
-- Un dato que **sobra** queda a merced de quien use el expediente. **MUST NOT** figurar ningún dato que el sistema rellena solo (`CC-`), ni el estado del expediente, ni quién lo creó, ni su centro, ni ningún documento generado.
+- Un dato que **sobra** queda a merced de quien use el expediente. **MUST NOT** figurar ningún dato que el sistema rellena solo (`CC-`) —salvo uno con `sobreescribible: <PERFIL>`, y solo en las acciones que lanzan esos perfiles (§5.6)—, ni el estado del expediente, ni quién lo creó, ni su centro, ni ningún documento generado.
 - **MUST** escribirse la lista en **todas** las acciones, aunque sea `*(ninguno)*`.
 - **MUST** cuadrar, dato a dato, con el «Qué puede rellenar» de la pantalla del perfil que lanza la acción: son la misma lista.
 - **MUST NOT** escribirse `todos` ni `todos los datos del estado`: la lista es siempre explícita.
 - Que la pantalla oculte o bloquee un dato nunca es una defensa (§6.3).
-- **Excepción — el documento que el interesado firma en su propio equipo** sí entra en la lista de la acción que lo presenta, aunque lo produzca el sistema: es el único sitio donde se puede comprobar la firma. **MUST** decirse explícitamente que es una excepción.
+- **Excepción — el documento que el interesado firma en su propio equipo** sí entra en la lista de la acción que lo presenta, aunque lo produzca el sistema: es el único sitio donde se puede comprobar la firma. **MUST** decirse explícitamente que es una excepción. No figura en «Qué puede rellenar» (llega de la firma, no se rellena en pantalla): es la única excepción al cuadre dato a dato.
 
 ### 3.6 Lo obvio pesa tanto como lo complicado
 
 **CRITICAL — al redactar y al revisar, presta a lo trivial la MISMA atención que a lo sutil**: lo que más se olvida son las reglas obvias (un dato que no puede quedar vacío, la pantalla de solo consulta de un estado cerrado, el botón «Salir», el estado en el que nace el expediente, el camino feliz, la confirmación antes de algo irreversible).
 
-- **MUST** declarar una regla aunque sea evidente.
-- **MUST NOT** saltarse una candidata trivial por obvia mientras se resuelven con detalle las complejas.
+- **MUST** declarar una regla aunque sea evidente; **MUST NOT** saltarse una candidata por trivial.
 
 ### 3.7 Una versión nueva de un trámite que ya existe
 
@@ -182,7 +182,7 @@ Se declara en la línea **Versión** del apartado «El trámite», diciendo qué
 
 ## 4. El índice — `specification.md`
 
-Apartados en el orden de la plantilla, sin inventar ni omitir (→ `SKILL.md` §6.2):
+Apartados en el orden de la plantilla, sin inventar ni omitir (→ `../SKILL.md` §6.2):
 
 - **`# Objetivo`** — una frase con lo que permite hacer el trámite y a quién. Sin rutas, paquetes ni nombres de carpeta.
 - **`# El trámite`** — nombre visible, colectivo al que va dirigido, quién puede iniciarlo, para qué sirve, el **texto de ayuda literal** escrito **tal cual lo verá el usuario** (es contenido, no una nota al desarrollador), y si es la primera versión, una versión nueva (§3.7) o una modificación (§3.8).
@@ -192,7 +192,7 @@ Apartados en el orden de la plantilla, sin inventar ni omitir (→ `SKILL.md` §
 - **`# Pantallas`** — una fila por fase con enlace a su `pantallas-<fase>.md`. **MUST** haber una fila por cada fase y un fichero por cada fila.
 - **`# Documentos`** — una frase con cuántos documentos genera y el enlace a `documentos.md`; si no genera ninguno, se dice y **no** se crea el fichero (§2).
 - **`# Registros de entrada y salida, y notificaciones`** — en qué momento queda constancia oficial de que algo entró o salió del centro, con qué documento principal y qué anexos; qué avisos se envían, a quién y cuándo. Si no hay, `*(ninguno)*`.
-- **`# Seguridad`** — por cada rol con acceso, qué puede hacer y su alcance por centro (solo los suyos / los de su centro / todos los centros) (→ `SKILL.md` §6.1).
+- **`# Seguridad`** — por cada rol con acceso, qué puede hacer y su alcance por centro (solo los suyos / los de su centro / todos los centros) (→ `../SKILL.md` §6.1).
 - **`# Datos iniciales`** — qué debe existir precargado: la asignación de perfiles (a qué tipo de usuario o cargo, y si vale para todo el trámite o solo para esta versión), la categoría del trámite y cualquier otro dato maestro. Es el **único estado previo** que los escenarios pueden presuponer, junto con los datos de demo.
 - **`# Fuera de alcance`** — lo que el negocio decide **no** hacer.
 
@@ -200,7 +200,8 @@ Apartados en el orden de la plantilla, sin inventar ni omitir (→ `SKILL.md` §
 
 - Cada historia tiene **al menos un escenario** y cada escenario pertenece a exactamente una historia (la que lo contiene). Los escenarios cubren el camino feliz, los alternativos y los errores.
 - **CRITICAL — claridad, especificidad y explicitud.** Cada escenario nombra los datos concretos que usa, el valor exacto de cada dato, el botón exacto que se pulsa y la respuesta literal del sistema (texto del mensaje, estado resultante). Nada se deja implícito.
-- **CRITICAL — formato y autosuficiencia.** Cada `ESC-NNN` acaba siendo un test contra una aplicación recién arrancada, **sin estado previo**, así que **se escribe SIEMPRE como lista de pasos numerados** (un paso por línea); **MUST NOT** escribirse como frases separadas por «;». La secuencia:
+  Un valor que depende del día en que se ejecuta el escenario (una fecha, un curso) se da como valor concreto relativo («el 30 de junio del curso académico en vigor»), nunca como una fecha fija, que caduca.
+- **CRITICAL — formato y autosuficiencia.** Cada `ESC-NNN` acaba siendo un test contra una aplicación recién arrancada, **sin estado previo**, así que **se escribe SIEMPRE como lista de pasos numerados** (un paso por línea, y qué es un paso → `catalogos/catalogo-pasos-escenario.md` §«Qué es un paso»); **MUST NOT** escribirse como frases separadas por «;». La secuencia:
   1. Empieza con el actor **iniciando sesión**.
   2. Sigue con la **preparación**: crear el expediente y **recorrer, uno a uno, todos los estados intermedios** hasta el que se prueba, cerrando e iniciando sesión cada vez que cambia el actor. El único estado previo admisible es el de «Datos iniciales».
   3. Realiza la **acción que se prueba**, con sus valores concretos y el botón exacto.
@@ -212,11 +213,14 @@ Apartados en el orden de la plantilla, sin inventar ni omitir (→ `SKILL.md` §
   ```
   - ESC-004 — Se intenta resolver sin indicar el motivo:
     1. El alumno «alumno1@mislata.es» inicia sesión con la contraseña «demo1234».
-    2. Abre la lista de trámites disponibles, elige «<nombre del trámite>» y crea un expediente nuevo.
-    3. Rellena <dato> con «<valor>» y pulsa «<texto del botón>».
-    4. …
+    2. Abre la lista de trámites disponibles.
+    3. Elige «<nombre del trámite>».
+    4. Pulsa crear un expediente nuevo.
+    5. Rellena <dato> con «<valor>» y <dato> con «<valor>».
+    6. Pulsa «<texto del botón>».
+    7. …
   ```
-- ❌ INCORRECTO (presupone estado; varias acciones en un paso) → `catalogos/catalogo-pasos-escenario.md`.
+- ❌ INCORRECTO (presupone estado; varias interacciones en un paso) → `catalogos/catalogo-pasos-escenario.md`.
 
 **Qué NO va:** nombres de clase, capas, comandos de prueba, pasos Given/When/Then (eso es del diseño).
 
@@ -276,7 +280,7 @@ Una fila por cada combinación (estado, acción), más la fila del arranque, má
 
 Los valores que **nunca** aporta el usuario. **MUST** declarar `momento` (al crear el expediente / al lanzar una acción concreta / cada vez que se consulta), `sobreescribible` (`nunca` o los perfiles que pueden forzar un valor) y `cálculo` (de dónde sale, en lenguaje de negocio).
 
-Un dato con `sobreescribible: nunca` no va en ninguna lista de datos (§3.5). Recorre `catalogos/catalogo-datos-calculados.md`.
+En qué listas de datos puede ir → §3.5. Recorre `catalogos/catalogo-datos-calculados.md`.
 
 ---
 
@@ -304,7 +308,7 @@ Quién la ve, qué ve bloque a bloque, qué puede rellenar, qué solo consulta, 
 - La pantalla de solo consulta: solo «Salir» (§6.1).
 - Si desde el estado se puede borrar el expediente, su botón va en la pantalla del perfil que puede borrarlo y **MUST** pedir confirmación.
 
-**Coherencia (CRITICAL).** «Qué puede rellenar» = «Datos que el usuario envía» de la acción lanzada, dato a dato (§3.5).
+**Coherencia (CRITICAL).** «Qué puede rellenar» = «Datos que el usuario envía» de la acción lanzada, dato a dato, salvo el documento firmado en el equipo del interesado (§3.5).
 
 ### 6.3 Reglas de pantalla (`RUI-`)
 
@@ -339,6 +343,7 @@ Cada documento **MUST** declarar:
 Reglas:
 
 - Todo documento **MUST** producirse por alguna acción declarada en `estados.md`, y toda acción que genera un documento **MUST** tener su bloque aquí.
+  Quedan fuera los justificantes del registro de entrada y de salida: los genera el registro común, no el trámite, y no son documentos del expediente.
 - **MUST NOT** describirse el formato del fichero, su ruta, sus etiquetas ni la anchura de sus columnas: eso es del diseño.
 - **MUST NOT** darse por sobreentendido que un documento se registra: si no se dice, no se registra.
 
@@ -346,13 +351,13 @@ Reglas:
 
 ## 8. Mapeo spec → diseño (test de completitud de la plantilla)
 
-→ `mapeo-spec-diseno.md` (cárgalo cuando hagas la comprobación final de completitud, al cerrar la Fase 2 o en la Fase 3): la tabla de qué apartado de la spec alimenta cada decisión del diseño.
+→ `mapeo-spec-diseno.md` (cárgalo en la comprobación final de completitud, al cerrar la Fase 2 o en la Fase 3).
 
 ---
 
 ## 9. Barridos de completitud
 
-→ `barridos.md` (cárgalo cuando se ejecute el barrido de completitud de la Fase 2, `SKILL.md` §6.4, o lo lea un subagente de barrido): la tabla de barridos de esta plantilla, sus etapas y sus reglas.
+→ `barridos.md` (cárgalo en el barrido de completitud de la Fase 2, `../SKILL.md` §6.4, o si eres un subagente de barrido).
 
 ---
 

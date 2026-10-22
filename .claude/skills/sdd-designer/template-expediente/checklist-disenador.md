@@ -3,7 +3,8 @@
 Las §N citadas sin fichero son de `design-contract.md`, salvo las de los apartados que este fichero contiene.
 
 El diseñador la aplica y **corrige antes de terminar**: **MUST NOT** dar el diseño por terminado con algún punto sin cumplir.
-**LIMIT: 5 pasadas de autocorrección**; lo que siga sin cumplir se anota en «Notas y supuestos».
+**LIMIT**: 5 pasadas de autocorrección sobre este checklist (el diseño de un expediente es el más largo; sustituye al LIMIT común de 3).
+Lo que siga sin cumplir tras la 5.ª se anota en «Notas y supuestos».
 
 La sección `## 15. Checklist del diseñador` del `design.md` **MUST** reproducir esta lista con sus checkbox marcados.
 
@@ -60,7 +61,7 @@ La sección `## 15. Checklist del diseñador` del `design.md` **MUST** reproduci
 
 - [ ] Por cada fase: ¿un `getForState<Estado>InEvent<Evento>` por **cada pareja** (estado, evento) **salvo `DELETE`**, y ninguno de más?
 - [ ] ¿Cada método tiene sus `field(...)` con las reglas y **argumentos literales**, o un `rules { }` vacío declarado explícitamente?
-- [ ] ¿Ningún `field(...)` menciona un campo `servidor`?
+- [ ] ¿Ningún `field(...)` menciona un campo `servidor`, salvo el campo destino de una firma en cliente (`design-contract.md` §12.4)?
 - [ ] ¿Todo campo editable en la vista de un estado aparece en el `field(...)` del evento que se dispara desde esa vista?
 - [ ] ¿Los enums usados en `ifValueIn` tienen su `import` declarado?
 
@@ -82,5 +83,5 @@ La sección `## 15. Checklist del diseñador` del `design.md` **MUST** reproduci
 **Tests**
 
 - [ ] ¿`design/test-e2e-desc.md` existe, menciona **cada estado** y **cada transición**, y no lleva código ni selectores?
-- [ ] **Iniciativa de MODIFICACIÓN:** ¿los `T-NNN` de `test-e2e-desc.md` empiezan en el **primer número libre** de la carpeta espejo de la versión, no en `001` (`tests-e2e.md` §2)?
+- [ ] **Iniciativa de MODIFICACIÓN:** ¿los `T-NNN` de `test-e2e-desc.md` empiezan en el **primer número libre** de la carpeta espejo de la versión, no en `001` (`tests-e2e.md` §2.1)?
 - [ ] **Iniciativa de MODIFICACIÓN:** ¿está la subsección `### Tests E2E supersedidos` dentro de `## 13. Tests` con **cada** test que el delta invalida a propósito —y **solo** esos, todos de la carpeta espejo de esta misma versión, cada uno con su ID de spec y su motivo— o ausente porque no invalida ninguno (§15.3)?

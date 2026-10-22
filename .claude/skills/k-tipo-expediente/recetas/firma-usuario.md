@@ -18,11 +18,12 @@
   Ese nombre lo usan la vista (§1.3) y el trigger (§1.5).
 - Par de campos `MetaFile` original/firmado.
   El original lo genera el trigger anterior (`acciones-evento.md` §6.1); el firmado lo sube el usuario (AutoFirma) o lo genera el trigger que presenta (servidor).
+  - El de la solicitud (`pdfSolicitud`/`pdfSolicitudFirmada`) ya viene de `ExpedienteResoluble` y **MUST NOT** redeclararse → `modelo.md` §1.
+  - Solo un documento que no sea uno de los seis PDF heredados declara su par propio:
   ```xml
-  <many-to-one name="pdfSolicitud" title="PDF de la solicitud" ref="com.axelor.meta.db.MetaFile" />
-  <many-to-one name="pdfSolicitudFirmada" title="PDF de la solicitud firmada" ref="com.axelor.meta.db.MetaFile" />
+  <many-to-one name="pdfAnexo" title="PDF del anexo" ref="com.axelor.meta.db.MetaFile" />
+  <many-to-one name="pdfAnexoFirmado" title="PDF del anexo firmado" ref="com.axelor.meta.db.MetaFile" />
   ```
-  Para la solicitud **MUST** llamarse exactamente así (campos comunes, `SKILL.md` §1.2).
 - `claveCertificado` ya está heredado de `Expediente` (`modelo.md` §2: transient, `password="true"`, nunca se persiste ni se devuelve): **MUST NOT** redeclararlo.
 - La situación de firma **MUST NOT** ser un campo de la entidad (❌ `<string name="situacionFirma" .../>` en el `domains.xml`): es un campo de vista (§1.3).
 

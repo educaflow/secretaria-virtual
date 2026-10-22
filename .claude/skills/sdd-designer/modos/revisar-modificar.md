@@ -7,15 +7,15 @@ Sin diseñadores, torneo ni enriquecedor.
 
 1. Ejecuta la **Fase 1 (§5)**.
 2. Lee `design.md`:
-   - sin `type: design` → **ERROR** y detente;
+   - sin `type: design` → `ERROR:`;
    - sin `template:` → añade `template: {template}` (§2.2; lo exigen §1.2 y `/sdd-implementer`);
-   - `template:` distinto de `{template}` → **ERROR** y detente (STOP condition): **MUST NOT** mezclarse plantillas.
+   - `template:` distinto de `{template}` → `ERROR:` (STOP condition): **MUST NOT** mezclarse plantillas.
 3. **Aplica los cambios pedidos** (si el usuario pasó texto de cambios; si no, salta este paso):
    - Envuelve cada cambio en una línea JSONL con los campos del verificador (§11, `../prompts/verificador.md`): `id` correlativo `U-NNN`, `severidad` `IMPORTANT`, `fichero`/`ubicacion` los del usuario o `null`, `origen` `usuario`, `problema` y `correccion` con su texto.
    - Lanza el **corrector** de §11 con esas líneas como «problemas a corregir» sobre `design/`; luego §8.1.
    - ✅ CORRECTO: `{"id":"U-001","severidad":"IMPORTANT","fichero":null,"ubicacion":null,"origen":"usuario","problema":"<texto del cambio pedido por el usuario>","correccion":"<texto del cambio pedido por el usuario>"}`
    - ❌ INCORRECTO: pasar al corrector el texto libre del usuario tal cual (no cumple el JSONL que espera su prompt)
-   - **REQUIRED**: al pasarle la ruta de `../prompts/corrector-verificacion.md`, indícale la adaptación: sustituye «(los reportó el verificador, …)» por «(cambios pedidos por el usuario, `origen` `usuario`)», y la regla de no añadir piezas nuevas **MUST NOT** aplicarse a lo que el cambio pide explícitamente.
+   - **REQUIRED**: al pasarle la ruta de `../prompts/corrector-verificacion.md`, indícale la adaptación: sustituye «(JSONL del verificador, uno por línea)» por «(cambios pedidos por el usuario, `origen` `usuario`)», y su regla de no añadir piezas nuevas **MUST NOT** aplicarse a lo que el cambio pide explícitamente.
 4. **Fase 6 (§10)**, **LIMIT** 4 rondas. Si el paso 3 aplicó cambios, pasa a cada crítico sus líneas `U-NNN` como **decisiones del usuario**: **MUST NOT** criticarlas.
 5. **Fase 7 (§11)**, **LIMIT** 10, hasta `OK-CORRECTO`.
 6. **Fase 8 (§12)**: (re)genera `design/test-unit-desc.md` con el diseño modificado.

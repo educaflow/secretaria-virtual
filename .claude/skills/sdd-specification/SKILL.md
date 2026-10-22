@@ -1,6 +1,6 @@
 ---
 name: sdd-specification
-description: Crea, mejora o revisa de forma interactiva una especificación funcional en lenguaje de negocio del proyecto EducaFlow, conversando con el usuario en lenguaje natural (diálogo de ida y vuelta, sin formularios de respuesta fija). La historia de usuario va embebida dentro de la propia spec (no se lee de ningún fichero externo). Se puede invocar varias veces sobre la misma spec. Al invocarlo pregunta si crear una spec nueva, refinar la última o elegir otra existente; y sobre una spec ya creada pregunta SIEMPRE si además quieres que haga un review (validar formato, estructura, numeración y coherencia) aparte de seguir mejorando el contenido. La spec es multi-fichero: un índice más los ficheros secundarios que las plantillas definen. Su forma, apartados, identificadores y reglas de contenido los fija el `README.md` de la carpeta de plantillas activa (configurable con `--template-dir`): es el único fichero de plantilla que el skill conoce por nombre y que declara el resto del conjunto, no este skill. Dentro del skill hay una carpeta `template-<nombre>/` por cada tipo de artefacto especificable; el skill las descubre listándolas (no conoce sus nombres), elige una en la Fase 0 (deducida del input o preguntada) y la registra en el frontmatter `template: <nombre>` de la spec, que el resto del pipeline hereda para usar siempre la misma. Tras (re)generar el borrador lanza por etapas los subagentes de barrido de completitud que declare la plantilla (cada uno con su catálogo de referencia: cobertura de historias/escenarios, calidad y autosuficiencia de los pasos de cada escenario, validaciones/restricciones, reglas de negocio, campos calculados, reglas de UI), que proponen candidatas que falten y que el usuario acepta o descarta conversando. Es el paso del pipeline SDD cuya salida consume `/sdd-designer`: los escenarios de la spec son la semilla de los tests E2E y los identificadores que define la plantilla permiten al diseño comprobar que están todos. Opcionalmente, captura aparte en un fichero hermano `design-guidelines.md` (NO es la spec) las pistas técnicas/de diseño que surjan en la conversación, como input opcional de `/sdd-designer`.
+description: Crea, mejora o revisa de forma interactiva, conversando con el usuario en lenguaje natural, la especificación funcional multi-fichero de una iniciativa en `.sdd/drafts/` (una spec nueva o una ya existente, con la historia de usuario embebida), con la forma que fija la carpeta de plantillas `template-<nombre>/` elegida y registrada en su frontmatter `template:`. Tras generar el borrador lanza los subagentes de barrido de completitud que declare la plantilla, que proponen candidatas que el usuario acepta o descarta, y sobre una spec existente ofrece SIEMPRE además un review de formato, estructura, numeración y coherencia. La salida es la spec (índice `specification.md` más sus secundarios, y opcionalmente el `design-guidelines.md` hermano con pistas de diseño), que consume `/sdd-designer`.
 handoffs:
   - label: Generar el diseño a partir de la spec
     agent: sdd-designer
@@ -25,7 +25,7 @@ $ARGUMENTS
 You **MUST** consider the user input before proceeding (if not empty):
 
 - **Descripción libre** → punto de partida de una spec nueva, pero **MUST** seguir preguntando (Fase 2). Si deja inequívoca la **plantilla** (§4.0), esa es la activa; si no, se pregunta en la Fase 0.
-- **Ruta** a un `specification.md` existente → trabaja sobre esa spec (salta la elección de carpeta de la Fase 0, pero **MUST** preguntar igual revisar y/o mejorar).
+- **Ruta** a un `specification.md` existente → trabaja sobre esa spec (salta la elección de carpeta de la Fase 0, pero **MUST** preguntar igualmente si revisar y/o mejorar).
 - Overrides del Apéndice A (`--template-dir=`, `--out=`, `--root=`) → procésalos antes de la Fase 0.
 - Vacío → Fase 0 preguntando el modo.
 
@@ -41,11 +41,16 @@ You **MUST** consider the user input before proceeding (if not empty):
 
 **STOP conditions**:
 
-- El usuario elige "refinar/elegir otra/solo review" y no hay ninguna spec en `.sdd/drafts/` → **STOP** e indica que cree una nueva.
-- La ruta pasada no existe → **ERROR** y detente; sin `type: specification` → §4.3 paso 2; bajo `.sdd/archive/` → §4.3 paso 1.
+- El usuario elige "refinar/elegir otra/solo review" y no hay ninguna spec en `.sdd/drafts/` → `ERROR: no hay ninguna spec en .sdd/drafts/; crea una nueva`.
+- La ruta pasada no existe → `ERROR: {ruta} no existe`; sin `type: specification` → §4.3 paso 2; bajo `.sdd/archive/` → §4.3 paso 1.
 - `--template-dir=` sin `README.md` → Apéndice A.
 - `--template-dir=` a otra `template-<X>/` contra la `template:` de una spec existente → §4.0 regla 6; `template: external` sin `--template-dir=` → §4.0 regla 4.
 - Quedan dudas de **negocio** que bloquean la spec → **MUST NOT** generar; sigue preguntando en Fase 2.
+- Fin con la spec guardada → `DONE:` con el informe de §8.1.
+
+Tokens de parada → `agent_docs/sdd-workflow.md` §«Tokens de parada».
+Modo subagente → `agent_docs/sdd-workflow.md` §«Modo subagente».
+Como el skill es conversacional, sin usuario cada pregunta que haría (de administración o de negocio) se devuelve como `BLOCKED` con esa pregunta; **MUST NOT** generar la spec con dudas sin responder.
 
 ---
 
@@ -59,7 +64,7 @@ You **MUST** consider the user input before proceeding (if not empty):
 
 La spec es un **conjunto de ficheros** en la **carpeta de la iniciativa** dentro de `.sdd/drafts/`.
 
-- **CRITICAL — toda la estructura interna la define `<plantilla-activa>/README.md`, no este skill**: cuántos ficheros, nombres, apartados, elementos, clasificación, numeración, reglas de contenido (incluida `AllowProperties`) y dónde está el ejemplo. El skill lee **ese único fichero** al principio de las Fases 2 y 3 y descubre **a través de él** lo demás.
+- **CRITICAL — toda la estructura interna la define `<plantilla-activa>/README.md`, no este skill**: cuántos ficheros, nombres, apartados, elementos, clasificación, numeración, reglas de contenido (incluida la excepción técnica que admita) y dónde está el ejemplo. El skill lee **ese único fichero** al principio de las Fases 2 y 3 y descubre **a través de él** lo demás.
 - **Único contrato fijo (no lo cambia `--template-dir`)**: el índice se llama `specification.md` y lleva frontmatter `type: specification` **más `template: <nombre>`** (la carpeta de plantillas sin el prefijo `template-`). El README **no** puede redefinir el nombre ni el frontmatter del índice.
   - ✅ CORRECTO: carpeta `template-<X>/` → `template: <X>`, a secas, sin prefijo, sin barra ni ruta. **MUST NOT** escribirse de memoria: sale de la carpeta descubierta en §4.0.
   - **`--template-dir` EXTERNO** (carpeta fuera del skill o que no sigue `template-<nombre>/`) **en spec NUEVA** → valor reservado **`external`**, nunca la ruta. **MUST NOT** guardarse la ruta: cada skill del pipeline tiene su propia carpeta de plantillas.
@@ -71,7 +76,7 @@ La spec es un **conjunto de ficheros** en la **carpeta de la iniciativa** dentro
 > **Carpeta de plantillas.** Una carpeta `template-<nombre>/` por tipo de artefacto; descubrimiento y elección → §4.0 regla 1. Crear un tipo nuevo = crear su carpeta, sin tocar este skill.
 > La carpeta activa es la elegida o la de `--template-dir=<ruta>` (Apéndice A), que tiene prioridad. **En todo el skill, `<plantilla-activa>/README.md` denota el `README.md` de la carpeta activa**, y las rutas que ese README mencione se resuelven dentro de ella.
 
-> **Nota.** Excepción a `k-skill` §6.5: las plantillas no se embeben; se leen con `Read` de la carpeta de plantillas.
+> **Nota.** Excepción a `k-skill` `estilo.md` §6.5: las plantillas no se embeben; se leen con `Read` de la carpeta de plantillas.
 
 ### 1.3 Estructura de carpetas
 
@@ -105,8 +110,8 @@ Qué admite cada apartado lo define `<plantilla-activa>/README.md`; las prohibic
   - ❌ INCORRECTO: *"¿Puede rechazarla? ¿Hace falta un motivo? ¿Y quién recibe el aviso?"*
 - **CRITICAL — guard contra el cierre prematuro:** un mensaje vacío, un [ENTER] suelto o una respuesta que NO contesta **NUNCA** significan "he terminado". **MUST NOT** dar las dudas por cerradas, pasar a generar ni avanzar de fase; **MUST** repetir o reformular la **misma** pregunta (p.ej. *"No estoy seguro de haber recogido tu respuesta sobre el motivo de rechazo; ¿es obligatorio o no?"*). La fase de preguntas se cierra solo cuando **no queda ninguna duda de negocio**; ante la duda de si seguir, **MUST** preguntarlo explícitamente.
 - **MUST NOT** inventar respuestas a dudas de negocio (operación ambigua, regla que falta, permiso que no se entiende, estado sin transiciones claras).
-- **CRITICAL — silencio sobre un concepto conocido del proyecto NO es licencia para inferir.** Si la spec toca un rol, subsistema o concepto que existe en el proyecto (`CLAUDE.md`, los `k-*`, `subsystem/`, `system/`) y el usuario no lo mencionó ni excluyó, **MUST** preguntar qué hacer con él. **MUST NOT** decidir su acceso ni asumir que es "igual que el más parecido".
-  - ✅ CORRECTO: el usuario menciona Profesor/Alumno/Familiar pero no Externo → *"El rol Externo no aparece, ¿debe tener algún acceso a este subsistema?"*. Si no lo necesita, no se declara (deny by default).
+- **CRITICAL — silencio sobre un concepto conocido del proyecto NO es licencia para inferir.** Si la spec toca un rol (los de `CLAUDE.md`) o una parte o concepto del proyecto que haya revelado la exploración de la Fase 1, y el usuario no lo mencionó ni excluyó, **MUST** preguntar qué hacer con él. **MUST NOT** decidir su acceso ni asumir que es "igual que el más parecido".
+  - ✅ CORRECTO: el usuario menciona Profesor/Alumno/Familiar pero no Externo → *"El rol Externo no aparece, ¿debe tener algún acceso a esta funcionalidad?"*. Si no lo necesita, no se declara (deny by default).
   - ❌ INCORRECTO: conceder o quitar acceso a Externo sin preguntar.
 - Solo se pregunta por dudas reales que cambien la salida. **MUST NOT** preguntar por algo ya respondido.
 
@@ -115,22 +120,12 @@ Qué admite cada apartado lo define `<plantilla-activa>/README.md`; las prohibic
 La spec describe **QUÉ necesita el negocio**. Reglas transversales:
 
 - **Regla práctica:** ¿el negocio cambiaría su decisión con otro framework? Si **no**, va al diseño.
-- La spec clasifica y numera con los identificadores de `<plantilla-activa>/README.md`, pero **MUST NOT** convertirlos a otra taxonomía, decidir tipos de campo ni ubicar reglas en clases.
-- **Excepción de seguridad — `AllowProperties`:** SÍ se admite donde la plantilla lo prevea; es el único concepto técnico nombrado, porque expresa en lenguaje funcional qué propiedades puede enviar la interfaz por acción.
+- La spec clasifica y numera con los identificadores de `<plantilla-activa>/README.md`, pero **MUST NOT** convertirlos a otra taxonomía, decidir tipos de dato ni ubicar reglas en piezas del código.
+- **Prohibiciones — MUST NOT** aparecer en ningún apartado **de la spec** (índice ni secundarios; **NO** aplican a `design-guidelines.md`) el vocabulario técnico que prohíba `<plantilla-activa>/README.md`, ni prefijos de ID distintos de los suyos.
+- **Excepción técnica:** solo la que el README admita expresamente, y solo donde la prevea.
 - **Válvula de escape:** una restricción técnica o decisión de diseño del usuario no se pierde → `design-guidelines.md` (§6.3).
-- **Prohibiciones — MUST NOT** aparecer en ningún apartado **de la spec** (índice ni secundarios; **NO** aplican a `design-guidelines.md`):
-  - Tipos Java (`String`, `LocalDateTime`, `Integer`, `boolean`, `Long`).
-  - FQN `com.educaflow.*` o nombres de clase (`*Service`, `*Controller`, `*Impl`).
-  - Tipos de Axelor (`ActionRequest`, `ActionResponse`, `ModelService`, `@Inject`, `@CallMethod`).
-  - Nombres técnicos de acciones/vistas (`@Main-action`, `@All-action`, `@Search-grid`, `@View-form`).
-  - JPQL, SQL, Groovy, expresiones de dominio (`self.X = :user`, `eval:`).
-  - Atributos XML (`showIf`, `requiredIf`, `<action-attrs>`, `<action-record>`).
-  - Otra taxonomía de reglas o prefijos distintos de los del README.
-  - Detalles de capa (`"en el servicio"`, `"en validateInsert"`, `"en el controlador"`).
-  - Campos técnicos (IDs, FKs internas, auditoría, versiones, flags).
-  - **Salvo** `AllowProperties` donde la plantilla lo prevea.
-  - ✅ CORRECTO: *"Al rechazar una solicitud sin motivo, el sistema muestra el error «El motivo es obligatorio»."*
-  - ❌ INCORRECTO: *"El servicio SolicitudService rechaza en validateInsert."*
+  - ✅ CORRECTO: *"Al <acción de negocio> sin <dato>, el sistema muestra el error «<mensaje>»."*
+  - ❌ INCORRECTO: *"La clase `<Pieza>` lo rechaza en el método `<método>`."* (nombra piezas del código)
 
 ### 2.4 Mejorar vs. revisar
 
@@ -149,28 +144,13 @@ Prefijos, formato y ámbito de numeración los define `<plantilla-activa>/README
 
 **CRITICAL — MUST** pensar críticamente sobre lo que plantea el usuario; **MUST NOT** transcribir sin más. Cuando cambie la spec, conviértelo en una pregunta abierta (§2.2):
 
-- **Explorar alternativas** — plantea otra forma de cubrir la necesidad antes de fijar la primera.
-- **Identificar riesgos** — casos límite, datos que faltan, multicentro, estados imposibles, seguridad.
-- **Explicitar supuestos** — todo lo dado por hecho **MUST** hacerse explícito y confirmarse.
-- **Detectar ambigüedades** — señala lo que admite más de una lectura y pide que elija.
-- **Cuestionar la premisa inicial** — si parece incompleta, contradictoria o equivocada, propón replantearla.
+- Propón alternativas, cuestiona la premisa si parece incompleta o contradictoria y pide elegir ante lo que admita más de una lectura.
+- Busca riesgos: casos límite, datos que faltan, multicentro, estados imposibles, seguridad.
+- Todo supuesto **MUST** hacerse explícito y confirmarse.
 
 ---
 
 ## 3. Flujo general
-
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│  Fase 0  Elegir modo (nueva / refinar última / elegir otra)         │
-│            y, si la spec existe, preguntar SIEMPRE: ¿revisar y/o     │
-│            mejorar?                                                  │
-│  Fase 1  Exploración del contexto del proyecto                      │
-│  Fase 2  Mejorar — preguntas iterativas + (re)generación            │
-│            + barrido de completitud (subagentes por etapas, §6.4)    │
-│  Fase 3  Revisar — validación y corrección                          │
-│  Fase 4  Guardar e informar (+ design-guidelines.md si hubo guías)  │
-└─────────────────────────────────────────────────────────────────────┘
-```
 
 Todas las fases las ejecuta el **agente principal**; única excepción: los **subagentes de barrido** de §6.4, que solo **proponen**. Fuera del barrido, **MUST NOT** lanzar subagentes.
 
@@ -195,14 +175,14 @@ Toda spec usa **exactamente una plantilla**, que decide la carpeta activa:
    Lee solo el **título y primer párrafo** del `README.md` de cada una. **MUST** elegir una y **MUST NOT** mezclarlas. **MUST NOT** conocer plantillas por nombre fijo, asumirlas ni hardcodearlas.
 2. **Spec nueva:** si el input deja inequívoca la plantilla, tómala y **dilo** en una línea. Ante cualquier duda, **MUST** preguntarlo con `AskUserQuestion`: **una opción por carpeta `template-*/` descubierta**, con su descripción.
 3. **Spec existente:** la plantilla es la del frontmatter `template:` (`template-<valor>/`). Si la clave no existe → **MUST** preguntarla con `AskUserQuestion` (una opción por carpeta) y añadirla al guardar. **MUST NOT** cambiarse la plantilla de una spec existente.
-4. **`template: external`:** la plantilla activa **solo** puede venir de `--template-dir=`. Sin el flag → **ERROR** y detente:
-   > Error: `{ruta}` se especificó con una plantilla externa (`template: external`). Vuelve a invocar el skill con `--template-dir=<ruta de esa carpeta>`.
+4. **`template: external`:** la plantilla activa **solo** puede venir de `--template-dir=`. Sin el flag → detente con:
+   > `ERROR: {ruta} se especificó con una plantilla externa (template: external). Vuelve a invocar el skill con --template-dir=<ruta de esa carpeta>.`
 
-   **MUST NOT** preguntar la plantilla ni caer a una interna. `external` **MUST NOT** tratarse como clave ausente (regla 3) ni buscarse como `template-external/`. **CRITICAL** — la iniciativa queda atada al flag: los skills posteriores, al leer `template: external`, **MUST** exigir su propio `--template-dir=` y dar **ERROR** si no viene; **MUST** repetirse en **todas** las etapas del pipeline.
-5. `template-<valor>/` no existe → **ERROR** indicando las disponibles o que se pase `--template-dir=`.
-6. `--template-dir=` explícito tiene prioridad, **salvo** que apunte a otra `template-*/` del skill contradiciendo el `template:` de una spec existente → **ERROR**. `external` + `--template-dir` **interno** → **ERROR**.
+   **MUST NOT** preguntar la plantilla ni caer a una interna. `external` **MUST NOT** tratarse como clave ausente (regla 3) ni buscarse como `template-external/`. **CRITICAL** — la iniciativa queda atada al flag: los skills posteriores, al leer `template: external`, **MUST** exigir su propio `--template-dir=` y dar `ERROR:` si no viene; **MUST** repetirse en **todas** las etapas del pipeline.
+5. `template-<valor>/` no existe → `ERROR:` indicando las disponibles o que se pase `--template-dir=`.
+6. `--template-dir=` explícito tiene prioridad, **salvo** que apunte a otra `template-*/` del skill contradiciendo el `template:` de una spec existente → `ERROR:`. `external` + `--template-dir` **interno** → `ERROR:`.
 7. **CRITICAL — el flag cambia la carpeta activa, NUNCA la clave del índice.** Sobre una spec existente, `--template-dir=` (interno o externo) solo redirige de dónde se leen las plantillas en esta invocación; el `template:` del índice se **conserva verbatim** al guardar (§8). **MUST NOT** reescribirse a `external` ni a otro valor. La única escritura admitida es **añadir** la clave cuando falta (regla 3).
-   - ✅ CORRECTO: spec `template: system` + `--template-dir=/tmp/variante-system/` → se refina con esa carpeta y el índice **sigue** `template: system`.
+   - ✅ CORRECTO: spec `template: <X>` + `--template-dir=/tmp/variante-<X>/` → se refina con esa carpeta y el índice **sigue** `template: <X>`.
    - ❌ INCORRECTO: esa invocación reescribe el índice a `template: external`.
 
 ### 4.1 Localizar las specs existentes
@@ -211,9 +191,8 @@ Toda spec usa **exactamente una plantilla**, que decide la carpeta activa:
 ls -d .sdd/drafts/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]_[0-9][0-9]-[0-9][0-9]_*/ 2>/dev/null
 ```
 
-- Carpetas válidas: `^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}_`.
 - "La última" = **última por orden alfabético** del prefijo (no `mtime`, no orden de `ls`) que contenga `specification.md`.
-- Sin ninguna spec disponible → **STOP** (Outline).
+- Sin ninguna spec disponible → `ERROR:` (Outline).
 
 ### 4.2 Modo "Crear nueva"
 
@@ -229,10 +208,10 @@ ls -d .sdd/drafts/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]_[0-9][0-9]-[0-9][0-
 
 ### 4.3 Modo "Refinar última" / "Elegir otra" / ruta explícita
 
-1. Lee el `specification.md` elegido. Bajo `.sdd/archive/` → **ERROR** y detente:
-   > Error: `{ruta}` es una iniciativa archivada e inmutable. Para modificar ese sistema crea una iniciativa nueva.
-2. **REQUIRED — valida el frontmatter** `type: specification`. Si falla → **ERROR**:
-   > Error: el fichero `{ruta}` no es una especificación válida (falta `type: specification` en el frontmatter).
+1. Lee el `specification.md` elegido. Bajo `.sdd/archive/` → detente con:
+   > `ERROR: {ruta} es una iniciativa archivada e inmutable. Para modificarla crea una iniciativa nueva.`
+2. **REQUIRED — valida el frontmatter** `type: specification`. Si falla → detente con:
+   > `ERROR: el fichero {ruta} no es una especificación válida (falta type: specification en el frontmatter).`
 
    Lee la clave `template:` y fija con ella la carpeta activa (§4.0 reglas 3 y 4).
 3. Muestra un resumen de dos líneas y confirma que es la spec correcta.
@@ -260,7 +239,7 @@ Solo si la acción incluye "mejorar" (siempre en spec nueva).
 ### 6.1 Guion de preguntas
 
 1. **Recorre los apartados del índice y, por cada elemento, su fichero secundario**: pregunta hasta poder rellenar cada uno conforme al README (contenido, formato, atributos, clasificación, agrupaciones, autosuficiencia). **MUST** seguir la asignación de reglas a ficheros del README.
-2. **MUST NOT** preguntar por tipos de campo, nombres técnicos ni implementación. Si la plantilla prevé `AllowProperties`, pregunta en términos de negocio **qué puede rellenar el usuario en cada acción**.
+2. **MUST NOT** preguntar por tipos de dato, nombres técnicos ni implementación. Si la plantilla prevé una lista de lo que el usuario envía por acción, pregunta en términos de negocio **qué puede rellenar el usuario en cada acción**.
 3. **REQUIRED — considera todos los roles del proyecto** (tipos de usuario y cargos de `CLAUDE.md`): pregunta por el acceso de un rol cuando no esté claro (§2.2). Se **declaran solo los roles con acceso**, cada uno con su alcance por centro; los demás quedan denegados por defecto y **MUST NOT** listarse como "sin acceso".
 4. En modo "refinar", céntrate primero en **qué quiere cambiar** y pregunta solo lo que el cambio afecte.
 
@@ -272,17 +251,17 @@ Cuando cierres las dudas, escribe/actualiza todos los ficheros:
 2. **Instancia cada plantilla secundaria** tantas veces como elementos indique el README, con el nombre de fichero que fije. Cada secundario **MUST** corresponder a una entrada del índice, y al revés.
 3. Los marcadores de plantilla **MUST NOT sobrevivir**: sustituye los placeholders `<…>`, **elimina** los comentarios `<!-- … -->`, elimina las secciones **opcionales** no necesarias y **repite** las estructuras mostradas una sola vez tantas veces como haga falta.
 4. **Asigna IDs** según el README (§2.5). **CRITICAL** — cada prefijo tiene su **formato y ámbito** (global, por fichero, por vista…): el siguiente libre **dentro de ese ámbito**, no de toda la spec.
-5. **Rellena `AllowProperties`** donde la plantilla lo prevea, siguiendo sus reglas de redacción (acciones que se declaran siempre, propiedades admitidas, campos fuera).
+5. **Rellena la lista de lo que el usuario envía por acción** donde la plantilla lo prevea, siguiendo sus reglas de redacción (acciones que se declaran siempre, datos admitidos, datos fuera).
 6. El ejemplo es solo **referencia de forma**. **MUST NOT** copiar al output bloques de la guía ni contenido del ejemplo.
 7. **Aplica §2.1–§2.3** en **todos** los ficheros.
 8. En "refinar": parte del contenido actual y aplica solo los cambios acordados. Elemento nuevo → fichero + entrada; eliminado → borra fichero y entrada. IDs → §2.5.
 
 ### 6.3 Capturar guías de diseño (`design-guidelines.md`)
 
-**MUST** vigilar las afirmaciones del usuario que son de **diseño/implementación**, no de negocio, y acumularlas como candidatas a `design-guidelines.md` (válvula de escape de §2.3). Ejemplos: «reutiliza la clase / el servicio / el subsistema X», «usad el mecanismo Z», «no uséis el patrón W», «aplicad el skill `k-code-quality`», «respetad las decisiones de la iniciativa archivada `…`».
+**MUST** vigilar las afirmaciones del usuario que son de **diseño/implementación**, no de negocio, y acumularlas como candidatas a `design-guidelines.md` (válvula de escape de §2.3). Ejemplos: «reutiliza la pieza X», «no uséis el patrón W», «respetad las decisiones de la iniciativa archivada `…`».
 
 - **MUST NOT** meterlas en la spec; **acumúlalas** para la Fase 4.
-- **CRITICAL — MUST NOT inventar guías técnicas.** Solo **decisiones del usuario**: no propongas clases, mecanismos ni patrones que no haya pedido.
+- **CRITICAL — MUST NOT inventar guías técnicas.** Solo **decisiones del usuario**: no propongas piezas, mecanismos ni patrones que no haya pedido.
 - Pista ambigua → **pregúntalo en prosa** (una pregunta por mensaje): *«Has dicho que esto reutiliza el importador existente; ¿lo dejo como guía de diseño?»*.
 - En «refinar» → §8 paso 4.
 
@@ -292,15 +271,15 @@ Tras §6.2, subagentes releen la spec con un catálogo y **proponen candidatas q
 
 1. **Lee la tabla de barridos que declara `<plantilla-activa>/README.md`** (en el README o en el fichero al que apunte; **etapa**, ámbito, iteración interna, catálogo y, si existe, la columna **«Contrato de salida»**). **CRITICAL — el contrato lo decide esa columna, no el nombre del barrido**. Sin columna → contrato homónimo; sin homónimo → `reglas`. Sin barridos → salta la fase sin error.
 2. **CRITICAL — ejecuta las etapas en el orden de la tabla** (lo aceptado en una etapa modifica la spec que leen las siguientes). Por etapa:
-   1. **Enumera las instancias**: por barrido, una por elemento de su ámbito **según su columna** — fichero que cumpla el patrón declarado, historia (`HU-NNN`) del índice, o spec entera. **MUST NOT** asumir de memoria ningún patrón de nombre de fichero.
-   2. **CRITICAL — lanza TODOS los subagentes de la etapa en una única respuesta** con N `Agent` simultáneos. **MUST NOT** lanzarlos secuencialmente. **MUST NOT** usar `run_in_background`. Los subagentes **MUST NOT** usar `AskUserQuestion`.
-   3. **Parsea cada respuesta**. No parseable → **reintenta ese subagente 1 vez**; si vuelve a fallar, descártalo y avísalo. **MUST NOT** bloquear la fase.
+   1. **Enumera las instancias**: por barrido, una por elemento de su ámbito **según su columna** — fichero que cumpla el patrón declarado, historia de usuario del índice, o spec entera. **MUST NOT** asumir de memoria ningún patrón de nombre de fichero.
+   2. **CRITICAL — lanza TODOS los subagentes de la etapa en una única respuesta** con N `Agent` simultáneos. **MUST NOT** lanzarlos secuencialmente. **MUST NOT** usar `run_in_background`. Los subagentes siguen `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes» (sin `AskUserQuestion`).
+   3. **Parsea cada respuesta**. No parseable → **reintenta ese subagente 1 vez**; si vuelve a fallar, descártalo como `UNRESOLVED: <barrido>/<elemento> — respuesta no parseable` y avísalo. **MUST NOT** bloquear la fase.
    4. **Deduplica**: entre subagentes y contra la spec (mismo efecto sobre el mismo campo/acción/vista/escenario → se descarta).
-   5. **Presenta las candidatas agrupadas** (entidad, pantalla o historia) en prosa — **MUST NOT** `AskUserQuestion` (§2.2). Por grupo, un mensaje con la lista compacta y **una** pregunta abierta: cuáles incorporar (aceptar, descartar o reformular).
+   5. **Presenta las candidatas agrupadas** por el campo de agrupación de su contrato (línea de parseo de abajo) en prosa — **MUST NOT** `AskUserQuestion` (§2.2). Por grupo, un mensaje con la lista compacta y **una** pregunta abierta: cuáles incorporar (aceptar, descartar o reformular).
    6. **Incorpora solo las aceptadas** antes de la etapa siguiente: reglas y HU/ESC nuevas con el **siguiente ID libre en su ámbito** (§2.5) conforme a §6.2; las correcciones de pasos reescriben los pasos en su sitio (renumerando solo pasos, nunca IDs). Las descartadas no dejan rastro.
 3. Si **todos** respondieron sin candidatas, dilo en una línea y continúa con la Fase 3.
 
-**Prompt de cada subagente** → `prompts/barrido-completitud.md` (cárgalo cuando lances los subagentes del barrido: se lo pasas por ruta junto con los valores de sus `{…}` —guía, barrido, catálogo, elemento, carpeta de la iniciativa y contrato—; tú no lo lees).
+**Prompt de cada subagente** → `prompts/barrido-completitud.md` (**MUST NOT** leerlo tú: al lanzar cada subagente del barrido le pasas su ruta junto con los valores de sus `{…}` —guía, barrido, catálogo, elemento, carpeta de la iniciativa y contrato—).
 
 Para parsear las respuestas: o bien **exactamente** `OK-SIN-CANDIDATAS`, o bien solo líneas JSONL con los campos del contrato del barrido; agrupa por `elemento` (contrato `reglas`), `pertenece_a` (contrato `historias-escenarios`) o `escenario` (contrato `pasos-escenarios`).
 
@@ -308,16 +287,25 @@ Para parsear las respuestas: o bien **exactamente** `OK-SIN-CANDIDATAS`, o bien 
 
 ## 7. Fase 3 — Revisar (validación y corrección)
 
-Cuándo se ejecuta → §2.4. Trabaja sobre la spec **en su estado actual**, **todos** sus ficheros. **`design-guidelines.md` NO se valida**: las validaciones de abajo **MUST NOT** aplicársele. **REQUIRED**: si no se leyó en la Fase 2, lee `<plantilla-activa>/README.md` (y lo que referencie) antes de validar; todo se contrasta contra él, **no** contra una estructura memorizada. **MUST** preservar la intención (§2.4).
+- Cuándo se ejecuta → §2.4.
+- Trabaja sobre la spec **en su estado actual**, **todos** sus ficheros.
+- **`design-guidelines.md` NO se valida**: las validaciones de abajo **MUST NOT** aplicársele.
+- **REQUIRED**: si no se leyó en la Fase 2, lee `<plantilla-activa>/README.md` (y lo que referencie) antes de validar; todo se contrasta contra él, **no** contra una estructura memorizada.
+- **MUST** preservar la intención (§2.4).
 
 ### 7.1 Validaciones, en este orden
 
-1. **Estructura**: frontmatter del contrato fijo (`type: specification` y `template: <plantilla>`; si falta `template:`, añádelo tras confirmarla en §4.0 regla 3); apartados de primer nivel en su orden, sin inventados; cada secundario sigue su plantilla. **Correspondencia índice ↔ ficheros** según el README (si falta fichero o entrada, pregunta antes de crear/borrar). Marcadores de plantilla (§6.2 paso 3): corrección mecánica. Apartado obligatorio ausente en "solo review" → **MUST NOT** regenerarlo en silencio: repórtalo y pregunta si completarlo (Fase 2) o dejar `*(pendiente)*`.
+1. **Estructura**:
+   - Frontmatter del contrato fijo (`type: specification` y `template: <plantilla>`); si falta `template:`, añádelo tras confirmarla en §4.0 regla 3.
+   - Apartados de primer nivel en su orden, sin inventados; cada secundario sigue su plantilla.
+   - **Correspondencia índice ↔ ficheros** según el README: si falta fichero o entrada, pregunta antes de crear/borrar.
+   - Marcadores de plantilla (§6.2 paso 3): corrección mecánica.
+   - Apartado obligatorio ausente en "solo review" → **MUST NOT** regenerarlo en silencio: repórtalo y pregunta si completarlo (Fase 2) o dejar `*(pendiente)*`.
 2. **Conformidad por apartado** — **REQUIRED: elemento a elemento, no por muestreo**, contra lo que el README define (contenido, formato, atributos, clasificación, agrupaciones, autosuficiencia):
    - Elemento en **categoría equivocada** → **MUST** preguntar antes de moverlo (recibe el siguiente número libre del prefijo destino; el origen queda hueco).
    - Elemento que **presupone datos o estado** que la guía exige preparar → **MUST NOT** inventar lo que falta: pregunta y completa.
    - Elemento **huérfano** o **agrupación vacía** → pregunta.
-   - **`AllowProperties`** (si la plantilla lo prevé): cumple las reglas de redacción del README. Falta el apartado o una acción modificadora sin declarar → pregunta antes de completar.
+   - **Lista de lo que el usuario envía por acción** (si la plantilla la prevé): cumple las reglas de redacción del README. Falta el apartado o una acción modificadora sin declarar → pregunta antes de completar.
 3. **Identificadores**: conformes al README (formato y **ámbito**). La comprobación abarca **toda la spec a la vez**, aunque cada ID se valide en su ámbito.
    - **Malformados** → formato canónico (mecánico).
    - **Duplicados** (aunque estén en ficheros distintos) → pregunta si fusionar o renumerar el segundo al siguiente libre.
@@ -338,10 +326,10 @@ Cuándo se ejecuta → §2.4. Trabaja sobre la spec **en su estado actual**, **t
 - [ ] ¿Cada elemento está bajo el padre y con el anidamiento que exige el README (sin agrupaciones que no contemple)?
 - [ ] ¿Cada apartado es conforme **elemento a elemento** al README?
 - [ ] ¿Cada ID conforme (prefijo, formato, ámbito), sin duplicados, huecos no justificados ni renumeraciones (§2.5)?
-- [ ] ¿`AllowProperties`, si la plantilla lo prevé, cumple sus reglas de redacción?
+- [ ] ¿La lista de lo que el usuario envía por acción, si la plantilla la prevé, cumple sus reglas de redacción?
 - [ ] ¿Libre de las prohibiciones de §2.3?
 - [ ] ¿Seguridad declara **solo los roles con acceso**, cada uno con su **alcance por centro**, sin faltar ninguno que el negocio necesita (§6.1)?
-- [ ] Si la plantilla organiza el trabajo en unidades que dependen unas de otras (sistemas/subsistemas…), ¿no hay dependencias circulares?
+- [ ] Si la plantilla organiza el trabajo en unidades que dependen unas de otras, ¿no hay dependencias circulares?
 - [ ] ¿Coherencia interna (§7.1.5) correcta?
 - [ ] ¿No queda ninguna ambigüedad de **negocio**? (Si la hay, vuelve a la Fase 2.)
 
@@ -380,15 +368,15 @@ template: {plantilla}
      - <guía de diseño 2>
      ```
 
-   - **MUST NOT** enlazarlo desde el índice ni numerar sus guías con IDs de la spec (`HU-`, `VAL-`, …).
+   - **MUST NOT** enlazarlo desde el índice ni numerar sus guías con los IDs de la spec.
    - En «refinar», si existía (del skill o del usuario), reescríbelo **conservando** las previas (salvo que el usuario pida quitar alguna) y **añadiendo** las nuevas sin duplicar. Sin guía nueva ni cambio, **MUST NOT** reescribirlo.
 
 ### 8.1 Informe de cierre
 
-Si hubo review:
+Si hubo review (sin review —solo «Mejorar»—, la misma plantilla omitiendo el bloque `Review:` entero):
 
 ```
-Especificación funcional guardada en .sdd/drafts/{carpeta-iniciativa}/
+DONE: Especificación funcional guardada en .sdd/drafts/{carpeta-iniciativa}/
   - {índice}
   - {ficheros secundarios} (N)
   - design-guidelines.md (N guías)   ← solo esta línea si se creó/actualizó
@@ -398,14 +386,14 @@ Review:
   - Decisiones tras preguntar al usuario (N): <lista corta>
   - Puntos del checklist aún abiertos (N): <lista corta con motivo>
 
-Para generar el diseño (estructura de clases, vistas, acciones y tests E2E) ejecuta:
+Para generar el diseño ejecuta:
   /sdd-designer .sdd/drafts/{carpeta-iniciativa}/specification.md
 ```
 
 Si fue "solo review" y la spec ya estaba conforme:
 
 ```
-specification.md ya está conforme. No se ha modificado nada.
+DONE: specification.md ya está conforme. No se ha modificado nada.
 ```
 
 **MUST NOT** lanzar `/sdd-designer` tú mismo.
@@ -414,24 +402,22 @@ specification.md ya está conforme. No se ha modificado nada.
 
 ## 9. Quick Guidelines
 
-- **Focus on WHAT** necesita el negocio: regla de oro del supervisor sin formación técnica (§2.1).
-- La **historia de usuario va embebida** en la spec; el skill **se puede invocar varias veces**.
+- **Focus on WHAT** necesita el negocio: regla de oro del supervisor sin formación técnica (§2.1); la **historia de usuario va embebida** en la spec; el skill **se puede invocar varias veces**.
 - **MUST** preguntar el modo y, sobre spec existente, **SIEMPRE** si **revisar** además de **mejorar**; son preguntas administrativas → `AskUserQuestion` (§2.2).
 - **Plantillas por descubrimiento** (§4.0): el skill las lista, no las conoce; `external` nunca es una ruta y hace obligatorio el flag en todas las etapas; **MUST NOT** mezclar arquitecturas.
 - **CRITICAL — conversar mucho** (Fase 2): nunca `AskUserQuestion`; **LIMIT: una pregunta por mensaje**; guard del mensaje vacío; sin límite de rondas; postura crítica (§2.6); nunca inventes dudas de negocio ni el acceso de un rol no mencionado.
 - **Revisar** (Fase 3) preserva la intención; **LIMIT**: 3 iteraciones.
 - Spec **multi-fichero**; **CRITICAL — toda la estructura la define `<plantilla-activa>/README.md`**; **MUST NOT** asumir ficheros ni copiar la guía o el ejemplo.
 - **IDs estables** (§2.5): nunca se renumeran; con `design/` hermana, prohibido.
-- **MUST NOT** incluir las prohibiciones de §2.3; única excepción `AllowProperties` donde la plantilla lo prevea.
+- **MUST NOT** incluir el vocabulario que prohíba la plantilla (§2.3); única excepción, la técnica que ella admita.
 - **`design-guidelines.md`** (§6.3 + §8 paso 4): válvula de escape; solo si hay al menos una guía; **MUST NOT** inventar; se conservan las previas.
-- **Barrido de completitud** (§6.4): etapas en orden; subagentes en paralelo en una única respuesta; contrato por columna, nunca por nombre; el usuario acepta o descarta; **LIMIT**: una ronda.
-- **Fuera del barrido, generación por agente único**, sin aprobación previa.
+- **Barrido de completitud** (§6.4): etapas en orden; subagentes en paralelo en una única respuesta; contrato por columna, nunca por nombre; el usuario acepta o descarta; **LIMIT**: una ronda; fuera del barrido, **generación por agente único**, sin aprobación previa.
 
 ---
 
 ## 10. Apéndice A — Override de rutas (versatilidad y testing)
 
-- `--template-dir=<ruta>` — carpeta de plantillas alternativa. **MUST** contener un `README.md`; si falta → **ERROR** y detente. Prioridad sobre §4.0 salvo la mezcla prohibida (§4.0 regla 6). Cambia **solo** la carpeta activa de esta invocación: **MUST NOT** reescribir `template:` (§4.0 regla 7). Carpeta **externa** → la clave vale `external` (§1.2) y el flag **MUST** repetirse en todas las etapas del pipeline (§4.0 regla 4).
+- `--template-dir=<ruta>` — carpeta de plantillas alternativa. **MUST** contener un `README.md`; si falta → `ERROR: {ruta} no contiene README.md`. Prioridad y límites → §4.0 reglas 4, 6 y 7; carpeta externa → `external` (§1.2).
 - `--out=<ruta>` — carpeta de salida explícita en vez de la de la iniciativa.
 - `--root=<ruta>` — raíz alternativa a `.sdd/drafts/`; las rutas relativas se resuelven contra ella.
 

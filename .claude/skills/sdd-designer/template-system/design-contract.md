@@ -18,9 +18,7 @@ El diseñador escribe en `design_<n>/` un diseño completo y autosuficiente:
 - `test-e2e-desc.md` (`tests-e2e.md`), si el spec tiene escenarios.
 - `rules/R-<Entidad>-NNN.md` — solo reglas de negocio complejas (`reglas-complejas.md`).
 
-Al ganar el torneo, `design_<n>/` se renombra a `design/`.
 Los XML de `domains/`, `views/` y `menus.xml` están **completos y materializados**: `/sdd-implementer` los **copia verbatim** a `src/main/...` (los `<menuitem>` se fusionan en el fichero único) y **MUST NOT** modificarlos, reescribirlos ni regenerarlos.
-El diseño no inventa nada que no se vaya a usar tal cual.
 
 ### 1.1 Diseño vs implementación: qué SÍ va y qué NO va
 
@@ -30,8 +28,8 @@ El diseño describe **la estructura** (ficheros, clases, firmas, vistas, accione
 | Va en… | Contenido |
 |--------|-----------|
 | `design.md` | Lista de ficheros a crear/modificar en el proyecto real; FQN de cada clase y firma completa de cada método con comentario descriptivo del cuerpo (qué reglas aplica, qué llamadas hace, qué efectos colaterales); resumen estructural de cada XML generado; matriz de trazabilidad `Origen spec` → V/R/U → ubicación. |
-| `domains/*.xml` | XML completo de cada entidad (campos, tipos, relaciones, enumerados, finders). Es declarativo y va al 100%. |
-| `views/*.xml` | XML completo de `<grid>`, `<form>`, `<cards>`, `<action-method>`, `<action-attrs>`, `<action-validate>`, `<action-condition>`, `<action-record>`, `<action-group>`, `<action-view>` — con todos sus campos, panels, condiciones y mensajes literales. |
+| `domains/*.xml` | XML completo de cada entidad (campos, tipos, relaciones, enumerados, finders). |
+| `views/*.xml` | XML completo de las vistas (`<grid>`, `<form>`, `<cards>`) y las acciones (`<action-*>`), con todos sus campos, panels, condiciones y mensajes literales. |
 | `menus.xml` | XML completo de los `<menuitem>` a añadir al `menus.xml` único del proyecto. |
 | `test-e2e-desc.md` | Tests E2E `T-NNN` en lenguaje de negocio Given/When/Then (sin código ni selectores). |
 
@@ -46,8 +44,7 @@ El diseño describe **la estructura** (ficheros, clases, firmas, vistas, accione
 
 ### 1.2 XML real vs descripción markdown
 
-- XML: ficheros reales en `design_<n>/`; en `design.md` solo un **resumen estructural** corto por fichero (vistas, acciones, propósito).
-- Java: sin ficheros `.java`; solo firmas y comentarios en `design.md` (§1.1).
+El XML va en `design_<n>/`; en `design.md` solo su **resumen estructural** corto (vistas, acciones, propósito).
 
 ### 1.3 Ficheros existentes — Acción `Modificar`
 
@@ -86,13 +83,13 @@ Numeración **local** por entidad o pantalla desde `001`; el prefijo (`V-<Entida
 - Si el efecto real contradice la categoría del spec (p.ej. una `RUI-` que bloquea), mapear por efecto real y documentar el motivo.
 
 - ✅ CORRECTO: `V-SolicitudCertificado-002` con Origen spec `VAL-SolicitudCertificado-004, RES-SolicitudCertificado-002`
-- ❌ INCORRECTO: `V-001` (sin entidad), `V-solicitudCertificado-001` (entidad no en PascalCase), `U-MisSolicitudes-001` (slug de pantalla debe ir en kebab-case), Origen spec `VAL-004` (ID del spec sin entidad: formato global antiguo), Origen spec `VAL-SolicitudCertificado-4` (sin 3 dígitos), celda vacía (debe ir `—` si fue añadida por el diseño)
+- ❌ INCORRECTO: `V-001` (sin entidad), `V-solicitudCertificado-001` (entidad no PascalCase), `U-MisSolicitudes-001` (slug no kebab-case), Origen spec `VAL-004` (sin entidad: formato antiguo), `VAL-SolicitudCertificado-4` (sin 3 dígitos), celda vacía (va `—`)
 
 ---
 
 ## 3. Clasificación `cliente`/`servidor` por campo (apoyada en el spec)
 
-Cada campo se clasifica por el **origen del valor** (`[[k-secure-coding]]` §3.1):
+Cada campo se clasifica por el origen del valor (`[[k-secure-coding]]` §3.1):
 - `cliente`: lo aporta el usuario; validable con V; permitido en `AllowProperties`.
 - `servidor`: lo dicta el servidor (timestamps, estados iniciales, contadores, snapshots, calculados); asignado **incondicionalmente** en `*ServiceImpl.insert/update`.
 
@@ -111,7 +108,7 @@ Se deriva del spec, no se inventa:
 
 ## 4. Cobertura total de las reglas del spec
 
-→ §2, «Cobertura total / inversa»: toda regla `RES-`/`VAL-`/`RN-`/`RUI-`/`CC-` ubicada o descartada con justificación.
+→ §2, «Cobertura total / inversa».
 
 ---
 
@@ -139,8 +136,7 @@ Se deriva del spec, no se inventa:
 - **Parámetros del controlador** (`k-sistemas/controladores.md`): con `ActionRequest`/`ActionResponse` **MUST** llamarse `actionRequest` y `actionResponse`.
 
   - ✅ CORRECTO: `public void miAccion(ActionRequest actionRequest, ActionResponse actionResponse)`
-  - ❌ INCORRECTO: `public void miAccion(ActionRequest req, ActionResponse resp)` (abreviado)
-  - ❌ INCORRECTO: `public void miAccion(ActionRequest request, ActionResponse response)` (sin prefijo `action`)
+  - ❌ INCORRECTO: `public void miAccion(ActionRequest req, ActionResponse resp)` (abreviado; tampoco `request`/`response`, sin prefijo `action`)
 
 ---
 
@@ -151,11 +147,11 @@ Se deriva del spec, no se inventa:
 ### 7.1 Tareas internas del diseñador (en orden)
 
 1. **Leer la especificación dos veces**: la 1.ª enmarca el alcance (entidades, pantallas); la 2.ª convierte cada regla a su V/R/U (§2) y clasifica cada campo `cliente`/`servidor` (§3).
-2. **Escribir el `design.md`**: cabecera (Objetivo, Capa, Especificación de origen, Skills necesarios), tabla de ficheros y pasos en el orden de §8.
+2. **Escribir el `design.md`** según `plantillas/design-md.md`, con los pasos en el orden de §8.
 3. **Escribir los ficheros reales** de §1, con su resumen estructural en `design.md`, y en `design.md`:
    - Servicios y controladores: clases con FQN y todas las firmas (modificadores, retorno, parámetros, excepciones) con comentario descriptivo del cuerpo (§1.1).
    - Seguridad: permisos, roles, grupos por nombre y regla de acceso en lenguaje natural.
-   - Trazabilidad: matriz con tres bloques (`V-<Entidad>-NNN`, `R-<Entidad>-NNN`, `U-<slug>-NNN`), cada fila con `Origen spec` y **ubicación** (clase.método o fichero XML + acción) según §5; lo no mapeado, en «Reglas del spec descartadas» con justificación.
+   - Trazabilidad: matriz con tres bloques (V, R, U), cada fila con `Origen spec` y **ubicación** (clase.método o fichero XML + acción) según §5; lo no mapeado, en «Reglas del spec descartadas» (§2).
 4. **Aplicar el checklist (`checklist-diseno.md`) y corregir**; **MUST NOT** dar el diseño por terminado con algún punto sin cumplir.
 
 ---
@@ -165,7 +161,7 @@ Se deriva del spec, no se inventa:
 Cada paso del `design.md`:
 
 - Título claro; qué se crea o modifica **a nivel de estructura** (XML en `design_<n>/` resumido en el paso; Java según §1.1; seguridad en lenguaje natural).
-- Lo bastante pequeño para implementarse y verificarse de forma independiente (≤ 30 minutos).
+- Implementable y verificable de forma independiente (≤ 30 minutos).
 - Qué verificar al final (¿compila?, ¿qué grep confirma que está bien?).
 
 **Orden obligatorio de los pasos:**
@@ -204,8 +200,6 @@ public Optional<BusinessMessages> validateInsert(Bar entidad);
 //       slot indicado. Mensaje debe transmitir: alias recibido + slot recibido + lista de
 //       aliases disponibles (del repositorio de aliases del slot, en try/catch para que un
 //       fallo de conectividad no bloquee otras validaciones).
-//     - V-Bar-002 (Origen spec: RES-Bar-003) longitud del nombre: comprueba 3..50 caracteres.
-//       Mensaje debe transmitir: nombre recibido + longitud actual + rango.
 ```
 
 ### 8.2 Detalle del paso de servicios (cómo documentar campos `servidor` — defensa anti mass-assignment)
@@ -226,7 +220,7 @@ private void fireActionRule_AsignarFechaCreacion(Bar bar);
 //   atacante por el endpoint REST genérico cuele una fecha falsificada (ver k-secure-coding §3.3).
 ```
 
-❌ INCORRECTO:
+❌ INCORRECTO (la guarda `== null` deja que el cliente dicte un campo `servidor`):
 
 ```java
 private void fireActionRule_AsignarFechaCreacion(Bar bar);
@@ -279,5 +273,5 @@ template: <valor copiado del specification.md>
 {contenido del diseño, con resumen estructural por cada XML — no el XML inline}
 ```
 
-- `template:` se **copia verbatim** del frontmatter del `specification.md` de la iniciativa, incluido el valor `external`; **MUST NOT** escribirse de memoria el nombre de esta carpeta de plantillas (con un `--template-dir` externo sería falso).
-- Secciones y contenido: los de la estructura de §7 (resumen estructural por XML en vez del XML inline, matriz de trazabilidad, «Frontera de confianza» de §8.3, «Tests» referenciando `test-unit-desc.md`, «Notas y supuestos» y, si aplican, las secciones opcionales de §1.3 y «Reglas del spec descartadas»).
+- `template:` se **copia verbatim** del `specification.md`, incluido el valor `external`; **MUST NOT** escribirse de memoria el nombre de esta carpeta (con un `--template-dir` externo sería falso).
+- Secciones y contenido → §7 (`plantillas/design-md.md`); «Tests» referencia `test-unit-desc.md`.

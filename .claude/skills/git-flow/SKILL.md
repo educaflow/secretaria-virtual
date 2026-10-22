@@ -1,6 +1,6 @@
 ---
 name: git-flow
-description: Ejecuta UNA operación del flujo de ramas del proyecto (feature → `develop` → `release` → `master`/`main`, según cuál tenga el repositorio) con las órdenes Git exactas de la asignatura, sin `git pull` y protegiendo las ramas oficiales. Cada rama de feature vive en su propio worktree hermano del repositorio (`<repo>-wt-<rama>`), que `iniciar` crea y `finalizar` borra. La entrada es la operación elegida (por argumento o preguntada con casillas si no se indica); la salida son los comandos Git ejecutados y un resumen final, o un **STOP** con instrucciones si hay conflicto o el repositorio no está en condiciones.
+description: Ejecuta UNA operación del flujo de ramas del proyecto (feature → `develop` → `release` → `master`/`main`, según cuál tenga el repositorio) con las órdenes Git exactas de la asignatura, sin `git pull` y protegiendo las ramas oficiales. Cada rama de feature vive en su propio worktree hermano del repositorio (`<repo>-wt-<rama>`), que `iniciar` crea y `finalizar` borra. La entrada es la operación elegida (por argumento o preguntada con casillas si no se indica); la salida son los comandos Git ejecutados y un resumen final, o un `BLOCKED`/`ERROR` con instrucciones si hay conflicto o el repositorio no está en condiciones.
 allowed-tools: Bash(git status:*), Bash(git fetch:*), Bash(git switch:*), Bash(git branch:*), Bash(git merge:*), Bash(git rebase:*), Bash(git push:*), Bash(git commit:*), Bash(git log:*), Bash(git rev-parse:*), Bash(git rev-list:*), Bash(git diff:*), Bash(git remote:*), Bash(git worktree:*), Bash(git -C:*), Bash(test:*), AskUserQuestion
 ---
 
@@ -38,14 +38,16 @@ You **MUST** consider the user input before proceeding (if not empty). Argumento
 
 **STOP conditions**:
 
-- `git status --porcelain` no está vacío en `MAIN` o en `WT` → **STOP**: hay cambios sin commitear; pide al usuario que haga commit o `git stash` y vuelva a invocar. **MUST NOT** hacer `stash`, `commit` ni `checkout -- .` por tu cuenta.
-- `MAIN` no está en `develop` → **STOP**: el repositorio principal **MUST** vivir en `develop`; pide al usuario que vuelva a ella.
-- En `origin` no existe ni `master` ni `main`, o existen las dos → **ERROR**: no se puede saber cuál es la rama de producción `PROD` (§1.3); informa y detente.
-- La operación necesita una rama de feature y es `main`, `master`, `release` o `develop` → **ERROR** y detente.
-- Una orden `git merge`/`git rebase` devuelve conflicto → **STOP** con las instrucciones de §6 para ese tipo de merge. **MUST NOT** resolver el conflicto ni abortar el merge por tu cuenta.
-- `git merge --ff-only` falla sobre `release` o `PROD` → **STOP**: alguien ha commiteado directamente en una rama oficial; informa y no sigas.
-- Un `git push` es rechazado en una rama distinta de `develop` → **STOP** e informa (en `develop` se aplica el rebase de §5.7.1).
-- El usuario pide una operación fuera de la tabla §1.1 → **ERROR**: lista las operaciones válidas y detente.
+- `git status --porcelain` no está vacío en `MAIN` o en `WT` → `BLOCKED: cambios sin commitear en <MAIN|WT>`; pide al usuario que haga commit o `git stash` y vuelva a invocar. **MUST NOT** hacer `stash`, `commit` ni `checkout -- .` por tu cuenta.
+- `MAIN` no está en `develop` → `BLOCKED: MAIN no está en develop`: el repositorio principal **MUST** vivir en `develop`; pide al usuario que vuelva a ella.
+- En `origin` no existe ni `master` ni `main`, o existen las dos → `ERROR: no se puede saber cuál es la rama de producción PROD` (§1.3).
+- La operación necesita una rama de feature y es `main`, `master`, `release` o `develop` → `ERROR: <rama> es una rama protegida`.
+- Una orden `git merge`/`git rebase` devuelve conflicto → `BLOCKED: conflicto en <orden>` con las instrucciones de §6 para ese tipo de merge. **MUST NOT** resolver el conflicto ni abortar el merge por tu cuenta.
+- `git merge --ff-only` falla sobre `release` o `PROD` → `BLOCKED: <rama> tiene commits propios`: alguien ha commiteado directamente en una rama oficial; informa y no sigas.
+- Un `git push` es rechazado en una rama distinta de `develop` → `BLOCKED: push rechazado en <rama>` e informa (en `develop` se aplica el rebase de §5.7.1).
+- El usuario pide una operación fuera de la tabla §1.1 → `ERROR: operación desconocida` y lista las operaciones válidas.
+- Cualquier otra orden de la receta falla → `BLOCKED: <orden> — <salida>` (§2.4).
+- Modo subagente → `agent_docs/sdd-workflow.md` §«Modo subagente». Las preguntas de la Fase 0 (operación y parámetros) se devuelven como `BLOCKED` con el formato común.
 
 ---
 
@@ -77,7 +79,7 @@ You **MUST** consider the user input before proceeding (if not empty). Argumento
   - ✅ CORRECTO: existe `origin/main` y no `origin/master` → `PROD=main`
   - ✅ CORRECTO: existe `origin/master` y no `origin/main` → `PROD=master`
   - ❌ INCORRECTO: dar por hecho `master` sin comprobarlo (en los proyectos nuevos de GitHub la rama es `main`)
-  - ❌ INCORRECTO: existen las dos → **ERROR**, no elijas una por tu cuenta
+  - ❌ INCORRECTO: existen las dos → `ERROR`, no elijas una por tu cuenta
 - **`WT`** de una feature `F`: carpeta hermana de `MAIN` llamada `<basename MAIN>-wt-<F>`. Ahí vive la rama `F` y es donde el usuario trabaja.
   - ✅ CORRECTO: `MAIN=/home/u/dev/secretaria-virtual`, `F=login` → `WT=/home/u/dev/secretaria-virtual-wt-login`
   - ❌ INCORRECTO: `/home/u/dev/secretaria-virtual/wt-login` (dentro del repo, no hermano)
@@ -113,8 +115,8 @@ git -C MAIN switch R          # si R no existe en local, switch la crea con trac
 git -C MAIN merge --ff-only origin/R
 ```
 
-- Si el `--ff-only` falla en `release` o `PROD` → **STOP** (hay commits locales que no deberían existir).
-- Si el `--ff-only` falla en `develop` → solo es aceptable dentro de `subir` (§5.7.1), donde se resuelve con `rebase`. En cualquier otra operación → **STOP** y recomienda ejecutar `subir` primero.
+- Si el `--ff-only` falla en `release` o `PROD` → `BLOCKED` (hay commits locales que no deberían existir).
+- Si el `--ff-only` falla en `develop` → solo es aceptable dentro de `subir` (§5.7.1), donde se resuelve con `rebase`. En cualquier otra operación → `BLOCKED` y recomienda ejecutar `subir` primero.
 
 ### 2.3 Qué merge para qué salto
 
@@ -127,7 +129,7 @@ git -C MAIN merge --ff-only origin/R
 
 ### 2.4 Ejecución literal y visible
 
-- **MUST** ejecutar los comandos uno a uno, en el orden de la receta, y parar en el primero que falle.
+- **MUST** ejecutar los comandos uno a uno, en el orden de la receta, y parar con `BLOCKED` en el primero que falle.
 - **MUST NOT** encadenar toda la receta con `&&` en una sola llamada: si algo falla a mitad necesitas saber en qué paso.
 - **MUST NOT** añadir opciones no listadas (`--force`, `--no-verify`, `-X theirs`, `worktree remove --force`, …).
 
@@ -161,11 +163,11 @@ git -C MAIN branch -r --list origin/master origin/main   # MUST devolver exactam
 ```
 
 1. Calcula `MAIN` y, si la operación tiene rama de feature `F`, `WT = $(dirname MAIN)/$(basename MAIN)-wt-F`.
-2. `MAIN` fuera de `develop` o sucio → **STOP** (ver STOP conditions).
-3. Resuelve `PROD` (§1.3): `origin/master` → `PROD=master`; `origin/main` → `PROD=main`; ninguna o las dos → **ERROR**. Este `fetch --prune` sustituye al primero de la receta de §5 (no lo repitas).
+2. `MAIN` fuera de `develop` o sucio → `BLOCKED` (ver STOP conditions).
+3. Resuelve `PROD` (§1.3): `origin/master` → `PROD=master`; `origin/main` → `PROD=main`; ninguna o las dos → `ERROR`. Este `fetch --prune` sustituye al primero de la receta de §5 (no lo repitas).
 4. Si hay `WT` (`actualizar`, `finalizar`, `subir` desde un worktree):
-   - `test -d WT` **MUST** existir y `git -C WT branch --show-current` **MUST** ser `F`; si no → **ERROR**: el worktree no sigue la convención §1.3, el usuario lo arregla a mano.
-   - `git -C WT status --porcelain` **MUST** estar vacío; si no → **STOP**.
+   - `test -d WT` **MUST** existir y `git -C WT branch --show-current` **MUST** ser `F`; si no → `ERROR`: el worktree no sigue la convención §1.3, el usuario lo arregla a mano.
+   - `git -C WT status --porcelain` **MUST** estar vacío; si no → `BLOCKED`.
 5. En `iniciar`, valida el nombre: **MUST NOT** ser una rama protegida, ni existir ya la rama (`git branch --list F` y `git branch -r --list origin/F` vacíos), ni existir la carpeta `WT` (`test -e WT` falso).
 
 ---
@@ -192,7 +194,7 @@ git -C MAIN merge --ff-only origin/develop
 git -C WT merge develop
 ```
 
-- Conflicto en `git merge develop` → **STOP** con §6.4.
+- Conflicto en `git merge develop` → `BLOCKED` con §6.4.
 
 ### 5.3 `finalizar [F] "<mensaje>"`
 
@@ -208,11 +210,11 @@ git -C MAIN worktree remove WT              # antes que borrar la rama local: no
 git -C MAIN branch --delete --force F       # --force porque tras un --squash git no considera la rama mergeada
 ```
 
-- Conflicto en `git merge develop` → **STOP** con §6.4 (y el usuario relanza `finalizar` al resolverlo).
-- Conflicto en `git merge --squash` → **STOP** con §6.2. No debería ocurrir tras el paso anterior.
+- Conflicto en `git merge develop` → `BLOCKED` con §6.4 (y el usuario relanza `finalizar` al resolverlo).
+- Conflicto en `git merge --squash` → `BLOCKED` con §6.2. No debería ocurrir tras el paso anterior.
 - `git push` rechazado (`fetch first`) → aplica §5.7.1 (rebase) y repite el `git push`.
 - **MUST NOT** borrar el worktree ni la rama hasta que el `git push` de `develop` haya terminado bien.
-- `worktree remove` falla por ficheros sin seguimiento → **STOP** y lista los ficheros; **MUST NOT** usar `--force`.
+- `worktree remove` falla por ficheros sin seguimiento → `BLOCKED` y lista los ficheros; **MUST NOT** usar `--force`.
 - Si el directorio actual era `WT`, al acabar ya no existe: dilo explícitamente en el informe y pide al usuario `cd MAIN`.
 
 ### 5.4 `release` (develop → release)
@@ -270,16 +272,16 @@ git -C MAIN rebase origin/develop
 git -C MAIN push
 ```
 
-- Conflicto en el `rebase` → **STOP** con §6.1.
+- Conflicto en el `rebase` → `BLOCKED` con §6.1.
 
 #### 5.7.2 Push rechazado en `release`, `PROD` o `F`
 
-- `release`/`PROD` → **STOP**: alguien ha subido commits a una rama oficial que no tienes; informa y recomienda `bajar`.
-- `F` (feature) → **STOP**: la rama tiene commits remotos que no tienes (otro equipo, otro ordenador); informa y deja que el usuario decida.
+- `release`/`PROD` → `BLOCKED`: alguien ha subido commits a una rama oficial que no tienes; informa y recomienda `bajar`.
+- `F` (feature) → `BLOCKED`: la rama tiene commits remotos que no tienes (otro equipo, otro ordenador); informa y deja que el usuario decida.
 
 ---
 
-## 6. Instrucciones ante conflicto (lo que le dices al usuario en el STOP)
+## 6. Instrucciones ante conflicto (lo que le dices al usuario en el `BLOCKED`)
 
 **MUST** mostrar la salida de `git status` del directorio afectado (`MAIN` o `WT`) y, según la orden que falló, exactamente este bloque:
 
@@ -303,7 +305,7 @@ git push
 
 ### 6.3 Conflicto en `git merge --ff-only`
 
-Un fast-forward **nunca** produce conflicto. Si falla es porque la rama destino tiene commits propios → **STOP** y explica cuál (`git log origin/R..R --oneline`).
+Un fast-forward **nunca** produce conflicto. Si falla es porque la rama destino tiene commits propios → `BLOCKED` y explica cuál (`git log origin/R..R --oneline`).
 
 ### 6.4 Conflicto en `git merge develop` (en `WT`)
 
@@ -323,17 +325,17 @@ Responde con:
 
 1. La operación realizada y la lista de comandos ejecutados.
 2. Dónde queda el usuario: `MAIN` en `develop`, y el `WT` creado (tras `iniciar`) o borrado (tras `finalizar`, con el aviso de `cd MAIN` si estaba dentro).
-3. Si hubo **STOP**: el paso exacto en que se paró, el directorio (`MAIN`/`WT`), el bloque de §6 que aplica y qué operación relanzar después.
+3. Si hubo parada (`BLOCKED`/`ERROR`, al principio de la respuesta): el paso exacto en que se paró, el directorio (`MAIN`/`WT`), el bloque de §6 que aplica y qué operación relanzar después.
 
 ---
 
 ## Quick Guidelines
 
 - **Una** operación por invocación; sin argumento, se pregunta en dos pasos con casillas.
-- `PROD` es `master` o `main`, la que exista en `origin` (ninguna o las dos → **ERROR**); nunca des por hecho una de ellas.
+- `PROD` es `master` o `main`, la que exista en `origin` (ninguna o las dos → `ERROR`); nunca des por hecho una de ellas.
 - `MAIN` (1ª línea de `git worktree list`) vive siempre en `develop`; cada feature `F` vive en el worktree hermano `<repo>-wt-F`, que `iniciar` crea y `finalizar` borra. Toda orden va con `git -C MAIN` o `git -C WT`.
 - Nunca `git pull`: siempre `git fetch --prune` + `git merge --ff-only origin/<rama>`.
 - `main`/`master`/`release`/`develop` están protegidas: solo se tocan por las recetas de §5 y siempre tras actualizarlas desde `origin`.
 - feature→`develop` con `--squash` + commit; `develop`→feature con `merge`; `develop`→`release`→`PROD` y `origin/R`→`R` con `--ff-only`; `origin/develop` con commits locales → `rebase`.
-- Worktree sucio, `MAIN` fuera de `develop`, conflicto o push rechazado fuera de `develop` → **STOP** con las instrucciones literales de §6; **MUST NOT** resolver conflictos, hacer `stash`, `--force` ni abortar merges por tu cuenta.
+- Worktree sucio, `MAIN` fuera de `develop`, conflicto o push rechazado fuera de `develop` → `BLOCKED` con las instrucciones literales de §6; **MUST NOT** resolver conflictos, hacer `stash`, `--force` ni abortar merges por tu cuenta.
 - Comandos uno a uno, en orden, parando en el primero que falla.

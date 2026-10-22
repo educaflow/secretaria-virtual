@@ -1,7 +1,5 @@
 # Plantilla de `test-e2e-desc.md` (`tests-e2e.md` §2)
 
-Las §N y rutas citadas sin fichero son de `../tests-e2e.md`, salvo las de los apartados que este fichero contiene.
-
 El subagente devuelve un fichero con esta estructura exacta:
 
 ```markdown

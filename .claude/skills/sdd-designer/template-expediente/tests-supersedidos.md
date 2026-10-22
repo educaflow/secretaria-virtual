@@ -7,7 +7,7 @@ Las §N citadas sin fichero son de `design-contract.md`, salvo las de los aparta
 Si la modificación **in situ** deja sin pasar un `.spec.ts` persistido **de esa misma versión** aunque el código sea correcto, el `design.md` **MUST** llevar, dentro de `## 13. Tests`, una subsección `### Tests E2E supersedidos` con **una línea por test invalidado**, cada una con:
 
 - La **ruta** del `.spec.ts`, bajo la carpeta de tests **espejo de la versión que se modifica** (`src/test/e2e/tramites/…/<vN>/`).
-- El **identificador de la especificación** (`ESC-NNN`, `VAL-NNN`, `RUI-NNN`…) del delta que lo invalida.
+- El **identificador de la especificación** (`ESC-NNN`, `VAL-<FASE>-<ESTADO>-<ACCION>-NNN`, `RUI-<FASE>-<ESTADO>-<PERFIL>-NNN`…) del delta que lo invalida.
 - Una frase con **qué** del test dejó de ser cierto.
 
 Reglas:
@@ -19,10 +19,10 @@ Reglas:
 
 `/sdd-create-tests-e2e` lee esta subsección en su **puerta de regresión**: lo que no esté aquí y salga rojo **para** el pipeline.
 
-Ejemplo:
-
-```markdown
-### Tests E2E supersedidos
-
-- `src/test/e2e/tramites/mi_tramite/v1/t-004-rechazo-sin-motivo.spec.ts` — invalidado por `VAL-012`: el motivo del rechazo pasa a ser obligatorio, así que el test ya no puede rechazar sin motivo.
-```
+> **Ejemplo** (ilustrativo, NO normativo):
+>
+> ```markdown
+> ### Tests E2E supersedidos
+>
+> - `src/test/e2e/tramites/mi_tramite/v1/t-004-rechazo-sin-motivo.spec.ts` — invalidado por `VAL-REVISION-PENDIENTE_REVISION-RECHAZAR-002`: el motivo del rechazo pasa a ser obligatorio, así que el test ya no puede rechazar sin motivo.
+> ```

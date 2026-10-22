@@ -158,4 +158,4 @@ export async function logout(page: Page): Promise<void> {
 - [ ] Comentarios de trazabilidad `// T-NNN`, `// origen: ESC-NNN`, `// fuente: …` (§5).
 - [ ] `_support/auth.ts` funciona contra la app real; si no, ajustado (§6).
 - [ ] `browser_close` hecho (`README.md` §2).
-- [ ] Respuesta **exactamente** `ESCRITO: {ruta del .spec.ts}` o `BLOQUEADO: {T-NNN} — {motivo}`.
+- [ ] Respuesta **exactamente** `ESCRITO: {ruta del .spec.ts}` o `UNRESOLVED: {T-NNN} — {motivo}`.

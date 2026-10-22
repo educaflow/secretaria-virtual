@@ -7,6 +7,10 @@ Catálogo de los certificados que el centro puede emitir. Es un dato de referenc
 - **nombre** — nombre del tipo de certificado (p. ej. «Certificado de matrícula»)
 - **descripción** — explicación de para qué sirve el certificado
 
+## Restricciones
+
+- RES-TipoCertificado-001 — El nombre es obligatorio
+
 ## Acción: Crear
 
 **Input AllowProperties:** nombre, descripción

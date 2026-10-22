@@ -11,7 +11,7 @@
 
 **Cuándo MUST extraerse** (regla de autoría: el build **no** la comprueba):
 
-- **MUST**: toda `<seccion>` **literalmente idéntica** en dos o más documentos (umbral: una sección y dos documentos) va a un fragmento que ambos incluyen, **al escribir los documentos**, no después; el duplicado se queda viejo sin aviso.
+- **MUST**: toda `<seccion>` **literalmente idéntica** en dos o más documentos (umbral: una sección y dos documentos) va a un fragmento que ambos incluyen, **al escribir los documentos**, no después.
 - **Literalmente idéntica** = mismo texto en **ambos** idiomas, mismos `nombreCampo`, mismos `colspan`/`rowSpan`.
 - **MUST**: **un fragmento por cada bloque común**, nunca uno con todos: cada documento coloca sus `<include>` donde le toca y ese orden fija sus letras.
 - **MUST NOT** unificar un bloque que **no** es literalmente idéntico cambiando el contenido de un documento: `<include>` no admite parámetros, así que eso es **cambiar el PDF** (decisión funcional).
@@ -32,4 +32,3 @@
 
 - ✅ un fragmento con `<titulo>` (el documento ya no declara otro); dos secciones comunes no contiguas → dos fragmentos.
 - ❌ `<include>` dentro de `<seccion>`; `href="cabecera.xml"` sin `_` (no valida).
-- ❌ `_comun.xml` con las tres secciones compartidas (obliga a llevarlas seguidas y en el mismo orden).

@@ -13,7 +13,7 @@ El verificador-build **MUST** compilar con:
 ```
 
 - Cuentan como fallo los tests unitarios de `src/test/...`; los E2E no corren aquí.
-- **MUST NOT** usar `gradlew run` ni `--debug-jvm`: no se arranca la app.
+- `gradlew run` / `--debug-jvm` → `CLAUDE.md` §«Script del proyecto».
 - Quién ejecuta el comando → `SKILL.md` §2.2.
 
 ---
@@ -21,8 +21,8 @@ El verificador-build **MUST** compilar con:
 ## 2. Criterio de éxito
 
 - **Éxito** = `BUILD SUCCESSFUL` (compila y todos los tests unitarios pasan) **+** sin ningún warning de Error Prone en `src/` (§2.1) **+** `build-conformidad.md` sin superficie no declarada → responde **exactamente** `OK-COMPILA`.
-- **Fallo** = error de compilación, warning de Error Prone en `src/`, test unitario que falla o hallazgo de `build-conformidad.md` → responde con el JSONL de §3.
-- **Bloqueo** = el build no se puede ni ejecutar por el entorno (falta una herramienta, no hay red, la BD no responde) → primera línea `BLOCKED: {motivo}` (→ `SKILL.md` §10); **MUST NOT** inventarse un JSONL.
+- **Fallo** = error de compilación, warning de Error Prone en `src/`, test unitario que falla, `cpdCheck` con duplicados, `crapCheck` por encima del umbral o hallazgo de `build-conformidad.md` → responde con el JSONL de §3.
+- **Bloqueo** = el build no se puede ni ejecutar por el entorno (falta una herramienta, no hay red, la BD no responde) → primera línea `BLOCKED: {motivo}` (→ `../prompts/verificador-build.md`); **MUST NOT** inventarse un JSONL.
 
 ### 2.1 Warnings de Error Prone
 
@@ -38,13 +38,18 @@ Los avisos de Error Prone **no** rompen el build: salen como `warning: [NombreDe
 
 ## 3. Formato de reporte de errores (verificador-build)
 
-Formato de las líneas JSONL → `SKILL.md` §10.
-Valores de `tipo` en esta plantilla: `COMPILE` (error del compilador) | `WARNING` (Error Prone, §2.1) | `TEST` (test que falla) | `CONFORMANCE` (superficie no declarada, `build-conformidad.md`).
+Formato de las líneas JSONL → `../prompts/verificador-build.md`.
+Valores de `tipo` en esta plantilla: `COMPILE` (error del compilador) | `WARNING` (Error Prone, §2.1) | `TEST` (test que falla) | `QUALITY` (CPD o CRAP, abajo) | `CONFORMANCE` (superficie no declarada, `build-conformidad.md`).
+
+- `QUALITY` — `cpdCheck` con duplicados o `crapCheck` por encima de `crapUmbral` (los dos cuelgan de `check`). Una línea por duplicado o por método, con lo que el corrector necesita para cambiar el código:
+  - CPD: `fichero` y `ubicacion` = un fragmento (`ruta`, `líneas a-b`); `mensaje` = la otra ruta y líneas del duplicado, sacadas de la salida del build o de `build/reports/cpd/cpd.md`.
+  - CRAP: `fichero` y `ubicacion` = el método (`ruta`, `línea`, nombre); `mensaje` = su CRAP, su CC y su cobertura, de la salida del build o de `build/reports/crap/crap.csv`.
 `tarea` = la `task_NN.md` de `implementation/` de la que probablemente proviene, o `null`.
 
 - ✅ CORRECTO: `{"id":"E-001","tipo":"COMPILE","fichero":"src/main/java/com/educaflow/system/bar/service/BarServiceImpl.java","ubicacion":"línea 42","tarea":"task_03.md","mensaje":"cannot find symbol: method getNombre()","correccion":"Usar getName() según Bar.xml."}`
 - ✅ CORRECTO (test que falla): `{"id":"E-002","tipo":"TEST","fichero":"src/test/java/com/educaflow/system/bar/service/BarServiceImplTest.java","ubicacion":"validateInsert_nombreVacio","tarea":"task_08.md","mensaje":"expected exception ValidationException but none was thrown","correccion":"Implementar la validación VAL-Bar-001 en BarServiceImpl.validateInsert."}`
 - ❌ INCORRECTO: `BUILD FAILED, hay 3 errores` (prosa, no JSONL), o `OK` cuando un test falla.
+- ❌ INCORRECTO: `tipo: QUALITY` con `mensaje: "cpdCheck falla"` (sin las dos ubicaciones el corrector no sabe qué extraer).
 
 ---
 

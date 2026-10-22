@@ -1,6 +1,6 @@
 # Reglas de verificación del diseño de una feature libre
 
-Qué cuenta como **fallo** en un diseño libre: la validación mecánica de los XML materializados (si los hay) y las comprobaciones de estructura, cobertura, arquitectura, **estrategia de verificación** y seguridad.
+Qué cuenta como **fallo** en un diseño libre.
 
 Salida y «solo cumplimiento, sin olores» → contrato del verificador del motor (`../prompts/verificador.md`, cárgalo cuando actúes de verificador).
 
@@ -8,16 +8,16 @@ Salida y «solo cumplimiento, sin olores» → contrato del verificador del moto
 
 ## 1. Validación mecánica de los XML materializados (xmllint)
 
-Solo si `design/` contiene XML; si no hay ninguno, no aplica (sin fallo).
+Solo si `design/` contiene XML.
 Cada XML **MUST** validar contra su XSD de AOP (fallo **bloqueante**), ejecutando con `Bash`, no «a ojo»:
 
 ```bash
 # Desde la raíz del proyecto
 XSD=../axelor-open-platform/axelor-core/src/main/resources
-for f in .sdd/drafts/{iniciativa}/design/domains/*.xml; do
+for f in {iniciativa}/design/domains/*.xml; do
   [ -e "$f" ] && { xmllint --noout --schema "$XSD/domain-models.xsd" "$f" || echo "FAIL: $f"; }
 done
-for f in .sdd/drafts/{iniciativa}/design/views/*.xml .sdd/drafts/{iniciativa}/design/menus.xml; do
+for f in {iniciativa}/design/views/*.xml {iniciativa}/design/menus.xml; do
   [ -e "$f" ] && { xmllint --noout --schema "$XSD/object-views.xsd" "$f" || echo "FAIL: $f"; }
 done
 ```
@@ -40,7 +40,7 @@ Cada punto incumplido es un **fallo** con su ubicación; `design-contract.md §N
 - **h) Pasos TDD** (`design-contract.md` §3 `## 7`).
 - **i) Reglas fijas** (`design-contract.md` §5). `SecurityUtil.getUser()` y no `AuthUtils`; multicentro según `CLAUDE.md`; `AllowProperties` declarado para toda acción que reciba datos del cliente y campos `servidor` asignados incondicionalmente (`k-secure-coding` §3), con detector mecánico del anti-patrón:
   ```bash
-  grep -nE "if\s*\(.*==\s*null\s*\).*set[A-Z]" .sdd/drafts/{iniciativa}/design/design.md
+  grep -nE "if\s*\(.*==\s*null\s*\).*set[A-Z]" {iniciativa}/design/design.md
   ```
   cualquier coincidencia sobre un campo `servidor` es un fallo; propiedades de configuración en `axelor-config.properties`; nada de `i18n_*.csv`.
 - **j) Prohibiciones** (`design-contract.md` §1.1).

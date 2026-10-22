@@ -32,9 +32,10 @@ You **MUST** consider the user input before proceeding (if not empty). Los argum
 
 **STOP conditions**:
 
-- No se indica la ubicación de las vistas → **ERROR** y detente indicando que faltan las vistas a revisar.
-- La ubicación no encaja en el `## Alcance` de `review-contract.md` → **STOP** y remite **al destino que esa sección indique para ese caso concreto**, aplicando la exclusión **más específica** que case (unos `.java` bajo `src/test/java/com/educaflow/views` son tests de vistas, no código genérico). **MUST NOT** deducir el destino por tu cuenta ni tomarlo de las menciones orientativas del `description`: el `## Alcance` es la única fuente.
-- El motor se detiene por `UNCLEAR`, `PUSHBACK` o **LIMIT** → traslada su parada tal cual al usuario; **MUST NOT** continuar por tu cuenta.
+- No se indica la ubicación de las vistas → `ERROR: faltan las vistas a revisar`.
+- La ubicación no encaja en el `## Alcance` de `review-contract.md` → `ERROR: <ubicación fuera del alcance>` y remite **al destino que esa sección indique para ese caso concreto**, aplicando la exclusión **más específica** que case (unos `.java` bajo `src/test/java/com/educaflow/views` son tests de vistas, no código genérico). **MUST NOT** deducir el destino por tu cuenta ni tomarlo de las menciones orientativas del `description`: el `## Alcance` es la única fuente.
+- El motor se detiene (`BLOCKED` por `UNCLEAR`/`PUSHBACK`, `STOP-LIMIT`…) → traslada su parada tal cual al usuario; **MUST NOT** continuar por tu cuenta.
+- Modo subagente → `agent_docs/sdd-workflow.md` §«Modo subagente».
 
 ---
 
@@ -63,7 +64,7 @@ Ubicación de las vistas + skills adicionales opcionales + descripción/requisit
 ## 2. Fase 0 — Validar argumentos y alcance
 
 1. Si falta la ubicación de las vistas → **ERROR** (STOP condition).
-2. Comprueba la ubicación contra el `## Alcance` de `review-contract.md`. Si no encaja → **STOP** con el destino que indique esa sección (STOP condition). **MUST** aplicar la exclusión **más específica** que case, no la primera: unos `.java` bajo `src/test/java/com/educaflow/views` son tests de vistas, no código genérico.
+2. Comprueba la ubicación contra el `## Alcance` de `review-contract.md`. Si no encaja → **ERROR** con el destino que indique esa sección (STOP condition). **MUST** aplicar la exclusión **más específica** que case, no la primera: unos `.java` bajo `src/test/java/com/educaflow/views` son tests de vistas, no código genérico.
 
 ---
 

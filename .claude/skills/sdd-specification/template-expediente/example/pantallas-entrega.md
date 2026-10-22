@@ -18,10 +18,10 @@
 
 #### Reglas de pantalla
 
-- RUI-PENDIENTE_ENTREGA-SECRETARIO-001 — El número de inventario del equipo entregado se marca como obligatorio
+- RUI-ENTREGA-PENDIENTE_ENTREGA-SECRETARIO-001 — El número de inventario del equipo entregado se marca como obligatorio
   - disparador: continuo
   - condición: Siempre
-- RUI-PENDIENTE_ENTREGA-SECRETARIO-002 — El número de inventario lleva una ayuda que explica cómo se escribe, con el ejemplo «INV-2026-0001»
+- RUI-ENTREGA-PENDIENTE_ENTREGA-SECRETARIO-002 — El número de inventario lleva una ayuda que explica cómo se escribe, con el ejemplo «INV-2026-0001»
   - disparador: continuo
   - condición: Siempre
 
@@ -34,11 +34,11 @@
 - **Qué puede rellenar:** *(nada: toda la pantalla es de solo consulta)*
 - **Documentos que se le muestran:** el justificante de presentación, como descarga.
 - **Botones:**
-  - **«Salir»** — cierra el expediente y vuelve al listado, sin cambiar nada.
+  - **«Salir»** — sale del expediente y vuelve al listado, sin cambiar nada.
 
 #### Reglas de pantalla
 
-- RUI-PENDIENTE_ENTREGA-GENERICA-001 — Al abrir la pantalla se informa al alumno de que su préstamo está concedido y de que debe pasar por conserjería a recoger el equipo
+- RUI-ENTREGA-PENDIENTE_ENTREGA-GENERICA-001 — Al abrir la pantalla se informa al alumno de que su préstamo está concedido y de que debe pasar por la secretaría del centro a recoger el equipo
   - disparador: al abrir la pantalla
   - condición: Siempre
 
@@ -59,10 +59,10 @@ Este estado cierra el expediente y nadie tiene el turno en él, así que solo ti
 - **Qué puede rellenar:** *(nada: toda la pantalla es de solo consulta)*
 - **Documentos que se le muestran:** el acta de entrega, incrustada en la pantalla.
 - **Botones:**
-  - **«Salir»** — cierra el expediente y vuelve al listado, sin cambiar nada.
+  - **«Salir»** — sale del expediente y vuelve al listado, sin cambiar nada.
 
 #### Reglas de pantalla
 
-- RUI-ENTREGADO-GENERICA-001 — Al abrir la pantalla se informa de que el expediente está cerrado y de que ya no se puede hacer nada sobre él
+- RUI-ENTREGA-ENTREGADO-GENERICA-001 — Al abrir la pantalla se informa de que el expediente está cerrado y de que ya no se puede hacer nada sobre él
   - disparador: al abrir la pantalla
   - condición: Siempre

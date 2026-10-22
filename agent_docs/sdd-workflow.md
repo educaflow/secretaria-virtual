@@ -52,13 +52,81 @@ Estos no van en una posición fija del pipeline: se invocan cuando hace falta.
 Los dos de tests son **motores** con las tres familias de plantillas y, como el resto del pipeline, **resuelven solos** la que toca leyendo el frontmatter `template:` del `design/design.md` de la iniciativa: no hay que indicárselo al invocarlos.
 El tercero no es un motor sino un **orquestador** de los pasos del pipeline que no necesitan al usuario.
 
-- `/sdd <pasos>` — Ejecuta **de forma autónoma** un tramo **contiguo** del pipeline `designer → implementer → debug (tests E2E) → tests (persistirlos) → close` sobre una iniciativa (ruta explícita o la última de `.sdd/drafts/`), **sin hacer ninguna pregunta al usuario**. Los pasos se piden en lenguaje natural (`/sdd diseño, implementacion, depurar con test e2e y crear test e2e`, `/sdd designer implementation`, `/sdd close`); deben ir **seguidos y en orden** (sin saltar ninguno) y puede empezarse por un paso intermedio si existe el artefacto que ese paso necesita. `/sdd-specification` nunca es un paso: es conversacional. Sirve para dejar corriendo varios pasos sin vigilarlos. Cada paso corre **en su propio contexto** (un subagente **ejecutor** por skill, para que el contexto de uno no se acumule en el otro) y se ejecuta **tal cual es**, incluida su gestión de la app; el ejecutor solo intercepta los puntos en que el skill se pararía a preguntar (`AskUserQuestion`, `STOP` tras un `LIMIT`, `CONFLICT`, `BLOCKED`/`BLOQUEADO`, app que no arranca) y los devuelve al orquestador, que resuelve cada uno con una **política fija** declarada o con un **debate** entre dos subagentes con posiciones enfrentadas (mismo contexto: spec, diseño, skills `k-*` relevantes y código real; **LIMIT** 3 rondas; consenso cuando ambos aceptan la misma solución por escrito) y, si no hay consenso, un **juez** que decide priorizando (1) cumplir la spec, (2) las convenciones de `CLAUDE.md`/`agent_docs`/skills, (3) la opción más simple y reversible. Un paso solo arranca si el anterior acabó bien; un `DESIGN-ERROR` (del implementer o del corrector de debug) reentra en el designer en modo Revisar/Modificar y vuelve a correr los pasos intermedios (**LIMIT** 2 vueltas). Se detiene **solo** ante paradas reales: el build no compila, la app no arranca, la puerta de regresión E2E sale roja, algún test queda en `FAIL`, una decisión es destructiva o fuera del alcance de la iniciativa (`ESCALAR` del juez), o un `ERROR` de entrada (también pasos inválidos o no contiguos). Deja en la iniciativa `log_pipeline.md` (resultado de cada paso y cada decisión tomada: pregunta, dos posiciones, decisión y quién la tomó) con las transcripciones en `log_pipeline/DEB-NNN/`, y termina con un informe auditable. No lanza ningún paso que no se haya pedido.
+- `/sdd <pasos>` — Ejecuta **de forma autónoma** un tramo **contiguo** del pipeline `designer → implementer → debug (tests E2E) → tests (persistirlos) → close` sobre una iniciativa (ruta explícita o la última de `.sdd/drafts/`), **sin hacer ninguna pregunta al usuario**. Los pasos se piden en lenguaje natural (`/sdd diseño, implementacion, depurar con test e2e y crear test e2e`, `/sdd designer implementation`, `/sdd close`); deben ir **seguidos y en orden** (sin saltar ninguno) y puede empezarse por un paso intermedio si existe el artefacto que ese paso necesita. `/sdd-specification` nunca es un paso: es conversacional. Sirve para dejar corriendo varios pasos sin vigilarlos. Cada paso corre **en su propio contexto** (un subagente **ejecutor** por skill, para que el contexto de uno no se acumule en el otro) y se ejecuta **tal cual es**, incluida su gestión de la app; el skill corre en modo subagente y el ejecutor solo intercepta los tokens de parada que piden una decisión (`BLOCKED`, `CONFLICT`, `STOP-LIMIT`, app de debug que no responde `200`) y los devuelve al orquestador, que resuelve cada uno con una **política fija** declarada o con un **debate** entre dos subagentes con posiciones enfrentadas (mismo contexto: spec, diseño, skills `k-*` relevantes y código real; **LIMIT** 3 rondas; consenso cuando ambos aceptan la misma solución por escrito) y, si no hay consenso, un **juez** que decide priorizando (1) cumplir la spec, (2) las convenciones de `CLAUDE.md`/`agent_docs`/skills, (3) la opción más simple y reversible. Un paso solo arranca si el anterior acabó bien; un `DESIGN-ERROR` (del implementer o del corrector de debug) reentra en el designer en modo Revisar/Modificar y vuelve a correr los pasos intermedios (**LIMIT** 2 vueltas). Se detiene **solo** ante paradas reales: el build no compila, la app no arranca, la puerta de regresión E2E sale roja, algún test queda en `FAIL`, una decisión es destructiva o fuera del alcance de la iniciativa (`ESCALAR` del juez), un `SPEC-ERROR` del designer (la spec es conversacional: no hay reentrada automática), o un `ERROR` de entrada (también pasos inválidos o no contiguos). Deja en la iniciativa `log_pipeline.md` (resultado de cada paso y cada decisión tomada: pregunta, dos posiciones, decisión y quién la tomó) con las transcripciones en `log_pipeline/DEB-NNN/`, y termina con un informe auditable. No lanza ningún paso que no se haya pedido.
 - `/sdd-debug-with-test-e2e-desc` — Ejecuta los tests E2E contra la aplicación real, partiendo de `implementation/test-e2e-desc.md`. Se usa **después de `/sdd-implementer`** y normalmente **antes de `/sdd-close`**. Lanza tres roles: un **descomponedor** que trocea el fichero en una carpeta `test-e2e-desc/` (un índice `tests-e2e-desc.md` con un checkbox por test + un `t-NNN-<slug>.desc.md` **autocontenido** por test); un **ejecutor** por test que lo pilota con `playwright-cli` contra la app real y devuelve `SUCCESS`/`FAIL`; y, ante un `FAIL`, un **corrector** que analiza el problema (con el log de la app), carga los skills que necesite y arregla el código (delegando en `developer-code-implementer`), reiniciando la app y reejecutando (**LIMIT** 10 ciclos por test). La app la gestiona el propio motor (tracked en segundo plano con `./run.sh`). Progreso reanudable por los checkboxes del índice, que tiene **tres** estados: `[ ]` pendiente, `[x]` pasado y `[-]` **no automatizable** (necesita una persona: hoy, firmar con AutoFirma). Los `[-]` se **saltan** sin detener la pasada —vengan marcados del diseño o del token `MANUAL` del corrector— y solo se ejecutan pidiéndolo con `--manuales`, que se los entrega al usuario. **MUST NOT** tocarse el contrato para que un test pase: si el arreglo exigiera cambiar un XML materializado o una firma del diseño, el corrector devuelve `DESIGN-ERROR` y el skill se detiene (la corrección vuelve a `/sdd-designer`).
   - **expediente** — el test es una **transición de la máquina de estados**: cada `t-NNN` trae siete campos de cabecera (`Origen ESC`, `Perfil`, `Desde`, `Evento`, `Hasta`, `Tipo`, `Manual`) y el ejecutor recorre la UI real de expedientes (crear desde el árbol de trámites, abrir por la **bandeja que fija el perfil**, disparar el evento con el botón del footer, comprobar «Fase»/«Estado» en la cabecera). Un paso que exija **firmar con AutoFirma** no es automatizable y se reporta como tal.
   - **free** — cada `t-NNN` trae cinco campos (`Origen ESC`, `Verifica` con `REQ-`, `Pantalla principal`, `Tipo` —incluido `no-regresion`— y `Manual`); el descomponedor escribe `- [-]` para los `Manual: sí`. El ejecutor puede recorrer **varias partes** de la aplicación y varios actores en un mismo test, y debe ejecutar también el paso que **deshace** un cambio global. El corrector carga los skills según la parte que falle, respeta la **ubicación** que fijó el diseño (moverla es `DESIGN-ERROR`) y, si la causa es lógica sin test, añade el test unitario que la habría cazado.
 - `/sdd-create-tests-e2e` — **Persiste** como tests de regresión Playwright los tests E2E ya depurados. Se usa **después de `/sdd-debug-with-test-e2e-desc`** (necesita su carpeta `test-e2e-desc/` con los checkboxes) y normalmente **antes de `/sdd-close`**. Toma los tests que pasaron (`[x]`) y los no automatizables (`[-]`), **nunca** los `[ ]`, y, por cada uno, copia su `t-NNN-<slug>.desc.md` a la carpeta destino (snapshot "as-tested" con cabecera-banner) y lanza tres subagentes en **contextos aislados** —**separación de poderes anti-trampa**—: un **generador** que escribe el `t-NNN-<slug>.spec.ts` hermano (mismo nombre base, misma carpeta; login/logout vía `src/test/e2e/_support/auth.ts`) sin declarar si pasa; el **runner mecánico**, que ejecuta el motor y da el veredicto rojo/verde; un **verificador** independiente que audita que un test verde es **fiel** a su descripción (`OK`/`INFIEL`); y un **sanador** que arregla el `.spec.ts` —nunca el código— (**LIMIT** 8 ciclos por test). La app la gestiona el motor (`./run.sh` tracked). Idempotente: salta los tests cuyo `.spec.ts` ya existe (salvo `--fresh`). Es **autónomo**: solo pregunta qué iniciativa trabajar; un test que no se puede crear se registra en `fail_create_tests.log`, se borra su `.spec.ts` y se sigue. Los `[-]` van por la **vía manual**: se generan y se verifican pero **no se ejecutan**, se persisten con el tag `@manual` —que `playwright.config.ts` excluye por defecto, también en CI/CD, salvo `E2E_MANUAL=1`— y se reportan como `MANUAL`, nunca como verdes.
   - **La carpeta destino replica la del código** y **la declara la plantilla** en su sección «Carpeta destino»: `src/test/e2e/<capa>/<sistema>/` en un sistema (resuelto desde el campo `**Capa:**` del `design.md`); `src/test/e2e/tramites/<tramite>/…/<vN>/` en un expediente (resuelto desde la fila `Carpeta de la versión`); en una feature libre, la que el diseño fijó en `**Carpeta de tests E2E:**` — `src/test/e2e/<capa>/<sistema>/` si todo el código está en un sistema, `src/test/e2e/base/<slug>/` si todo está en `base`, `src/test/e2e/transversal/<slug>/` si toca varias partes — validada contra `**Ubicación del código:**`. Varias iniciativas sobre el mismo código **comparten carpeta**, así que un test se identifica por la **terna** (`Iniciativa`, `id:`, `Origen ESC`) de su `.desc.md`, no por su nombre de fichero.
   - Al final ejecuta una **puerta de regresión**: corre toda la suite `src/test/e2e/` con la app aún viva. Qué hacer con un test de otra iniciativa que salga rojo lo declara la plantilla: se retira solo si el `design.md` de esta iniciativa lo declara supersedido —en un **sistema**, en la sección `## Tests E2E supersedidos`; en un **expediente**, en la subsección homónima de `## 13. Tests`, que solo existe en una **modificación in situ** de una versión (una versión nueva vive en otra carpeta y nunca invalida los tests de la anterior)—. Una REGRESIÓN se reporta al usuario y **para** el skill, sin retirar el test ni tocar código.
+
+## Contrato común de los skills y sus subagentes
+
+Esta sección es la **única fuente** de cuatro reglas que comparten todos los skills `sdd`, `sdd-*`, `developer-*`, `skill-*` y `git-*`.
+Cada skill **MUST** citarla con un puntero de una línea («→ `agent_docs/sdd-workflow.md` §«Tokens de parada»») y **MUST NOT** repetirla ni redefinirla.
+
+### Tokens de parada
+
+Lista **cerrada**: toda parada de un skill o de un subagente **MUST** usar uno de estos tokens, al principio de la respuesta y con este formato literal.
+Una parada sin token («detente y repórtalo», «indica el problema») es un fallo del skill.
+
+| Token | Cuándo | Qué hace quien lo recibe |
+|---|---|---|
+| `DONE: <qué>` | Terminó bien. | Sigue. |
+| `ERROR: <motivo>` | Entrada o configuración inválida: argumentos, artefacto que falta, plantilla que no cuadra, helper de entorno roto. | Aborta sin preguntar. |
+| `BLOCKED: <motivo>` | Falta algo **ajeno** a los artefactos de la iniciativa (dependencia, recurso, herramienta, permiso) o hace falta una decisión del usuario que el skill no puede tomar. | Para y pregunta al usuario. |
+| `DESIGN-ERROR: <motivo>` | El problema está en el **diseño** y no se arregla sin cambiarlo: falta información, reglas contradictorias, superficie insuficiente, la base que asume no existe, un XML materializado que borraría elementos no declarados. | Para sin preguntar; la corrección vuelve a `/sdd-designer`. |
+| `SPEC-ERROR: <motivo>` | Lo mismo, cuando el problema está en la **especificación** (lo emite el designer). | Para sin preguntar; vuelve a `/sdd-specification`. |
+| `DESIGN-ERRATA: <errata>` / `SPEC-ERRATA: <errata>` | Errata pequeña del diseño o de la spec, de forma correcta evidente. Nunca sale del skill: la aplica su editor y relanza al subagente. | Interno del skill. |
+| `CONFLICT: <ruta>` | El fichero destino **ya existía** antes de la iniciativa. Solo eso: si el problema es que se perderían elementos, es `DESIGN-ERROR`. | Pregunta Sobrescribir / Mantener / Abortar. |
+| `STOP-LIMIT: <LIMIT> — <estado>` | Se agotó un `LIMIT` de iteraciones sin converger. | Para y pregunta. |
+| `UNRESOLVED: <id> — <motivo>` | **Un elemento** de un lote (un test, un método, una reparación) no se pudo hacer. No para el skill. | Lo registra y sigue con el siguiente. Qué hace con lo que dejó a medias lo fija el skill. |
+| `MANUAL: <id> — <motivo>` | El elemento necesita a una persona (p. ej. firmar con AutoFirma). | Lo marca no automatizable y sigue. |
+| `REGRESION: <test>` | La puerta de regresión encuentra roto un test de otra iniciativa no declarado como supersedido. | Para sin tocar el test ni el código. |
+
+- Los veredictos propios de un rol (`OK-COMPILA`, `VERIFICADO-OK`, `INFIEL`, `CORREGIDO`, `UNCLEAR`, `PUSHBACK`…) los define cada skill, pero **MUST NOT** reutilizar un nombre de esta lista con otro significado.
+- Cuando un skill delega en otro (p. ej. en `developer-code-implementer`), **MUST** traducir los estados del delegado a esta lista.
+
+### Modo subagente
+
+Todo skill puede ejecutarse dentro de un subagente sin usuario (lo invoca otro skill vía `Agent`, o el ejecutor de `/sdd`).
+En ese modo:
+
+- **MUST NOT** usar `AskUserQuestion` ni esperar respuesta.
+- Cada punto en el que preguntaría o pararía devuelve, como resultado final, su token de parada seguido de lo que necesita quien decide:
+
+  ```text
+  <TOKEN>: <motivo en una línea>
+  PREGUNTA: <la pregunta que haría al usuario>
+  OPCIONES: <opción A> | <opción B> | …
+  RECOMENDACIÓN: <opción> — <por qué>
+  ```
+
+- Un skill **no** necesita saber si lo ejecuta `/sdd`: el ejecutor de `/sdd` convierte ese resultado en `DECISION-REQUERIDA`.
+
+### Motores agnósticos
+
+El `SKILL.md` y los `prompts/` de los cinco motores con plantillas (`sdd-specification`, `sdd-designer`, `sdd-implementer`, `sdd-debug-with-test-e2e-desc`, `sdd-create-tests-e2e`) **MUST NOT** nombrar nada del artefacto:
+
+- el stack (Axelor, Java, Kotlin, XML, Gradle, clases o ficheros concretos);
+- skills del proyecto (`k-*`, `developer-*`), ni siquiera como rasero de calidad;
+- la taxonomía de IDs de una plantilla (`RES`/`VAL`/`RN`/`REQ`…);
+- ejemplos del artefacto: los ejemplos del motor usan placeholders (`<Pieza>`, `<fichero>`).
+
+Todo eso va al `README.md` de cada `template-*/`, que declara además el **perfil del rol** de cada subagente («experto en …»).
+Sí puede nombrar la **infraestructura común** del pipeline: `./run.sh` y la gestión de la app (`agent_docs/deploy.md`), `.sdd/`, `src/` como raíz, el runner de Playwright y `src/test/e2e/_support/`, y `k-skill`.
+
+### Reglas comunes de los subagentes
+
+Todo prompt de subagente de un skill de esta lista **MUST** empezar por «Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes»» en vez de copiar estas reglas:
+
+1. **MUST NOT** usar `AskUserQuestion`: ante una ambigüedad, toma la decisión más razonable y documéntala donde diga tu contrato; si no puedes, devuelve el token de parada que toque.
+2. Lee el contrato que te pasan (prompt y `README.md` de la plantilla, con todo lo que referencien) y síguelo.
+3. **MUST NOT** usar como referencia diseños, specs o tareas de otras iniciativas de `.sdd/`: la fuente de verdad es el código.
+4. **MUST NOT** escribir fuera de la carpeta de salida que te fija el prompt.
+5. Devuelve solo tu token, contadores y líneas parseables: **MUST NOT** pegar contenido que ya está en disco.
+6. Si tu contrato trae un checklist, aplícalo antes de responder (**LIMIT**: 3 iteraciones de autocorrección, salvo que el contrato fije otro).
+7. Si devuelves JSON Lines: un objeto JSON válido por línea, sin array envolvente.
 
 ## Flujo resumido
 

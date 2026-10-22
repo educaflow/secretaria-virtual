@@ -1,6 +1,6 @@
 ---
 name: sdd
-description: Ejecuta de forma autónoma un tramo **contiguo** del pipeline SDD —`/sdd-designer` → `/sdd-implementer` → `/sdd-debug-with-test-e2e-desc` → `/sdd-create-tests-e2e` → `/sdd-close`— sobre una iniciativa de `.sdd/drafts/` (ruta explícita o la última), sin hacer ninguna pregunta al usuario durante la ejecución. Los pasos se indican como argumento en lenguaje natural (`/sdd diseño, implementacion, depurar con test e2e y crear test e2e`, `/sdd designer implementation`, `/sdd close`); si se invoca **sin pasos** (`/sdd` a secas, o solo con la ruta/flags), los pregunta **una única vez** con el TUI (`AskUserQuestion`) presentando los cinco pasos como casillas que el usuario marca. Deben ir seguidos y en orden, y puede empezarse en un paso intermedio si existe el artefacto que ese paso necesita. Cada skill se ejecuta tal cual es **en su propio contexto** (un subagente ejecutor por skill) y el ejecutor solo intercepta sus puntos de parada (`AskUserQuestion`, `STOP`, `CONFLICT`, `BLOCKED`, `BLOQUEADO`, agotamiento de un `LIMIT`) y los devuelve como `DECISION-REQUERIDA`. El orquestador resuelve cada una con un debate entre dos subagentes con posiciones enfrentadas (LIMIT 3 rondas) y, si no hay consenso, un subagente juez, o con una política fija declarada; reanuda el ejecutor con la decisión y se detiene solo ante paradas reales (build que no compila, app que no arranca, regresión de la suite E2E, tests que no se pudieron persistir como regresión, decisión destructiva o fuera del alcance, ERROR de entrada). La salida es la del propio pipeline (`design/`, `implementation/`, `test-e2e-desc/`, los tests bajo `src/test/e2e/`, el código real y, si se pidió cerrar, el draft archivado) más `log_pipeline.md` con el informe final auditable de cada decisión tomada.
+description: Ejecuta de forma autónoma un tramo **contiguo** del pipeline SDD —`/sdd-designer` → `/sdd-implementer` → `/sdd-debug-with-test-e2e-desc` → `/sdd-create-tests-e2e` → `/sdd-close`— sobre una iniciativa de `.sdd/drafts/` (ruta explícita o la última), sin hacer ninguna pregunta al usuario durante la ejecución. Los pasos se indican como argumento en lenguaje natural (`/sdd diseño, implementacion, depurar con test e2e y crear test e2e`, `/sdd designer implementation`, `/sdd close`); si se invoca **sin pasos** (`/sdd` a secas, o solo con la ruta/flags), los pregunta **una única vez** con el TUI (`AskUserQuestion`) presentando los cinco pasos como casillas que el usuario marca. Deben ir seguidos y en orden, y puede empezarse en un paso intermedio si existe el artefacto que ese paso necesita. Cada skill se ejecuta tal cual es **en su propio contexto** (un subagente ejecutor por skill) en modo subagente, y el ejecutor solo intercepta sus tokens de parada que piden decisión (`BLOCKED`, `CONFLICT`, `STOP-LIMIT`, app de debug sin `200`) y los devuelve como `DECISION-REQUERIDA`; el resto de tokens los traduce a un `FIN-*`. El orquestador resuelve cada una con un debate entre dos subagentes con posiciones enfrentadas (LIMIT 3 rondas) y, si no hay consenso, un subagente juez, o con una política fija declarada; reanuda el ejecutor con la decisión y se detiene solo ante paradas reales (build que no compila, app que no arranca, regresión de la suite E2E, tests que no se pudieron persistir como regresión, error en la especificación, decisión destructiva o fuera del alcance, ERROR de entrada). La salida es la del propio pipeline (`design/`, `implementation/`, `test-e2e-desc/`, los tests bajo `src/test/e2e/`, el código real y, si se pidió cerrar, el draft archivado) más `log_pipeline.md` con el informe final auditable de cada decisión tomada.
 handoffs:
   - label: Ejecutar los tests E2E contra la app real
     agent: sdd-debug-with-test-e2e-desc
@@ -70,19 +70,22 @@ You **MUST** consider the user input before proceeding. Sintaxis: `[ruta] <pasos
 3. **Protocolo de debate** (§8) para cada `DECISION-REQUERIDA` sin política fija.
 4. **Informe final** (§9).
 
-**STOP conditions** (las **únicas** paradas de este skill; todo lo demás se resuelve por debate o política fija):
+**STOP conditions** (las **únicas** paradas de este skill; todo lo demás se resuelve por debate o política fija). Cada una abre el informe final (§9) con su token (→ `agent_docs/sdd-workflow.md` §«Tokens de parada»):
 
-- Pasos inválidos (§User Input) → **ERROR** y detente. Un input **sin pasos** no es inválido (§4.1); solo es **ERROR** si la selección del TUI sigue inválida tras su **LIMIT** 1 reintento.
-- Falta el `SKILL.md` de un paso pedido (§4 paso 2) → **ERROR** y detente.
-- No hay iniciativa con el artefacto de entrada del primer paso, o la ruta dada no lo contiene (§4 paso 3) → **ERROR** y detente.
-- La sonda de §4 paso 5 revela un worktree aislado → **ERROR** y detente.
-- Al ir a lanzar un paso falta su artefacto de entrada (§6 paso 1) → **STOP** y avisa.
-- Un ejecutor devuelve `FIN-ERROR`: no hay alternativa que debatir → **ERROR**, muestra su mensaje y detente.
-- Un ejecutor devuelve `FIN-STOP-BUILD` (el build de `/sdd-implementer` agotó su LIMIT, → `sdd-implementer` §10) → **STOP** y avisa con la ruta de `implementation/log_build.txt`. **MUST NOT** dar la implementación por buena ni elegir tú una de las opciones que el implementer ofrecería.
-- `FIN-STOP-APP` (§7.3), `FIN-STOP-REGRESION` o `FIN-OK-CON-FALLOS` de `tests` (§7.4) → **STOP**. El `FIN-OK-CON-FALLOS` de `debug` **no** es parada (§7.3).
-- Un debate termina en `ESCALAR` (§8.5) → **STOP** y avisa con la pregunta y las dos posiciones.
-- La reentrada por `FIN-DESIGN-ERROR` agota su **LIMIT** de 2 vueltas (§7.7) → **STOP** y avisa con la ruta del `error_design.log`.
-- Un ejecutor sin token válido tras **LIMIT** 2 reenvíos (§5.3) → **STOP** y avisa.
+- Pasos inválidos (§User Input) → `ERROR` y detente. Un input **sin pasos** no es inválido (§4.1); solo es `ERROR` si la selección del TUI sigue inválida tras su **LIMIT** 1 reintento.
+- Falta el `SKILL.md` de un paso pedido (§4 paso 2) → `ERROR` y detente.
+- No hay iniciativa con el artefacto de entrada del primer paso, o la ruta dada no lo contiene (§4 paso 3) → `ERROR` y detente.
+- La sonda de §4 paso 5 revela un worktree aislado → `ERROR` y detente.
+- Al ir a lanzar un paso falta su artefacto de entrada (§6 paso 1) → `ERROR` y avisa.
+- Un ejecutor devuelve `FIN-ERROR`: no hay alternativa que debatir → `ERROR`, muestra su mensaje y detente.
+- Un ejecutor devuelve `FIN-STOP-BUILD` (el build de `/sdd-implementer` agotó su LIMIT, → `sdd-implementer` §10) → `STOP-LIMIT` y avisa con la ruta de `implementation/log_build.txt`. **MUST NOT** dar la implementación por buena ni elegir tú una de las opciones que el implementer ofrecería.
+- `FIN-STOP-APP` (§7.3) → `BLOCKED`; `FIN-STOP-REGRESION` (§7.4) → `REGRESION`; `FIN-OK-CON-FALLOS` de `tests` (§7.4) → `BLOCKED`. El `FIN-OK-CON-FALLOS` de `debug` **no** es parada (§7.3).
+- `FIN-SPEC-ERROR` (§7.1) → `SPEC-ERROR` y avisa: la spec es conversacional, se corrige con `/sdd-specification` y no hay reentrada automática.
+- Un debate termina en `ESCALAR` (§8.5) → `BLOCKED` y avisa con la pregunta y las dos posiciones.
+- La reentrada por `FIN-DESIGN-ERROR` agota su **LIMIT** de 2 vueltas (§7.7) → `STOP-LIMIT` y avisa con la ruta del `error_design.log`.
+- Un ejecutor sin token válido tras **LIMIT** 2 reenvíos (§5.3) → `STOP-LIMIT` y avisa.
+
+Modo subagente → `agent_docs/sdd-workflow.md` §«Modo subagente». Lo propio de este skill: la selección de pasos de §4.1 se devuelve como `BLOCKED` con los cinco pasos en `OPCIONES`.
 
 En cualquiera de los casos **MUST** escribir igualmente el informe final (§9) con lo hecho hasta la parada.
 
@@ -139,26 +142,31 @@ La carpeta de una iniciativa de `.sdd/drafts/` con el artefacto que exige el pri
 
 ### 2.3 Tabla cerrada de puntos de intercepción
 
-| Punto de parada del skill encadenado | Qué hace el ejecutor | Qué hace el orquestador |
-|---|---|---|
-| Elección/confirmación de iniciativa o de ruta (Fase 0 de todos, incluido el «¿Continuamos?» de `/sdd-close`) | No se produce o se responde afirmativamente (prompt §5.1). | — |
-| `AskUserQuestion` con opciones cerradas (designer §4.4; implementer `CONFLICT`) | `DECISION-REQUERIDA` con las opciones del skill. | **Debate** (§7.1, §7.6). |
-| `STOP` que espera una decisión sin opciones cerradas (implementer `BLOCKED`; corrector de debug `BLOQUEADO`; designer tras agotar los LIMIT de criticar/corregir o verificar/corregir) | `DECISION-REQUERIDA` con el motivo y los ficheros de contexto. | **Debate** sobre cómo **continuar** (§7.1, §7.2, §7.3). |
-| La app no responde `200` | `DECISION-REQUERIDA` con `ORIGEN: APP`. | **Política fija** (§7.3). |
-| `DESIGN-ERROR` | `FIN-DESIGN-ERROR`. | **Reentrada** (§7.7). |
-| `REGRESIÓN` en la puerta final de `/sdd-create-tests-e2e` | `FIN-STOP-REGRESION`. | **STOP** real. |
-| Cierre de `debug` con algún test en `FAIL` | `FIN-OK-CON-FALLOS`. | Continúa con `tests` (§7.3). |
-| Cierre de `tests` con algún test en `FAIL` | `FIN-OK-CON-FALLOS`. | **STOP** real. |
-| `MANUAL` / tests `[-]` en debug y tests | Nada: el skill ya los salta solo. | — |
-| «**MUST NOT** lanzar `/sdd-<siguiente>` tú mismo» | Termina con `FIN-OK`. | Lanza el siguiente (§6 paso 6). |
-| Bucle de build agota su LIMIT | `FIN-STOP-BUILD`. | **STOP** real. |
-| `ERROR` de entrada o configuración | `FIN-ERROR`. | **STOP** real. |
-| Fallo **mecánico** de un subagente del skill | Relanza (prompt §5.1); si sigue, `DECISION-REQUERIDA`. | **Debate**. |
-| Cualquier duda del **propio ejecutor** | `DECISION-REQUERIDA` (prompt §5.1). | **Debate**. |
+Los skills encadenados corren en modo subagente y paran con un token de la lista cerrada (→ `agent_docs/sdd-workflow.md` §«Tokens de parada»), con el bloque `PREGUNTA`/`OPCIONES`/`RECOMENDACIÓN` de §«Modo subagente».
 
-- ✅ CORRECTO: el ejecutor del designer llega a §4.4 con un `design/design.md` previo → `DECISION-REQUERIDA` → debate → `SendMessage` con la decisión → el ejecutor continúa.
+| Token o punto de parada del skill encadenado | Qué hace el ejecutor | Qué hace el orquestador |
+|---|---|---|
+| Elección/confirmación de iniciativa o de ruta (Fase 0 de todos, incluido el «¿Continuamos?» de `/sdd-close`) | No se produce: la ruta va en `{args}` (prompt §5.1). | — |
+| `CONFLICT` (implementer: el destino ya existía) | `DECISION-REQUERIDA` con `ORIGEN: CONFLICT`. | **Política** §7.6. |
+| `BLOCKED` (designer, p. ej. §4.4; implementer; corrector de debug; create-tests: puerto ocupado por otra cosa) | `DECISION-REQUERIDA` con `ORIGEN: BLOCKED`. | **Debate** sobre cómo **continuar** (§7.1-§7.4). |
+| `STOP-LIMIT` (designer tras agotar los LIMIT de criticar/corregir o verificar/corregir; debug) | `DECISION-REQUERIDA` con `ORIGEN: STOP-LIMIT`. | **Debate** (§7.1, §7.3). |
+| `STOP-LIMIT` del build del implementer (20 iteraciones) | `FIN-STOP-BUILD`. | **STOP** real. |
+| La app no responde `200` en `debug` | `DECISION-REQUERIDA` con `ORIGEN: APP`. | **Política fija** (§7.3). |
+| `ERROR` (incluida la app sin `200` de `/sdd-create-tests-e2e`) | `FIN-ERROR`. | **STOP** real. |
+| `DESIGN-ERROR` (implementer, corrector de debug) | `FIN-DESIGN-ERROR`. | **Reentrada** (§7.7). |
+| `SPEC-ERROR` (designer) | `FIN-SPEC-ERROR`. | **STOP** real: la spec es conversacional, sin reentrada. |
+| `REGRESION` en la puerta final de `/sdd-create-tests-e2e` | `FIN-STOP-REGRESION`. | **STOP** real. |
+| Cierre de `debug` con algún test en `FAIL` | `FIN-OK-CON-FALLOS`. | Continúa con `tests` (§7.3). |
+| Cierre de `tests` con algún test `UNRESOLVED` | `FIN-OK-CON-FALLOS`. | **STOP** real. |
+| `UNRESOLVED` / `MANUAL` / tests `[-]` durante debug y tests | Nada: el skill los registra y sigue solo. | — |
+| `DONE`, o «**MUST NOT** lanzar `/sdd-<siguiente>` tú mismo» | Termina con `FIN-OK`. | Lanza el siguiente (§6 paso 6). |
+| Fallo **mecánico** de un subagente del skill | Relanza (prompt §5.1); si sigue, `DECISION-REQUERIDA` con `ORIGEN: FALLO-MECANICO`. | **Debate**. |
+| Cualquier duda del **propio ejecutor** | `DECISION-REQUERIDA` con `ORIGEN: DUDA` (prompt §5.1). | **Debate**. |
+
+- ✅ CORRECTO: el designer llega a §4.4 con un `design/design.md` previo y devuelve `BLOCKED` + `PREGUNTA`/`OPCIONES` → el ejecutor lo convierte en `DECISION-REQUERIDA` → debate → `SendMessage` con la decisión → el ejecutor continúa.
 - ❌ INCORRECTO: el orquestador usa `AskUserQuestion` «porque la decisión es importante» (las importantes van al juez).
 - ❌ INCORRECTO: el ejecutor resuelve un `BLOCKED` «porque es obvio» (toda decisión en nombre del usuario pasa por debate y queda registrada).
+- ❌ INCORRECTO: convertir un `UNRESOLVED` de create-tests en `DECISION-REQUERIDA` (no es parada: el skill lo registra y sigue; cuenta solo en el cierre).
 
 ### 2.4 Lo que NO se debate
 
@@ -168,7 +176,7 @@ La carpeta de una iniciativa de `.sdd/drafts/` con el artefacto que exige el pri
 
 - **Ejecutor**: uno por paso (y uno por vuelta de reentrada), `model` al **más capaz disponible**. **MUST NOT** usar `run_in_background`. **MUST NOT** pasar `isolation`.
 - **Defensores**: los dos de cada ronda corren **en paralelo**: **REQUIRED** exactamente 2 invocaciones a `Agent` en **una única respuesta**, `model` al más capaz. El **juez** corre solo, `model` al más capaz. **MUST NOT** usar `run_in_background` con defensores ni juez: sus tokens se necesitan en la fase siguiente.
-- **MUST NOT** usar `AskUserQuestion` en ningún rol. El orquestador solo la usa en §4.1, **nunca** para resolver una `DECISION-REQUERIDA`, y **MUST NOT** delegarla en un subagente.
+- Los subagentes no usan `AskUserQuestion` (→ `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes»). El orquestador solo la usa en §4.1, **nunca** para resolver una `DECISION-REQUERIDA`, y **MUST NOT** delegarla en un subagente.
 - Cada rol responde con **tokens literales**, comparados por literal exacto.
 - El debate se basa en la spec, el diseño, los `k-*` aplicables y el código real, con fuente citada (prompt del defensor, §8.2).
 
@@ -188,8 +196,9 @@ La carpeta de una iniciativa de `.sdd/drafts/` con el artefacto que exige el pri
 │           ├ FIN-OK-CON-FALLOS de debug → siguiente paso (§7.3)     │
 │           ├ FIN-DESIGN-ERROR  → §7.7 reentrada (LIMIT 2):            │
 │           │                     designer' → implementer' (→ debug')  │
-│           └ FIN-ERROR | FIN-STOP-BUILD | FIN-STOP-APP |              │
-│             FIN-STOP-REGRESION | FIN-OK-CON-FALLOS de tests → STOP   │
+│           └ FIN-ERROR | FIN-SPEC-ERROR | FIN-STOP-BUILD |            │
+│             FIN-STOP-APP | FIN-STOP-REGRESION |                      │
+│             FIN-OK-CON-FALLOS de tests → STOP                        │
 │ §8      Debate: pregunta.md → rondas (LIMIT 3, defensores a fichero) │
 │           → consenso | juez → decisión → log_pipeline.md             │
 │ §9      Informe final                                                │
@@ -273,41 +282,48 @@ La carpeta de una iniciativa de `.sdd/drafts/` con el artefacto que exige el pri
 
 `{skill}` es el skill del paso (§7) y `{args}` sus argumentos.
 
+> Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes»; tu carpeta de salida es la que fija el skill.
+>
 > Eres el **ejecutor** de un skill del pipeline SDD dentro de un orquestador autónomo. Invoca **ahora** el skill `/{skill}` con la herramienta `Skill` y argumentos `{args}`, y **ejecuta su flujo completo** exactamente como lo prescribe: sus fases en orden, sus subagentes, sus tokens, sus logs, sus límites y, si el skill la gestiona, la app (`./run.sh` como tarea tracked en tu contexto, sondeo del `200`, reinicios y parada por puerto tal como él dice). No te saltes, resumas ni reordenes nada; no edites el fichero del skill.
 >
 > **Lo único que cambia respecto al skill** —y prevalece sobre él solo en estos puntos—:
 >
-> - **MUST NOT** usar `AskUserQuestion` nunca. En cada punto en que el skill te manda preguntar al usuario (`AskUserQuestion`), o detenerse esperando una decisión (`STOP` tras agotar un `LIMIT` de verificar/corregir, `BLOCKED`, `BLOQUEADO`, `CONFLICT`, app sin `200`), **termina tu turno** respondiendo con el bloque `DECISION-REQUERIDA` de abajo. Te reanudarán con un mensaje `DECISION: A|B — {texto}`: aplícala como si el usuario la hubiera elegido y **continúa desde ese punto exacto**, sin repetir fases ya hechas.
->   - **Excepciones** (no son `DECISION-REQUERIDA`): el `STOP` + `AskUserQuestion` del implementer tras agotar el **LIMIT** 20 del build (o al detectar errores persistentes) termina con `FIN-STOP-BUILD` sin devolver sus opciones. Un `DESIGN-ERROR` (el implementer escribe `implementation/error_design.log`, o el corrector de debug escribe `test-e2e-desc/error_design.log`, y el skill se detiene) es `FIN-DESIGN-ERROR`. Una `REGRESIÓN` en la puerta final de create-tests es `FIN-STOP-REGRESION`. Si debug o create-tests llegan a su cierre con **algún test en `FAIL`**, es `FIN-OK-CON-FALLOS`.
-> - La ruta de la iniciativa ya viene en los argumentos: no hay elección ni confirmación de ruta. La confirmación «¿Continuamos?» de `/sdd-close` respóndela **afirmativamente** tú mismo: el usuario ya pidió ese paso.
+> - Ejecutas el skill en **modo subagente** (→ `agent_docs/sdd-workflow.md` §«Modo subagente»): cada parada del skill llega como `<TOKEN>: <motivo>` seguido de `PREGUNTA`, `OPCIONES` y `RECOMENDACIÓN` (→ §«Tokens de parada»). Tradúcela así:
+>   - `BLOCKED`, `CONFLICT` o `STOP-LIMIT` → **termina tu turno** con el bloque `DECISION-REQUERIDA` de abajo: `ORIGEN` = el token, y `PREGUNTA`, `OPCIONES` y `RECOMENDACIÓN` copiadas del bloque del skill. Te reanudarán con un mensaje `DECISION: A|B — {texto}`: aplícala como si el usuario la hubiera elegido y **continúa desde ese punto exacto**, sin repetir fases ya hechas.
+>   - La app de `debug` no responde `200` → `DECISION-REQUERIDA` con `ORIGEN: APP` (y `OPCIONES: reintentar`).
+>   - **Excepciones** (son `FIN-*`, no `DECISION-REQUERIDA`): `STOP-LIMIT` del build del implementer → `FIN-STOP-BUILD`; `ERROR` (incluida la app sin `200` de create-tests) → `FIN-ERROR`; `DESIGN-ERROR` → `FIN-DESIGN-ERROR`; `SPEC-ERROR` → `FIN-SPEC-ERROR`; `REGRESION` → `FIN-STOP-REGRESION`; `DONE` → `FIN-OK`, o `FIN-OK-CON-FALLOS` si debug cierra con algún test en `FAIL` o create-tests con algún test `UNRESOLVED`.
+>   - `UNRESOLVED` y `MANUAL` **no** se interceptan: el skill los registra y sigue.
+> - La ruta de la iniciativa ya viene en los argumentos: no hay elección ni confirmación de ruta (tampoco el «¿Continuamos?» de `/sdd-close`).
 > - **MUST NOT** añadir el flag `--manuales` ni ningún otro que no venga en `{args}`.
-> - Si un subagente del skill no devuelve el token esperado y el skill ya agotó su propio reintento, relánzalo con el mismo prompt **LIMIT** 2 veces más; si sigue fallando, `DECISION-REQUERIDA` describiendo el fallo.
-> - Ante **cualquier duda tuya** que el skill deje abierta, **MUST NOT** decidir solo: `DECISION-REQUERIDA`.
+> - Si un subagente del skill no devuelve el token esperado y el skill ya agotó su propio reintento, relánzalo con el mismo prompt **LIMIT** 2 veces más; si sigue fallando, `DECISION-REQUERIDA` con `ORIGEN: FALLO-MECANICO` describiendo el fallo.
+> - Ante **cualquier duda tuya** que el skill deje abierta, **MUST NOT** decidir solo (a diferencia de la regla común 1): `DECISION-REQUERIDA` con `ORIGEN: DUDA`.
 > - Cuando el skill te diga que **no lances tú** el siguiente skill (`/sdd-implementer`, `/sdd-debug-with-test-e2e-desc`, `/sdd-close`…), obedece: termina con `FIN-OK`; encadenar es cosa del orquestador.
 > - El skill sigue mostrando «por pantalla» lo que prescribe (comparaciones del juez, JSONL, listados de tests…): hazlo, pero **MUST NOT** copiar nada de eso en tu respuesta final.
 >
 > **Formato de respuesta (REQUIRED)**: la **primera línea** es exactamente uno de estos tokens, seguido de **LIMIT** 1-5 líneas de resumen (rutas y contadores, nunca contenido):
 >
-> - `FIN-OK` — el skill llegó a su mensaje de cierre sin fallos. Resumen: {designer: modo, ganador, iteraciones de verificar/corregir del diseño y de los tests unitarios, si `test-unit-desc.md` se generó | implementer: nº de tareas, iteraciones del build | debug: `{P} SUCCESS / 0 FAIL / {M} MANUAL` | create-tests: `{P} SUCCESS / 0 FAIL / {M} MANUAL`, carpeta destino, resultado de la puerta de regresión | close: ruta en `.sdd/archive/`}.
-> - `FIN-OK-CON-FALLOS` — debug o create-tests terminaron con algún `FAIL`. Resumen: `{P} SUCCESS / {F} FAIL / {M} MANUAL` y los ids en `FAIL`.
-> - `FIN-ERROR` — el skill abortó con un `ERROR` de entrada o configuración. Resumen: su mensaje literal.
+> - `FIN-OK` — el skill llegó a su mensaje de cierre sin fallos. Resumen: {designer: modo, ganador, iteraciones de verificar/corregir del diseño y de los tests unitarios, si `test-unit-desc.md` se generó | implementer: nº de tareas, iteraciones del build | debug: `{P} SUCCESS / 0 FAIL / {M} MANUAL` | create-tests: `{P} SUCCESS / 0 UNRESOLVED / {M} MANUAL`, carpeta destino, resultado de la puerta de regresión | close: ruta en `.sdd/archive/`}.
+> - `FIN-OK-CON-FALLOS` — debug terminó con algún `FAIL` o create-tests con algún `UNRESOLVED`. Resumen: `{P} SUCCESS / {F} FAIL|UNRESOLVED / {M} MANUAL` y sus ids.
+> - `FIN-ERROR` — el skill abortó con `ERROR`. Resumen: su mensaje literal.
+> - `FIN-SPEC-ERROR` — el designer paró con `SPEC-ERROR`. Resumen: su motivo literal.
 > - `FIN-DESIGN-ERROR` — se escribió un `error_design.log` y el skill se detuvo. Resumen: la ruta del log.
-> - `FIN-STOP-BUILD` — el implementer agotó las 20 iteraciones del build o detectó errores persistentes. Resumen: la ruta de `log_build.txt`.
+> - `FIN-STOP-BUILD` — el implementer devolvió `STOP-LIMIT` del build. Resumen: la ruta de `log_build.txt`.
 > - `FIN-STOP-APP` — la app no respondió `200` tras la decisión `DECISION: A — reintentar` recibida 2 veces. Resumen: la ruta de `app.log`.
-> - `FIN-STOP-REGRESION` — la puerta de regresión de create-tests encontró rojo un test de otra iniciativa. Resumen: los ficheros en `REGRESIÓN`.
+> - `FIN-STOP-REGRESION` — la puerta de regresión de create-tests encontró rojo un test de otra iniciativa. Resumen: los ficheros en `REGRESION`.
 > - `DECISION-REQUERIDA` — seguido **exactamente** de estas líneas:
 >   ```
 >   SKILL: {skill}
 >   FASE: {fase/sección del skill donde te paras}
->   ORIGEN: {AskUserQuestion | STOP-LIMIT | BLOCKED | CONFLICT | APP | FALLO-MECANICO | DUDA}
->   PREGUNTA: {la pregunta exacta, en una línea}
->   OPCIONES: {las opciones que ofrece el skill separadas por « | », o «abiertas»}
+>   ORIGEN: {BLOCKED | CONFLICT | STOP-LIMIT | APP | FALLO-MECANICO | DUDA}
+>   PREGUNTA: {la PREGUNTA del skill, o la tuya, en una línea}
+>   OPCIONES: {las OPCIONES del skill separadas por « | », o «abiertas»}
+>   RECOMENDACIÓN: {la RECOMENDACIÓN del skill, o «ninguna»}
 >   CONTEXTO: {rutas de los ficheros que explican el punto de parada: JSONL residual, tarea, fichero en conflicto, app.log…, separadas por « | »}
 >   ```
 
 - ✅ CORRECTO: `FIN-OK` + `modo Generar; ganador design_3; verificar/corregir diseño 2 it., tests unitarios 1 it.; test-unit-desc.md generado`
 - ✅ CORRECTO: `FIN-OK-CON-FALLOS` + `9 SUCCESS / 2 FAIL / 1 MANUAL; FAIL: T-004 T-011`
-- ✅ CORRECTO: `DECISION-REQUERIDA` + `SKILL: sdd-implementer` + `FASE: Fase 4 — implementar` + `ORIGEN: CONFLICT` + `PREGUNTA: task_03.md — src/main/java/.../CicloServiceImpl.java ya existe` + `OPCIONES: Sobrescribir | Mantener | Abortar` + `CONTEXTO: {iniciativa}/implementation/task_03.md`
+- ✅ CORRECTO: `DECISION-REQUERIDA` + `SKILL: sdd-implementer` + `FASE: Fase 4 — implementar` + `ORIGEN: CONFLICT` + `PREGUNTA: task_03.md — src/main/java/.../CicloServiceImpl.java ya existe` + `OPCIONES: Sobrescribir | Mantener | Abortar` + `RECOMENDACIÓN: Mantener — …` + `CONTEXTO: {iniciativa}/implementation/task_03.md`
 - ❌ INCORRECTO: `He terminado el diseño, aquí está el design.md: …` (sin token y pega contenido), o usar `AskUserQuestion` dentro del ejecutor.
 - ❌ INCORRECTO: `FIN-OK` + `9 SUCCESS / 2 FAIL` (con fallos el token es `FIN-OK-CON-FALLOS`).
 
@@ -317,7 +333,7 @@ El orquestador lee solo la **primera línea**. `FIN-*` cierra el paso según §6
 
 ### 5.3 Fallo mecánico del ejecutor
 
-Si la primera línea no es un token válido, **reenvía** con `SendMessage` al mismo ejecutor: `Responde solo con el formato REQUIRED: primera línea FIN-OK | FIN-OK-CON-FALLOS | FIN-ERROR | FIN-DESIGN-ERROR | FIN-STOP-BUILD | FIN-STOP-APP | FIN-STOP-REGRESION | DECISION-REQUERIDA.` **LIMIT** 2 reenvíos; si sigue sin token → **STOP**.
+Si la primera línea no es un token válido, **reenvía** con `SendMessage` al mismo ejecutor: `Responde solo con el formato REQUIRED: primera línea FIN-OK | FIN-OK-CON-FALLOS | FIN-ERROR | FIN-SPEC-ERROR | FIN-DESIGN-ERROR | FIN-STOP-BUILD | FIN-STOP-APP | FIN-STOP-REGRESION | DECISION-REQUERIDA.` **LIMIT** 2 reenvíos; si sigue sin token → `STOP-LIMIT`.
 
 ### 5.4 Atender una `DECISION-REQUERIDA` y reanudar
 
@@ -336,13 +352,13 @@ Si la primera línea no es un token válido, **reenvía** con `SendMessage` al m
 
 Por cada paso `p` de `{pasos}`, en orden:
 
-1. **Comprobar su entrada** (columna «Entrada exigida» de §7). Si falta → **STOP** e informe.
+1. **Comprobar su entrada** (columna «Entrada exigida» de §7). Si falta → `ERROR` e informe.
 2. Lanza un **ejecutor** (§5.1) con el `{skill}` y los `{args}` de §7.
 3. Atiende sus `DECISION-REQUERIDA` (§5.4) según §7.
 4. Registra en `log_pipeline.md`, bajo `## Paso N — /sdd-{skill}`, con este formato literal (una entrada por vuelta si hubo reentradas):
    ```markdown
    ### Vuelta {v}
-   - **Resultado:** {FIN-OK | FIN-OK-CON-FALLOS | FIN-ERROR | FIN-DESIGN-ERROR | FIN-STOP-BUILD | FIN-STOP-APP | FIN-STOP-REGRESION | STOP}
+   - **Resultado:** {FIN-OK | FIN-OK-CON-FALLOS | FIN-ERROR | FIN-SPEC-ERROR | FIN-DESIGN-ERROR | FIN-STOP-BUILD | FIN-STOP-APP | FIN-STOP-REGRESION | STOP}
    - **Resumen del ejecutor:** {líneas de resumen literales}
    - **Decisiones:** {ids de las decisiones de esta vuelta, o «ninguna»}
    ```
@@ -367,21 +383,22 @@ Por cada paso `p` de `{pasos}`, en orden:
 
 Formulación de las alternativas en los puntos previstos:
 
-- **§4.4** (`design/design.md` ya existe; opciones en `sdd-designer` §4.4): A = «Regenerar desde la especificación», B = «Revisar/Modificar el diseño existente». Contexto extra para los defensores: `design/log_critica.txt`, `design/log_revision.txt` y `design/decisiones.md`, si existen. En una reentrada → §7.7 paso 3.1.
-- **Fase 6 en la 4ª ronda con una crítica `BLOCKING`, o Fase 7 / Fase 9 tras 10 iteraciones sin `OK-CORRECTO`**: A = «aceptar el diseño con los problemas residuales del último JSONL, documentándolos en `decisiones.md`», B = «relanzar el bucle (4 rondas o 10 iteraciones más, según la fase) pasando al corrector el JSONL residual completo». Si el JSONL residual contiene un `BLOCKING`, A pasa a ser «regenerar (§4.4 opción Regenerar)». Cualquier resolución que deje un `BLOCKING` sin corregir es `ESCALAR` (§8.4).
+- **§4.4** (`design/design.md` ya existe; llega como `BLOCKED` con las opciones de `sdd-designer` §4.4): A = «Regenerar desde la especificación», B = «Revisar/Modificar el diseño existente». Contexto extra para los defensores: `design/log_critica.txt`, `design/log_revision.txt` y `design/decisiones.md`, si existen. En una reentrada → §7.7 paso 3.1.
+- **`STOP-LIMIT` de Fase 6 en la 4ª ronda con una crítica `BLOCKING`, o de Fase 7 / Fase 9 tras 10 iteraciones sin `OK-CORRECTO`**: A = «aceptar el diseño con los problemas residuales del último JSONL, documentándolos en `decisiones.md`», B = «relanzar el bucle (4 rondas o 10 iteraciones más, según la fase) pasando al corrector el JSONL residual completo». Si el JSONL residual contiene un `BLOCKING`, A pasa a ser «regenerar (§4.4 opción Regenerar)». Cualquier resolución que deje un `BLOCKING` sin corregir es `ESCALAR` (§8.4).
+- `FIN-SPEC-ERROR` → **STOP**: la spec se corrige con `/sdd-specification`, que es conversacional; **MUST NOT** reentrar ni editar la spec.
 - **Cierre correcto** = `FIN-OK`. Si el resumen dice que `test-unit-desc.md` no se generó, cuenta como correcto y se refleja en el informe.
 
 ### 7.2 `implementer`
 
 - `ORIGEN: CONFLICT` → §7.6.
-- `ORIGEN: BLOCKED` → debate: A y B son las dos formas más plausibles de **desbloquear y continuar** respetando el diseño (p.ej. A = «crear la pieza de entorno que falta según `<k-* relevante>`», B = «relanzar la tarea saltando el elemento bloqueado y documentarlo en la tarea»).
+- `ORIGEN: BLOCKED` o `STOP-LIMIT` → debate: A y B son las dos formas más plausibles de **desbloquear y continuar** respetando el diseño (p.ej. A = «crear la pieza de entorno que falta según `<k-* relevante>`», B = «relanzar la tarea saltando el elemento bloqueado y documentarlo en la tarea»).
 - Resto → debate.
 - `FIN-DESIGN-ERROR` → §7.7. `FIN-STOP-BUILD` / `FIN-ERROR` → **STOP**.
 
 ### 7.3 `debug`
 
 - `ORIGEN: APP` (la app no responde `200`) → **política fija A = «reintentar»**, sin debate, **LIMIT** 2 por vuelta. Regístrala con la plantilla de §8.5 (`FIJA-NNN`, `Decidido por: POLÍTICA FIJA`, `Por qué: la app no arrancó; reintento {1|2} de 2`). Si tras el segundo reintento sigue sin `200`, el ejecutor termina con `FIN-STOP-APP` → **STOP** con la ruta de `test-e2e-desc/app.log`.
-- `ORIGEN: BLOCKED` (corrector `BLOQUEADO`) → debate, con las dos formas más plausibles de **desbloquear y continuar** (p.ej. A = «crear/configurar el recurso que falta según `<k-* relevante>`», B = «dejar ese test en `FAIL` y seguir con el resto»).
+- `ORIGEN: BLOCKED` (corrector) → debate, con las dos formas más plausibles de **desbloquear y continuar** (p.ej. A = «crear/configurar el recurso que falta según `<k-* relevante>`», B = «dejar ese test en `FAIL` y seguir con el resto»).
 - Resto → debate.
 - `FIN-OK-CON-FALLOS` → **no** es parada: se continúa con `tests` si está entre los pasos pedidos; los `FAIL` quedan `[ ]` (→ `sdd-debug-with-test-e2e-desc` §"Outline") y se excluyen solos (→ `sdd-create-tests-e2e` §2.6).
   Los ids en `FAIL` **MUST** figurar en el informe (§9).
@@ -391,14 +408,15 @@ Formulación de las alternativas en los puntos previstos:
 
 ### 7.4 `tests`
 
-- Sus abortos de Fase 0 (→ `sdd-create-tests-e2e` §"Outline", STOP conditions) son `FIN-ERROR` → **STOP**.
+- Su `ERROR` (abortos de Fase 0, auth roto, app sin `200`; → `sdd-create-tests-e2e` §"Outline", STOP conditions) es `FIN-ERROR` → **STOP**: **no** se aplica la política `APP` de §7.3.
 - `FIN-STOP-REGRESION` → **STOP**: retirar un test de otra iniciativa es destructivo y lo decide el usuario (→ `sdd-create-tests-e2e` §10.1).
-- `FIN-OK-CON-FALLOS` (algún test no pudo crearse, → `sdd-create-tests-e2e` §2.7) → **STOP**: **MUST NOT** pasar a `close` con tests fallando.
+- Un `UNRESOLVED` por test **no** se intercepta: el skill lo registra y sigue.
+- `FIN-OK-CON-FALLOS` (algún test quedó `UNRESOLVED`, → `sdd-create-tests-e2e` §2.7) → **STOP**: **MUST NOT** pasar a `close` con tests fallando.
 - Resto de `DECISION-REQUERIDA` → debate.
 
 ### 7.5 `close`
 
-- Su confirmación la responde el ejecutor afirmativamente (§5.1). `.sdd/archive/<nombre>` ya existe (→ `sdd-close` §"Outline") → `FIN-ERROR` → **STOP**.
+- En modo subagente con la ruta en `{args}` no confirma (→ `sdd-close` §2.3). `.sdd/archive/<nombre>` ya existe → `ERROR` (→ `sdd-close` §"Outline") → `FIN-ERROR` → **STOP**.
 - Tras `FIN-OK`, `{iniciativa}` pasa a `.sdd/archive/<nombre>`: a partir de ahí `log_pipeline.md` y el informe (§9) se escriben y se citan **ahí**.
 
 ### 7.6 Política de `CONFLICT`
@@ -418,7 +436,7 @@ Al recibir `DECISION-REQUERIDA` con `ORIGEN: CONFLICT` sobre `{fichero}`:
 
 Aplica tanto si el error viene de `implementer` (`implementation/error_design.log`, → `sdd-implementer` §9.1) como de `debug` (`test-e2e-desc/error_design.log`, → `sdd-debug-with-test-e2e-desc` §9.3). `<v>` = número de reentrada.
 
-1. Si ya se hicieron **2** reentradas → **STOP** e informe.
+1. Si ya se hicieron **2** reentradas → `STOP-LIMIT` e informe.
 2. Aparta lo abortado: `mv {iniciativa}/implementation {iniciativa}/implementation_error_<v>`. Si el error vino de `debug`, además `mv {iniciativa}/test-e2e-desc/error_design.log {iniciativa}/test-e2e-desc/error_design_<v>.log`; la carpeta `test-e2e-desc/` **se conserva**: sus `[x]` son progreso reanudable.
 3. Lanza un **ejecutor nuevo** de `designer` con `{args} = {iniciativa}/specification.md {contenido literal de la sección «## Problema» del error_design.log apartado} {flags}`.
    3.1 Su §4.4 llegará como `DECISION-REQUERIDA`: respóndela con **política fija B = «Revisar/Modificar»**, sin debate: regenerar tiraría un diseño ya verificado.
@@ -439,6 +457,7 @@ Se aplica **idéntico** a cada `DECISION-REQUERIDA` marcada «debate» en §2.3 
 
    **Skill / fase / origen:** {SKILL, FASE y ORIGEN del bloque DECISION-REQUERIDA}
    **Pregunta:** {PREGUNTA exacta}
+   **Recomendación del skill:** {RECOMENDACIÓN del bloque, o «ninguna»}
    **A:** {alternativa A}
    **B:** {alternativa B}
    **Opciones descartadas al formular:** {lista o «ninguna»}
@@ -454,7 +473,9 @@ Por cada ronda `r = 1..3` lanza **2 defensores en paralelo** (§2.5): el de A y 
 
 **Prompt de cada defensor** (`{X}` = su posición, `{Y}` = la contraria):
 
-> Eres un experto arquitecto en Java y el framework Axelor y participas en un **debate técnico** para tomar una decisión que el pipeline SDD habría preguntado al usuario. Defiendes la posición **{X}**. Ronda **{r}** de 3.
+> Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».
+>
+> Eres un experto en el proyecto (lee `CLAUDE.md`) y participas en un **debate técnico** para tomar una decisión que el pipeline SDD habría preguntado al usuario. Defiendes la posición **{X}**. Ronda **{r}** de 3.
 >
 > - **La pregunta y las alternativas**: lee `{iniciativa}/log_pipeline/DEB-{NNN}/pregunta.md`.
 > - **Contexto** (léelo antes de argumentar): todas las rutas de la línea `**Contexto:**` de ese fichero. Consulta también `CLAUDE.md`, `agent_docs/` y el **código real** del proyecto cuando la pregunta lo toque.
@@ -463,8 +484,6 @@ Por cada ronda `r = 1..3` lanza **2 defensores en paralelo** (§2.5): el de A y 
 >   - Cada argumento **MUST** citar su fuente (regla de la spec, sección de un skill, fichero y línea del código, o `CLAUDE.md`/`agent_docs`); una opinión sin fuente no cuenta.
 >   - Defiende {X}, pero si el otro defensor demuestra con evidencia que {X} **incumple la spec** o **contradice una convención** del proyecto, **MUST** concederlo.
 >   - Si detectas que **cualquiera** de las dos alternativas es **destructiva** (borra o sobrescribe algo que la iniciativa no declara como suyo) o **queda fuera del alcance** de la iniciativa, dilo explícitamente.
->   - **MUST NOT** usar `AskUserQuestion`.
->   - **MUST NOT** modificar ningún fichero del proyecto ni de la iniciativa salvo el tuyo de salida.
 > - **Salida**: escribe con `Write` el fichero `{iniciativa}/log_pipeline/DEB-{NNN}/ronda-{r}-{X}.md` con **exactamente** la plantilla literal de abajo: tus argumentos en bullets con fuente (**LIMIT** 3-6 bullets); tu réplica en bullets (ronda 1: `- Sin rondas previas`); y al final la línea `ACEPTO: A`, `ACEPTO: B` o `ACEPTO: NINGUNA` — la alternativa que aceptas por escrito como solución (puede ser la contraria si te ha convencido; `NINGUNA` solo si defiendes que ambas son destructivas o fuera de alcance).
 >   ```
 >   === ARGUMENTOS {X} ===
@@ -475,7 +494,7 @@ Por cada ronda `r = 1..3` lanza **2 defensores en paralelo** (§2.5): el de A y 
 >   - …
 >   ACEPTO: {A | B | NINGUNA}
 >   ```
-> - **Respuesta (REQUIRED)**: **solo** la misma línea `ACEPTO: A|B|NINGUNA` que cierra tu fichero, y nada más. **MUST NOT** pegar tus argumentos en la respuesta.
+> - **Respuesta (REQUIRED)**: **solo** la misma línea `ACEPTO: A|B|NINGUNA` que cierra tu fichero, y nada más.
 
 - ✅ CORRECTO (respuesta): `ACEPTO: A` (y el fichero `ronda-1-A.md` con sus dos bloques y el mismo token al final)
 - ❌ INCORRECTO: `Creo que A es mejor` (sin token), o pegar los argumentos en la respuesta.
@@ -497,13 +516,15 @@ Lanza **un** subagente juez (§2.5).
 
 **Prompt del juez**:
 
-> Eres un experto arquitecto en Java y el framework Axelor y actúas de **juez** en un debate técnico que no ha alcanzado consenso. Tu decisión se aplicará **en nombre del usuario**, sin que él la revise ahora.
+> Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».
+>
+> Eres un experto en el proyecto (lee `CLAUDE.md`) y actúas de **juez** en un debate técnico que no ha alcanzado consenso. Tu decisión se aplicará **en nombre del usuario**, sin que él la revise ahora.
 >
 > - **La pregunta y las alternativas**: lee `{iniciativa}/log_pipeline/DEB-{NNN}/pregunta.md`, y su **contexto** (todas las rutas de `**Contexto:**`). Verifica las citas de los defensores en las fuentes; un argumento cuya fuente no dice lo que el defensor afirma no vale.
 > - **Transcripción**: lee todos los `ronda-*-A.md` y `ronda-*-B.md` de esa carpeta.
 > - **Criterio, en este orden estricto**: (1) **cumplir la especificación** de la iniciativa; (2) respetar las **convenciones** de `CLAUDE.md`, `agent_docs/` y los skills `k-*`; (3) la opción **más simple y reversible**. Un nivel solo se consulta si el anterior no decide.
 > - **Regla de escalado**: si la alternativa que ganaría es **destructiva** (borra o sobrescribe algo que la especificación o el diseño no declaran como parte de la iniciativa) o **queda fuera del alcance** de la iniciativa, **MUST NOT** elegirla: responde `ESCALAR`.
-> - **MUST NOT** usar `AskUserQuestion`. **MUST NOT** modificar ningún fichero salvo el tuyo de salida. **MUST NOT** inventar una alternativa C.
+> - **MUST NOT** inventar una alternativa C.
 > - **Salida**: escribe con `Write` `{iniciativa}/log_pipeline/DEB-{NNN}/juez.md` con **exactamente** la plantilla literal de abajo: la decisión en la primera línea y, bajo `=== JUSTIFICACION ===`, por qué, citando el nivel del criterio que decidió y las fuentes verificadas (**LIMIT** 3-8 líneas).
 >   ```
 >   DECISION: {A | B | ESCALAR}
@@ -534,7 +555,7 @@ Si el juez no devuelve `DECISION:` válido o no escribe `juez.md` → relánzalo
      - Transcripción: {log_pipeline/DEB-{NNN}/ | ninguna}
    ```
 2. `A` o `B` → reanuda el ejecutor con la decisión (§5.4 paso 3) y **continúa el pipeline sin detenerte**.
-3. `ESCALAR` → **STOP** e informe (§9).
+3. `ESCALAR` → `BLOCKED` e informe (§9).
 
 ---
 
@@ -543,12 +564,13 @@ Si el juez no devuelve `DECISION:` válido o no escribe `juez.md` → relánzalo
 Escribe el informe al usuario **a partir de `log_pipeline.md`** (no releas los debates) con esta plantilla literal, también al terminar por una STOP condition (indicándolo). Tras `close`, `{iniciativa}` es la ruta bajo `.sdd/archive/` (§7.5):
 
 ```
+{DONE: pipeline completado | <token de la STOP condition del Outline>: <motivo>}
 Pipeline sdd — {iniciativa}
 
 Pasos pedidos: {ids en orden}{ (seleccionados en el TUI), si vinieron de §4.1}
-Estado final: {COMPLETADO | COMPLETADO CON FALLOS EN DEBUG — {ids en FAIL} | DETENIDO — {motivo: pasos inválidos | skill inexistente | entrada ausente | build no compila | app no arranca | regresión E2E | tests en FAIL | ESCALAR en DEB-NNN | ERROR de entrada | worktree aislado | LIMIT de reentradas | ejecutor sin token}}
+Estado final: {COMPLETADO | COMPLETADO CON FALLOS EN DEBUG — {ids en FAIL} | DETENIDO — {motivo: pasos inválidos | skill inexistente | entrada ausente | build no compila | app no arranca | regresión E2E | tests UNRESOLVED en tests | error en la especificación | ESCALAR en DEB-NNN | ERROR de entrada | worktree aislado | LIMIT de reentradas | ejecutor sin token}}
 
-1. /sdd-{skill}: {FIN-OK | FIN-OK-CON-FALLOS | FIN-ERROR | FIN-DESIGN-ERROR | FIN-STOP-BUILD | FIN-STOP-APP | FIN-STOP-REGRESION | STOP | no ejecutado} — {resumen del ejecutor}.
+1. /sdd-{skill}: {FIN-OK | FIN-OK-CON-FALLOS | FIN-ERROR | FIN-SPEC-ERROR | FIN-DESIGN-ERROR | FIN-STOP-BUILD | FIN-STOP-APP | FIN-STOP-REGRESION | STOP | no ejecutado} — {resumen del ejecutor}.
    Reentradas por DESIGN-ERROR: {0 | v}   ← solo en designer/implementer/debug
 2. /sdd-{skill}: …
 {una línea por paso pedido, en orden; «no ejecutado» para los que no se alcanzaron}
@@ -574,8 +596,8 @@ Siguiente paso: {/sdd-<skill que sigue al último paso completado> {ruta de su e
 - [ ] ¿Cada `DEB-NNN` de `log_pipeline.md` está cerrado (sin «en curso») y aparece en el informe con pregunta, A, B, decisión y quién la tomó?
 - [ ] ¿Las `FIJA-NNN` aparecen en el informe aunque no fueran debates?
 - [ ] ¿El estado final coincide con el último resultado registrado bajo los `## Paso N`?
-- [ ] Si hubo una STOP condition, ¿el informe dice cuál y qué fichero mirar?
-- [ ] Si `debug` o `tests` acabaron con `FAIL`, ¿se listan los ids fallidos y no se declara éxito?
+- [ ] Si hubo una STOP condition, ¿la primera línea lleva su token y el informe dice cuál y qué fichero mirar?
+- [ ] Si `debug` acabó con `FAIL` o `tests` con `UNRESOLVED`, ¿se listan los ids fallidos y no se declara éxito?
 
 El encargo termina en el último paso pedido (§6 paso 6).
 

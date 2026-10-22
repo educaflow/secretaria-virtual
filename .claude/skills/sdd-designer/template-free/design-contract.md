@@ -49,12 +49,12 @@ template: <valor copiado verbatim del frontmatter de specification.md>
   - ✅ CORRECTO: `**Ubicación del código:** base/web, system/gestioncentro, src/main/resources/axelor-config.properties`
   - ❌ INCORRECTO: `**Ubicación del código:** varios sitios` (no resoluble).
 - `**Carpeta de tests E2E:**` (ahí persiste `/sdd-create-tests-e2e`) **MUST** ser **una sola** carpeta bajo `src/test/e2e/`, elegida en este orden:
-  1. **Todo** el código en un único `<capa>/<sistema>` (`system/x` o `subsystem/x`) → `src/test/e2e/<capa>/<sistema>/` (la misma carpeta que la plantilla de sistema).
+  1. **Todo** el código en un único `<capa>/<sistema>` (`system/x` o `subsystem/x`) → `src/test/e2e/<capa>/<sistema>/`.
   2. Todo el código en `base/` → `src/test/e2e/base/<slug-de-la-feature>/`.
   3. Varias partes → `src/test/e2e/transversal/<slug-de-la-feature>/`.
   `<slug-de-la-feature>` = nombre corto de la iniciativa en kebab-case, sin timestamp.
   - ✅ CORRECTO: `src/test/e2e/transversal/aviso-global-mantenimiento/`
-  - ❌ INCORRECTO: `src/test/e2e/2026-06-12_18-30_aviso-global/` (lleva timestamp), `src/test/e2e/aviso-global/` (sin la carpeta de familia), dos carpetas.
+  - ❌ INCORRECTO: `src/test/e2e/2026-06-12_18-30_aviso-global/` (lleva timestamp), `src/test/e2e/aviso-global/` (sin la carpeta de familia), dos carpetas (MUST ser una sola).
 
 ---
 
@@ -65,7 +65,7 @@ Una que no aplique se escribe con `*(no aplica — <motivo>)*`.
 
 ### `## 1. Resumen de la solución`
 
-Cinco a diez líneas: qué se construye y cómo encaja en la aplicación, en términos técnicos sin detalle de implementación.
+Cinco a diez líneas: qué se construye y cómo encaja en la aplicación, sin detalle de implementación.
 
 ### `## 2. Dónde vive el código y por qué`
 
@@ -110,7 +110,7 @@ Tabla, una fila por `REQ-NNN` de la spec: `| REQ | Pieza(s) que lo cumplen | Có
 **Cada `REQ-` de la spec aparece** o está en «Requisitos descartados».
 La cobertura `ESC-` → `T-NNN` va en la tabla 6.2.
 
-Debajo, `### Requisitos descartados`: los `REQ-` que el diseño decide no cumplir, con justificación (normalmente ninguno; si hay, es una errata que el motor devolverá).
+Debajo, `### Requisitos descartados`: los `REQ-` que el diseño decide no cumplir, con justificación (normalmente ninguno; un `REQ-` que no se puede cumplir tal cual es una errata `PENDIENTE` en `decisiones.md` → §7).
 
 ### `## 6. Estrategia de verificación`
 
@@ -224,4 +224,4 @@ Contenido mínimo (el formato lo fija el motor):
 
 ## 9. Checklist del diseñador
 
-→ `checklist-disenador.md` (cárgalo cuando, como diseñador, termines tu diseño y lo autovalides).
+→ `checklist-disenador.md` (cárgalo al autovalidar tu diseño).

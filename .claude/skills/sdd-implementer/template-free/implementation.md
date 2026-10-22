@@ -8,7 +8,7 @@ Tarea de **tests unitarios** → `tests-code.md`.
 ## 1. Principio: los XML del diseño se copian literalmente, no se regeneran
 
 - Los XML materializados (`design/domains/`, `design/views/`, `design/menus.xml`, `design/data-init/`) son la fuente de verdad: **MUST** copiarlos tal cual; **MUST NOT** reescribirlos desde el `design.md`, reformatearlos ni editarlos una vez colocados (firmas Java ↔ acciones de las vistas, entidades ↔ dominios).
-- XML mal: errata pequeña → `DESIGN-ERRATA` (§5); si no → `DESIGN-ERROR`.
+- XML mal: errata pequeña (p.ej. mal formado con forma correcta evidente) → `DESIGN-ERRATA` (§5); si no → `DESIGN-ERROR`.
 
 ---
 
@@ -25,6 +25,7 @@ En este orden:
    - Los XML colocados son contrato fijo (§1).
    - Aplican `CLAUDE.md` y los skills cargados.
    - Ante cualquier bloqueo, parar y reportar (§5).
+3. Traducir su estado a tu token (§2.2).
 
 ### 2.1 Superficie cerrada
 
@@ -32,7 +33,17 @@ En este orden:
 - **MUST NOT** crear clases, métodos públicos, acciones ni endpoints que no liste.
 - **MUST NOT** renombrar ni cambiar firmas (sobre todo las que ya usa el **test** de la pareja TDD).
 - **MUST NOT** clonar patrones de otras piezas «por coherencia».
-- Si «haría falta» algo más → `BLOCKED: {tarea} — superficie insuficiente: {qué y por qué}`.
+- Si «haría falta» algo más → `DESIGN-ERROR: {tarea} — superficie insuficiente: {qué y por qué}`.
+
+### 2.2 Traducir el estado de `developer-code-implementer`
+
+La primera línea de su resultado se traduce a tu token (lista → `../prompts/implementador.md`, `../prompts/corrector-build.md`):
+
+| Estado del delegado | Tu token |
+|---|---|
+| `DONE: <n> pasos implementados` | Sigue: implementador `DONE` cuando la tarea quede completa; corrector-build `CORREGIDO`. |
+| `ERROR: falta el plan`, `BLOCKED: rama protegida <rama>`, `BLOCKED: paso <n> — <qué necesita>` | Según el motivo: del diseño → `DESIGN-ERRATA` si es errata pequeña, si no `DESIGN-ERROR`; del entorno → `BLOCKED`. |
+| `STOP-LIMIT: 3 reintentos del paso <n> — <historial>` | `STOP-LIMIT`. |
 
 ---
 
@@ -48,14 +59,15 @@ En este orden:
   - `Crear` + no existe → copiar. `Crear` + existe → `CONFLICT: {tarea} — ya existe {ruta}`.
   - `Modificar` + existe → **comprobación de conservación**: todo elemento con nombre del fichero real (campo, enum, finder, panel, botón, acción) está en el XML del diseño salvo los de `## 8. Eliminaciones declaradas` del `design.md`.
     Pasa → sobrescribir.
-    Falla → `CONFLICT: {tarea} — el XML del diseño perdería elementos preexistentes no declarados: {lista}`; **MUST NOT** fusionar a mano.
-  - `Modificar` + no existe → `BLOCKED: {tarea} — la base que el diseño asume no existe: {ruta}`.
+    Falla → `DESIGN-ERROR: {tarea} — el XML del diseño perdería elementos preexistentes no declarados: {lista}`; **MUST NOT** fusionar a mano.
+  - `Modificar` + no existe → `DESIGN-ERROR: {tarea} — la base que el diseño asume no existe: {ruta}`.
 - **`menus.xml`**: insertar los `<menuitem>` de `design/menus.xml` en `src/main/java/com/educaflow/secretariavirtual/menus/menus.xml` antes de `</object-views>`; `name` repetido → `CONFLICT`.
   Validar:
   ```bash
   xmllint --noout --schema ../axelor-open-platform/axelor-core/src/main/resources/object-views.xsd \
     src/main/java/com/educaflow/secretariavirtual/menus/menus.xml
   ```
+  Si falla → `BLOCKED: {tarea} — xmllint no valida el menus.xml fusionado: {detalle}`.
 - **Java/Kotlin** (cualquier carpeta: `base`, `system`, `subsystem`, `tramites/shared`…): §2, y `tdd-pieza.md` si tiene test.
 - **Recursos y configuración** (`axelor-config.properties`, plantillas, ficheros estáticos): exactamente lo que dice la tarea; una propiedad nueva va en `axelor-config.properties` con su comentario; un **secreto** nunca en un fichero versionado → `BLOCKED` indicando que va al fichero privado.
 - **Tests unitarios**: `tests-code.md`.
@@ -65,12 +77,13 @@ En este orden:
 
 ## 5. Detenerse y reportar ante un bloqueo
 
-Formato de los tokens y regla de no adivinar → `SKILL.md` §9 "Fase 4"; prioridad de `DESIGN-ERRATA` sobre `DESIGN-ERROR` y prohibición de editar el diseño → `SKILL.md` §2.4; sin pegar código → `SKILL.md` §2.3.
+Formato de los tokens y regla de no adivinar → `../prompts/implementador.md`; prioridad de `DESIGN-ERRATA` sobre `DESIGN-ERROR` y prohibición de editar el diseño → `SKILL.md` §2.4; sin pegar código → `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».
 Cuándo aplica cada uno:
 
-- `CONFLICT: {tarea} — {qué destino ya existe o qué se perdería}` — sobrescritura (lo decide el usuario).
-- `BLOCKED: {tarea} — {motivo}` — bloqueo del **entorno** o test en rojo irreducible (`tdd-pieza.md`).
-- `DESIGN-ERROR: {tarea} — {motivo detallado}` — el problema está **en el diseño** (ubicación equivocada, pieza inconsistente, XML mal, reglas contradictorias) y no se resuelve con código.
+- `CONFLICT: {tarea} — {qué destino ya existe}` — el destino ya existía antes de la iniciativa (lo decide el usuario).
+- `BLOCKED: {tarea} — {motivo}` — bloqueo del **entorno**.
+- `STOP-LIMIT: {LIMIT} — {tarea}: {estado}` — el delegado agotó sus reintentos (§2.2) o el test sigue en rojo tras el **LIMIT** de `tdd-pieza.md`.
+- `DESIGN-ERROR: {tarea} — {motivo detallado}` — el problema está **en el diseño** (ubicación equivocada, pieza inconsistente, XML mal, superficie insuficiente, base inexistente, XML que perdería elementos preexistentes, test que no cuadra con el diseño, reglas contradictorias) y no se resuelve con código.
 - `DESIGN-ERRATA: {tarea}` + líneas `ERRATA:` — errata pequeña.
 - `DONE: {tarea}` — solo materializada y, si tiene test, en verde (salvo `tdd-pieza.md` paso 5).
 
@@ -78,5 +91,5 @@ Cuándo aplica cada uno:
 
 ## 6. Marcar la tarea en el índice
 
-**Solo al devolver `DONE`**: cambiar con `Edit` en `implementation/tasks.md` la línea de **esta** tarea de `- [ ]` a `- [x]`.
+**Solo al devolver `DONE`**: cambiar en `implementation/tasks.md` la línea de **esta** tarea de `- [ ]` a `- [x]`.
 **MUST NOT** tocar las demás ni marcar ante otro token.

@@ -14,7 +14,7 @@ Los dos motivos (§1.1, §1.2) **MUST** quedar escritos en el propio `test-unit-
 
 ### 1.1 La conformidad ya la dan tests existentes, escritos a mano
 
-`src/test/java/com/educaflow/tiposexpedientes/` contiene tests genéricos escritos a mano que recorren todos los tipos → `tests-unitarios-familias.md` (cárgalo cuando necesites saber qué familia de tests cubre un invariante concreto): catálogo de familias H1…P1.
+`src/test/java/com/educaflow/tiposexpedientes/` contiene tests genéricos escritos a mano que recorren todos los tipos → `tests-unitarios-familias.md` (cárgalo para saber qué familia cubre un invariante): catálogo de familias H1…P1.
 
 Esos tests **se escriben A MANO** y los `.java` son la **fuente de verdad**; por tanto **MUST NOT** proponerse:
 
@@ -43,13 +43,13 @@ Si alguna falla, **MUST NOT** describirse: va en el apartado de exclusiones con 
 - ✅ CORRECTO (se describe): un helper propio del trámite que, dados unos valores de la entidad, **calcula** un dato derivado con reglas de negocio propias, sin tocar BD ni PDF.
 - ❌ INCORRECTO (no se describe): un `PhaseEventManagerImpl`; un servicio que solo delega en un subsistema; una clase cuyo test exigiría mockear el `EventContext` o el `<Entidad>Repository` para que el aserto tenga sentido.
 
-Cuando aplica, se sigue la estructura opcional de §3 («Clases auxiliares con lógica propia») con **solo descripción**: nombre del test, tipo, propósito, `Arrange` (entradas y qué devuelve cada mock), `Act` y `Assert` (retorno, o excepción con su mensaje exacto); sin código Java (§3, reglas de forma).
+Cuando aplica → apartados opcionales de §3 («Clases auxiliares con lógica propia»).
 
 ---
 
 ## 3. Plantilla literal de `design/test-unit-desc.md`
 
-El rol **test-unitarios** escribe un fichero con **esta estructura exacta**, sustituyendo los `<…>` por los valores reales del diseño.
+El rol **test-unitarios** escribe un fichero con **esta estructura exacta**.
 
 ```markdown
 # Tests unitarios — <nombre visible del trámite> (`<Entidad>`)
@@ -136,7 +136,7 @@ Reglas de forma:
 
 ## 5. Checklist del rol test-unitarios
 
-Se aplica antes de responder `ESCRITO: test-unit-desc.md` (**LIMIT**: 3 pasadas de autocorrección).
+Se aplica antes de responder `ESCRITO: test-unit-desc.md` (**LIMIT** de autocorrección → `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes»).
 
 - [ ] Reglas de forma de §3 (primer apartado con los **dos** motivos y su cláusula, tabla de exclusiones completa, `## Tests nuevos a crear`, sin código Java, breve).
 - [ ] Remite a `src/test/java/com/educaflow/tiposexpedientes/` y a `design/test-e2e-desc.md`.

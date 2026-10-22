@@ -34,8 +34,8 @@ Quién escribe `design/test-unit-desc.md` y para qué → `README.md` §2.6.
 
 - JUnit 5 con `org.junit.jupiter.api.Assertions` (`assertThrows`, `assertEquals`…) —**no** AssertJ— y Mockito con `@ExtendWith(MockitoExtension.class)` y `MockedStatic`; ya están en el proyecto, **no** se añaden dependencias. **MUST** seguir el estilo de los tests de `src/test/java/com/educaflow/...` (incluidos helpers como `JUnitHelper`).
 - **Clase bajo test**: instanciada (o `@InjectMocks`) con **mocks** de sus colaboradores. **MUST NOT** tocar la base de datos real.
-- **Repositorios** (`*Repository`, finders JPA) y **otros servicios**: **mock**; cada finder devuelve lo preparado en el `Arrange`.
-- **Estáticos** — `SecurityUtil` (`isAdmin`, usuario/centro), `Beans.get(...)`, `ModelServiceFactory`, `I18n.get(...)`: **`Mockito.mockStatic(...)`** (try-with-resources o setup/teardown); indicar por test qué devuelve cada uno (p.ej. `SecurityUtil.isAdmin()` → `false`; usuario actual → supervisor del centro X).
+- **Repositorios** (`*Repository`, finders JPA) y **otros servicios**: **mock**.
+- **Estáticos** — `SecurityUtil` (`isAdmin`, usuario/centro), `Beans.get(...)`, `ModelServiceFactory`, `I18n.get(...)`: **`Mockito.mockStatic(...)`**; indicar por test qué devuelve cada uno (p.ej. `SecurityUtil.isAdmin()` → `false`).
 - **Entidades de dominio**: `new <Entidad>()` + setters; **no** se mockean.
 - **Controladores**: mockear `ActionRequest`/`ActionResponse`; describir qué devuelve `request.getContext()`/`getBean(...)` y **verificar** las interacciones sobre `response` (`setValue`, `setError`, `setFlash`, …).
 - **Campos calculados `CC`** (getters transient que delegan en `Beans.get(ModelServiceFactory).resolve(...).metodo(this)`): el test va **sobre el método del servicio**; si aporta, **un** test de delegación del getter con `mockStatic(Beans)`.
@@ -48,7 +48,7 @@ Quién escribe `design/test-unit-desc.md` y para qué → `README.md` §2.6.
 
 ## 5. Plantilla de `test-unit-desc.md`
 
-→ `plantillas/test-unit-desc.md` (cárgalo cuando, como test-unitarios, escribas el fichero o, como corrector-test-unitarios, lo ajustes): la estructura exacta del fichero.
+→ `plantillas/test-unit-desc.md` (cárgalo cuando, como test-unitarios, escribas el fichero, como corrector-test-unitarios, lo ajustes o, como verificador-test-unitarios, compruebes su forma): la estructura exacta del fichero.
 
 ---
 
@@ -60,7 +60,7 @@ Quién escribe `design/test-unit-desc.md` y para qué → `README.md` §2.6.
 - [ ] Toda regla `V`/`R`/`CC` en algún `Verifica` (§4).
 - [ ] Estructura según la plantilla (§5).
 
-El subagente **MUST NOT** devolver `ESCRITO: test-unit-desc.md` si queda algún punto sin cumplir. **LIMIT**: máximo 3 iteraciones de autocorrección.
+El subagente **MUST NOT** devolver `ESCRITO: test-unit-desc.md` si queda algún punto sin cumplir (**LIMIT** de autocorrección → `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes»).
 
 ---
 

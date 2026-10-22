@@ -3,11 +3,11 @@
 ## Identidad
 
 - **Quién la usa:** Alumno (sus propias solicitudes, puede crear); Exalumno y Familiar en solo lectura.
-- **Qué muestra:** el listado de las solicitudes del alumno conectado con su estado; al entrar en una o al crear una nueva, el formulario de la solicitud con sus documentos adjuntos; y, al abrir un adjunto, el formulario del documento.
+- **Qué muestra:** el listado de las solicitudes del alumno conectado (para el Familiar, las de los alumnos a su cargo) con su estado; al entrar en una o al crear una nueva, el formulario de la solicitud con sus documentos adjuntos; y, al abrir un adjunto, el formulario del documento.
 
 ## Menú
 
-- Secretaría → Mis certificados — lo ve el Alumno; lleva a esta pantalla.
+- Secretaría → Mis certificados — lo ven el Alumno, el Exalumno y el Familiar; lleva a esta pantalla.
 
 ## Estructura jerárquica de las vistas
 
@@ -24,12 +24,12 @@ Listado de mis solicitudes
 
 - **Slug:** listado
 - **Tipo:** listado
-- **Qué muestra:** las solicitudes del alumno conectado con su estado, en lectura.
+- **Qué muestra:** las solicitudes del alumno conectado (para el Familiar, las de los alumnos a su cargo) con su estado, en lectura.
 - **Se abre desde:** es la vista de entrada de la pantalla.
 
 ### Propiedades
 
-- **Columnas (en orden):** tipo de certificado, fecha de solicitud, estado
+- **Columnas (en orden):** centro, tipo de certificado, fecha de solicitud, estado
 - **Ordenación por defecto:** por fecha de solicitud, descendente (las más recientes primero)
 - **Búsqueda / filtros:** no
 - **Al pulsar una fila abre:** el formulario de solicitud (en solo lectura)
@@ -47,7 +47,7 @@ Listado de mis solicitudes
 
 - **Slug:** formulario
 - **Tipo:** formulario
-- **Qué muestra:** el alta de una solicitud eligiendo el tipo de certificado y aportando documentos adjuntos. Tras enviarla, queda en solo lectura.
+- **Qué muestra:** el alta de una solicitud eligiendo el centro y el tipo de certificado y aportando documentos adjuntos. Tras enviarla, queda en solo lectura.
 - **Se abre desde:** el listado de mis solicitudes, al pulsar «Nueva solicitud» (alta) o al pulsar una fila (solo lectura).
 
 ### Propiedades
@@ -56,21 +56,17 @@ Listado de mis solicitudes
 
 ### Paneles
 
-- **Solicitud** (normal) — tipo de certificado
+- **Solicitud** (normal) — centro, tipo de certificado
 - **Documentos adjuntos** (maestro-detalle → «Listado de documentos adjuntos») — los ficheros aportados a la solicitud
-
-(«tipo de certificado» se elige del catálogo con un selector: es un **campo** del panel, no una vista de esta pantalla —el catálogo de tipos tiene su propia pantalla en otro sitio—. Solo «Documentos adjuntos», por ser **maestro-detalle**, es una vista del árbol.)
 
 ### Botones
 
 - **Enviar** — Registra la solicitud, que queda en estado PENDIENTE.
+- **Sin Guardar ni Borrar** una vez enviada — el detalle es de solo lectura.
 
 ### Reglas de UI
 
-- RUI-mis-solicitudes-formulario-001 — Al crear una solicitud, el alumno se rellena con el usuario actual
-  - disparador: al crear
-  - condición: Siempre
-- RUI-mis-solicitudes-formulario-002 — Con la solicitud ya enviada, el panel «Documentos adjuntos» se muestra en solo lectura (los documentos solo se aportan durante el alta)
+- RUI-mis-solicitudes-formulario-001 — Con la solicitud ya enviada, el panel «Documentos adjuntos» se muestra en solo lectura (los documentos solo se aportan durante el alta)
   - disparador: al cargar
   - condición: la solicitud ya está creada (no es un alta en curso)
 
@@ -113,7 +109,7 @@ Listado de mis solicitudes
 
 ### Botones
 
-*(sin botones)*
+- **Sin Guardar ni Borrar** una vez enviada la solicitud — el adjunto es de solo lectura (solo se descarga).
 
 ### Reglas de UI
 
@@ -122,4 +118,7 @@ Listado de mis solicitudes
   - condición: Siempre
 - RUI-mis-solicitudes-formulario-adjunto-002 — Al añadir un adjunto, el contenido se marca como obligatorio
   - disparador: continuo
+  - condición: Siempre
+- RUI-mis-solicitudes-formulario-adjunto-003 — Al añadir un adjunto, su solicitud queda fijada con la solicitud desde cuyo formulario se abre
+  - disparador: al crear
   - condición: Siempre

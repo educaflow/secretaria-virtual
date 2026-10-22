@@ -9,7 +9,6 @@ template: <nombre de la carpeta de la plantilla activa sin el prefijo `template-
 
 # Objetivo
 
-<!-- Una sola frase: qué permite hacer el trámite y a quién. Nada más. -->
 <Una frase con lo que permite hacer el trámite y a quién.>
 
 # El trámite
@@ -39,8 +38,7 @@ template: <nombre de la carpeta de la plantilla activa sin el prefijo `template-
 | <PERFIL> | <qué hace en este trámite: qué aporta, qué revisa o qué decide> | <tipo de usuario o cargo del centro> |
 | <PERFIL> | <qué hace> | <tipo de usuario o cargo del centro> |
 
-<!-- Repite una fila por cada perfil que use algún estado del trámite. Un perfil sin nadie que lo
-     ostente deja su estado inalcanzable. Si un perfil de la lista no se usa, no lo declares. -->
+<!-- Un perfil sin nadie que lo ostente deja su estado inalcanzable. -->
 
 Además de los perfiles anteriores, <describe qué ve cualquier otro usuario con acceso al expediente: por defecto, cualquier perfil distinto del que tiene el turno ve el estado en solo consulta>.
 
@@ -53,10 +51,13 @@ Además de los perfiles anteriores, <describe qué ve cualquier otro usuario con
 
 - ESC-001 — <Nombre corto>:
   1. <El actor inicia sesión con una cuenta concreta de los datos de demo.>
-  2. <Crea el expediente del trámite y llega al estado que se quiere probar, paso a paso.>
-  3. <Rellena cada dato con su valor concreto.>
-  4. <Pulsa el botón concreto.>
-  5. <El sistema responde: el mensaje literal y/o el estado al que queda el expediente.>
+  2. <Abre la lista de trámites.>
+  3. <Elige el trámite.>
+  4. <Pulsa crear un expediente nuevo.>
+  5. <Lleva el expediente, un paso por interacción, por cada estado intermedio hasta el que se prueba, cerrando e iniciando sesión cuando cambia el actor.>
+  6. <Rellena los datos del formulario, cada uno con su valor concreto.>
+  7. <Pulsa el botón concreto.>
+  8. <El sistema responde: el mensaje literal y/o el estado al que queda el expediente.>
 - ESC-002 — <Nombre corto>:
   1. …
   4. Si <condición>: <el sistema hace esto>.
@@ -71,9 +72,9 @@ Además de los perfiles anteriores, <describe qué ve cualquier otro usuario con
 
 <!-- El ciclo de vida vive entero en estados.md. Aquí solo el resumen y la tabla de enlaces. -->
 
-- **Estado en el que nace el expediente:** <ESTADO> (fase <FASE>)
-- **Estados que cierran el expediente:** <ESTADO>, <ESTADO>
-- **Desde qué estado se puede borrar el expediente:** <ESTADO> | <desde ninguno>
+- **Estado en el que nace el expediente:** <FASE> / <ESTADO>
+- **Estados que cierran el expediente:** <FASE> / <ESTADO>, <FASE> / <ESTADO>
+- **Desde qué estado se puede borrar el expediente:** <FASE> / <ESTADO> | <desde ninguno>
 
 El ciclo de vida completo —fases, estados, acciones, comprobaciones, efectos y transiciones— está en [estados.md](./estados.md).
 
@@ -91,15 +92,11 @@ El ciclo de vida completo —fases, estados, acciones, comprobaciones, efectos y
 
 # Documentos
 
-<!-- Si el trámite no genera ningún documento, escribe la frase y omite el enlace. -->
-
 El trámite genera <N> documento(s). Su contenido, cuándo se genera cada uno, quién lo firma y si se registra está en [documentos.md](./documentos.md).
 
 <!-- Si no genera ninguno: «Este trámite no genera ningún documento.» y NO se crea documentos.md. -->
 
 # Registros de entrada y salida, y notificaciones
-
-<!-- Qué queda constancia oficial de que entró o salió del centro, y qué avisos se envían. -->
 
 - **Registros de entrada:** <en qué momento del trámite se registra oficialmente la entrada de documentación, con qué documento principal y con qué anexos> | *(ninguno)*
 - **Registros de salida:** <en qué momento se registra oficialmente la salida, con qué documento y con qué anexos> | *(ninguno)*

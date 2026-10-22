@@ -11,13 +11,13 @@ El trámite en sí (el `TramiteInstance.xml` padre) es de `k-tramite`.
 **MUST NOT** tocar el motor (`subsystem/tramitador`) desde una tarea de un trámite (`subsystem/tramitador/CLAUDE.md`).
 
 **Convención de los ejemplos**: trámite **inventado** —code `MiTramite`, carpeta `tramites/mi_tramite/`, versión `v1/`, entidad `MiTramiteV1`— con las dos fases comunes `ENTRADA` y `VERIFICACION` (§1.2) y una tercera propia, `RESOLUCION`.
-Sustituye `MiTramite` y `mi_tramite/v1` por los reales; la versión **no** tiene por qué colgar directamente del trámite (`recetas/versionado.md`).
+La versión **no** tiene por qué colgar directamente del trámite (`recetas/versionado.md`).
 
 ## Ficheros de este skill
 
 | Fichero | Cuándo leerlo |
 |---------|-----------|
-| `modelo.md` | El `domains.xml` del tipo (uno para todas las fases): `extends="Expediente"` o `extends="ExpedienteResoluble"` (base de `tramites/shared/expedienteresoluble/`, para trámites con resolución firmada), campos heredados y comunes, personas, enums versionados, campos `MetaFile` |
+| `modelo.md` | El `domains.xml` del tipo (uno para todas las fases): `extends="ExpedienteResoluble"` (base de `tramites/shared/expedienteresoluble/`) en todo tipo con las fases comunes y `Expediente` solo en los que no las tienen, campos heredados y comunes, personas, enums versionados, campos `MetaFile` |
 | `phaseeventmanager.md` | El `InitialEventManagerImpl` (alta) y el `PhaseEventManagerImpl` de cada fase: `trigger*`/`onEnter*`, API de `EventContext` |
 | `eventos-sistema.md` | Cómo se dispara un **evento de sistema** desde el servidor (`requestData`, perfil, `uidEstado`): cuando el tipo declare `systemEvents` o haya que disparar un evento desde un callback |
 | `acciones-evento.md` | El **catálogo de acciones** de un evento (PDF, registros de entrada/salida, firmas, correos, otros subsistemas): cuando un `trigger*` deba hacer una de ellas |
@@ -92,7 +92,7 @@ La única excepción es `tramites/prueba` (`RECEPCION`/`TRAMITACION`): **MUST NO
 
 - Lógica común (en `tramites/shared/`, exige `ExpedienteResoluble`) → `recetas/presentacion.md` §1.1; sus reglas de validación, en el validador de cada tipo → `validator-fases-comunes.md`.
 - Paneles comunes → `vistas-fases-comunes.md`.
-- Se queda en cada tipo (no hay herencia ni includes entre tipos): las dos `<fase>` del XML, la declaración de los campos, los `trigger*` (finos: delegan en lo común y hacen su `updateState`, porque cada tipo solo puede nombrar su propio `States`), los `getForState…InEvent…`, y los `<form state>` con sus botones y sus acciones `exp-<Code>-…`.
+- Se queda en cada tipo (no hay herencia ni includes entre tipos): las dos `<fase>` del XML, la declaración de sus campos propios (los comunes se heredan de `ExpedienteResoluble`, `modelo.md` §1), los `trigger*` (finos: delegan en lo común y hacen su `updateState`, porque cada tipo solo puede nombrar su propio `States`), los `getForState…InEvent…`, y los `<form state>` con sus botones y sus acciones `exp-<Code>-…`.
 - **MUST NOT** copiar a un tipo la lógica que ya está en `tramites/shared/expedienteresoluble`: CPD rompe el build si dos trámites repiten código.
 - Un tipo nuevo copia `entrada/` y `verificacion/` de uno existente → `recetas/copiar-fase.md`.
 
@@ -233,7 +233,7 @@ Tag opcional `<acl>` (hermano de `<fases>`): perfiles que da **este** tipo en to
     </acl>
 ```
 
-- **SHOULD** usarse el `<acl>` del trámite cuando el perfil no dependa de la versión: el del tipo hay que repetirlo en cada versión nueva.
+- Usa el `<acl>` del trámite cuando el perfil no dependa de la versión: el del tipo hay que repetirlo en cada versión nueva.
 
 ### 2.1 Reglas de `<fase>` y `<state>`
 
@@ -321,7 +321,7 @@ El build genera de cada `TipoExpedienteInstance.xml` la clase `<paquete base>.St
 - Que el validador pida los datos del interesado cuando el trámite admite representación o papel → `modelo.md` §2.1.
 - Lo que en una expresión Groovy depende de los **datos** → `documentos/test-p1.md`.
 - Que el nombre de campo de firma del `trigger*` y de la `<action-method>` de AutoFirma sea un `campoFirma` del documento → `documentos/campo-firma.md`.
-- Que el tipo empiece por las dos fases comunes (§1.2) y declare los campos comunes con sus nombres exactos: un panel común sobre un campo no declarado pinta vacío.
+- Que el tipo empiece por las dos fases comunes (§1.2).
 - Que las claves del `requestData` de un evento de sistema sean campos de la entidad con reglas en su validador (§2.1): la que no lo es se ignora en silencio.
 - Que lo que pinta cada form tenga sentido: hay que navegar por todos los estados con los usuarios de cada perfil.
 

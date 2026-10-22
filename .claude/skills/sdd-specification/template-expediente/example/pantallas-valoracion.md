@@ -19,22 +19,22 @@
 
 #### Reglas de pantalla
 
-- RUI-PENDIENTE_VALORACION-TRAMITADOR-001 — El motivo de la denegación solo se muestra cuando el sentido de la valoración es «Denegar el préstamo»
+- RUI-VALORACION-PENDIENTE_VALORACION-TRAMITADOR-001 — El motivo de la denegación solo se muestra cuando el sentido de la valoración es «Denegar el préstamo»
   - disparador: continuo
   - condición: el sentido de la valoración es «Denegar el préstamo»
-- RUI-PENDIENTE_VALORACION-TRAMITADOR-002 — El motivo de la denegación se marca como obligatorio cuando el sentido de la valoración es «Denegar el préstamo»
+- RUI-VALORACION-PENDIENTE_VALORACION-TRAMITADOR-002 — El motivo de la denegación se marca como obligatorio cuando el sentido de la valoración es «Denegar el préstamo»
   - disparador: continuo
   - condición: el sentido de la valoración es «Denegar el préstamo»
-- RUI-PENDIENTE_VALORACION-TRAMITADOR-003 — El texto de qué hay que corregir solo se muestra cuando el sentido de la valoración es «Pedir que se corrija»
+- RUI-VALORACION-PENDIENTE_VALORACION-TRAMITADOR-003 — El texto de qué hay que corregir solo se muestra cuando el sentido de la valoración es «Pedir que se corrija»
   - disparador: continuo
   - condición: el sentido de la valoración es «Pedir que se corrija»
-- RUI-PENDIENTE_VALORACION-TRAMITADOR-004 — El texto de qué hay que corregir se marca como obligatorio cuando el sentido de la valoración es «Pedir que se corrija»
+- RUI-VALORACION-PENDIENTE_VALORACION-TRAMITADOR-004 — El texto de qué hay que corregir se marca como obligatorio cuando el sentido de la valoración es «Pedir que se corrija»
   - disparador: continuo
   - condición: el sentido de la valoración es «Pedir que se corrija»
-- RUI-PENDIENTE_VALORACION-TRAMITADOR-005 — El sentido de la valoración se marca como obligatorio
+- RUI-VALORACION-PENDIENTE_VALORACION-TRAMITADOR-005 — El sentido de la valoración se marca como obligatorio
   - disparador: continuo
   - condición: Siempre
-- RUI-PENDIENTE_VALORACION-TRAMITADOR-006 — Al abrir la pantalla, el sentido de la valoración aparece sin ninguna opción elegida, para que la decisión sea siempre explícita
+- RUI-VALORACION-PENDIENTE_VALORACION-TRAMITADOR-006 — Al abrir la pantalla, el sentido de la valoración aparece sin ninguna opción elegida, para que la decisión sea siempre explícita
   - disparador: al abrir la pantalla
   - condición: Siempre
 
@@ -48,7 +48,7 @@
 - **Qué puede rellenar:** *(nada: toda la pantalla es de solo consulta)*
 - **Documentos que se le muestran:** el justificante de presentación, incrustado en la pantalla; la solicitud firmada, como descarga. Es aquí donde el alumno consulta su justificante: el trámite no tiene ningún estado dedicado a enseñárselo.
 - **Botones:**
-  - **«Salir»** — cierra el expediente y vuelve al listado, sin cambiar nada.
+  - **«Salir»** — sale del expediente y vuelve al listado, sin cambiar nada.
 
 #### Reglas de pantalla
 
@@ -71,10 +71,10 @@ Este estado cierra el expediente y nadie tiene el turno en él, así que solo ti
 - **Qué puede rellenar:** *(nada: toda la pantalla es de solo consulta)*
 - **Documentos que se le muestran:** la resolución de denegación, incrustada en la pantalla.
 - **Botones:**
-  - **«Salir»** — cierra el expediente y vuelve al listado, sin cambiar nada.
+  - **«Salir»** — sale del expediente y vuelve al listado, sin cambiar nada.
 
 #### Reglas de pantalla
 
-- RUI-DENEGADO-GENERICA-001 — Al abrir la pantalla se informa de que el expediente está cerrado y de que ya no se puede hacer nada sobre él
+- RUI-VALORACION-DENEGADO-GENERICA-001 — Al abrir la pantalla se informa de que el expediente está cerrado y de que ya no se puede hacer nada sobre él
   - disparador: al abrir la pantalla
   - condición: Siempre

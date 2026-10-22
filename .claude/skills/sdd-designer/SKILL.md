@@ -17,10 +17,7 @@ Eres un **motor de diseño** del pipeline SDD: transformas la especificación fu
 - **MUST NOT** asumir de memoria ningún detalle del diseño.
 - **MUST NOT** nombrar aquí ficheros, identificadores, taxonomías ni validaciones concretas. Únicas excepciones, los contratos fijos del motor: `specification.md`, `design-guidelines.md`, `design.md`, `decisiones.md` y `test-unit-desc.md` (§1.2).
 
-Dos modos, decididos en la Fase 0 (§4.4) según exista o no `design/design.md`:
-
-- **Generar/Regenerar** (sin `design/design.md`): Fases 1-10 del Outline.
-- **Revisar/Modificar** (§15; con `design/design.md`): **no regenera**; aplica los cambios puntuales que pida el usuario y pasa los bucles criticar/corregir y verificar/corregir preservando las ediciones manuales.
+Dos modos, decididos en la Fase 0 (§4.4): **Generar/Regenerar** (sin `design/design.md`; Fases 1-10) y **Revisar/Modificar** (§15; con `design/design.md`: **no regenera**, aplica los cambios pedidos y pasa los bucles preservando las ediciones manuales).
 
 ---
 
@@ -44,7 +41,7 @@ You **MUST** consider the user input before proceeding (if not empty). Argumento
 1. **Fase 0 — Localizar** la iniciativa, su `specification.md`, las guías opcionales, y **decidir el modo** (§4.4).
 2. **Fase 1 — Cargar** `<plantilla-activa>/README.md` y resolver las rutas de entrada de los subagentes. (Ambos modos.)
 3. **Fase 2 — Diseñar**: 5 diseñadores en paralelo con el modelo más capaz; cada uno escribe primero `decisiones.md` y luego su diseño en `design_<n>/`. (Solo Generar.)
-4. **Fase 3 — Elegir**: torneo del juez (ganador acumulado vs siguiente), por **calidad** entre los que cumplen (`k-code-quality/disenyo.md`), desempate por `decisiones.md`, justificando y mostrando cada comparación. (Solo Generar.)
+4. **Fase 3 — Elegir**: torneo del juez (ganador acumulado vs siguiente), por **calidad** entre los que cumplen (rasero de calidad de la plantilla, §2.5), desempate por `decisiones.md`, justificando y mostrando cada comparación. (Solo Generar.)
 5. **Fase 4 — Seleccionar**: renombrar el ganador a `design/`, mover `log_best.txt`, borrar el resto. (Solo Generar.)
    - **§8.1 — Aplicar erratas a la especificación**: el editor-especificación aplica los `PENDIENTE` de `design/decisiones.md`; se repite tras cada corrector (§8.1).
 6. **Fase 5 — Enriquecer y sanear**: el enriquecedor reporta, desde `log_best.txt`, las ventajas de los descartados que faltan y los defectos que el juez atribuyó al ganador y persisten; un corrector las aplica. (Solo Generar.)
@@ -55,23 +52,23 @@ You **MUST** consider the user input before proceeding (if not empty). Argumento
 11. **Fase 10 — Cerrar** con mensaje al usuario y handoff a `/sdd-implementer`.
 12. **§15 — Modo Revisar/Modificar**: ruta alternativa desde la Fase 0.
 
-**STOP conditions** (el detalle, en la sección que cita cada una):
+**STOP conditions** (el detalle, en la sección que cita cada una; tokens → `agent_docs/sdd-workflow.md` §«Tokens de parada»):
 
-- Plantilla activa sin `README.md` (§5) → **ERROR**.
-- `--template-dir=` a una `template-*/` interna que no corresponde, o `template:` que no resuelve a carpeta (§2.2) → **ERROR**: **MUST NOT** mezclarse plantillas.
-- `template: external` sin `--template-dir=` (§2.2) → **ERROR** pidiéndolo.
-- `specification.md` sin `type: specification` (§4.1) → **ERROR**.
-- Sin ruta y sin iniciativa con `specification.md` en `.sdd/drafts/` (§4.2) → **STOP** y pide una ruta.
-- Existe `design-guidelines.md` y llegan guías por el prompt en Generar/Regenerar (§4.3) → **ERROR** sin tocar nada.
-- `design-guidelines.md` sin `type: design-guidelines` (§5) → **ERROR**.
-- Existe `design/design.md` (§4.4) → **STOP** y pregunta Regenerar vs Revisar/Modificar.
-- En Revisar/Modificar, `design.md` sin `type: design` o con `template:` distinto de `{template}` (§15) → **ERROR**.
-- Ningún diseñador produjo una `design_<n>/` válida (§6) → **ERROR**.
-- Juez sin `GANADOR: design_<n>` válido tras 1 reintento (§7) → **STOP** y muestra el problema.
-- Editor-especificación devuelve alguna línea `RECHAZADO:` (§8.1) → **STOP** y muéstralas. **MUST NOT** seguir diseñando sobre una spec que no dice lo que el diseño supone.
-- Editor-especificación sin `APLICADO: <n>` ni `RECHAZADO:` tras 1 reintento (§8.1) → **STOP** y muestra su respuesta.
-- 4ª ronda de la Fase 6 con alguna crítica `BLOCKING` (§10) → **STOP**. (Sin `BLOCKING` no es STOP.)
-- 10 iteraciones de la Fase 7 (§11) o de la Fase 9 (§13) sin `OK-CORRECTO` → **STOP** mostrando los JSONL residuales.
+- Plantilla activa sin `README.md` (§5) → `ERROR:`.
+- `--template-dir=` a una `template-*/` interna que no corresponde, o `template:` que no resuelve a carpeta (§2.2) → `ERROR:`: **MUST NOT** mezclarse plantillas.
+- `template: external` sin `--template-dir=` (§2.2) → `ERROR:` pidiéndolo.
+- `specification.md` sin `type: specification` (§4.1) → `ERROR:`.
+- Sin ruta y sin iniciativa con `specification.md` en `.sdd/drafts/` (§4.2) → `ERROR:` pidiendo una ruta.
+- Existe `design-guidelines.md` y llegan guías por el prompt en Generar/Regenerar (§4.3) → `ERROR:` sin tocar nada.
+- `design-guidelines.md` sin `type: design-guidelines` (§5) → `ERROR:`.
+- Existe `design/design.md` (§4.4) → pregunta Regenerar vs Revisar/Modificar; en modo subagente, `BLOCKED: design/ ya existe`.
+- En Revisar/Modificar, `design.md` sin `type: design` o con `template:` distinto de `{template}` (§15) → `ERROR:`.
+- Ningún diseñador produjo una `design_<n>/` válida (§6) → `ERROR:`.
+- Juez sin `GANADOR: design_<n>` válido tras 1 reintento (§7) → `BLOCKED:` con su respuesta.
+- Editor-especificación devuelve alguna línea `SPEC-ERROR:` (§8.1) → `SPEC-ERROR:` con esas líneas. **MUST NOT** seguir diseñando sobre una spec que no dice lo que el diseño supone.
+- Editor-especificación sin `APLICADO: <n>` ni `SPEC-ERROR:` tras 1 reintento (§8.1) → `BLOCKED:` con su respuesta.
+- 4ª ronda de la Fase 6 con alguna crítica `BLOCKING` (§10) → `STOP-LIMIT:`. (Sin `BLOCKING` no se para.)
+- 10 iteraciones de la Fase 7 (§11) o de la Fase 9 (§13) sin `OK-CORRECTO` → `STOP-LIMIT:` con los JSONL residuales.
 
 ---
 
@@ -137,9 +134,9 @@ Logs de orquestación del motor, en la carpeta de salida (no son contenido de di
 
 **Carpeta de plantillas activa.** El skill trae una carpeta `template-<nombre>/` por tipo de artefacto y **no conoce sus nombres** (tipo nuevo = carpeta nueva, sin tocar este skill). Las plantillas **MUST NOT** mezclarse. Resolución, **antes** de cargar el contrato (Fase 1):
 
-1. `--template-dir=<ruta>` explícito → esa carpeta. **ERROR** si apunta a otra `template-*/` interna **distinta** de la que declara la iniciativa, o a **cualquier** interna cuando declara `template: external`. `{template}` con el flag: `<nombre>` si la ruta es una `template-<nombre>/` interna; si es externa, el `template:` de la spec cuando lo declara y `external` cuando no.
-2. Sin flag → clave `template:` del frontmatter de `specification.md` → `template-<valor>/`. Si la clave falta → `AskUserQuestion` con una opción por carpeta `template-*/` del skill. El valor (de la spec o el elegido) es **`{template}`**: el motor lo pasa a los subagentes y lo hereda `design.md` (paso 4). Si `template-<valor>/` no existe → **ERROR** indicando las disponibles o que se pase `--template-dir=`.
-3. **`template: external`**: la plantilla activa **solo** viene de `--template-dir=`, apuntando a la carpeta externa que corresponda a **este** skill. Sin flag → **ERROR** pidiéndolo; **MUST NOT** preguntar la plantilla, **MUST NOT** caer a una interna y **MUST NOT** buscar `template-external/`.
+1. `--template-dir=<ruta>` explícito → esa carpeta. `ERROR:` si apunta a otra `template-*/` interna **distinta** de la que declara la iniciativa, o a **cualquier** interna cuando declara `template: external`. `{template}` con el flag: `<nombre>` si la ruta es una `template-<nombre>/` interna; si es externa, el `template:` de la spec cuando lo declara y `external` cuando no.
+2. Sin flag → clave `template:` del frontmatter de `specification.md` → `template-<valor>/`. Si la clave falta → `AskUserQuestion` con una opción por carpeta `template-*/` del skill. El valor (de la spec o el elegido) es **`{template}`**: el motor lo pasa a los subagentes y lo hereda `design.md` (paso 4). Si `template-<valor>/` no existe → `ERROR:` indicando las disponibles o que se pase `--template-dir=`.
+3. **`template: external`**: la plantilla activa **solo** viene de `--template-dir=`, apuntando a la carpeta externa que corresponda a **este** skill. Sin flag → `ERROR:` pidiéndolo; **MUST NOT** preguntar la plantilla, **MUST NOT** caer a una interna y **MUST NOT** buscar `template-external/`.
 4. **Herencia hacia abajo**: `design.md` lleva `template: {template}` copiado verbatim (incluido `external`). **MUST NOT** sustituirse por la ruta del `--template-dir`: no designa nada en los skills posteriores.
 
 `<plantilla-activa>/README.md` denota el `README.md` de la carpeta así resuelta.
@@ -164,6 +161,8 @@ Logs de orquestación del motor, en la carpeta de salida (no son contenido de di
 
 El **editor-especificación** (§8.1) es un rol del motor que **no** lee el README. Los README **MUST NOT** delimitarlo.
 
+**REQUIRED — perfil y rasero.** El README **MUST** declarar una sección «Perfil del rol» con el perfil («experto en …») de cada uno de los nueve roles y, si la plantilla exige un rasero de calidad del diseño (§2.5), una sección «Rasero de calidad» que diga qué lee cada rol.
+
 **REQUIRED — la tabla de lentes.** El README **MUST** declarar los críticos en una tabla markdown cuya **primera columna se titula exactamente `Lente`**, una fila por crítico, nombre en kebab-case entre backticks; las demás columnas dicen qué rasero carga (skills, ficheros, código real) y qué busca.
 
 - El motor extrae de la tabla **solo los nombres** (`{lentes}`, §5 paso 3); el resto de la fila lo lee el propio crítico.
@@ -173,12 +172,15 @@ El **editor-especificación** (§8.1) es un rol del motor que **no** lee el READ
 
 ### 2.3 Orquestación de subagentes
 
-- **Diseñadores** en paralelo (§6); **MUST NOT** usar `AskUserQuestion`. No devuelven `=== DUDAS ===` (desviación deliberada de k-skill §6.8): las suposiciones quedan en `decisiones.md`, que el humano ya lee en la salida.
-- **Críticos** de una misma ronda en paralelo (§10); tampoco `AskUserQuestion` ni `=== DUDAS ===`: una duda se reporta como crítica.
+- **Diseñadores** en paralelo (§6). No devuelven `=== DUDAS ===` (desviación deliberada de k-skill `estilo.md` §6.8): las suposiciones quedan en `decisiones.md`, que el humano ya lee en la salida.
+- **Críticos** de una misma ronda en paralelo (§10); tampoco `=== DUDAS ===`: una duda se reporta como crítica.
 - **Juez**, **enriquecedor**, **verificador**, **corrector**, **editor-especificación**, **test-unitarios**, **verificador-test-unitarios** y **corrector-test-unitarios**: de uno en uno.
-- Sin modo subagente propio (desviación deliberada de k-skill §6.10.4): bajo `/sdd`, su ejecutor convierte `AskUserQuestion` y `STOP` en `DECISION-REQUERIDA`.
+- Modo subagente → `agent_docs/sdd-workflow.md` §«Modo subagente».
+- Cada prompt de subagente empieza por las reglas comunes → `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes»; los prompts solo añaden lo propio del rol.
 - **MUST NOT** usar `run_in_background`.
+- **Prompts de los roles**: cada fase nombra su `prompts/<rol>.md` y cuándo cargarlo; se lo pasas al subagente **por ruta** (tú no lo lees) junto con las **rutas comunes** —`{ruta de <plantilla-activa>/README.md}`, `{ruta de specification.md}`, `{ruta de design-guidelines.md}` (solo si existe) e `{iniciativa}`— más los valores propios que indique la fase.
 - Cada rol responde con un **token literal** (definido en su fase) que el skill compara por literal exacto. Los correctores (§9, §10, §11, §13) cierran con `CORREGIDO`: el motor **no ramifica** sobre él, solo comprueba que llegó y continúa.
+- **REQUIRED — perfil del rol.** Cada prompt pide al subagente el perfil («experto en …») que declare `<plantilla-activa>/README.md` §«Perfil del rol»: el motor **MUST NOT** fijarlo.
 - **REQUIRED — modelo de diseñadores, juez y críticos.** Lanza los **5 diseñadores**, **cada comparación del juez** y **cada crítico** con `model` fijado al modelo más capaz disponible (el del orquestador o superior). **MUST NOT** dejar que caigan en un modelo rápido o pequeño (ni por omisión ni por un default de subagentes más bajo). El resto de roles puede heredar el default.
 
 ### 2.4 Confinamiento de escritura — nunca fuera de la carpeta de la iniciativa
@@ -188,18 +190,18 @@ El **editor-especificación** (§8.1) es un rol del motor que **no** lee el READ
 - **Única excepción — la spec.** Solo el **editor-especificación** (§8.1) edita `specification.md` y sus enlazados, y solo para las erratas `PENDIENTE` de `decisiones.md` (§2.6). El resto de roles **MUST NOT** tocarla: proponen, no editan.
 - Escrituras del motor fuera del contenido de diseño: sus logs (§1.2), `mv`/`rm` de `design_<n>/`, `design/` y `log_best.txt` (§6, §8), crear `design-guidelines.md` desde el prompt (§4.3) y añadir `template:` a `design.md` cuando falta (§15). Nada más.
 
-- ✅ CORRECTO: el diseño necesita `correos.reintentos.max=3` → se documenta como propiedad a añadir en el fichero de diseño que la plantilla destine a configuración.
-- ❌ INCORRECTO: un subagente edita `src/main/resources/axelor-config.properties` (es trabajo de `/sdd-implementer`)
+- ✅ CORRECTO: el diseño necesita una propiedad nueva `<clave>=<valor>` → se documenta como propiedad a añadir en el fichero de diseño que la plantilla destine a configuración.
+- ❌ INCORRECTO: un subagente edita `src/<fichero-de-configuración>` (es trabajo de `/sdd-implementer`)
 
 ### 2.5 Calidad del diseño — pensar antes de escribir y elegir por calidad
 
 1. **El diseñador piensa antes de escribir**: `decisiones.md` con las decisiones difíciles, **al menos dos alternativas** por decisión con su coste, la elegida y por qué, y qué tendrá que recordar el siguiente desarrollador.
-2. **El juez mide calidad, no solo cumplimiento**: entre los que cubren la spec gana el que mejor pasa la **prueba del segundo desarrollador** (`k-code-quality/disenyo.md`, más sus reglas de clases —SOLID— y de métodos): menos piezas, cada decisión con un solo dueño, ninguna regla que se calle confiando en otra, ramas que cubren todos los casos, patrones nuevos declarados. La completitud es condición de entrada; la calidad decide; desempata comparar los `decisiones.md` (§7).
-3. **El enriquecedor no hereda complejidad**: descarta las ventajas de los descartados que añadan un olor de `disenyo.md` (§9).
-4. **Los críticos atacan la calidad**, una lente cada uno, cargan **solo su rasero** y van en paralelo (§10); una lente mira **el todo** (el diseño frente al resto del proyecto). El **verificador** (§11) queda solo para el **cumplimiento**: **MUST NOT** buscar olores.
+2. **El juez mide calidad, no solo cumplimiento**: entre los que cubren la spec gana el que mejor pasa la **prueba del segundo desarrollador** del rasero de calidad: menos piezas, cada decisión con un solo dueño, ninguna regla que se calle confiando en otra, ramas que cubren todos los casos, patrones nuevos declarados. La completitud es condición de entrada; la calidad decide; desempata comparar los `decisiones.md` (§7).
+3. **El enriquecedor no hereda complejidad**: descarta las ventajas de los descartados que añadan un olor del rasero de calidad (§9).
+4. **Los críticos atacan la calidad**, una lente cada uno, cargan **solo su rasero** y van en paralelo (§10); las lentes las declara la plantilla (§2.2). El **verificador** (§11) queda solo para el **cumplimiento**: **MUST NOT** buscar olores.
 5. **Corregir no complica**: una crítica **MUST** decir qué quitar, fundir, mover o sustituir; los correctores **MUST NOT** resolver añadiendo piezas si se resuelve modificando las existentes.
 
-Rasero común: `k-code-quality` (`disenyo.md` para todos; sus reglas de clases y de métodos para el juez y la lente que la plantilla dedique a ello).
+Rasero de calidad: lo declara `<plantilla-activa>/README.md` §«Rasero de calidad» (qué lee cada rol); el motor **MUST NOT** nombrarlo.
 
 ### 2.6 Erratas de la especificación — se corrigen en la spec, sin volver atrás
 
@@ -210,6 +212,7 @@ Una **errata pequeña** de la spec la corrige el designer en la propia spec y si
 - **Quién la propone**: el diseñador (§6) y los correctores (§9, §10, §11, §15), como una decisión `D<k>` con `**Cambio en la especificación:** PENDIENTE — …` (plantilla en `prompts/disenador.md`), diseñando **como si la spec ya estuviera corregida**.
 - **Quién la aplica**: solo el **editor-especificación** (§8.1), sobre el `design/` ganador y tras cada corrector; la pasa a `APLICADO`. Los 5 diseñadores **MUST NOT** editar la spec.
 - **Quién la juzga**: el juez (§7) cuenta la errata bien justificada como cumplimiento y cambiar la spec por comodidad o más allá de una errata como **incumplimiento**.
+- **Tokens**: la errata pequeña es `SPEC-ERRATA` y viaja como decisión `D<k>` de `decisiones.md`, nunca como respuesta de un subagente; la que el editor rechaza (no es pequeña) es `SPEC-ERROR` y para el skill (§8.1). `PENDIENTE`/`APLICADO`/`RECHAZADO` son solo valores del campo de `decisiones.md`.
 
 - ✅ CORRECTO: una regla exige formato DNI en un campo que otra parte de la spec admite para extranjeros → decisión `D3` con `**Cambio en la especificación:** PENDIENTE — <fichero-de-la-spec> § <id-regla-del-spec>: dice «formato DNI»; debe decir «formato DNI solo si el tipo de documento es DNI». Motivo: contradice <id-del-spec-que-admite-extranjeros>.`
 - ❌ INCORRECTO: el diseñador edita `specification.md` desde su `design_<n>/` (los 5 corren en paralelo y se pisan; se aplicaría la errata de un diseño que puede perder)
@@ -223,26 +226,25 @@ Una **errata pequeña** de la spec la corrige el designer en la propia spec y si
 
 ## 4. Fase 0 — Localizar la iniciativa y decidir modo
 
-`{iniciativa}` denota en todo el skill (prompts y comandos) la ruta de la carpeta que contiene `specification.md`, ya resuelta: bajo `.sdd/drafts/` por defecto o bajo `--root=` (Apéndice A). Se fija en §4.1 paso 3.
+`{iniciativa}` denota en todo el skill (prompts y comandos) la ruta de la carpeta que contiene `specification.md`, ya resuelta: bajo `.sdd/drafts/` por defecto o bajo `--root=` (Apéndice A). Se fija en §4.1 paso 2.
 
 ### 4.1 Caso 1 — Ruta explícita
 
-1. Leer el fichero.
-2. Validar que el frontmatter contiene `type: specification`. Si falla, detente y muestra:
-   > Error: el fichero `{ruta}` no es una especificación válida. Su frontmatter debe incluir `type: specification`.
+1. Valida que el frontmatter contiene `type: specification`. Si falla → `ERROR:`:
+   > ERROR: el fichero `{ruta}` no es una especificación válida. Su frontmatter debe incluir `type: specification`.
    > Para crear o mejorar una especificación, usa `/sdd-specification`.
-3. `{iniciativa}` = la carpeta que contiene el `specification.md`.
+2. `{iniciativa}` = la carpeta que contiene el `specification.md`.
 
 ### 4.2 Caso 2 — Sin ruta (elección de iniciativa)
 
-1. Listar las subcarpetas de `.sdd/drafts/` cuyo nombre cumple `^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}_`:
+1. Listar las subcarpetas de `.sdd/drafts/` con nombre `YYYY-MM-DD_HH-MM_*`:
    ```bash
    ls -d .sdd/drafts/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]_[0-9][0-9]-[0-9][0-9]_*/ 2>/dev/null
    ```
 2. Quedarte con las que contienen `specification.md`, en orden alfabético; la **última** es la recomendada.
-3. Si no hay ninguna → indica que no hay especificaciones disponibles y pide una ruta. Detente.
+3. Si no hay ninguna → `ERROR: no hay especificaciones en .sdd/drafts/; pasa la ruta de un specification.md`.
 4. `AskUserQuestion` (opciones cerradas): **Usar la última** `{nombre}` (recomendado) o **Elegir otra** (muestra el resto y deja seleccionar).
-5. Leer `specification.md` de la elegida y aplicar §4.1.
+5. Aplica §4.1 al `specification.md` de la elegida.
 
 ### 4.3 Guías de diseño opcionales desde el prompt
 
@@ -258,8 +260,8 @@ El guard §4.4 se evalúa **antes** que este apartado, que **solo** aplica en Ge
    {texto del prompt tal cual}
    ```
    Indica `Guías de diseño guardadas en {ruta}` y sigue con la Fase 1.
-3. Si **ya existe**: detente sin tocar nada:
-   > Error: ya existe `{ruta}`. No se puede pasar guías por el prompt cuando el fichero ya existe — edita el fichero directamente. Razón: una única fuente de verdad y evitar pérdidas.
+3. Si **ya existe** → `ERROR:` sin tocar nada:
+   > ERROR: ya existe `{ruta}`. No se puede pasar guías por el prompt cuando el fichero ya existe — edita el fichero directamente. Razón: una única fuente de verdad y evitar pérdidas.
 4. Sin texto adicional: sigue con la Fase 1.
 
 ### 4.4 Guard: ¿ya existe `design/design.md`? — elección de modo
@@ -267,7 +269,7 @@ El guard §4.4 se evalúa **antes** que este apartado, que **solo** aplica en Ge
 Comprueba si existe `design/design.md` en la iniciativa (una `design/` sin `design.md` cuenta como inexistente).
 
 - No existe → modo **Generar/Regenerar**: §4.3 y luego Fases 1-10.
-- Existe → detente y pregunta con `AskUserQuestion`:
+- Existe → pregunta con `AskUserQuestion` (en modo subagente devuelve, con el formato de §«Modo subagente» de `agent_docs/sdd-workflow.md`, `BLOCKED: design/ ya existe` + `PREGUNTA: ¿Regenerar o Revisar/Modificar el diseño existente?` + `OPCIONES: Regenerar | Revisar/Modificar` + `RECOMENDACIÓN: Revisar/Modificar — preserva las ediciones manuales`):
   1. **Revisar / modificar el diseño existente** (recomendado si se editó a mano o solo quieres cambios puntuales) → §15.
   2. **Regenerar desde la especificación** → §4.3 y la Fase 1; el `design/` actual y los borradores residuales los borra la limpieza previa de la Fase 2 (§6).
 
@@ -281,11 +283,11 @@ Mensaje exacto al usuario:
 
 ## 5. Fase 1 — Cargar el contrato y resolver rutas de entrada
 
-1. **REQUIRED — lee con `Read`** `<plantilla-activa>/README.md` (§2.2): si no existe → **ERROR**. Entiende a alto nivel qué pide a cada rol; **no** memorices su contenido.
+1. **REQUIRED — lee con `Read`** `<plantilla-activa>/README.md` (§2.2): si no existe → `ERROR:`. Entiende a alto nivel qué pide a cada rol; **no** memorices su contenido.
 2. Resuelve las **rutas** de entrada que se pasarán a los subagentes (no su contenido): el README, `specification.md` y `design-guidelines.md` **solo si existe**.
 3. Extrae `{lentes}` de la tabla de lentes del README (§2.2): los nombres de la columna `Lente`, sin backticks, en el orden de la tabla. **LIMIT**: entre 1 y 4; si hay más, usa las 4 primeras y avísalo. Sin tabla → `{lentes}` vacío y la Fase 6 se salta (§10).
-4. Si existe `design-guidelines.md`, valida su frontmatter `type: design-guidelines`; si falta → **ERROR**:
-   > Error: el fichero `{ruta}` no es un fichero de guías de diseño válido. Debe empezar con `---` / `type: design-guidelines` / `---`.
+4. Si existe `design-guidelines.md`, valida su frontmatter `type: design-guidelines`; si falta → `ERROR:`:
+   > ERROR: el fichero `{ruta}` no es un fichero de guías de diseño válido. Debe empezar con `---` / `type: design-guidelines` / `---`.
 
 ---
 
@@ -298,13 +300,13 @@ rm -rf {iniciativa}/design {iniciativa}/design_[0-9]* {iniciativa}/log_best.txt
 
 **CRITICAL**: lanza **exactamente 5 subagentes diseñadores** en una **única respuesta** con 5 invocaciones a `Agent` simultáneas, con `model` según §2.3. **MUST NOT** lanzarlos secuencialmente. Numéralos `n = 1..5`; el diseñador `n` escribe en `design_<n>/` de la iniciativa.
 
-**Prompt de cada subagente diseñador `n`** (igual para los 5 salvo la carpeta), con la plantilla literal de `decisiones.md` y las reglas de su campo «Cambio en la especificación» → `prompts/disenador.md` (cárgalo cuando lances los 5 diseñadores: se lo pasas por ruta, tú no lo lees, junto con los valores de `{ruta de <plantilla-activa>/README.md}`, `{ruta de specification.md}`, `{ruta de design-guidelines.md}` (solo si existe), `{iniciativa}` y `<n>` y `{template}`).
+**Prompt de cada diseñador `n`** (igual para los 5 salvo la carpeta; trae la plantilla literal de `decisiones.md` y las reglas de su campo «Cambio en la especificación») → `prompts/disenador.md` (§2.3; al lanzar los 5), más `<n>` y `{template}`.
 
 Tras los 5, valida las carpetas:
 
 - Una `design_<n>/` es **válida** si existe, tiene contenido **y contiene `decisiones.md`**.
 - Descarta las no válidas: el torneo opera solo sobre las válidas.
-- Si **ninguna** es válida → **ERROR**.
+- Si **ninguna** es válida → `ERROR: ningún diseñador produjo una design_<n>/ válida`.
 
 - ✅ CORRECTO (respuesta del diseñador): `ESCRITO: design_3`
 - ❌ INCORRECTO: `He guardado el diseño 3` (token no parseable), pegar el `design.md` completo en la respuesta (ya está en disco)
@@ -321,9 +323,9 @@ Torneo acumulativo con un subagente **juez** que compara **dos diseños cada vez
 
 Cada invocación es **secuencial**. Con **una** sola carpeta válida no hay torneo: esa es el ganador.
 
-**Prompt del subagente juez** (en cada comparación) → `prompts/juez.md` (cárgalo cuando lances cada comparación del torneo: se lo pasas por ruta, tú no lo lees, junto con los valores de `{ruta de <plantilla-activa>/README.md}`, `{ruta de specification.md}`, `{ruta de design-guidelines.md}` (solo si existe), `{iniciativa}` y `{ganador}` y `design_<i>`).
+**Prompt del juez** → `prompts/juez.md` (§2.3; en cada comparación), más `{ganador}` y `design_<i>`.
 
-Parseo: si falta el token `GANADOR: design_<n>`, no es una de las dos carpetas comparadas, o falta alguno de los cinco bloques `=== … ===` (las dos `VENTAJAS`, los dos `DEFECTOS` y la `JUSTIFICACIÓN`) → **reintenta esa comparación 1 vez**; si vuelve a fallar → **STOP**.
+Parseo: si falta el token `GANADOR: design_<n>`, no es una de las dos carpetas comparadas, o falta alguno de los cinco bloques `=== … ===` (las dos `VENTAJAS`, los dos `DEFECTOS` y la `JUSTIFICACIÓN`) → **reintenta esa comparación 1 vez**; si vuelve a fallar → `BLOCKED: el juez no devolvió un veredicto válido` con su respuesta.
 
 **REQUIRED — mostrar y registrar.** Tras cada comparación válida, antes de seguir el torneo, el skill **MUST**:
 
@@ -375,14 +377,14 @@ Pasos:
    ```
    (Con `--out=`, el `decisiones.md` de esa carpeta.) Si da `0`, sigue con la fase que tocara.
 2. **Lanza el subagente editor-especificación** (uno solo).
-3. Si la respuesta no empieza por `APLICADO:` y no tiene ninguna línea `RECHAZADO:` → **reintenta 1 vez**; si vuelve a fallar → **STOP** y muestra la respuesta.
+3. Si la respuesta no empieza por `APLICADO:` y no tiene ninguna línea `SPEC-ERROR:` → **reintenta 1 vez**; si vuelve a fallar → `BLOCKED: el editor-especificación no devolvió APLICADO` con su respuesta.
 4. **Muestra al usuario** su respuesta (aplicadas y, si las hay, rechazadas).
-5. Si alguna línea empieza por `RECHAZADO:` → **STOP** mostrando esas líneas y diciendo que ese cambio se decide con `/sdd-specification`. Si no, sigue con la fase que tocara.
+5. Si alguna línea empieza por `SPEC-ERROR:` → para con `SPEC-ERROR: <D-k rechazadas> — se decide con /sdd-specification` y esas líneas debajo. Si no, sigue con la fase que tocara.
 
-**Prompt del subagente editor-especificación** → `prompts/editor-especificacion.md` (cárgalo cuando el paso 1 encuentre erratas `PENDIENTE`: se lo pasas por ruta, tú no lo lees, junto con los valores de `{ruta de specification.md}` y `{iniciativa}`).
+**Prompt del editor-especificación** → `prompts/editor-especificacion.md` (§2.3; cuando el paso 1 encuentre erratas `PENDIENTE`), **solo** con `{ruta de specification.md}` e `{iniciativa}` (no lee el README).
 
 - ✅ CORRECTO: `APLICADO: 1` + `D3 — <fichero-de-la-spec> § <id-regla-del-spec>: el formato DNI solo se exige si el tipo de documento es DNI`
-- ✅ CORRECTO (con un rechazo): `APLICADO: 0` + `RECHAZADO: D5 — añade un escenario nuevo de baja masiva: es funcionalidad, no una errata`
+- ✅ CORRECTO (con un rechazo): `APLICADO: 0` + `SPEC-ERROR: D5 — añade un escenario nuevo de baja masiva: es funcionalidad, no una errata`
 - ❌ INCORRECTO: `He corregido la spec` (token no exacto)
 - ❌ INCORRECTO: renumerar las reglas de la spec tras quitar una (rompe la trazabilidad del diseño)
 
@@ -401,14 +403,12 @@ Pasos:
 4. Si respondió líneas **JSONL**: **lanza el subagente corrector** pasándole esas mismas líneas para aplicarlas en sitio sobre `design/`; luego §8.1 y Fase 6.
 5. Si no es ni `OK-SIN-MEJORAS` ni JSONL parseable → **reintenta 1 vez**; si vuelve a fallar, trata el enriquecimiento como vacío, avísalo y sigue con la Fase 6. **MUST NOT** bloquear el diseño por esto.
 
-**Prompt del subagente enriquecedor** → `prompts/enriquecedor.md` (cárgalo cuando lances el enriquecedor: se lo pasas por ruta, tú no lo lees, junto con los valores de `{ruta de <plantilla-activa>/README.md}`, `{ruta de specification.md}`, `{ruta de design-guidelines.md}` (solo si existe) y `{iniciativa}`).
-
-**Prompt del subagente corrector** (para aplicar las mejoras del enriquecedor) → `prompts/corrector-mejoras.md` (cárgalo cuando el enriquecedor devuelva JSONL: se lo pasas por ruta, tú no lo lees, junto con los valores de `{ruta de <plantilla-activa>/README.md}`, `{ruta de specification.md}`, `{ruta de design-guidelines.md}` (solo si existe), `{iniciativa}` y `{líneas JSONL literales del enriquecedor}`).
+**Prompts** (§2.3): enriquecedor → `prompts/enriquecedor.md` (al lanzarlo); corrector → `prompts/corrector-mejoras.md` (cuando el enriquecedor devuelva JSONL), más `{líneas JSONL literales del enriquecedor}`.
 
 - ✅ CORRECTO (enriquecedor sin mejoras): `OK-SIN-MEJORAS`
 - ✅ CORRECTO (enriquecedor con mejoras, una línea JSONL por mejora, sin texto alrededor): `{"id":"M-001","tipo":"VENTAJA","origen":"…","fichero":"…","ubicacion":"…","mejora":"…","justificacion":"…","correccion":"…"}` o `{"id":"M-002","tipo":"DEFECTO-GANADOR",…}`
 - ✅ CORRECTO (corrector): `CORREGIDO` + 1-3 líneas de resumen
-- ❌ INCORRECTO: `No hace falta nada ✅` o `He aplicado las mejoras` (tokens no exactos), o las mejoras como prosa/array en vez de una línea JSONL por mejora
+- ❌ INCORRECTO: `He aplicado las mejoras` (token no exacto), o las mejoras como prosa/array en vez de una línea JSONL por mejora
 - ❌ INCORRECTO: reportar ventajas que el ganador **ya tiene**, defectos **ya resueltos** o de diseños **descartados** (solo importan las que faltan y los que persisten en el ganador)
 
 ---
@@ -425,15 +425,16 @@ Sobre `design/`, repite este bucle **LIMIT** 4 rondas (como mucho 3 correcciones
 2. **Append** a `design/log_critica.txt` la respuesta **literal** de cada crítico (JSONL u `OK-SIN-CRITICAS`) bajo la cabecera `# Crítica — ronda {k} — lente {lente}`.
 3. Si **todos** respondieron **exactamente** `OK-SIN-CRITICAS` → sal del bucle y ve a la Fase 7.
 4. Si alguno respondió JSONL: **MUST** mostrarlas al usuario tal cual (bloque ` ```jsonl `, agrupadas por lente).
-   - Si `{k}` = 4 **no se corrige más**: si alguna línea es `BLOCKING` → **STOP** mostrando esas líneas; **MUST NOT** dar el diseño por bueno. Si no → avisa de que quedan críticas sin aplicar, refléjalo en el cierre (§14) y ve a la Fase 7; **MUST NOT** bloquear el diseño por críticas no `BLOCKING`.
+   - Si `{k}` = 4 **no se corrige más**: si alguna línea es `BLOCKING` → `STOP-LIMIT: LIMIT 4 rondas de la Fase 6 — <n> críticas BLOCKING` con esas líneas; **MUST NOT** dar el diseño por bueno. Si no → avisa de que quedan críticas sin aplicar, refléjalo en el cierre (§14) y ve a la Fase 7; **MUST NOT** bloquear el diseño por críticas no `BLOCKING`.
    - Si `{k}` < 4: **lanza el subagente corrector** (uno solo) pasándole **juntas** las líneas JSONL de todos los críticos de la ronda, y añade su respuesta **literal** a `design/log_critica.txt` bajo `# Corrección — ronda {k}`. Luego §8.1.
 5. Incrementa `{k}` y vuelve al paso 1.
 
 Si la respuesta de un crítico no es ni `OK-SIN-CRITICAS` ni JSONL parseable → **reintenta ese crítico 1 vez**; si vuelve a fallar, trátalo como `OK-SIN-CRITICAS` en esa ronda y avísalo.
 
-**Prompt de cada subagente crítico** (igual para todos salvo `{lente}`) → `prompts/critico.md` (cárgalo cuando lances los críticos de cada ronda: se lo pasas por ruta, tú no lo lees, junto con los valores de `{ruta de <plantilla-activa>/README.md}`, `{ruta de specification.md}`, `{ruta de design-guidelines.md}` (solo si existe), `{iniciativa}` y `{lente}`, la ronda `{k}` y, solo en Revisar/Modificar con cambios pedidos, `{líneas JSONL U-NNN}`).
+**Prompts** (§2.3):
 
-**Prompt del subagente corrector** (para aplicar las críticas) → `prompts/corrector-criticas.md` (cárgalo cuando una ronda con `{k}` < 4 traiga JSONL de algún crítico: se lo pasas por ruta, tú no lo lees, junto con los valores de `{ruta de <plantilla-activa>/README.md}`, `{ruta de specification.md}`, `{ruta de design-guidelines.md}` (solo si existe), `{iniciativa}` y `{líneas JSONL literales de todos los críticos de la ronda}`).
+- crítico (igual para todos salvo `{lente}`) → `prompts/critico.md` (en cada ronda), más `{lente}`, la ronda `{k}` y, solo en Revisar/Modificar con cambios pedidos, `{líneas JSONL U-NNN}`;
+- corrector → `prompts/corrector-criticas.md` (cuando una ronda con `{k}` < 4 traiga JSONL), más `{líneas JSONL literales de todos los críticos de la ronda}`.
 
 - ✅ CORRECTO (crítico sin críticas): `OK-SIN-CRITICAS`
 - ✅ CORRECTO (crítico con críticas, una línea JSONL por crítica, sin texto alrededor): `{"id":"C-mi-lente-001","severidad":"IMPORTANT","fichero":"…","ubicacion":"…","origen":"…","problema":"…","correccion":"…","efecto":"FUNDE"}`
@@ -450,12 +451,10 @@ Sobre `design/`, repite este bucle **LIMIT** 10 iteraciones, con contador `{k}` 
 1. **Lanza el subagente verificador** (uno solo).
 2. **Append** a `design/log_revision.txt` su respuesta **literal** (JSONL u `OK-CORRECTO`) bajo la cabecera `# Verificación — iteración {k}`.
 3. Si respondió **exactamente** `OK-CORRECTO` → sal del bucle y ve a la Fase 8.
-4. Si respondió cualquier otra cosa (JSONL de problemas): **MUST** mostrarlas al usuario tal cual (bloque ` ```jsonl `). Si `{k}` = 10, no lances el corrector: **STOP** con estas líneas; **MUST NOT** dar el diseño por bueno. Si no, **lanza el subagente corrector** pasándole esas mismas líneas para corregir en sitio sobre `design/`, y ejecuta §8.1.
+4. Si respondió cualquier otra cosa (JSONL de problemas): **MUST** mostrarlas al usuario tal cual (bloque ` ```jsonl `). Si `{k}` = 10, no lances el corrector: `STOP-LIMIT: LIMIT 10 de la Fase 7 — <n> problemas` con estas líneas; **MUST NOT** dar el diseño por bueno. Si no, **lanza el subagente corrector** pasándole esas mismas líneas para corregir en sitio sobre `design/`, y ejecuta §8.1.
 5. Incrementa `{k}` y vuelve al paso 1.
 
-**Prompt del subagente verificador** → `prompts/verificador.md` (cárgalo cuando lances el verificador: se lo pasas por ruta, tú no lo lees, junto con los valores de `{ruta de <plantilla-activa>/README.md}`, `{ruta de specification.md}`, `{ruta de design-guidelines.md}` (solo si existe) y `{iniciativa}`).
-
-**Prompt del subagente corrector** → `prompts/corrector-verificacion.md` (cárgalo cuando el verificador devuelva JSONL o §15 traiga cambios pedidos: se lo pasas por ruta, tú no lo lees, junto con los valores de `{ruta de <plantilla-activa>/README.md}`, `{ruta de specification.md}`, `{ruta de design-guidelines.md}` (solo si existe), `{iniciativa}` y `{líneas JSONL literales del verificador}`).
+**Prompts** (§2.3): verificador → `prompts/verificador.md` (al lanzarlo); corrector → `prompts/corrector-verificacion.md` (cuando el verificador devuelva JSONL o §15 traiga cambios pedidos), más `{líneas JSONL literales del verificador}`.
 
 - ✅ CORRECTO (verificador sin problemas): `OK-CORRECTO`
 - ✅ CORRECTO (verificador con problemas, una línea JSONL por problema, sin texto alrededor): `{"id":"P-001","severidad":"BLOCKING","fichero":"design/design.md","ubicacion":"…","origen":"<id-regla-del-spec>","problema":"…","correccion":"…"}`
@@ -474,10 +473,9 @@ Sobre `design/`, repite este bucle **LIMIT** 10 iteraciones, con contador `{k}` 
    - si `test-unit-desc.md` **existe** → Fase 9;
    - si **no existe** → **salta la Fase 9** y ve a la Fase 10, reflejándolo en el cierre (§14).
 
-**Prompt del subagente test-unitarios** → `prompts/test-unitarios.md` (cárgalo cuando lances el test-unitarios: se lo pasas por ruta, tú no lo lees, junto con los valores de `{ruta de <plantilla-activa>/README.md}`, `{ruta de specification.md}`, `{ruta de design-guidelines.md}` (solo si existe) y `{iniciativa}`).
+**Prompt** (§2.3) → `prompts/test-unitarios.md` (al lanzarlo).
 
 - ✅ CORRECTO: `ESCRITO: test-unit-desc.md`
-- ❌ INCORRECTO: `He creado los tests` (token no parseable), pegar `test-unit-desc.md` en la respuesta (ya está en disco)
 - ❌ INCORRECTO: incluir código de tests en `test-unit-desc.md` (la fase solo describe)
 
 ---
@@ -491,17 +489,15 @@ Sobre `design/`, repite este bucle **LIMIT** 10 iteraciones, con contador `{k}` 
 1. **Lanza el subagente verificador-test-unitarios** (uno solo).
 2. **Append** a `design/log_revision_unit-test.txt` su respuesta **literal** (JSONL u `OK-CORRECTO`) bajo la cabecera `# Verificación tests unitarios — iteración {k}`.
 3. Si respondió **exactamente** `OK-CORRECTO` → sal del bucle y ve a la Fase 10.
-4. Si respondió cualquier otra cosa (JSONL de problemas): **MUST** mostrarlas al usuario tal cual (bloque ` ```jsonl `). Si `{k}` = 10, no lances el corrector: **STOP** con estas líneas; **MUST NOT** dar `test-unit-desc.md` por bueno. Si no, **lanza el subagente corrector-test-unitarios** pasándole esas mismas líneas para corregir en sitio `design/test-unit-desc.md`.
+4. Si respondió cualquier otra cosa (JSONL de problemas): **MUST** mostrarlas al usuario tal cual (bloque ` ```jsonl `). Si `{k}` = 10, no lances el corrector: `STOP-LIMIT: LIMIT 10 de la Fase 9 — <n> problemas` con estas líneas; **MUST NOT** dar `test-unit-desc.md` por bueno. Si no, **lanza el subagente corrector-test-unitarios** pasándole esas mismas líneas para corregir en sitio `design/test-unit-desc.md`.
 5. Incrementa `{k}` y vuelve al paso 1.
 
-**Prompt del subagente verificador-test-unitarios** → `prompts/verificador-test-unitarios.md` (cárgalo cuando lances el verificador-test-unitarios: se lo pasas por ruta, tú no lo lees, junto con los valores de `{ruta de <plantilla-activa>/README.md}`, `{ruta de specification.md}`, `{ruta de design-guidelines.md}` (solo si existe) y `{iniciativa}`).
-
-**Prompt del subagente corrector-test-unitarios** → `prompts/corrector-test-unitarios.md` (cárgalo cuando el verificador-test-unitarios devuelva JSONL: se lo pasas por ruta, tú no lo lees, junto con los valores de `{ruta de <plantilla-activa>/README.md}`, `{ruta de specification.md}`, `{ruta de design-guidelines.md}` (solo si existe), `{iniciativa}` y `{líneas JSONL literales del verificador}`).
+**Prompts** (§2.3): verificador-test-unitarios → `prompts/verificador-test-unitarios.md` (al lanzarlo); corrector-test-unitarios → `prompts/corrector-test-unitarios.md` (cuando el verificador devuelva JSONL), más `{líneas JSONL literales del verificador}`.
 
 - ✅ CORRECTO (verificador-test-unitarios sin problemas): `OK-CORRECTO`
 - ✅ CORRECTO (verificador-test-unitarios con problemas, una línea JSONL por problema, sin texto alrededor): `{"id":"P-001","severidad":"BLOCKING","fichero":"design/test-unit-desc.md","ubicacion":"…","origen":"…","problema":"…","correccion":"…"}`
 - ✅ CORRECTO (corrector-test-unitarios): `CORREGIDO` + 1-3 líneas de resumen
-- ❌ INCORRECTO: `Todo correcto ✅` o `Corregido todo 👍` (tokens no exactos), o los problemas como prosa/array JSON en vez de una línea JSONL por problema
+- ❌ INCORRECTO: como en §11 (tokens no exactos, o problemas en prosa/array en vez de una línea JSONL por problema)
 
 ---
 
@@ -524,9 +520,9 @@ Sobre `design/`, repite este bucle **LIMIT** 10 iteraciones, con contador `{k}` 
 - **Dos modos** (§4.4): Generar o, con `design/design.md`, preguntar Regenerar vs Revisar/Modificar (§15).
 - **Calidad** (§2.5): `decisiones.md` antes del diseño; juez por la prueba del segundo desarrollador; críticos = calidad, verificador = cumplimiento; corregir no complica.
 - **Fases 2-5** (§6-§9): exactamente 5 diseñadores en una única respuesta; torneo secuencial mostrado y acumulado en `log_best.txt`; ganador a `design/`; enriquecedor → corrector.
-- **Bucles** (§10-§13): críticos por lente (**LIMIT** 4, **STOP** solo con `BLOCKING`); verificador (**LIMIT** 10); `test-unit-desc.md` y su bucle (**LIMIT** 10).
-- **Confinamiento** (§2.4) y **erratas** (§2.6, §8.1): nada fuera de la iniciativa; `PENDIENTE` → editor-especificación; **STOP** ante `RECHAZADO:`.
-- **Tokens** (§2.3): `ESCRITO: design_<n>`, `GANADOR: design_<n>`, `OK-SIN-MEJORAS`, `OK-SIN-CRITICAS`, `OK-CORRECTO`, `ESCRITO: test-unit-desc.md`, `APLICADO: <n>`/`RECHAZADO:`, `CORREGIDO`. Sin `/sdd-implementer` (§14).
+- **Bucles** (§10-§13): críticos por lente (**LIMIT** 4, `STOP-LIMIT:` solo con `BLOCKING`); verificador (**LIMIT** 10); `test-unit-desc.md` y su bucle (**LIMIT** 10).
+- **Confinamiento** (§2.4) y **erratas** (§2.6, §8.1): nada fuera de la iniciativa; `PENDIENTE` → editor-especificación; `SPEC-ERROR:` si rechaza alguna.
+- **Tokens** (§2.3): `ESCRITO: design_<n>`, `GANADOR: design_<n>`, `OK-SIN-MEJORAS`, `OK-SIN-CRITICAS`, `OK-CORRECTO`, `ESCRITO: test-unit-desc.md`, `APLICADO: <n>`/`SPEC-ERROR:`, `CORREGIDO`; paradas con los tokens comunes (STOP conditions). Sin `/sdd-implementer` (§14).
 
 ---
 

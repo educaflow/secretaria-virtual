@@ -4,9 +4,7 @@ Catálogo para identificar las **comprobaciones** (`VAL-`) que faltan en `estado
 Toda comprobación se ancla a una pareja (estado, acción), sin invariantes de todo el ciclo de vida: el expediente nace en la base de datos casi vacío y sus datos se exigen a medida que avanza.
 Recórrelo **acción a acción** y, dentro de cada una, **dato a dato**.
 
-> **REQUIRED — empieza por la obligatoriedad**: recorre **uno a uno** los datos de «Datos que el usuario envía al lanzarla» de cada acción preguntando *«¿puede quedar vacío?»*; solo después pasa al resto.
->
-> El `mensaje` va en lenguaje de negocio, dice **cómo debe ser** el dato, no cómo no debe ser, y sin jerga técnica.
+> Orden (obligatoriedad primero, dato a dato) y redacción del mensaje → ../README.md §5.4.
 
 ## Obligatoriedad
 
@@ -51,7 +49,7 @@ Recórrelo **acción a acción** y, dentro de cada una, **dato a dato**.
 |---|---|---|
 | El documento firmado está presente | «Quién lo firma y dónde» de `documentos.md` | «Se puede presentar sin haber firmado» |
 | La firma es válida, es una sola, es de un certificado de confianza y no altera el texto del documento | Documentos firmados en el equipo del interesado | «Se admite un documento firmado con un certificado que no corresponde» |
-| La firma corresponde al documento de identidad de la persona esperada | «Quién queda registrado como interesado» | «Cualquiera puede firmar el documento de otro» |
+| La firma corresponde al documento de identidad de la persona esperada | «Con qué documento de identidad se firmará en el equipo del interesado» de `estados.md` | «Cualquiera puede firmar el documento de otro» |
 
 ## Situación del expediente y de quien actúa
 

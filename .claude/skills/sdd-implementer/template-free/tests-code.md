@@ -24,7 +24,7 @@ El paquete del test **MUST** reflejar el de la clase que prueba.
 
 **Una tarea por `## Clase:`** de `test-unit-desc.md`; su posición → `decomposition.md` §2.
 
-Plantilla del `<texto del prompt>` de una tarea de test y su marca `(TDD red)` → `plantilla-tarea-test.md` (cárgalo cuando, como descomponedor, escribas una tarea de test).
+Plantilla del `<texto del prompt>` de una tarea de test → `plantilla-tarea-test.md` (cárgalo cuando, como descomponedor, escribas una tarea de test); su marca `(TDD red)` → `decomposition.md` §6.
 
 ---
 
@@ -32,7 +32,7 @@ Plantilla del `<texto del prompt>` de una tarea de test y su marca `(TDD red)` �
 
 1. Una tarea de test es código Java → `implementation.md` §2.
 2. Al terminar, **MUST** comprobar que el test compila sintácticamente en lo que depende de sí mismo (imports de JUnit/Mockito, estructura), aceptando que falle o no compile por la ausencia de la clase bajo test; **MUST NOT** crear la clase de producción «para que compile»: eso es la tarea siguiente.
-3. No ejecutes `./gradlew test` (la clase no existe).
+3. No ejecutes `./gradlew test`.
 4. Devuelve `DONE` con el resumen «fase red: N tests escritos contra las firmas del diseño; la clase <FQN> la crea `task_MM.md`».
 
 - **MUST NOT** adaptar el test a una superficie distinta de la del diseño.

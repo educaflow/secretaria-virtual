@@ -16,18 +16,18 @@ template: <nombre de la carpeta de la plantilla activa sin el prefijo `template-
 
 # Historias de usuario
 
-<!-- Una historia por cada `## HU-NNN`; debajo de cada una, sus escenarios `ESC-NNN`. Cada escenario va SIEMPRE como una lista de pasos numerados (un paso por línea), con ramas condicionales si hace falta — nunca como varias frases en una sola línea. -->
+<!-- Formato de las HU y de los pasos de cada ESC → README.md «Historias de usuario». -->
 
 ## HU-001 — Como <Actor> quiero <feature> para <motivo>
 
 - ESC-001 — <Nombre corto>:
   1. <El actor inicia sesión.>
-  2. <Prepara los datos que necesita la prueba.>
+  2. <Prepara los datos que necesita la prueba, un paso por interacción.>
   3. <Realiza la acción que se prueba.>
   4. <El sistema responde.>
 - ESC-002 — <Nombre corto>:
   1. <El actor inicia sesión.>
-  2. <Prepara los datos que necesita la prueba.>
+  2. <Prepara los datos que necesita la prueba, un paso por interacción.>
   3. <Realiza la acción que se prueba.>
   4. Si <condición>: <el sistema hace esto>.
   5. Si no: <el sistema hace esto otro y no hace aquello>.
@@ -36,13 +36,13 @@ template: <nombre de la carpeta de la plantilla activa sin el prefijo `template-
 
 - ESC-003 — <Nombre corto>:
   1. <El actor inicia sesión.>
-  2. <Prepara los datos que necesita la prueba.>
+  2. <Prepara los datos que necesita la prueba, un paso por interacción.>
   3. <Realiza la acción que se prueba.>
   4. <El sistema responde.>
 
 # Modelos
 
-<!-- Tabla índice: una fila por modelo. Cada modelo se describe a fondo en su propio fichero entity-<Nombre>.md (descripción, campos, estados, RES, CC y, por evento, VAL y RN). -->
+<!-- Una fila por modelo; su detalle (descripción, campos, estados, RES, CC y, por acción, VAL y RN) va en entity-<Nombre>.md. -->
 
 | Fichero | Modelo | Qué representa |
 |---|---|---|
@@ -52,7 +52,7 @@ template: <nombre de la carpeta de la plantilla activa sin el prefijo `template-
 
 # Pantallas
 
-<!-- Tabla índice: una fila por pantalla. Cada pantalla se describe a fondo en su propio fichero screen-<slug>.md (identidad, menú, paneles, botones y RUI). -->
+<!-- Una fila por pantalla; su detalle (identidad, menú, paneles, botones y RUI) va en screen-<slug>.md. -->
 
 | Fichero | Pantalla | Para qué sirve |
 |---|---|---|

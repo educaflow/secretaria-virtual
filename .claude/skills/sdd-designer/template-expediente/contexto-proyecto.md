@@ -2,12 +2,12 @@
 
 Las §N citadas sin fichero son de `README.md`, salvo las de los apartados que este fichero contiene.
 
-Lo carga el **diseñador** (§2.1) antes de generar; cada **crítico** solo lo que declare la fila de su lente (§2.9).
+Lo carga el **diseñador** (§2.1) antes de generar; cada **crítico** solo lo que declare la fila de su lente (§2.9), y el **verificador** solo §4.3.
 
 ### 4.1 Skills técnicos
 
-- **Siempre** `k-tipo-expediente` — el central: carpeta de versión, `TipoExpedienteInstance.xml` (fases, máquina de estados) y sus ficheros (modelo, `PhaseEventManager` e `InitialEventManager`, validator, vistas preprocesadas, `documentospdf/`, recetas), indexados en su `SKILL.md`.
-- **Siempre** `k-tramite` — `tramites/<tramite>/`, `TramiteInstance.xml`, i18n del nombre, permisos para crear expedientes.
+- **Siempre** `k-tipo-expediente` — el central: todo lo de la carpeta de versión (su `SKILL.md` indexa sus ficheros).
+- **Siempre** `k-tramite` — `tramites/<tramite>/` y `TramiteInstance.xml`.
 - **Siempre** `k-validaciones` — capa de cada `VAL-`, `RN-`, `RUI-`, `CC-` (reparto: `design-contract.md` §13).
   En un tipo de expediente no existe `RES-`: toda obligatoriedad llega como `VAL-` (cada dato se exige solo en su pareja estado/acción) y **MUST NOT** buscarse ni inventarse restricciones de entidad → `design-contract.md` §6.3.
 - **Siempre** `k-secure-coding` — fija la columna «quién lo rellena» y qué campos pueden ir en un `field(...)` del validador → `design-contract.md` §6.1 y §12.3; incluye la advertencia del endpoint `POST /ws/rest/<FQN>`, que no pasa por el `Tramitador`.
@@ -31,7 +31,7 @@ Los skills son fuente de verdad sobre qué piezas existen y cómo se llaman, no 
   **CRITICAL — para el diseño los dos son de SOLO LECTURA** (lo que se añade al motor lo heredan todos los tipos): **MUST NOT** proponerse crear ni modificar nada en ellos; lo del trámite va en su carpeta de versión, o en `tramites/shared/<propósito>/` si lo comparten varios tipos.
   **MUST** leerse `subsystem/tramitador/CLAUDE.md`, `subsystem/expedientes/CLAUDE.md` y `tramites/shared/CLAUDE.md` antes de decidir dónde vive cada pieza nueva.
   Si ampliar el motor parece inevitable, **MUST NOT** darse por hecho: se deja explícito en el `design.md` como decisión de arquitectura pendiente de aprobar.
-- `src/main/java/com/educaflow/tramites/shared/` — el común de los trámites (p. ej. `firma/`, con `FirmaClienteController` —firma con AutoFirma__!! en el equipo del usuario— y `FirmaServidorRules`).
+- `src/main/java/com/educaflow/tramites/shared/` — el común de los trámites (p. ej. `firma/`: `FirmaClienteController` y `FirmaServidorRules`).
 - `src/main/java/com/educaflow/base/infrastructure/` — `DocumentoPdf`, `MetaFileHelper`, `AlmacenClaveResolver`, `CampoFirma` y las reglas del DSL de validación (`validation/rules/`).
 - `src/main/java/com/educaflow/subsystem/security/CLAUDE.md` — **MUST** leerse: cálculo de perfiles desde `AceProfile*` (`design-contract.md` §14).
 - `AceProfileGlobal.xml` y `AceProfileTipoUsuarioTramite.xml` de `subsystem/security/data-init/input/` — **MUST** leerse para no duplicar perfiles en los `<acl>`; **MUST NOT** modificarse → `design-contract.md` §14.2.
@@ -46,4 +46,4 @@ Los skills son fuente de verdad sobre qué piezas existen y cómo se llaman, no 
 - **MUST NOT** usarse `agent_docs/architecture-rules.md` ni `/developer-create-arch-tests`.
 - **MUST NOT** usarse ningún `design.md` ni XML de diseños previos de `.sdd/` como plantilla de estructura, salvo leer las iniciativas archivadas que cite `design-guidelines.md`, solo para respetar sus decisiones.
 
-El **verificador** puede leer (nunca escribir) los ficheros reales que `validacion.md` le indica: `AceProfileGlobal.xml`, `AceProfileTipoUsuarioTramite.xml`, `tiposUsuario.xml`, `cargos.xml`, `UnidadesTramitadoras.xml`, los paneles globales de `tramites/shared/` y el árbol de `tramites/` (acciones `Crear`/`Modificar`).
+Ficheros reales que puede leer el **verificador** → `validacion.md` §2.

@@ -1,6 +1,6 @@
 # Contrato de generación de código de tests
 
-Lo leen el **descomponedor** (`README.md` §3.1) y el **implementador** (`README.md` §3.2).
+Lo leen el **descomponedor** (`README.md` §3.1), el **implementador** (`README.md` §3.2) y el **corrector-build** (§1, `README.md` §3.4).
 
 ---
 
@@ -13,7 +13,7 @@ La conformidad la dan los tests genéricos **ya existentes** de `src/test/java/c
 - Ni `agent_docs/*-rules.md`, ni skill generador, ni regeneración con `/developer-create-arch-tests`/`/developer-create-view-tests` → `CLAUDE.md` §"Tipos de expediente"; exclusión de las vistas del tipo de `view-rules.md`/`k-vistas` → `implementation.md` §"5. Prohibiciones duras".
 - **MUST NOT** proponerse tests unitarios de `PhaseEventManagerImpl`, `StateEventValidatorImpl` ni `InitialEventManagerImpl`: su verificación es el build más el recorrido en runtime.
 
-El caso normal, sin tareas de test, **no es un error ni una omisión**; la única desviación es §4 y **MUST** cumplir sus condiciones.
+Sin tareas de test es el caso normal, **no un error ni una omisión**; la excepción de §4 **MUST** cumplir sus condiciones.
 
 ---
 

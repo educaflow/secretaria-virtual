@@ -35,12 +35,14 @@ You **MUST** consider the user input before proceeding (if not empty). Argumento
 
 **STOP conditions**:
 
-- El directorio no es un repositorio Git → **ERROR** y detente.
-- No hay ningún cambio contra `HEAD` ni ficheros untracked → informa de que no hay nada que planificar y **STOP**.
-- Hay una operación en curso (merge, rebase, cherry-pick: existe `.git/MERGE_HEAD`, `.git/rebase-merge/`, etc.) → **STOP** y avisa al usuario antes de analizar.
+- El directorio no es un repositorio Git → `ERROR: no es un repositorio Git`.
+- No hay ningún cambio contra `HEAD` ni ficheros untracked → `DONE: no hay nada que planificar`.
+- Hay una operación en curso (merge, rebase, cherry-pick: existe `.git/MERGE_HEAD`, `.git/rebase-merge/`, etc.) → `BLOCKED: <operación> en curso` y avisa al usuario antes de analizar.
 - Fases 0-4: **MUST NOT** ejecutar nada que cambie el estado del repositorio: ni `commit`, `add`, `reset`, `checkout`, `restore`, `stash`, `rm`, `mv`, `clean`, `apply`, ni editar ficheros.
 - Fase 5: los commits se construyen en un índice temporal (§9); el índice real del usuario solo se sincroniza al final en las rutas comiteadas (§9.6). **MUST NOT** ejecutar `git reset` sin rutas, `checkout`, `restore`, `stash`, `rm`, `clean`, `reset --hard` ni tocar el worktree en ningún momento.
-- El usuario no marca ningún commit → **MUST NOT** hacer ningún commit ni tocar el índice; **STOP**.
+- El usuario no marca ningún commit → **MUST NOT** hacer ningún commit ni tocar el índice; `DONE: no se ha hecho ningún commit`.
+- Falla un paso de la Fase 5 → `ERROR: <paso> — <salida>` tras sincronizar los commits ya hechos (§9 paso 5.5).
+- Modo subagente → `agent_docs/sdd-workflow.md` §«Modo subagente». La pregunta de la Fase 5 se devuelve como `BLOCKED` tras el informe, con un commit por opción.
 
 ---
 
@@ -131,7 +133,7 @@ Si hay **más de 40 ficheros cambiados**, reparte la lectura:
 
 1. Divide los ficheros en áreas por carpeta/subsistema. **LIMIT**: máximo 6 áreas.
 2. **CRITICAL**: lanza **exactamente un subagente `Explore` por área** en una única respuesta con N invocaciones a `Agent`. **MUST NOT** usar `run_in_background`.
-3. Cada subagente recibe su lista de ficheros, la prohibición de modificar el repositorio (§Outline), la prohibición de usar `AskUserQuestion`, y devuelve **solo** este bloque:
+3. El prompt de cada subagente empieza por «Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».»; recibe su lista de ficheros y la prohibición de modificar el repositorio (§Outline), y devuelve **solo** este bloque:
 
    ```
    === AREA: <nombre> ===
@@ -264,7 +266,7 @@ La sección 8 del informe explica cómo el usuario convierte el worktree en los 
 
 Tras mostrar el informe completo, pregunta qué commits hacer y haz solo esos.
 
-1. Si el plan no tiene ningún commit, no preguntes: **STOP**.
+1. Si el plan no tiene ningún commit, no preguntes: `DONE: no hay commits que proponer`.
 2. Pregunta con `AskUserQuestion` en modo casillas (`multiSelect: true`), una opción por commit de la sección 3, en el orden de la sección 7:
    - `label`: `<n>. <tipo>: <título>`; si pasa de ~60 caracteres, recórtalo y pon el título completo en `description`.
    - `description`: la descripción de una línea de la sección 3 y sus dependencias (`Requiere el commit <m>` o «Sin dependencias»).
@@ -272,7 +274,7 @@ Tras mostrar el informe completo, pregunta qué commits hacer y haz solo esos.
    - Los cambios dudosos (sección 6) **MUST NOT** ofrecerse como opción.
    - El texto de cada pregunta **MUST** decir que solo se comitearán los marcados y que no marcar ninguno no hace ningún commit.
 3. Interpreta la respuesta:
-   - Ninguno marcado → responde «No se ha hecho ningún commit.» y **STOP**, sin tocar el índice.
+   - Ninguno marcado → responde `DONE: no se ha hecho ningún commit.`, sin tocar el índice.
    - Texto libre («Other») → **MUST NOT** comitear nada; aclara con el usuario qué quiere y vuelve al paso 2.
    - Un commit marcado que depende de otro no marcado → **MUST NOT** hacerlo; se informa en el resumen final.
 4. Prepara el índice temporal, sin tocar el real (el stage del usuario):
@@ -285,7 +287,7 @@ Tras mostrar el informe completo, pregunta qué commits hacer y haz solo esos.
    2. Ficheros repartidos (sección 5): escribe en el scratchpad un parche con solo los hunks de este commit, sacado de `git diff -- <ruta>` (con `git add -N -- <ruta>` antes si es untracked), y aplícalo con `git apply --cached --recount <parche>`. **MUST NOT** usar `git add -p` (es interactivo).
    3. Comprueba con `git diff --cached --stat` que el índice temporal contiene exactamente los ficheros del commit.
    4. `git commit -m "<título>"` con el título de la sección 3, con las reglas de mensaje de §7.2.4 (sin atribución).
-   5. Si falla cualquier paso (parche que no aplica, índice distinto del esperado, hook que rechaza el commit) → **STOP**: no hagas los commits siguientes, pasa al paso 6 con los commits ya hechos e informa del error con su salida.
+   5. Si falla cualquier paso (parche que no aplica, índice distinto del esperado, hook que rechaza el commit) → `ERROR`: no hagas los commits siguientes, pasa al paso 6 con los commits ya hechos e informa del error con su salida.
 6. Sincroniza el índice real solo en las rutas que han entrado en algún commit (si no, `git status` las mostraría como revertidas). Por cada ruta `R`:
    - `R` no estaba staged → `git reset -q -- R` (su entrada pasa a ser la del nuevo `HEAD`).
    - `R` estaba staged → mezcla a tres bandas lo staged sobre lo comiteado:

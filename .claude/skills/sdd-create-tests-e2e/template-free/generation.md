@@ -189,4 +189,4 @@ export async function logout(page: Page): Promise<void> {
 - [ ] Comentarios de trazabilidad (`// T-NNN`, `// origen:`, `// fuente:`).
 - [ ] `_support/auth.ts` existe y funciona (§7).
 - [ ] `browser_close` al terminar.
-- [ ] La respuesta es **exactamente** `ESCRITO: {ruta del .spec.ts}` o `BLOQUEADO: {T-NNN} — {motivo}`.
+- [ ] La respuesta es **exactamente** `ESCRITO: {ruta del .spec.ts}` o `UNRESOLVED: {T-NNN} — {motivo}`.

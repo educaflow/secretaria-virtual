@@ -31,13 +31,15 @@ Argumentos: vacío, o `--preguntar` / `--no-preguntar` (→ §3).
 
 **STOP conditions**:
 
-- `npx playwright test --list` falla → **ERROR**: muestra el error y detente.
-- Nada que probar (§4.1 paso 3) → informa y termina sin arrancar la app.
-- Puerto ocupado por `/build` u otra cosa (§4.2 paso 2) → **ERROR**.
-- La app no responde `200` en el arranque inicial (§4.2) → **ERROR**: indica revisar `src/test/e2e/.app.log`.
-- La app no vuelve a arrancar tras deshacer (§6.8 paso 6) → **STOP** y avisa al usuario.
-- Modo `preguntar` y diagnóstico `DUDA` → **STOP** en ese test y pregunta (§6.3).
-- Reparación fallida que no queda deshecha (§6.8 paso 3) → **STOP** y lista al usuario los ficheros que siguen cambiados.
+- `npx playwright test --list` falla → `ERROR: <error de --list>` y detente.
+- Nada que probar (§4.1 paso 3) → `DONE: nada que probar` y termina sin arrancar la app.
+- Puerto ocupado por `/build` u otra cosa (§4.2 paso 2) → `ERROR: puerto <APP_PORT> ocupado por <qué>`.
+- La app no responde `200` en el arranque inicial (§4.2) → `ERROR: la app no arranca — revisa src/test/e2e/.app.log`.
+- La app no vuelve a arrancar tras deshacer (§6.8 paso 6) → `BLOCKED: la app no arranca tras deshacer la reparación de <test>`.
+- Modo `preguntar` y diagnóstico `DUDA` → `BLOCKED: <test> — no se sabe si falla el test o la app` en ese test y pregunta (§6.3).
+- Reparación fallida que no queda deshecha (§6.8 paso 3) → `STOP-LIMIT: 2 peticiones de deshacer — <ficheros que siguen cambiados>`.
+
+Tokens de parada → `agent_docs/sdd-workflow.md` §«Tokens de parada».
 
 ---
 
@@ -108,14 +110,14 @@ $E resumen                        # TOTAL · PASAN · PENDIENTES · MANUALES
 ### 2.3 Modo ante dudas
 
 - `preguntar` / `no preguntar`: qué se hace ante un `DUDA` → §6.3.
-- Modo subagente (el skill corre dentro de un `Agent`, sin usuario): el modo es siempre `no preguntar` y las demás **STOP conditions** se devuelven como resultado final.
+- Modo subagente → `agent_docs/sdd-workflow.md` §«Modo subagente». En ese modo, el modo ante dudas es siempre `no preguntar`.
 - Un test manual no es una duda (§2.1).
 
 ### 2.4 Recursos compartidos
 
 - **CRITICAL**: todo es **secuencial**. La app, la BD y el puerto `<APP_PORT>` (→ `agent_docs/deploy.md` §"Puertos y BD por worktree (`ports.env`)"; 8080 si no hay `ports.env`) son únicos: **MUST NOT** lanzar dos subagentes ni dos ejecuciones de Playwright a la vez, ni usar `run_in_background` con los subagentes.
 - La app la gestiona **solo el orquestador** (un proceso de un subagente muere al cerrarse su contexto): los subagentes **MUST NOT** arrancarla ni pararla, ni lanzar Gradle salvo la compilación de §6.4.
-- Los subagentes **MUST NOT** usar `AskUserQuestion` ni hacer commits.
+- Todo prompt de subagente empieza por el puntero a `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes»; además, los subagentes **MUST NOT** hacer commits.
 - «Reanudar» un subagente es `SendMessage` al mismo subagente, no lanzar otro: quien editó es quien corrige y quien deshace.
 - **MUST NOT** hacer commit, `git stash`, `git checkout` ni `git restore` de nada.
 - La instancia Docker de `/build` **MUST NOT** tocarse (→ `agent_docs/deploy.md`).
@@ -211,7 +213,7 @@ por cada test FALLA, en secuencia (salvo el que la reparación de otro ya dejó 
     │                                 ├─ falla → 2.º y último intento (mismo subagente) → deshacer → [ ] «no reparado»
     │                                 └─ BORRADO → falla un test que pasaba → deshacer → [ ] «no reparado»
     │                                              si no (o ya no hay fichero) → sin línea; va al informe
-    │   (BLOQUEADO en cualquier intento, o APP cuyo arreglo no compila o no arranca → deshacer → [ ] «no reparado»)
+    │   (UNRESOLVED en cualquier intento, o APP cuyo arreglo no compila o no arranca → deshacer → [ ] «no reparado»)
     └─ DUDA  → modo preguntar: AskUserQuestion → TEST | APP | dejarlo
                modo no preguntar: [ ] «sin determinar»
 ```
@@ -231,7 +233,9 @@ Un test de la lista que §6.7 (pasos 3 y 5) ya marcó `[x]` al reparar otro se s
 Lanza un subagente (`subagent_type: claude`). Rellena solo los placeholders; el resto pásalo tal cual:
 
 ```text
-Un test E2E de Playwright de la secretaría virtual falla. Tienes que DIAGNOSTICAR si lo que está mal es el test o el código de la app. MUST NOT modificar ningún fichero, ni arrancar o parar la app (ya está en http://localhost:<APP_PORT>: `APP_PORT` de `ports.env` del worktree, 8080 si no existe; ver `agent_docs/deploy.md`), ni usar AskUserQuestion.
+Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».
+
+Un test E2E de Playwright de la secretaría virtual falla. Tienes que DIAGNOSTICAR si lo que está mal es el test o el código de la app. MUST NOT modificar ningún fichero, ni arrancar o parar la app (ya está en http://localhost:<APP_PORT>: `APP_PORT` de `ports.env` del worktree, 8080 si no existe; ver `agent_docs/deploy.md`).
 
 Test: <test>
 Fichero: src/test/e2e/<fichero .spec.ts> (y su descripción hermana .desc.md, si existe)
@@ -250,8 +254,7 @@ Responde SOLO con uno de estos formatos (la primera línea es literal):
 
 PASA
 
-MANUAL
-Por qué: <paso que solo puede hacer una persona>
+MANUAL: <test> — <paso que solo puede hacer una persona>
 
 TEST
 Cambio intencionado: <commit o cambio sin commitear, y qué comportamiento cambió>
@@ -270,6 +273,7 @@ A favor de bug de app: <evidencia>
 ```
 
 - ❌ INCORRECTO: `Creo que probablemente es el test` (sin token literal: trátalo como `DUDA`)
+- ✅ CORRECTO: `MANUAL: system/firmas/t-002-firmar.spec.ts › Firmas › Firmar un documento — firmar con AutoFirma de escritorio`
 - ❌ INCORRECTO: `DUDA` con «necesita AutoFirma» como síntoma (necesitar a una persona es `MANUAL`)
 - ✅ CORRECTO: `BORRAR: la exportación a CSV, que el commit a1b2c3d retiró` (al principio de su propia línea, en lugar de la línea `Qué hay que actualizar en el test: …`)
 - ❌ INCORRECTO: `Qué hay que actualizar en el test: BORRAR: la exportación a CSV` (la línea no empieza por `BORRAR:`: §6.5 lanzaría el sanador en vez del borrador)
@@ -295,6 +299,8 @@ A favor de bug de app: <evidencia>
 
 1. Toma la foto `ANTES` (§2.6) y lanza un subagente (`subagent_type: claude`) con el bloque `APP` del diagnóstico y estas instrucciones:
    ```text
+   Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».
+
    Un test E2E ha destapado una regresión en la app. Arregla el CÓDIGO de la app; MUST NOT modificar nada bajo src/test/e2e.
 
    Test: <test>
@@ -303,23 +309,22 @@ A favor de bug de app: <evidencia>
    - Carga y aplica /k-secure-coding y /k-code-quality, más el skill de dominio del fichero que toques (/k-vistas, /k-sistemas, /k-validaciones, /k-tipo-expediente…).
    - Si colocas una pieza nueva, respeta agent_docs/architecture.md.
    - Haz el cambio mínimo que restaura el comportamiento. Comprueba que compila con `./gradlew compileJava compileTestJava`.
-   - MUST NOT arrancar ni parar la app, lanzar ninguna otra tarea de Gradle ni `./run.sh`, hacer commits ni usar AskUserQuestion.
+   - MUST NOT arrancar ni parar la app, lanzar ninguna otra tarea de Gradle ni `./run.sh`, ni hacer commits.
 
    Responde SOLO con uno de estos formatos (la primera línea es literal):
 
    CORREGIDO
    Cambios: <fichero: qué se cambió>
 
-   BLOQUEADO
-   Motivo: <por qué no se puede arreglar o qué decisión hace falta>
+   UNRESOLVED: <test> — <por qué no se puede arreglar o qué decisión hace falta>
    ```
-   - ❌ INCORRECTO: `He revisado el servicio y creo que ya funciona` (sin token literal: trátalo como `BLOQUEADO`)
-2. `BLOQUEADO` → deshacer (§6.8), `$E marcar ko "<test>" "no reparado: <motivo>"` y siguiente test.
+   - ❌ INCORRECTO: `He revisado el servicio y creo que ya funciona` (sin token literal: trátalo como `UNRESOLVED`)
+2. `UNRESOLVED` → deshacer (§6.8), `$E marcar ko "<test>" "no reparado: <motivo>"` y siguiente test.
 3. `CORREGIDO` → verifica (§6.6) y, si es conforme, reinicia la app: para por puerto y arranca de nuevo (§4.2, pasos 2 a 4).
    - **LIMIT**: 3 builds por test en total (cada reinicio es un build), sin reiniciar la cuenta en el 2.º intento de reparación (§6.7). Única excepción: el 2.º intento dispone de los builds que queden y, si no queda ninguno, de 1 garantizado (el 4.º del test).
    - El reinicio falla si el log trae `BUILD FAILED` o la app no llega a `200` (aquí no es el **ERROR** de §4.2). Si falla y quedan builds, reanuda al implementador (§2.4) con el extracto del log; esa reanudación no cuenta como intento de reparación.
      - `CORREGIDO` → repite este paso (verificar y reiniciar).
-     - `BLOQUEADO`, respuesta sin token o falla el último build disponible → deshacer (§6.8), `$E marcar ko "<test>" "no reparado: el arreglo no compilaba — <error del build>"` (o `la app no arrancaba — <error del log>` si compiló sin llegar a `200`) y siguiente test. El build **MUST NOT** quedar roto.
+     - `UNRESOLVED`, respuesta sin token o falla el último build disponible → deshacer (§6.8), `$E marcar ko "<test>" "no reparado: el arreglo no compilaba — <error del build>"` (o `la app no arrancaba — <error del log>` si compiló sin llegar a `200`) y siguiente test. El build **MUST NOT** quedar roto.
 
 ### 6.5 Sanar o borrar el test (TEST)
 
@@ -328,6 +333,8 @@ Toma la foto `ANTES` (§2.6) y lanza **un** subagente de reparación con el bloq
 **Sanador** (`playwright-test-healer`, → `k-playwright/test-agents.md` §"3. Healer — arreglar tests rotos"):
 
 ```text
+Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».
+
 Sana este test de Playwright, que quedó desactualizado por un cambio INTENCIONADO de la app (la app ya está en http://localhost:<APP_PORT>, `APP_PORT` de `ports.env` del worktree, 8080 si no existe; ver `agent_docs/deploy.md`; no la arranques ni la pares).
 
 Test: <test>
@@ -336,39 +343,41 @@ Fichero: src/test/e2e/<fichero .spec.ts>
 
 - Actualiza solo lo que ese cambio dejó obsoleto. MUST NOT quitar ni debilitar aserciones, añadir `test.skip`/`test.fixme`, tocar otros tests ni crear tests o ficheros nuevos (tampoco partiendo o duplicando este).
 - Puedes cambiar el título del test si ese cambio deja sin sentido el actual; el de un `describe`, solo si además no contiene ningún otro test.
-- MUST NOT borrar el test ni ningún fichero: si ese cambio eliminó la funcionalidad que el test comprueba, no toques nada y responde BLOQUEADO.
+- MUST NOT borrar el test ni ningún fichero: si ese cambio eliminó la funcionalidad que el test comprueba, no toques nada y responde UNRESOLVED.
 - Si existe la descripción hermana (mismo nombre base, .desc.md), actualízala para que siga describiendo lo que hace el .spec.ts, también el título nuevo.
 - MUST NOT modificar nada fuera de src/test/e2e.
 - Si para que pase tendrías que aceptar un comportamiento que parece un error de la app, no lo sanes.
 
 Empieza tu respuesta con una de estas líneas literales y no añadas nada más:
 SANADO: <qué se actualizó>
-BLOQUEADO: <motivo>
+UNRESOLVED: <test> — <motivo>
 ```
 
 **Borrador** (`subagent_type: claude`; necesita Bash para borrar ficheros y recrearlos al deshacer):
 
 ```text
-Borra este test E2E de Playwright: un cambio INTENCIONADO de la app eliminó la funcionalidad que comprueba. MUST NOT arrancar ni parar la app, ejecutar tests, hacer commits, usar AskUserQuestion ni comandos git que modifiquen el índice o el árbol (`git rm`, `git restore`, `git checkout`, `git stash`): borra con `rm`.
+Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».
+
+Borra este test E2E de Playwright: un cambio INTENCIONADO de la app eliminó la funcionalidad que comprueba. MUST NOT arrancar ni parar la app, ejecutar tests, hacer commits ni usar comandos git que modifiquen el índice o el árbol (`git rm`, `git restore`, `git checkout`, `git stash`): borra con `rm`.
 
 Test: <test>
 Fichero: src/test/e2e/<fichero .spec.ts>
 <bloque TEST del diagnóstico>
 
-1. Confirma en el código de la app que esa funcionalidad ya no existe. Si sigue existiendo (lo que falla es una aserción sobre algo que sigue ahí), no toques nada y responde BLOQUEADO: borrar MUST NOT ser la forma de librarse de una aserción que falla.
+1. Confirma en el código de la app que esa funcionalidad ya no existe. Si sigue existiendo (lo que falla es una aserción sobre algo que sigue ahí), no toques nada y responde UNRESOLVED: borrar MUST NOT ser la forma de librarse de una aserción que falla.
 2. Si es el único test de su fichero, borra el .spec.ts y su descripción hermana (mismo nombre base, .desc.md). Si hay más tests, quita solo este (entero, sin vaciarlo ni comentarlo) y su parte de la descripción hermana.
 3. MUST NOT tocar ningún otro test ni fichero, ni crear ninguno.
 
 Empieza tu respuesta con una de estas líneas literales y no añadas nada más:
 BORRADO: <qué funcionalidad comprobaba y por qué ya no existe>
-BLOQUEADO: <motivo>
+UNRESOLVED: <test> — <motivo>
 ```
 
 - ✅ CORRECTO (borrador): `BORRADO: comprobaba la exportación a CSV, que el commit a1b2c3d retiró`
-- ❌ INCORRECTO: `El test ya pasa tras ajustar el selector` (sin token literal: trátalo como `BLOQUEADO`)
-- ❌ INCORRECTO: `BORRADO: …` como respuesta del sanador (ese token es solo del borrador: trátalo como `BLOQUEADO`)
+- ❌ INCORRECTO: `El test ya pasa tras ajustar el selector` (sin token literal: trátalo como `UNRESOLVED`)
+- ❌ INCORRECTO: `BORRADO: …` como respuesta del sanador (ese token es solo del borrador: trátalo como `UNRESOLVED`)
 - `SANADO` o `BORRADO` → verificar (§6.6).
-- `BLOQUEADO` → como §6.4 paso 2.
+- `UNRESOLVED` → como §6.4 paso 2.
 
 ### 6.6 Verificar la reparación
 
@@ -378,7 +387,9 @@ Lo que el runner no ve lo comprueba alguien distinto de quien reparó, sobre el 
 2. `APP`: alguno bajo `src/test/e2e` → rechazada; si no → conforme.
 3. `TEST`: alguno fuera de `src/test/e2e`, o alguno nuevo (`git diff --name-only --diff-filter=A <ANTES> <DESPUES>` no sale vacío) → rechazada; si no, lanza un subagente verificador (`subagent_type: claude`) y toma su respuesta como veredicto:
    ```text
-   Revisa el diff de la reparación de un test E2E de Playwright que ha hecho OTRO agente. MUST NOT modificar ningún fichero, ejecutar tests ni usar AskUserQuestion.
+   Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».
+
+   Revisa el diff de la reparación de un test E2E de Playwright que ha hecho OTRO agente. MUST NOT modificar ningún fichero ni ejecutar tests.
 
    Test: <test>
    Diff: `git diff <ANTES> <DESPUES> -- src/test/e2e`
@@ -432,10 +443,10 @@ El veredicto lo da el runner, no el subagente:
 
    Responde SOLO con la línea literal: DESHECHO
    ```
-3. Repite el paso 1, responda lo que responda. **LIMIT**: 2 peticiones; si siguen cambiando ficheros → **STOP**.
+3. Repite el paso 1, responda lo que responda. **LIMIT**: 2 peticiones; si siguen cambiando ficheros → `STOP-LIMIT` (STOP conditions).
 4. Si en algún intento de este test §6.6 (paso 5) llegó a lanzar `$E sync`, repite su `--list` (con `E2E_MANUAL=1`) y su `$E sync`: la línea de un test renombrado o borrado vuelve en `[ ]` con su nombre original (y la del nombre nuevo desaparece). Desde aquí `<test>` es otra vez el nombre original: con él se anota el `no reparado`.
 5. Si §6.7 llegó a reejecutar, devuelve a `[ ]` los otros tests que pasaron a `[x]` gracias a esas ediciones: por cada línea `PASA <test>` de sus `$E aplicar` que no sea el test en curso (con ninguno de sus nombres), `$E marcar ko "<test>" "<nota que tenía en pendientes-antes.txt>"` (`""` si no tenía nota; **MUST** pasar siempre el argumento).
-6. Si la app se reinició, o se intentó reiniciar, con esas ediciones (`APP`), reiníciala (§4.2, pasos 2 a 4). Si el build falla o la app no llega a `200` → **STOP**.
+6. Si la app se reinició, o se intentó reiniciar, con esas ediciones (`APP`), reiníciala (§4.2, pasos 2 a 4). Si el build falla o la app no llega a `200` → `BLOCKED` (STOP conditions).
 
 ---
 
@@ -445,6 +456,8 @@ El veredicto lo da el runner, no el subagente:
 2. Devuelve exactamente esta plantilla, con una fila por test de la lista de trabajo de la Fase 4:
 
 ```markdown
+DONE: <resumen de `$E resumen`>
+
 ## Reparación de la suite E2E
 
 Estado: `repair-e2e-test.md` — <resumen de `$E resumen`>

@@ -54,7 +54,7 @@ Al crear el expediente, antes de mostrar la primera pantalla, el sistema rellena
   - <dato>
   - *(ninguno: la acción no recibe datos del formulario)*
 - **Comprobaciones que deben pasar antes de dejarla ejecutarse:**
-  - VAL-<ESTADO>-<ACCION>-001 — <qué debe cumplirse, redactado como afirmación>
+  - VAL-<FASE>-<ESTADO>-<ACCION>-001 — <qué debe cumplirse, redactado como afirmación>
     - mensaje: "<el error literal que ve el usuario si no se cumple>"
     - condición: <cuándo se comprueba, si no es siempre> <!-- opcional -->
     - actor: <PERFIL> <!-- opcional, solo si la comprobación cambia según quién la lance -->
@@ -104,6 +104,6 @@ Al crear el expediente, antes de mostrar la primera pantalla, el sistema rellena
      Si el usuario pudiera enviarlos, podría falsear el expediente. Si no hay ninguno, escribe *(ninguno)*. -->
 
 - CC-001 — <nombre del dato>
-  - momento: <al crear el expediente | al lanzar la acción <ACCION> desde <ESTADO> | cada vez que se consulta el expediente>
+  - momento: <al crear el expediente | al lanzar la acción <ACCION> desde <FASE> / <ESTADO> | cada vez que se consulta el expediente>
   - sobreescribible: nunca | <PERFIL>, <PERFIL>
   - cálculo: <de dónde sale el valor, en lenguaje de negocio>

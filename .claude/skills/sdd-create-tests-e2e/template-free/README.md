@@ -22,16 +22,20 @@ Lo propio de esta plantilla: la carpeta destino la declara el `design.md` en `**
 
 | Rol | Qué hace | Entrada propia | Lee de esta plantilla | Resultado |
 |---|---|---|---|---|
-| **generador** (§2.1) | **Genera** un `.spec.ts` desde su descripción pilotando la app real; no declara si pasa | la ruta de **un** `t-NNN-<slug>.desc.md` (ya copiado en `{destino}`) + la ruta destino del `.spec.ts` | `generation.md` (+ §3) | el `.spec.ts` hermano + `ESCRITO:` |
-| **verificador** (§2.2) | **Audita** que un `.spec.ts` verde (o manual) es **fiel** a su descripción. NO lo modifica | el `.spec.ts` y su `.desc.md` | `verification.md` (+ §3) | `OK:` o `INFIEL: — {motivo}` |
-| **sanador** (§2.3) | **Arregla** un `.spec.ts` rojo o `INFIEL` | el `.spec.ts`, su `.desc.md` y el fallo | `healing.md` (+ §3) | el `.spec.ts` corregido en sitio + `CORREGIDO:`/`BLOQUEADO:` |
+| **generador** (§2.1) | **Genera** un `.spec.ts` desde su descripción pilotando la app real; no declara si pasa | la ruta de **un** `t-NNN-<slug>.desc.md` (ya copiado en `{destino}`) + la ruta destino del `.spec.ts` | `generation.md` (+ §3) | el `.spec.ts` hermano + `ESCRITO: {ruta}` o `UNRESOLVED: {T-NNN} — {motivo}` |
+| **verificador** (§2.2) | **Audita** que un `.spec.ts` verde (o manual) es **fiel** a su descripción. NO lo modifica | el `.spec.ts` y su `.desc.md` | `verification.md` (+ §3) | `OK: {T-NNN}` o `INFIEL: {T-NNN} — {motivo}` |
+| **sanador** (§2.3) | **Arregla** un `.spec.ts` rojo o `INFIEL` | el `.spec.ts`, su `.desc.md` y el fallo | `healing.md` (+ §3) | el `.spec.ts` corregido en sitio + `CORREGIDO: {T-NNN}`/`UNRESOLVED: {T-NNN} — {motivo}` |
 
-Los tres roles:
+**Perfil de los roles** (lo asume cada subagente):
 
+- **generador**, **sanador** y **validador de auth** (el que el motor lanza una vez para validar `_support/auth.ts`, guía en `generation.md`): experto en testing E2E con Playwright de la secretaría virtual (Axelor).
+- **verificador**: revisor **adversarial** de tests E2E de la secretaría virtual (Axelor).
+
+Los tres roles (y el validador de auth):
+
+- Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».
 - `/k-playwright`: el **generador MUST** cargarlo siempre; el verificador y el sanador, si lo necesitan.
 - **MUST NOT** modificar código de la app (`src/main/...`) ni `.sdd/`.
-- **MUST NOT** usar `AskUserQuestion`.
-- **MUST NOT** pegar el contenido de los ficheros en la respuesta.
 - El **generador MUST NOT** declarar si el test pasa; el **verificador MUST NOT** editar el test; el **sanador MUST NOT** debilitar ni borrar aserciones.
 - Al terminar, **MUST** cerrar la sesión de navegador con `browser_close`.
 
@@ -99,7 +103,7 @@ curl -s -o /dev/null -w "%{http_code}" "http://localhost:${APP_PORT:-8080}"
 ### 4.2 Limpiar el puerto `<APP_PORT>` (antes de arrancar)
 
 - Ejecuta **tal cual** el bloque de «Parar la app» de [`agent_docs/deploy.md`](../../../../agent_docs/deploy.md#parar-la-app): mata **solo** el PID que escucha en `<APP_PORT>`, solo si es del usuario actual y de este worktree, y espera a que el puerto quede libre.
-- Si el puerto lo ocupa otra cosa (contenedor `/build`, otro worktree, otro usuario, otro programa), el bloque no la toca y lo dice: el motor hace **STOP** e informa; **MUST NOT** buscar otra forma de liberarlo.
+- Si el puerto lo ocupa otra cosa (contenedor `/build`, otro worktree, otro usuario, otro programa), el bloque no la toca y lo dice: el motor para con `BLOCKED: el puerto <APP_PORT> lo ocupa <quién>` (`SKILL.md` Outline); **MUST NOT** buscar otra forma de liberarlo.
 - **MUST NOT** matar por nombre o línea de comandos (`pkill -f`, `killall`, `kill $(pgrep …)`) ni con `fuser -k`/`lsof … | xargs kill` a pelo: alcanzan los procesos del contenedor `/build`, de otros worktrees y el propio shell.
 - **MUST NOT** tocar el contenedor Docker `secretaria-virtual-dev`.
 
@@ -119,7 +123,7 @@ Sondea hasta `200`. **LIMIT**: 420 s por ventana, máximo 3 ventanas; si agotada
 npx playwright test {ruta del .spec.ts} --project=chromium --reporter=line
 ```
 
-Exit `0` = PASS. **CRITICAL — `--reporter=line` es obligatorio** (el reporter html cuelga el comando al fallar). Un test `Manual: sí` **no se ejecuta**.
+Exit `0` = **GREEN**; distinto de `0` = **RED** (pasa la salida al sanador). **CRITICAL — `--reporter=line` es obligatorio** (el reporter html cuelga el comando al fallar). Un test `Manual: sí` **no se ejecuta**.
 
 ### 4.5 Parar
 
@@ -166,6 +170,6 @@ npx playwright test src/test/e2e --project=chromium --reporter=line
 (los `@manual` quedan fuera por el `grepInvert`). Para cada test **de una iniciativa anterior** en rojo:
 
 - Si su ruta figura en `## 9. Tests E2E supersedidos` del `design.md` de **esta** iniciativa → se retira el par (`git rm`) y se reporta «supersedido por {REQ-/ESC-}».
-- Si **NO** figura → **REGRESIÓN**: reportar y **parar**, sin retirar nada ni tocar código (`SKILL.md` §10.1).
+- Si **NO** figura → `REGRESION: <test>`: reportar y **parar**, sin retirar nada ni tocar código (`SKILL.md` §10.1).
 
-Un rojo **de esta misma iniciativa** se trata como FAIL del bucle (§4.4). Sin `design.md` (modo `--out=`), todo rojo ajeno es REGRESIÓN.
+Un rojo **de esta misma iniciativa** se trata como un **RED** del bucle de sanación (§4.4). Sin `design.md` (modo `--out=`), todo rojo ajeno es `REGRESION`.

@@ -15,7 +15,7 @@ Reglas:
 - **CRITICAL — la carpeta MUST llamarse `documentospdf`**; `documentos/` **MUST NOT** usarse: el documento queda muerto sin aviso.
 - Los nombres de fichero **MUST** ir en `camelCase`, sin espacios ni guiones (se convierten en la constante `UPPER_SNAKE_CASE`).
 - **CRITICAL — todo documento que alguien firma MUST marcar el hueco con `campoFirma="<campoFirma>"`**: en un `<documentoFormulario>`, en el `<texto>` del recuadro de firma, que **MUST** llevar `rowSpan`; en un `<documentoTexto>`, en el `<espacio>` del hueco.
-  - El nombre es un identificador (`[A-Za-z][A-Za-z0-9_]*`), único en el documento, y dice **quién firma**: `firmaSolicitante`, `firmaDirector`.
+  - El nombre es un identificador (`[A-Za-z][A-Za-z0-9_]*`), único en el documento, y dice **quién firma**: `firmaDirector`.
   - **MUST** ser el mismo en las tres piezas: el atributo `campoFirma` del XML, la columna «campo de firma» de esta tabla y el argumento de la firma (la `<action-method>` de AutoFirma, `vistas.md` §6, o la constante de `FIRMAR_SERVIDOR`, §11).
   - El elemento con `campoFirma` **MUST NOT** llevar `visible`: firmar abortaría el evento.
   - Un hueco que nadie firma **MUST NOT** llevar `campoFirma`.

@@ -31,7 +31,7 @@ este skill solo decide *cómo* expresarlo en la API. No inventas reglas.
 ## User Input
 
 ```text
-
+$ARGUMENTS
 ```
 
 You **MUST** consider the user input before proceeding (if not empty). Argumentos
@@ -53,11 +53,13 @@ posibles (todos opcionales; en uso normal no se pasa ninguno):
 
 **STOP conditions**:
 
-- No existe el fichero de entrada → **ERROR** y detente.
+- No existe el fichero de entrada → `ERROR: no existe <fichero>`.
 - El catálogo no contiene **ninguna** regla `### C-N — …` con bloque `**Verificación.**`
-  bajo un encabezado `# Categoría` → **ERROR** (entrada no válida).
-- El paquete raíz ya contiene ficheros **sin** la cabecera `GENERADO` (editados a mano) → **STOP** y pregunta antes de sobrescribir.
-- La dependencia `archunit-junit5` no está en `build.gradle` y el usuario no autoriza añadirla → **STOP**.
+  bajo un encabezado `# Categoría` → `ERROR: entrada no válida`.
+- El paquete raíz ya contiene ficheros **sin** la cabecera `GENERADO` (editados a mano) → `CONFLICT: <ruta>` y pregunta antes de sobrescribir.
+- La dependencia `archunit-junit5` no está en `build.gradle` y el usuario no autoriza añadirla → `BLOCKED: falta archunit-junit5 en build.gradle`.
+- `./gradlew compileTestJava` sigue fallando tras 3 iteraciones → `STOP-LIMIT: 3 iteraciones de compilación — <error>`.
+- Modo subagente → `agent_docs/sdd-workflow.md` §«Modo subagente».
 
 ---
 
@@ -140,10 +142,10 @@ src/test/java/com/educaflow/architecture/
 
 1. Carga `/k-archunit` con `Skill` (referencia de ArchUnit, freezing, JUnit 5).
 2. Resuelve el fichero de entrada (`--in=` o `agent_docs/architecture-rules.md`) y léelo.
-   - Si no existe → **ERROR** y detente.
+   - Si no existe → `ERROR`.
 3. Verifica que `build.gradle` tiene `com.tngtech.archunit:archunit-junit5`.
    - Si falta: pregunta al usuario si añadirla; si autoriza, `Edit` en `build.gradle`
-     (`testImplementation 'com.tngtech.archunit:archunit-junit5:1.4.2'`); si no → **STOP**.
+     (`testImplementation 'com.tngtech.archunit:archunit-junit5:1.4.2'`); si no → `BLOCKED`.
 
 ---
 
@@ -188,7 +190,7 @@ categoría a la que pertenece y su **Cumplimiento** (`✅` / `⚠️` / `❌ INC
 
 ## 6. Fase 3 — Reconciliar y generar las clases de test
 
-1. Si hay `.java` **sin** cabecera `GENERADO` bajo el paquete raíz → **STOP** (§Outline).
+1. Si hay `.java` **sin** cabecera `GENERADO` bajo el paquete raíz → `CONFLICT` por fichero (§Outline).
 2. **Reconcilia** el catálogo con los tests existentes (§6.4):
    clasifica cada regla/test en INTACTO, RENOMBRAR, REGENERAR, NUEVO o BORRAR.
 3. Aplica el plan:
@@ -303,7 +305,7 @@ Casos especiales:
 
 1. Compila los tests: `./gradlew compileTestJava`.
 2. Si falla la compilación, corrige y recompila. **LIMIT**: máximo 3 iteraciones; si
-   tras la 3ª sigue sin compilar, **STOP** y muestra el error al usuario.
+   tras la 3ª sigue sin compilar, `STOP-LIMIT` y muestra el error al usuario.
 3. Aplica el checklist §8. **MUST NOT** dar por terminado si queda algún punto sin cumplir.
 4. Reporta al usuario, escueto:
    - Resumen de la reconciliación: nº de reglas INTACTAS / RENOMBRADAS / REGENERADAS / NUEVAS / BORRADAS (§6.4).
@@ -340,7 +342,7 @@ siguen fallando ítems, documenta lo que queda y avisa al usuario.
 - El catálogo `agent_docs/architecture-rules.md` es la **única fuente de verdad** y **no trae código**: tú traduces cada bloque *Verificación* a la API de ArchUnit; para cambiar un test, edita el markdown y re-ejecuta; **MUST NOT** editar los `.java`.
 - Traducción **fiel**: mismo sujeto, condición y exenciones; *Mensaje* literal (es la clave de la violation store del freezing); la única transformación extra es `freeze(...)` para las `❌ INCUMPLE`.
 - Un único paquete raíz (`com.educaflow.architecture`), un sub-paquete + una clase por categoría; clases autocontenidas (imports + `PAQUETES_EXENTOS` propios).
-- Regeneración **INCREMENTAL** (§6.4): empareja regla↔test por la cita literal de la *Verificación* (el ID solo es una etiqueta: el catálogo renumera sin huecos) y clasifica en INTACTO / RENOMBRAR / REGENERAR / NUEVO / BORRAR; **MUST NOT** tocar los tests cuya regla no cambió. **STOP** si encuentras `.java` editados a mano (sin cabecera `GENERADO`).
+- Regeneración **INCREMENTAL** (§6.4): empareja regla↔test por la cita literal de la *Verificación* (el ID solo es una etiqueta: el catálogo renumera sin huecos) y clasifica en INTACTO / RENOMBRAR / REGENERAR / NUEVO / BORRAR; **MUST NOT** tocar los tests cuya regla no cambió. `CONFLICT` si encuentras `.java` editados a mano (sin cabecera `GENERADO`).
 - Excluye las secciones `NO incluidas` / `Fuera del alcance` y los identificadores retirados.
 - Carga `/k-archunit` como referencia; verifica con `./gradlew compileTestJava` (**LIMIT** 3 iteraciones).
 

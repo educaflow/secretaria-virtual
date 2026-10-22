@@ -1,6 +1,6 @@
 # Contrato del diseño de un tipo de expediente
 
-Define **qué produce el diseño de un trámite y de su tipo de expediente, y cómo**: la estructura de `design/`, la estructura obligatoria del `design.md`, qué se materializa verbatim y qué se describe, el orden de los pasos, la especificación quirúrgica de las clases Java/Kotlin y el checklist.
+Define **qué produce el diseño de un trámite y de su tipo de expediente, y cómo**.
 Quién lo lee y para qué → `README.md` §1 y §2.
 El contrato de las vistas vive aparte, en `vistas.md`.
 
@@ -56,7 +56,7 @@ design/
 | Tipo de artefacto | Qué hace el diseño | Qué hace `/sdd-implementer` |
 |---|---|---|
 | **XML y `.puml`** | Los **materializa verbatim**: el fichero de `design/` es el artefacto final, ya escrito y completo | Lo **copia literalmente** a su ruta destino |
-| **Java (`.java`) y Kotlin (`.kt`)** | **MUST NOT** materializarlos. Se **describen con precisión quirúrgica** en `design.md` (§8, §9, §10) | Escribe el código a partir de esa descripción |
+| **Java (`.java`) y Kotlin (`.kt`)** | **MUST NOT** materializarlos. Se **describen con precisión quirúrgica** en §8, §9 y §10 del `design.md` | Escribe el código a partir de esa descripción |
 
 - **MUST NOT** existir ningún `.java` ni `.kt` dentro de `design/`.
 - **MUST NOT** existir en `design/` ningún `i18n_es.csv` ni `i18n_ca.csv` (fallo **bloqueante**), ningún `estados.png`, ningún `States.java` ni ningún data-init de trámites/tipos: todos los genera el build.
@@ -102,7 +102,7 @@ template: <valor copiado del specification.md>
 ```
 
 - `template:` → `SKILL.md` §2.2 (se copia verbatim de la spec).
-- §3–§15 de **este contrato** definen el contenido exigido a cada sección; las referencias cruzadas de este contrato usan los **nombres** de sección del `design.md`, no su número.
+- §3–§17 de **este contrato** definen el contenido exigido a cada sección; una referencia a una sección del `design.md` lleva su nombre o el sufijo «del `design.md`»; un §N sin sufijo es de este contrato.
 
 ---
 
@@ -260,7 +260,7 @@ Reglas:
 
 **CRITICAL — la columna «quién lo rellena» es normativa y decide la frontera de confianza.**
 
-- `usuario` = lo aporta la persona desde el formulario en algún evento: **solo estos campos pueden aparecer en un `field(...)` del validador**.
+- `usuario` = lo aporta la persona desde el formulario en algún evento: **solo estos campos pueden aparecer en un `field(...)` del validador**, salvo el campo destino de una firma en cliente (§12.4).
 - `servidor` = lo dicta el servidor (PDFs de un `trigger*`, resguardos de registro, calculados, snapshots); no va en ningún `field(...)` (§12.3).
 - **Motivo (CRITICAL):** declarar un campo en un `field(...)` lo hace **escribible por el cliente** (`k-secure-coding`).
 - **MUST NOT** listar los campos heredados de `Expediente` (`tipoExpediente`, `name`, `numeroExpediente`, `codePhase`, `namePhase`, `codeState`, `nameState`, `fechaUltimoEstado`, `abierto`, `historialEstados`, `centro`, `usuarioRegistrador`, `personaSolicitante`, `personaInteresada`) ni los de `ExpedienteResoluble` si extiende de ella (§6.3), ni redeclararlos en el `domains.xml`.
@@ -286,9 +286,9 @@ Una fila por ítem:
 
 - **MUST** declarar `<module name="expedientes" package="com.educaflow.subsystem.expedientes.db"/>`; **MUST NOT** cambiarse.
 - **CRITICAL — la entidad del tipo MUST ser la PRIMERA `<entity>` del fichero**; **MUST NOT** ponerse una auxiliar por delante.
-- **MUST** ser `<entity name="<Entidad>" extends="Expediente">` **o** `extends="ExpedienteResoluble"`: `Expediente` por defecto; `ExpedienteResoluble` (base **compartida** de `src/main/java/com/educaflow/tramites/shared/expedienteresoluble/domains.xml`, que no es un tipo de expediente) cuando el trámite termina en **resolución firmada con registro de salida**.
+- **MUST** ser `<entity name="<Entidad>" extends="Expediente">` **o** `extends="ExpedienteResoluble"`: cuál de las dos → `k-tipo-expediente/modelo.md` §1 (`ExpedienteResoluble` es la base **compartida** de `src/main/java/com/educaflow/tramites/shared/expedienteresoluble/domains.xml`, que no es un tipo de expediente).
   - Con `extends="Expediente"`, el tipo **MUST** declarar él mismo los `MetaFile` del ciclo de resolución que necesite (los de la columna «en qué campo se guarda» de §7).
-  - Con `extends="ExpedienteResoluble"`, hereda sin redeclararlos los 6 `many-to-one` a `MetaFile` y los 6 `<datetime>` del ciclo de resolución (lista literal en `k-tipo-expediente/modelo.md` §1); los campos comunes de `VERIFICACION` que apliquen y todos los propios **MUST** declararlos el tipo igualmente.
+  - Con `extends="ExpedienteResoluble"`, hereda sin redeclararlos los campos que lista `k-tipo-expediente/modelo.md` §1 (los `MetaFile` y `<datetime>` del ciclo de resolución y los de la verificación); el tipo declara solo los suyos propios.
   - Si alguna vista incluye un panel `expedienteresoluble.*`, la base **MUST** ser `ExpedienteResoluble` (`vistas.md` §2.3).
 - Los enums van como `<enum>` hermanos de la entidad, con el sufijo de §6.2.
 - **MUST** ser `<extra-code-model>` y no `<extra-code>`.
@@ -445,7 +445,10 @@ El cuerpo del paso **MUST**:
 
 - `BUILD SUCCESSFUL`, con los tests de `com/educaflow/tiposexpedientes` y `com/educaflow/views` en verde.
 - Que se regeneró `estados.png`.
-- **REQUIRED — comprobación en runtime**: navegar por **todos** los estados con usuarios de los perfiles adecuados (los tests cubren la forma, no el comportamiento); lo que en `documentospdf/` depende de un dato opcional se protege con `visible`.
+- **REQUIRED — comprobación en runtime** de lo que el build no ve (los tests cubren la forma, no el comportamiento):
+  - navegar por **todos** los estados con usuarios de los perfiles adecuados, siguiendo las transiciones del `.puml`;
+  - que `personaSolicitante`/`personaInteresada` quedan rellenas;
+  - que las expresiones Groovy de los PDFs se evalúan; lo que en `documentospdf/` depende de un dato opcional se protege con `visible`.
 
 ---
 
@@ -525,7 +528,7 @@ public class PhaseEventManagerImpl extends PhaseEventManager<<Entidad>> {
 public void trigger<Evento>(<Entidad> expediente, <Entidad> original, EventContext eventContext) throws BusinessException
 ```
 
-- Anotado **`@WhenEvent`**, con **DOS** parámetros de entidad (el actual y el original clonado) y `EventContext`, retorno `void`.
+- **DOS** parámetros de entidad: el actual y el original clonado.
 - **MUST NOT** sobrar ningún `@WhenEvent` de un evento que no sea de **la propia fase**.
 - **MUST NOT** declararse `triggerInitialEvent` en un `PhaseEventManagerImpl`.
 - **MUST NOT** declararse `triggerExit` (§5.1).
@@ -582,7 +585,7 @@ Reglas de los triggers:
 public void onEnter<Estado>(<Entidad> expediente, EventContext eventContext)
 ```
 
-- Anotado **`@OnEnterState`**, con **UN** parámetro de entidad y `EventContext`, retorno `void`.
+- **UN** solo parámetro de entidad.
 - **CRITICAL — el nombre lleva el estado SIN la fase.**
 - **MUST NOT** sobrar ningún `@OnEnterState` que no corresponda a un estado de la propia fase.
 - La sección **MUST** listarlos todos y marcar cada uno como `vacío` o con su lista numerada de acciones (mismo vocabulario que §11.2, salvo `UPDATE_STATE`).
@@ -625,7 +628,7 @@ class StateEventValidatorImpl : StateEventValidator {
 **MUST** haber **exactamente un** método por cada **pareja (estado, evento)** declarada en la fase, **salvo las del evento `DELETE`**:
 
 - Nombre: `getForState<Estado>InEvent<Evento>` (estado **sin** la fase).
-- Anotado **`@BeanValidationRulesForStateAndEvent`**, con **cero parámetros**, devolviendo `BeanValidationRules`.
+- Anotado **`@BeanValidationRulesForStateAndEvent`**, con **cero parámetros**.
 - **CRITICAL — se recorre estado a estado**: un mismo evento en tres estados son **tres métodos**, mientras que en el `PhaseEventManagerImpl` es **un único** trigger.
 - **MUST NOT** sobrar ningún método anotado cuya pareja no esté declarada en la propia fase.
 - `getForState<Estado>InEventDelete` **MUST NOT** escribirse.
@@ -665,7 +668,7 @@ Catálogo de reglas disponibles y sus argumentos → `k-tipo-expediente/validato
 
 **El validador no es solo un validador: es la lista de campos que el cliente puede dictar en ese evento.**
 
-- **MUST NOT** aparecer en ningún `field(...)` un campo clasificado `servidor` en §6.1 — ni `codePhase`, `codeState`, `abierto`, `centro`, `usuarioRegistrador`, ni ningún `MetaFile` que genere un `trigger*`, ni ningún resguardo de registro, ni ningún campo calculado.
+- **MUST NOT** aparecer en ningún `field(...)` un campo clasificado `servidor` en §6.1, salvo el campo destino de una firma en cliente (§12.4) — ni `codePhase`, `codeState`, `abierto`, `centro`, `usuarioRegistrador`, ni ningún `MetaFile` que genere un `trigger*`, ni ningún resguardo de registro, ni ningún campo calculado.
 - Cada campo editable en la vista de un estado **MUST** aparecer en el `field(...)` del evento que se dispara desde esa vista: si no, **no se copia** y el valor se pierde en silencio.
 - **MUST NOT** confiarse en `readonly`/`showIf`/`hidden` de la vista como defensa.
 - **CRITICAL** — esta puerta **NO** protege el endpoint REST automático `POST /ws/rest/<FQN>`, (`CLAUDE.md`, «PENDIENTE»): son **dos puertas distintas**.
@@ -768,10 +771,10 @@ La sección `## 13. Tests` del `design.md` **MUST** referenciar ambos ficheros y
 
 ## 16. Sección «Notas y supuestos»
 
-Decisiones tomadas ante ambigüedades de la especificación: cada supuesto en una línea, con qué se asumió y por qué.
+Decisiones tomadas ante ambigüedades de la especificación: cada supuesto en una línea, con qué se asumió y por qué; si además es una decisión `D<k>` de `decisiones.md`, la línea la cita.
 
 ---
 
 ## 17. Sección «Checklist del diseñador»
 
-→ `checklist-disenador.md` (cárgalo cuando, como diseñador, apliques la autocorrección final y escribas la sección `## 15. Checklist del diseñador` del `design.md`): la lista, su LIMIT de pasadas y cómo se reproduce.
+→ `checklist-disenador.md` (cárgalo cuando, como diseñador, apliques la autocorrección final y escribas la sección `## 15. Checklist del diseñador` del `design.md`): la lista, qué hacer con lo residual y cómo se reproduce.

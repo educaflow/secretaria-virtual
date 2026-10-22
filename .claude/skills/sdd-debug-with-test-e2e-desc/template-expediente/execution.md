@@ -104,4 +104,4 @@ UI: sin recuadro rojo en el footer. Cabecera: Fase="Recepción", Estado="Entrada
 - ✅ CORRECTO: `SUCCESS T-001` (solo eso) / `FAIL T-006` + bloque `=== FALLO ===` con la fase/estado observados.
 - ❌ INCORRECTO: `El test ha pasado` (token no exacto), `FAIL` sin `=== FALLO ===`, reportar el fallo sin la fase/estado observados (el corrector no puede localizar el `trigger*` culpable).
 
-**MUST NOT** usar `AskUserQuestion` → `README.md` §3 «Común a los tres». **MUST NOT** corregir código (eso es del corrector).
+Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes». **MUST NOT** corregir código (eso es del corrector).

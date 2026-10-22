@@ -9,16 +9,16 @@ Se **regeneran** al crear la spec y cada vez que cambia **cualquier entidad o re
 
 - Una **clase** por cada modelo de la tabla «Modelos» (una por `entity-*.md`), con sus **campos** de «Campos», uno por línea.
 - Un **enum** por cada campo de estado con ciclo de vida, con los valores de «Estados y transiciones», enlazado a su clase.
-- Las **relaciones** descritas bajo «Modelos», con su **multiplicidad**: **composición** para maestro-detalle con borrado en cascada, **asociación** para una referencia.
+- Las **relaciones** descritas bajo «Modelos», con su tipo y su **multiplicidad** (→ «Sintaxis y convenciones»).
 
 ## Qué NO va
 
-- Campos **sin tipo** (`+ tipo de certificado`): ni anotaciones JPA ni visibilidad técnica; tipos, FQN y campos técnicos → `../SKILL.md` §2.3.
 - Métodos.
 
 ## Sintaxis y convenciones
 
 - Nombre de clase en **PascalCase**, idéntico al `<Nombre>` de su `entity-*.md`.
+- Cada campo va sin tipo (`+ tipo de certificado`), sin anotaciones JPA ni visibilidad técnica; tipos, FQN y campos técnicos → `README.md` «Lenguaje de negocio».
 - Relaciones (la flecha sale del padre):
   - `*--` **composición** (maestro-detalle con borrado en cascada);
   - `-->` **asociación** (referencia a otra entidad independiente);
@@ -32,7 +32,9 @@ Se **regeneran** al crear la spec y cada vez que cambia **cualquier entidad o re
 
 class SolicitudCertificado {
   + alumno solicitante
+  + centro
   + tipo de certificado
+  + documentos adjuntos
   + fecha de solicitud
   + estado
   + motivo de rechazo
@@ -47,7 +49,9 @@ enum EstadoSolicitud {
 }
 
 class AdjuntoSolicitud {
-  + documento
+  + nombre de fichero
+  + contenido
+  + solicitud
 }
 
 class TipoCertificado {

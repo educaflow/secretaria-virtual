@@ -23,16 +23,20 @@ El generador **no** decide si el test vale; lo deciden el **runner mecánico** (
 
 | Rol | Qué hace | Entrada propia | Lee de esta plantilla | Resultado |
 |---|---|---|---|---|
-| **generador** (§2.1) | **Genera** un `.spec.ts` desde su descripción, pilotando la app real. **No** declara si pasa | la ruta de **un** `t-NNN-<slug>.desc.md` (la copia en `src/test/e2e/<capa>/<sistema>/`) + la ruta destino del `.spec.ts` | `generation.md` (+ contexto §3) | el fichero `t-NNN-<slug>.spec.ts` hermano + token `ESCRITO:` |
-| **verificador** (§2.2) | **Audita** de forma adversarial que un `.spec.ts` ya verde es **fiel** a su descripción. NO modifica el test | la ruta del `.spec.ts` (verde) y su `.desc.md` | `verification.md` (+ contexto §3) | token `OK:` (fiel) o `INFIEL: — {motivo}` |
-| **sanador** (§2.3) | **Arregla** un `.spec.ts` rojo o declarado `INFIEL` | la ruta del `.spec.ts`, su `.desc.md` y el fallo (salida del runner o motivo `INFIEL`) | `healing.md` (+ contexto §3) | el `.spec.ts` corregido **en sitio** + token `CORREGIDO:`/`BLOQUEADO:` |
+| **generador** (§2.1) | **Genera** un `.spec.ts` desde su descripción, pilotando la app real. **No** declara si pasa | la ruta de **un** `t-NNN-<slug>.desc.md` (la copia en `src/test/e2e/<capa>/<sistema>/`) + la ruta destino del `.spec.ts` | `generation.md` (+ contexto §3) | el fichero `t-NNN-<slug>.spec.ts` hermano + token `ESCRITO: {ruta}` o `UNRESOLVED: {T-NNN} — {motivo}` |
+| **verificador** (§2.2) | **Audita** de forma adversarial que un `.spec.ts` ya verde es **fiel** a su descripción. NO modifica el test | la ruta del `.spec.ts` (verde) y su `.desc.md` | `verification.md` (+ contexto §3) | token `OK: {T-NNN}` (fiel) o `INFIEL: {T-NNN} — {motivo}` |
+| **sanador** (§2.3) | **Arregla** un `.spec.ts` rojo o declarado `INFIEL` | la ruta del `.spec.ts`, su `.desc.md` y el fallo (salida del runner o motivo `INFIEL`) | `healing.md` (+ contexto §3) | el `.spec.ts` corregido **en sitio** + token `CORREGIDO: {T-NNN}`/`UNRESOLVED: {T-NNN} — {motivo}` |
 
-Los tres roles:
+**Perfil de los roles** (lo asume cada subagente):
 
+- **generador**, **sanador** y **validador de auth** (el que el motor lanza una vez para validar `_support/auth.ts`, guía en `generation.md`): experto en testing E2E con Playwright de la secretaría virtual (Axelor).
+- **verificador**: revisor **adversarial** de tests E2E de la secretaría virtual (Axelor).
+
+Los tres roles (y el validador de auth):
+
+- Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».
 - **MUST** cargar el skill `/k-playwright` (estructura, locators, baseURL, `_support/auth.ts`, login común).
 - **MUST NOT** modificar código Java (`src/main/...`) ni la fuente en `.sdd/`.
-- **MUST NOT** usar `AskUserQuestion`: ante un bloqueo, devuelven su token.
-- **MUST NOT** pegar el contenido de los ficheros en la respuesta: solo el token de estado.
 - El **generador MUST NOT** declarar si el test pasa; el **verificador MUST NOT** editar el test; el **sanador MUST NOT** debilitar ni borrar aserciones.
 - **CRITICAL** — al terminar, **MUST** cerrar su sesión de navegador con `browser_close`: una sesión MCP de Playwright (o su Chromium) que queda viva bloquea al siguiente subagente durante minutos.
 
@@ -50,7 +54,7 @@ Los tres roles:
 - **CRITICAL — la BD es compartida y NO se resetea entre ejecuciones**: cada `.spec.ts` **MUST** ser **idempotente** (nombres únicos por run + teardown + pre-limpieza defensiva) → `generation.md` §4.
   Un test que pasa una vez pero falla al reejecutarse está **roto**.
 - **En esta familia NO hay tests manuales**: la plantilla `system` de `/sdd-debug-with-test-e2e-desc` no declara ningún test como no automatizable (su `correction.md` prohíbe devolver el token `MANUAL`), así que ningún test llega marcado `- [-]`, y este contrato no define vía manual (ni marca, ni tag, ni snapshot no verificado).
-  Si aun así apareciera una línea `- [-]`: **MUST NOT** inventarse un tag, un `test.skip`/`test.fixme` ni un camino manual — el rol devuelve `BLOQUEADO: {T-NNN} — la plantilla system no contempla tests manuales` y el motor lo trata como fallo por test.
+  Si aun así apareciera una línea `- [-]`: **MUST NOT** inventarse un tag, un `test.skip`/`test.fixme` ni un camino manual — el rol devuelve `UNRESOLVED: {T-NNN} — la plantilla system no contempla tests manuales` y el motor lo trata como fallo por test.
 
 ### 3.1 Carpeta destino (la resuelve el MOTOR en la Fase 1)
 
@@ -95,7 +99,7 @@ curl -s -o /dev/null -w "%{http_code}" "http://localhost:${APP_PORT:-8080}"
 **CRITICAL**: una instancia previa colgada hace que el connector falle el bind en silencio.
 
 - Ejecuta **tal cual** el bloque de «Parar la app» de [`agent_docs/deploy.md`](../../../../agent_docs/deploy.md#parar-la-app): mata **solo** el PID que escucha en `<APP_PORT>`, y solo si es del usuario actual y de este worktree, y espera a que el puerto quede libre.
-- Si el puerto lo ocupa otra cosa (el contenedor `/build`, otro worktree, otro usuario u otro programa), el bloque no la toca y lo dice: el motor hace **STOP** e informa; **MUST NOT** buscar otra forma de liberarlo.
+- Si el puerto lo ocupa otra cosa (el contenedor `/build`, otro worktree, otro usuario u otro programa), el bloque no la toca y lo dice: el motor para con `BLOCKED: el puerto <APP_PORT> lo ocupa <quién>` (`SKILL.md` Outline); **MUST NOT** buscar otra forma de liberarlo.
 - **MUST NOT** matar por nombre o por línea de comandos (`pkill -f`, `killall`, `kill $(pgrep …)`), ni `fuser -k`/`lsof … | xargs kill` a pelo: alcanzan los procesos del contenedor `/build`, de otros worktrees y el propio shell.
 
 ### 4.3 Arrancar (tarea tracked en segundo plano)
@@ -115,7 +119,7 @@ exec ./run.sh > src/test/e2e/.app.log 2>&1
 npx playwright test {ruta del .spec.ts} --project=chromium --reporter=line
 ```
 
-Exit code `0` = **PASS**; distinto de `0` = **FAIL** (pasa la salida al sanador).
+Exit code `0` = **GREEN**; distinto de `0` = **RED** (pasa la salida al sanador).
 La app **MUST** estar en `200` antes de ejecutar.
 
 **CRITICAL — `--reporter=line` es obligatorio**: el reporter `html` del `playwright.config.ts` (`open: 'on-failure'`) deja el comando colgado al fallar un test.
@@ -173,10 +177,10 @@ npx playwright test src/test/e2e --project=chromium --reporter=line
 Para cada test **de una iniciativa anterior** que salga rojo:
 
 - Si su ruta figura en la sección `## Tests E2E supersedidos` del `design.md` de **esta** iniciativa → el delta lo invalidó **a propósito**: el motor **retira** el par (`git rm` del `.desc.md` y del `.spec.ts`) y lo lista en el informe final como "supersedido por {ID de spec}".
-- Si **NO** figura → **REGRESIÓN**: el motor **MUST** reportarlo al usuario y **parar**, sin retirar el test ni tocar código.
+- Si **NO** figura → `REGRESION: <test>`: el motor **MUST** reportarlo al usuario y **parar**, sin retirar el test ni tocar código.
   Salidas: `/sdd-debug-with-test-e2e-desc` (arreglo de código Java) o declarar el superseding en el diseño (cambio intencionado no declarado).
-- Un rojo **de esta misma iniciativa** se trata como FAIL normal del bucle (§4.4).
-- Si **no hay `design.md`** (modo `--out=`): **MUST** tratar **cualquier** rojo ajeno como REGRESIÓN y **MUST NOT** retirar ningún par.
+- Un rojo **de esta misma iniciativa** se trata como un **RED** del bucle de sanación (§4.4).
+- Si **no hay `design.md`** (modo `--out=`): **MUST** tratar **cualquier** rojo ajeno como `REGRESION` y **MUST NOT** retirar ningún par.
 
 - ✅ CORRECTO: `t-002-crear-correo.spec.ts` (iniciativa anterior) rojo y listado en `## Tests E2E supersedidos` → retirar el par y reportar "supersedido por VAL-Correo-003".
 - ❌ INCORRECTO: retirar un test rojo de una iniciativa anterior que NO está declarado como supersedido (oculta una regresión), o dar el skill por terminado sin ejecutar la suite completa.

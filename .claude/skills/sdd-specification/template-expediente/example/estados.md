@@ -49,29 +49,29 @@ Al crear el expediente, antes de mostrar la primera pantalla, el sistema rellena
   - fecha prevista de devolución
   - documento acreditativo
 - **Comprobaciones que deben pasar antes de dejarla ejecutarse:**
-  - VAL-DATOS_PETICION-CONTINUAR-001 — El equipo solicitado está elegido
+  - VAL-SOLICITUD-DATOS_PETICION-CONTINUAR-001 — El equipo solicitado está elegido
     - mensaje: "Debe indicar qué equipo solicita"
-  - VAL-DATOS_PETICION-CONTINUAR-002 — El motivo de la petición está elegido
+  - VAL-SOLICITUD-DATOS_PETICION-CONTINUAR-002 — El motivo de la petición está elegido
     - mensaje: "Debe indicar el motivo de la petición"
-  - VAL-DATOS_PETICION-CONTINUAR-003 — La explicación del motivo está rellena
+  - VAL-SOLICITUD-DATOS_PETICION-CONTINUAR-003 — La explicación del motivo está rellena
     - condición: el motivo elegido es «Otros»
     - mensaje: "Debe explicar el motivo cuando elige «Otros»"
-  - VAL-DATOS_PETICION-CONTINUAR-004 — La explicación del motivo tiene entre 10 y 300 caracteres
+  - VAL-SOLICITUD-DATOS_PETICION-CONTINUAR-004 — La explicación del motivo tiene entre 10 y 300 caracteres
     - condición: el motivo elegido es «Otros»
     - mensaje: "La explicación debe tener entre 10 y 300 caracteres"
-  - VAL-DATOS_PETICION-CONTINUAR-005 — La explicación del motivo no está escrita entera en mayúsculas
+  - VAL-SOLICITUD-DATOS_PETICION-CONTINUAR-005 — La explicación del motivo no está escrita entera en mayúsculas
     - condición: el motivo elegido es «Otros»
-    - mensaje: "La explicación no puede escribirse entera en mayúsculas, porque se imprime tal cual en la solicitud"
-  - VAL-DATOS_PETICION-CONTINUAR-006 — La fecha prevista de devolución está rellena
+    - mensaje: "La explicación debe escribirse en mayúsculas y minúsculas, porque se imprime tal cual en la solicitud"
+  - VAL-SOLICITUD-DATOS_PETICION-CONTINUAR-006 — La fecha prevista de devolución está rellena
     - mensaje: "Debe indicar la fecha prevista de devolución"
-  - VAL-DATOS_PETICION-CONTINUAR-007 — La fecha prevista de devolución es posterior a hoy y no pasa del último día del curso académico en vigor
+  - VAL-SOLICITUD-DATOS_PETICION-CONTINUAR-007 — La fecha prevista de devolución es posterior a hoy y no pasa del último día del curso académico en vigor
     - mensaje: "La fecha prevista de devolución debe ser posterior a hoy y anterior al fin del curso"
-  - VAL-DATOS_PETICION-CONTINUAR-008 — El documento acreditativo está adjunto
+  - VAL-SOLICITUD-DATOS_PETICION-CONTINUAR-008 — El documento acreditativo está adjunto
     - mensaje: "Debe adjuntar el documento que acredita su situación"
-  - VAL-DATOS_PETICION-CONTINUAR-009 — El documento acreditativo es un PDF o una imagen (PNG o JPEG)
+  - VAL-SOLICITUD-DATOS_PETICION-CONTINUAR-009 — El documento acreditativo es un PDF o una imagen (PNG o JPEG)
     - mensaje: "El documento acreditativo debe ser un PDF o una imagen"
-  - VAL-DATOS_PETICION-CONTINUAR-010 — El documento acreditativo no supera los 5 MB
-    - mensaje: "El documento acreditativo no puede superar los 5 MB"
+  - VAL-SOLICITUD-DATOS_PETICION-CONTINUAR-010 — El documento acreditativo no supera los 5 MB
+    - mensaje: "El documento acreditativo debe ocupar como máximo 5 MB"
 - **Qué produce la acción, en este orden:**
   1. RN-001 — Borrar el texto de qué hay que corregir, si el expediente venía de una petición de corrección, para que no se arrastre al siguiente intento
      - condición: el expediente había vuelto a este estado desde la valoración
@@ -111,10 +111,10 @@ Al crear el expediente, antes de mostrar la primera pantalla, el sistema rellena
 - **Datos que el usuario envía al lanzarla:**
   - solicitud firmada — el documento de solicitud una vez firmado por el alumno en su propio equipo. Es una excepción a la regla general: aunque el documento lo produce el sistema, la versión firmada llega desde el equipo del alumno y es el único sitio donde se puede comprobar la firma.
 - **Comprobaciones que deben pasar antes de dejarla ejecutarse:**
-  - VAL-PENDIENTE_FIRMA-PRESENTAR-001 — La solicitud firmada está presente
+  - VAL-SOLICITUD-PENDIENTE_FIRMA-PRESENTAR-001 — La solicitud firmada está presente
     - mensaje: "Debe firmar la solicitud antes de presentarla"
-  - VAL-PENDIENTE_FIRMA-PRESENTAR-002 — La solicitud firmada lleva una única firma válida, hecha con un certificado de confianza, que no altera el texto del documento generado y que corresponde al documento de identidad del alumno solicitante
-    - mensaje: "La firma no es válida o no corresponde a su documento de identidad"
+  - VAL-SOLICITUD-PENDIENTE_FIRMA-PRESENTAR-002 — La solicitud firmada lleva una única firma válida, hecha con un certificado de confianza, que no altera el texto del documento generado y que corresponde al documento de identidad del alumno solicitante
+    - mensaje: "La solicitud debe llevar una firma válida hecha con el certificado de su propio documento de identidad"
 - **Qué produce la acción, en este orden:**
   1. RN-003 — Dejar constancia de la entrada de la solicitud firmada, con el documento acreditativo aportado como anexo
   2. RN-004 — Firmar el justificante de presentación con la firma del Secretario del centro y guardarlo en el expediente para que el alumno pueda consultarlo
@@ -145,18 +145,18 @@ Al crear el expediente, antes de mostrar la primera pantalla, el sistema rellena
   - motivo de la denegación
   - qué hay que corregir
 - **Comprobaciones que deben pasar antes de dejarla ejecutarse:**
-  - VAL-PENDIENTE_VALORACION-VALORAR-001 — El sentido de la valoración está elegido
+  - VAL-VALORACION-PENDIENTE_VALORACION-VALORAR-001 — El sentido de la valoración está elegido
     - mensaje: "Debe indicar qué decide sobre la petición"
-  - VAL-PENDIENTE_VALORACION-VALORAR-002 — El motivo de la denegación está relleno
+  - VAL-VALORACION-PENDIENTE_VALORACION-VALORAR-002 — El motivo de la denegación está relleno
     - condición: el sentido de la valoración es «Denegar el préstamo»
     - mensaje: "Debe indicar el motivo de la denegación"
-  - VAL-PENDIENTE_VALORACION-VALORAR-003 — El motivo de la denegación tiene entre 10 y 500 caracteres
+  - VAL-VALORACION-PENDIENTE_VALORACION-VALORAR-003 — El motivo de la denegación tiene entre 10 y 500 caracteres
     - condición: el sentido de la valoración es «Denegar el préstamo»
     - mensaje: "El motivo de la denegación debe tener entre 10 y 500 caracteres"
-  - VAL-PENDIENTE_VALORACION-VALORAR-004 — El texto de qué hay que corregir está relleno
+  - VAL-VALORACION-PENDIENTE_VALORACION-VALORAR-004 — El texto de qué hay que corregir está relleno
     - condición: el sentido de la valoración es «Pedir que se corrija»
     - mensaje: "Debe indicar al alumno qué tiene que corregir"
-  - VAL-PENDIENTE_VALORACION-VALORAR-005 — Quien valora pertenece al mismo centro que el expediente
+  - VAL-VALORACION-PENDIENTE_VALORACION-VALORAR-005 — Quien valora pertenece al mismo centro que el expediente
     - mensaje: "Solo puede valorar las peticiones de su propio centro"
 - **Qué produce la acción, en este orden:**
   1. RN-006 — Anotar la fecha de la valoración y quién la hizo
@@ -201,13 +201,13 @@ Al crear el expediente, antes de mostrar la primera pantalla, el sistema rellena
   - número de inventario del equipo entregado
   - observaciones del estado del equipo
 - **Comprobaciones que deben pasar antes de dejarla ejecutarse:**
-  - VAL-PENDIENTE_ENTREGA-ENTREGAR-001 — El número de inventario del equipo entregado está relleno
+  - VAL-ENTREGA-PENDIENTE_ENTREGA-ENTREGAR-001 — El número de inventario del equipo entregado está relleno
     - mensaje: "Debe indicar el número de inventario del equipo entregado"
-  - VAL-PENDIENTE_ENTREGA-ENTREGAR-002 — El número de inventario tiene la forma «INV-» seguido del año de cuatro cifras, un guion y cuatro cifras más
+  - VAL-ENTREGA-PENDIENTE_ENTREGA-ENTREGAR-002 — El número de inventario tiene la forma «INV-» seguido del año de cuatro cifras, un guion y cuatro cifras más
     - mensaje: "El número de inventario debe tener la forma INV-2026-0001"
-  - VAL-PENDIENTE_ENTREGA-ENTREGAR-003 — Las observaciones del estado del equipo no superan los 300 caracteres
-    - mensaje: "Las observaciones no pueden superar los 300 caracteres"
-  - VAL-PENDIENTE_ENTREGA-ENTREGAR-004 — Quien registra la entrega pertenece al mismo centro que el expediente
+  - VAL-ENTREGA-PENDIENTE_ENTREGA-ENTREGAR-003 — Las observaciones del estado del equipo no superan los 300 caracteres
+    - mensaje: "Las observaciones deben tener como máximo 300 caracteres"
+  - VAL-ENTREGA-PENDIENTE_ENTREGA-ENTREGAR-004 — Quien registra la entrega pertenece al mismo centro que el expediente
     - mensaje: "Solo puede registrar entregas de su propio centro"
 - **Qué produce la acción, en este orden:**
   1. RN-010 — Anotar la fecha de entrega y quién la registró
@@ -230,13 +230,13 @@ Al crear el expediente, antes de mostrar la primera pantalla, el sistema rellena
 | Estado de partida | Acción | Condición | Estado siguiente | Qué produce |
 |---|---|---|---|---|
 | *(el expediente se crea)* | — | — | SOLICITUD / DATOS_PETICION | El curso académico y los datos personales del alumno |
-| SOLICITUD / DATOS_PETICION | CONTINUAR | — | SOLICITUD / PENDIENTE_FIRMA | Se genera el documento de solicitud y se limpia lo que hubiera que corregir |
+| SOLICITUD / DATOS_PETICION | CONTINUAR | — | SOLICITUD / PENDIENTE_FIRMA | Se limpia lo que hubiera que corregir y se genera el documento de solicitud |
 | SOLICITUD / DATOS_PETICION | *(borrar el expediente)* | — | *(el expediente desaparece)* | *(nada)* |
 | SOLICITUD / PENDIENTE_FIRMA | VOLVER | — | SOLICITUD / DATOS_PETICION | *(nada)* |
 | SOLICITUD / PENDIENTE_FIRMA | PRESENTAR | — | VALORACION / PENDIENTE_VALORACION | Constancia de entrada de la solicitud firmada, justificante de presentación y fecha de presentación |
-| VALORACION / PENDIENTE_VALORACION | VALORAR | sentido de la valoración = «Conceder el préstamo» | ENTREGA / PENDIENTE_ENTREGA | Fecha y autor de la valoración |
+| VALORACION / PENDIENTE_VALORACION | VALORAR | sentido de la valoración = «Conceder el préstamo» | ENTREGA / PENDIENTE_ENTREGA | Fecha y autor de la valoración, y se borra el motivo de la denegación |
 | VALORACION / PENDIENTE_VALORACION | VALORAR | sentido de la valoración = «Denegar el préstamo» | VALORACION / DENEGADO | Fecha y autor de la valoración, resolución de denegación firmada y constancia de su salida |
-| VALORACION / PENDIENTE_VALORACION | VALORAR | sentido de la valoración = «Pedir que se corrija» | SOLICITUD / DATOS_PETICION | Fecha y autor de la valoración, y el texto de qué hay que corregir |
+| VALORACION / PENDIENTE_VALORACION | VALORAR | sentido de la valoración = «Pedir que se corrija» | SOLICITUD / DATOS_PETICION | Fecha y autor de la valoración, y se borra el motivo de la denegación |
 | ENTREGA / PENDIENTE_ENTREGA | ENTREGAR | — | ENTREGA / ENTREGADO | Fecha y autor de la entrega, y el acta de entrega firmada |
 
 ## Datos que rellena el sistema

@@ -12,12 +12,11 @@ La **fuente de verdad** es `design.md`: si un test no cuadra, se corrige el **te
 - **Cobertura cuadra:** testeadas + excluidas = todas las piezas Java/Kotlin de producción de la tabla de ficheros, y las exclusiones llevan la justificación del diseño; discrepancia → `IMPORTANT`.
 - **Sin invención:** nada que no esté en el diseño → `BLOCKING`.
 - **Fichero de test** en el paquete espejo de la clase; si no → `MINOR`.
-- **Estructura y forma** (§5, sin código) → `MINOR`/`IMPORTANT`.
+- **Estructura y forma** (§5, sin código): código de test → `IMPORTANT`; desviación de la plantilla §5 → `MINOR`.
 
 ### 7.2 Tarea del `corrector-test-unitarios`
 
 - Aplica en sitio cada incoherencia sobre `design/test-unit-desc.md`, ajustándose a §5.
-- **MUST NOT** modificar `design.md` ni ningún otro fichero del diseño.
 - **MUST NOT** añadir clases/métodos/requisitos que no estén en el diseño.
 
 Contrato de salida (`OK-CORRECTO` o JSONL `P-NNN`) y bucle (LIMIT 10) → `../SKILL.md`.

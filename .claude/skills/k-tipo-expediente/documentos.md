@@ -86,15 +86,7 @@ Hay **dos tipos de documento**, cada uno con su raíz y su XSD:
 </documentoFormulario>
 ```
 
-La URL del `xsi:noNamespaceSchemaLocation` es siempre esa para un FORMULARIO, esté donde esté el fichero; un TEXTO referencia igual su `documentoTexto.xsd`.
-
-`<valenciano>` omitido (§2.6):
-
-```xml
-    <campo nombreCampo="self.centro.name" colspan="4">
-        <castellano>Nombre</castellano>
-    </campo>
-```
+La URL del `xsi:noNamespaceSchemaLocation` es siempre esa para un FORMULARIO, esté donde esté el fichero.
 
 ### 2.2 Elementos
 
@@ -124,7 +116,7 @@ La URL del `xsi:noNamespaceSchemaLocation` es siempre esa para un FORMULARIO, es
 
 ### 2.4 Ejemplos ✅/❌
 
-- ✅ `<fila>` con `colspan` 5 + 5 + 2; con cuatro `<texto colspan="12">` (48 = 4 líneas apiladas); con 6 + 2.1 + 3.9 (decimales).
+- ✅ `<fila>` con `colspan` 5 + 5 + 2; con cuatro `<texto colspan="12">` (48 = 4 líneas apiladas).
 - ❌ `<fila>` con 5 + 3 + 2 (suma 10: el generador aborta).
 - ❌ `<fila>` con 8 + 8 (el segundo cruza el límite de 12).
 - ✅ `<valenciano>Periodo parcial. De ${self.horaInicio} hores a ${self.horaFin} hores</valenciano>`.
@@ -144,7 +136,6 @@ El build traduce con `apertium` el `<valenciano>` omitido (§1), **después** de
 - **No se traducen** los `${expresion}` ni las URL.
 - Sufijo `__!!` en el `<castellano>` (`(RATs__!!)`) → skill `k-i18n` §"El sufijo `__!!`".
 - Si apertium no sabe traducir una palabra, **el build falla**: escribe el `<valenciano>` a mano o marca la palabra con `__!!`.
-- Para texto legal largo, revisa la traducción.
 
 ### 2.7 El `<titulo>` que falta sale del trámite
 
@@ -153,12 +144,6 @@ Si un **FORMULARIO** no lleva `<titulo>` (ni propio ni de un fragmento), el buil
 
 - El `TramiteInstance.xml` se busca **subiendo por las carpetas padre** desde la del XML; **MUST** existir y tener `<name>`, o el build falla.
 - Pon `<titulo>` explícito solo cuando el documento **deba** titularse distinto del trámite.
-
-```xml
-<documentoFormulario ...>
-    <seccion>...</seccion>
-</documentoFormulario>
-```
 
 ### 2.8 Las expresiones Groovy (`nombreCampo` y `${...}`)
 

@@ -4,7 +4,7 @@ Lo leen el **descomponedor** (README §2.1, crea las tareas de test) y el **impl
 Convierte las descripciones de tests de `design/` en código real en `src/test/...`:
 
 - `design/test-unit-desc.md` → tests unitarios (JUnit 5 + Mockito).
-  Los compila y ejecuta `./gradlew clean build` (`build.md`); si fallan, los arregla el bucle de build.
+  Los compila y ejecuta el build (`build.md` §1); si fallan, los arregla el bucle de build.
 - Los tests **E2E** (`test-e2e-desc.md`) **NO** se generan aquí: los ejecuta `/sdd-debug-with-test-e2e-desc`.
 - Sin `test-unit-desc.md` en el diseño (no hay clases Java) → **ninguna** tarea de test, sin error.
 
@@ -21,7 +21,7 @@ Convierte las descripciones de tests de `design/` en código real en `src/test/.
 
 Orden: → `decomposition.md` §2 (tests al final).
 
-1. Una tarea por clase de producción que `test-unit-desc.md` describe (o agrupada con su clase, criterio de acoplamiento de `decomposition.md` §2).
+1. Una tarea por clase de producción que `test-unit-desc.md` describe.
    Cada tarea referencia la **sección concreta** de `test-unit-desc.md` de esa clase.
 2. **MUST** añadir a la tarea los skills de §1.
 
@@ -34,6 +34,6 @@ Plantilla del `<texto del prompt>` de una tarea de test → `plantilla-tarea-tes
 Una tarea de test es código Java → `materializar-java.md` (cargar los skills de la tarea con `Skill` y delegar en `developer-code-implementer` con el texto verbatim).
 `test-unit-desc.md` es el contrato del **qué**; `developer-code-implementer` escribe el **cómo**.
 
-- **MUST NOT** modificar el código de producción para que un test pase: si no cuadra, es un fallo previo → `BLOCKED`.
-- **MUST NOT** adaptar un test a una superficie que diverge de la descripción (nombre/firma distintos, o clases/métodos públicos no listados) → `BLOCKED`; adaptarlo enmascara una desviación del implementador.
+- **MUST NOT** modificar el código de producción para que un test pase, salvo para que cumpla el diseño (`plantilla-tarea-test.md`): si es la descripción la que no cuadra con el diseño → `DESIGN-ERROR`.
+- **MUST NOT** adaptar un test a una superficie que diverge de la descripción (nombre/firma distintos, o clases/métodos públicos no listados) → `DESIGN-ERROR`; adaptarlo enmascara la divergencia.
 - **MUST NOT** convertir en tests las reglas `U-` (UI/cliente): se verifican como E2E en `test-e2e-desc.md`.

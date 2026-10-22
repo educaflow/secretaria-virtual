@@ -17,4 +17,3 @@ Compilar no detecta superficie de más (clases, controladores o métodos públic
 Cada hallazgo es una línea JSONL de `build.md` §3 con `tipo: CONFORMANCE`, `tarea` = la más cercana (o `null`) y `correccion` apuntando a eliminar la superficie (`build-corrector.md`) o, si de verdad falta en el diseño, a volver a `/sdd-designer`.
 
 - ✅ CORRECTO: `{"id":"E-001","tipo":"CONFORMANCE","fichero":"src/main/java/com/educaflow/system/gruposnotas/controller/AlumnoGrupoController.java","ubicacion":"guardarAlumnoGrupo","tarea":null,"mensaje":"Controlador y método no declarados en ninguna task_NN.md (el alta de AlumnoGrupo va por save-modal → insert).","correccion":"Eliminar AlumnoGrupoController.guardarAlumnoGrupo y la firma asociada del servicio; el alta es insert genérico (build-corrector.md)."}`
-- ❌ INCORRECTO: `OK-COMPILA` con una clase/método de más que ninguna tarea pidió.

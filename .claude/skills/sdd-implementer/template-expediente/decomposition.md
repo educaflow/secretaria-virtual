@@ -16,7 +16,7 @@ Placeholders (`<tramite>`, `<vN>`, `<Entidad>`, `<FASE>`, `<fase>`, `<doc>`, `<c
    | Fichero | Acción | Skill | Descripción |
    |---------|--------|-------|-------------|
 
-   Rutas **relativas a la raíz del proyecto**. Si la tabla no existe, o no lista los ficheros obligatorios del inventario (§2) —salvo en una **iniciativa de modificación**, donde lista solo los tocados—, **MUST NOT** inventarla: indica el problema en tu respuesta (STOP).
+   Rutas **relativas a la raíz del proyecto**. Si la tabla no existe, o no lista los ficheros obligatorios del inventario (§2) —salvo en una **iniciativa de modificación**, donde lista solo los tocados—, **MUST NOT** inventarla: responde `DESIGN-ERROR: {qué falta en la tabla}` (→ `../prompts/descomponedor.md`).
 3. Lee los materializados de `design/` **solo para saber cuáles existen** (fases en `design/fases/`, documentos en `design/documentospdf/`). **MUST NOT** volcar su contenido en las tareas.
 4. Deriva de `## 2. Identidad del trámite y del tipo` los valores de `<tramite>`, `<vN>`, `<carpeta de versión>`, `<Entidad>` y `<basePackageName>`, y úsalos **resueltos** en las rutas de las tareas.
 
@@ -42,8 +42,8 @@ Una tarea localiza su `### Paso N` **por su fichero**, nunca por su número (§4
 
 Reglas de instanciación:
 
-- Bloque **7**: una tarea por **CADA fase** del `TipoExpedienteInstance.xml`, en su **orden de declaración** **MUST NOT** fijarse un número a priori ni agrupar dos fases. Cada tarea cubre **los ficheros que §6 declare para esa fase**, ni uno más (fase completa: `PhaseEventManagerImpl.java`, `StateEventValidatorImpl.kt` y `views.xml`; MODIFICACIÓN: solo los del delta).
-  `views.xml` de fase ausente o vacío → DESIGN-ERROR: → `README.md` §2.1.
+- Bloque **7**: una tarea por **CADA fase** del `TipoExpedienteInstance.xml`, en su **orden de declaración**; **MUST NOT** fijarse un número a priori ni agrupar dos fases. Cada tarea cubre **los ficheros que §6 declare para esa fase**, ni uno más (fase completa: `PhaseEventManagerImpl.java`, `StateEventValidatorImpl.kt` y `views.xml`; MODIFICACIÓN: solo los del delta).
+  `views.xml` de fase ausente o vacío → `DESIGN-ERROR:` (→ `README.md` §2.1, `../prompts/descomponedor.md`).
 - Bloque **8**: una sola tarea para **todos** los documentos y fragmentos. Sin PDF, la tarea no existe (sin error).
 - Bloques **2, 3, 4, 5 y 6**: exactamente una tarea cada uno, siempre.
 - Bloque **1**: existe **si y solo si** §6 lista `TramiteInstance.xml`, y entonces es una tarea. Los perfiles no tienen bloque (→ `materializar-xml.md` §2). **MUST NOT** fabricarse una tarea vacía para un bloque cuyo fichero §6 no liste, ni omitirse la de un bloque cuyo fichero §6 sí liste.
@@ -51,7 +51,7 @@ Reglas de instanciación:
 - Numera `01`, `02`, … correlativo según esta tabla.
 - **Iniciativa de MODIFICACIÓN** (fila «Modificación de» en §2; §6 lista solo el delta): **TODOS los bloques son condicionales** —existe si y solo si §6 lista alguno de sus ficheros—, en el orden relativo de la tabla. El bloque 3 existe **solo si** el delta añade fases.
 
-> **Ejemplo** (ilustrativo): trámite nuevo con 3 fases y PDF → 10 tareas; con 1 fase y sin PDF → 7.
+> **Ejemplo** (ilustrativo, NO normativo): trámite nuevo con 3 fases y PDF → 10 tareas; con 1 fase y sin PDF → 7.
 
 ### 2.1 La tarea 3 es una tarea PROPIA — `CreateFilesTask`
 
@@ -59,12 +59,7 @@ Reglas de instanciación:
 
 Su `<texto del prompt>` **MUST** declarar, además del paso verbatim del `design.md`:
 
-- El comando exacto, con la ruta resuelta:
-
-  ```
-  ./gradlew -q CreateFilesTask -Ptipo=<carpeta de versión>
-  ```
-
+- El comando de `createfilestask.md` §3, con `<carpeta de versión>` resuelta.
 - Las reglas de ejecución de `createfilestask.md` §3, copiadas.
 
 ---
@@ -164,11 +159,11 @@ template: <valor copiado del design.md>
 - [ ] [Tarea 02](task_02.md)
 ```
 
-- Un enlace por cada `task_NN.md` creado, en orden, precedido de `- [ ]`; texto `Tarea NN`, destino `task_NN.md`.
+- Un enlace por cada `task_NN.md` creado, en orden.
 - `template:` verbatim, como en §4.
 - **MUST NOT** marcar los checkboxes al crear el índice (los marca el implementador → `implementation.md` §7).
 - ✅ CORRECTO: `- [ ] [Tarea 01](task_01.md)`.
-- ❌ INCORRECTO: `- [Tarea 01](task_01.md)` (sin checkbox), `- [x] [Tarea 01](task_01.md)` (marcado al crear), `- [ ] [Tarea 1](tarea_01.md)` (número sin dos dígitos y fichero que no existe).
+- ❌ INCORRECTO: `- [Tarea 01](task_01.md)` (sin checkbox), `- [x] [Tarea 01](task_01.md)` (marcado al crear).
 
 2. **Copia literalmente** `{iniciativa}/design/test-e2e-desc.md` a `{iniciativa}/implementation/test-e2e-desc.md`. Es **contrato fijo hacia abajo**: **MUST NOT** modificarlo, resumirlo, renumerarlo ni ejecutarlo aquí. Si no existe, no pasa nada.
 
@@ -180,7 +175,7 @@ template: <valor copiado del design.md>
 
 Formato de respuesta → `../prompts/descomponedor.md` / `SKILL.md` §7.
 
-> **Ejemplo** (ilustrativo) de las primeras líneas del bloque:
+> **Ejemplo** (ilustrativo, NO normativo): primeras líneas del bloque.
 >
 > ```
 > ESCRITO: implementation/
@@ -195,7 +190,7 @@ Formato de respuesta → `../prompts/descomponedor.md` / `SKILL.md` §7.
 
 ## 7. Checklist del descomponedor
 
-Recórrelo antes de devolver el token; si algo falla, corrige y repite (LIMIT → `../prompts/descomponedor.md`) y anota en la respuesta lo que siga fallando.
+Recórrelo antes de devolver el token; si algo falla, corrige y repite (**LIMIT** → `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes» (regla 6)) y anota en la respuesta lo que siga fallando.
 
 **Lectura y cobertura**
 

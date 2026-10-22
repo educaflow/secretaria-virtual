@@ -2,7 +2,7 @@
 
 Esta carpeta define todo lo específico de convertir una especificación funcional en el DISEÑO de un trámite y de su tipo de expediente (`tramites/<tramite>/` y su carpeta de versión `<vN>/`); el skill `sdd-designer` aporta solo el flujo.
 
-Este `README.md` es el único fichero que el motor conoce por nombre; lo leen los nueve roles (§2), cada uno para una tarea distinta, y desde él cada uno lee solo los ficheros de esta carpeta que su tarea necesita (§1, §2).
+Este `README.md` es el único fichero que el motor conoce por nombre; lo leen los nueve roles y cada uno lee desde él solo los ficheros que su tarea necesita (§1, §2).
 **MUST NOT** copiarse ningún bloque explicativo de esta plantilla al `design.md` de salida.
 
 > **Contrato fijo** (entrada `specification.md`, salida `design/` con índice `design.md` `type: design` + `template:`) → `sdd-designer/SKILL.md` §1.2/§2.2. Todo lo demás lo define esta plantilla.
@@ -26,12 +26,14 @@ Este `README.md` es el único fichero que el motor conoce por nombre; lo leen lo
 
 | Fichero | Qué define | Quién lo lee |
 |---|---|---|
-| `README.md` | Esta guía/índice: contrato fijo, reparto por rol, estructura de salida, contexto del proyecto a cargar y partes condicionales del diseño. | Los nueve roles. |
+| `README.md` | Esta guía/índice. | Los nueve roles. |
 | `design-contract.md` | Qué produce el diseño y cómo: estructura de `design/` (§1), las 15 secciones del `design.md` (§2), qué se materializa verbatim y qué se describe, máquina de estados y `.puml`, modelo, documentos PDF, tabla de ficheros, orden de pasos, especificación quirúrgica del `InitialEventManagerImpl` y de los `PhaseEventManagerImpl` (notación de acciones de los `trigger*`), DSL del `StateEventValidatorImpl`, reparto de reglas, asignación de perfiles y checklist del diseñador (§17). | Diseñador (produce); juez y enriquecedor (criterio); verificador (qué debería existir); corrector (regla a la que ajustar); los tres roles de tests unitarios (§15.2). |
-| `vistas.md` | Las vistas, en formato preprocesado (form plantilla `exp-<Entidad>-Templates`, `<form state= profile=>` por estado, `<include-panels>` y prefijo `-`, `<footer>`, `header`), la maquetación ASCII Layout (§2.7, única pieza de `k-vistas` que aplica), las reglas duras X1–X3/Y1–Y3 (§4), los patrones (visor PDF, firma en cliente) y su checklist (§8). | Diseñador (materializa y pasa §8); juez y enriquecedor (criterio); verificador (§4 y §8); corrector (si el fallo afecta a una vista); roles de tests (qué botón dispara cada evento). |
-| `validacion.md` | Validación mecánica de cada XML (§1) y comprobaciones semánticas numeradas (§2), cada una con qué se mira, qué es fallo y la corrección esperada. | Verificador (entera, ejecutando él los comandos con `Bash`); corrector (por qué es fallo y corrección esperada). |
+| `vistas.md` | Las vistas, en formato preprocesado (form plantilla `exp-<Entidad>-Templates`, `<form state= profile=>` por estado, `<include-panels>` y prefijo `-`, `<footer>`, `header`), la maquetación ASCII Layout (§2.7, única pieza de `k-vistas` que aplica), las reglas duras X1–X3/Y1–Y4 (§4), los patrones (visor PDF, firma en cliente) y su checklist (§8). | Diseñador (materializa y pasa §8); juez y enriquecedor (criterio); verificador (§4 y §8); corrector (si el fallo afecta a una vista); roles de tests (qué botón dispara cada evento). |
+| `validacion.md` | Validación mecánica de cada XML (§1) y comprobaciones semánticas numeradas (§2), cada una con qué se mira, qué es fallo y la corrección esperada. | Verificador (entera); corrector (por qué es fallo y corrección esperada). |
 | `tests-e2e.md` | Contrato de `design/test-e2e-desc.md` (escenario por transición y perfil, datos de demo, plantilla, trazabilidad `ESC-NNN → test`, checklist). Contrato fijo hacia abajo: lo consume `/sdd-debug-with-test-e2e-desc`. | Diseñador (produce); verificador (cobertura y formato); corrector (si el fallo afecta a `test-e2e-desc.md`). |
-| `tests-unitarios.md` | Contrato de `design/test-unit-desc.md`: en un tipo de expediente, declaración explícita de que no procede (motivo, plantilla literal, criterio de excepción) y las comprobaciones de coherencia de su verificador (§4). | test-unitarios (produce); verificador-test-unitarios (§4); corrector-test-unitarios (plantilla §3). |
+| `tests-unitarios.md` | Contrato de `design/test-unit-desc.md`: en un tipo de expediente, declaración explícita de que no procede (motivo, plantilla literal, criterio de excepción) y el puntero a las comprobaciones de su verificador (§4 → `tests-unitarios-verificacion.md`). | test-unitarios (produce); verificador-test-unitarios (§4); corrector-test-unitarios (plantilla §3). |
+
+El resto de ficheros de la carpeta los carga el fichero que los cita (este README §2–§5 u otro de la tabla), cuando lo indica.
 
 **MUST NOT** existir en esta carpeta ningún script de validación: los comandos los escribe `validacion.md` §1 y los ejecuta el verificador.
 
@@ -41,21 +43,35 @@ Este `README.md` es el único fichero que el motor conoce por nombre; lo leen lo
 
 Los nueve reciben las mismas rutas de entrada (este `README.md`, `specification.md` y, si existe, `design-guidelines.md`) más su entrada propia.
 
-> **Común a los nueve:** **MUST** leer este `README.md` y seguir desde él a los ficheros que su tarea necesite. Sin `AskUserQuestion` (→ `SKILL.md` §2.3) y confinamiento de escritura a `design_<n>/` o `design/` (→ `SKILL.md` §2.4). Solo el verificador ejecuta `validacion.md`.
+> **Común a los nueve:** reglas comunes → `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes». Confinamiento de escritura a `design_<n>/` o `design/` (→ `SKILL.md` §2.4). Solo el verificador ejecuta `validacion.md`.
 
 | Rol | Qué hace | Entrada propia | Lee de esta plantilla | Produce | Token de salida |
 |---|---|---|---|---|---|
 | **diseñador** (§2.1) | **Crea** un diseño completo | spec (+ guías) + el contexto del proyecto de §4 | `design-contract.md`, `vistas.md`, `tests-e2e.md`; `tests-unitarios.md` **no** le aplica | la carpeta `design_<n>/` entera | `ESCRITO: design_<n>` |
 | **juez** (§2.2) | **Elige** entre dos diseños | las dos carpetas `design_<n>/` | `design-contract.md` + `vistas.md` (como rasero) | el ganador + ventajas y defectos de **ambos** | `GANADOR: design_<n>` + los cinco bloques `=== … ===` |
 | **verificador** (§2.3) | **Busca problemas** | la carpeta `design/` | `validacion.md` (entera) + `vistas.md` §4/§8; consulta `design-contract.md` y `tests-e2e.md` | la lista de fallos, o conforme | `OK-CORRECTO` o líneas JSONL `P-NNN` |
-| **corrector** (§2.4) | **Corrige / incorpora** | `design/` + las líneas JSONL | `validacion.md` + `design-contract.md`; `vistas.md` / `tests-e2e.md` solo si el fallo les afecta | `design/` corregida en sitio | informe de lo corregido |
+| **corrector** (§2.4) | **Corrige / incorpora** | `design/` + las líneas JSONL | `validacion.md` + `design-contract.md`; `vistas.md` / `tests-e2e.md` solo si el fallo les afecta | `design/` corregida en sitio | `CORREGIDO` + 1-3 líneas |
 | **enriquecedor** (§2.5) | **Detecta** ventajas a incorporar y defectos del ganador que persisten | `design/` + `design/log_best.txt` | `design-contract.md` (+ `vistas.md` si aplica) | la lista de mejoras (no las aplica) | `OK-SIN-MEJORAS` o líneas JSONL `M-NNN` |
 | **test-unitarios** (§2.6) | **Escribe** la declaración de tests unitarios | `design/` (sobre todo `design.md`) | `tests-unitarios.md` | `design/test-unit-desc.md` | `ESCRITO: test-unit-desc.md` |
 | **verificador-test-unitarios** (§2.7) | **Comprueba** la coherencia de `test-unit-desc.md` | `design/test-unit-desc.md` + `design.md` | `tests-unitarios-verificacion.md` | la lista de incoherencias, o conforme | `OK-CORRECTO` o líneas JSONL `P-NNN` |
-| **corrector-test-unitarios** (§2.8) | **Corrige** `test-unit-desc.md` | `design/test-unit-desc.md` + las líneas JSONL | `tests-unitarios.md` (plantilla §3) | `test-unit-desc.md` corregido en sitio | informe de lo corregido |
+| **corrector-test-unitarios** (§2.8) | **Corrige** `test-unit-desc.md` | `design/test-unit-desc.md` + las líneas JSONL | `tests-unitarios.md` (plantilla §3) + `tests-unitarios-verificacion.md` | `test-unit-desc.md` corregido en sitio | `CORREGIDO` + 1-3 líneas |
 | **crítico** (§2.9), uno por lente | **Critica** la calidad con una sola lente | `design/` + el rasero de su lente (§2.9) | `design-contract.md` (+ `vistas.md` si la crítica toca una vista) | la lista de críticas (no las aplica) | `OK-SIN-CRITICAS` o líneas JSONL `C-<lente>-NNN` |
 
-Solo el diseñador carga el contexto del proyecto de §4 y cada crítico el rasero de su lente (§2.9); los otros siete trabajan sobre lo que ya está en disco, salvo las lecturas del verificador que §4.3 autoriza.
+### 2.0 Perfil del rol y rasero de calidad
+
+**Perfil del rol**:
+
+- diseñador, juez, enriquecedor, verificador y corrector: arquitecto experto en Java y el framework Axelor.
+- crítico: crítico de diseño senior en Java y el framework Axelor.
+- test-unitarios, verificador-test-unitarios y corrector-test-unitarios: experto en tests unitarios del stack del proyecto (Java sobre Axelor/Guice/JPA).
+
+**Rasero de calidad** (`k-code-quality`):
+
+- diseñador y enriquecedor: `.claude/skills/k-code-quality/disenyo.md` (prueba del segundo desarrollador; una ventaja que añade un olor no es ventaja).
+- juez: `disenyo.md` y, para las clases y métodos que describan los diseños, las reglas de **clases (SOLID)** y de **métodos** de `k-code-quality` (su `SKILL.md` indexa los ficheros).
+- crítico: el de la fila de su lente (§2.9).
+
+Solo el diseñador carga el contexto del proyecto de §4 (el verificador, solo su §4.3) y cada crítico el rasero de su lente (§2.9); los otros siete trabajan sobre lo que ya está en disco, salvo las lecturas del verificador que `validacion.md` §2 autoriza.
 
 ### 2.1 Diseñador — crea el diseño
 
@@ -65,7 +81,7 @@ Produce en `design_<n>/` un diseño completo y autosuficiente del trámite y de 
 - Produce todos los ficheros de `design-contract.md` §1 más las partes condicionales de §5 cuando apliquen.
 - Qué no se materializa (`.java`/`.kt` salvo el DSL del validador) y qué no se inventa → `design-contract.md` §1.1/§1.2.
 - **MUST NOT** escribir `design/test-unit-desc.md` (§3).
-- Antes de terminar pasa los checklists de `checklist-disenador.md` y `vistas.md` §8 (pasadas y residuos → `checklist-disenador.md`).
+- Antes de terminar pasa los checklists de `checklist-disenador.md` y `vistas.md` §8 (residuos → `checklist-disenador.md`).
 
 ### 2.2 Juez — elige entre dos diseños
 
@@ -73,57 +89,55 @@ Dadas dos carpetas de diseño completas, decide cuál cumple mejor la especifica
 
 - Rasero: `design-contract.md` y `vistas.md` — cobertura de la máquina de estados, coherencia XML ↔ `.puml` ↔ vistas ↔ métodos descritos, clasificación `usuario`/`servidor`, frontera de confianza del validador, calidad de vistas y pasos.
 - Detalla ventajas y defectos concretos de los DOS (qué punto de spec/guías/reglas incumple, qué estado o evento queda sin método, qué transición no cuadra con el `.puml`): los del ganador se auditan después (§2.5).
-- **MUST NOT** modificar, completar ni corregir ninguno, ni cargar el contexto de §4 (el rasero de `k-code-quality` que le indica el motor no cuenta). Si ambos son deficientes, elige el menos malo.
+- **MUST NOT** modificar, completar ni corregir ninguno, ni cargar el contexto de §4 (su rasero de calidad, §2.0, no cuenta). Si ambos son deficientes, elige el menos malo.
 
 ### 2.3 Verificador — busca problemas en el diseño
 
 Revisa `design/` y reporta todos los fallos, o lo declara conforme.
 
-- `validacion.md` es la lista de qué cuenta como fallo: ejecuta él mismo, con `Bash`, los comandos de §1 y aplica todas las comprobaciones de §2; las de vistas, en `vistas.md` §4 y §8. Qué debería existir: `design-contract.md` y, para los E2E, `tests-e2e.md`.
+- `validacion.md` es la lista de qué cuenta como fallo: ejecuta él mismo, con `Bash`, los comandos de §1 y aplica todas las comprobaciones de §2 (las de vistas, en `vistas.md` §4 y §8).
 - Comprueba que lo obligatorio (§5) existe y que lo condicional existe si y solo si su condición se cumple.
-- Puede leer (nunca escribir) los ficheros reales que `contexto-proyecto.md` §4.3 autoriza.
-- Solo cumplimiento: **MUST NOT** reportar olores ni preferencias de diseño (§2.9).
+- Puede leer (nunca escribir) los ficheros reales que `validacion.md` §2 autoriza.
+- Solo cumplimiento → `../prompts/verificador.md`.
 - **MUST NOT** corregir nada, ni compilar ni arrancar la aplicación.
 
 ### 2.4 Corrector — corrige el diseño
 
 Aplica en sitio sobre `design/` (`Edit`/`Write`) la lista JSONL del verificador (§2.3), del enriquecedor (§2.5) o de los críticos (§2.9), sin regenerar el diseño.
 
-- Lee `validacion.md` (por qué es fallo y corrección esperada) y `design-contract.md` (regla a la que ajustar); `vistas.md` o `tests-e2e.md` solo si el fallo afecta a un `views.xml` o a `test-e2e-desc.md`.
 - Coherencia transversal: un cambio en la máquina de estados arrastra la tabla de transiciones, el `TipoExpedienteInstance.xml`, el `estados.puml`, los `trigger*`/`onEnter*`, los métodos del validador, las vistas de la fase y `test-e2e-desc.md`.
 - **MUST NOT** resolver añadiendo clases, métodos, campos, estados o reglas si se resuelve modificando lo que ya hay.
-- Críticas contradictorias, no renombrar/mover `design/` ni regenerarlo → su prompt (`../prompts/corrector-*.md`).
+- Críticas contradictorias → `../prompts/corrector-criticas.md`; no renombrar/mover `design/` ni regenerarlo → `../prompts/comun-correctores.md`.
 
 ### 2.5 Enriquecedor — incorpora ventajas y sanea defectos del ganador
 
 Dado el ganador y `design/log_best.txt`, reporta (a) qué ventajas de los descartados conviene incorporar y (b) qué defectos que el juez atribuyó al ganador siguen presentes; las aplica el corrector (detalle → `../prompts/enriquecedor.md`).
 
-- Criterio: `design-contract.md` (si una ventaja ya está cubierta y procede, si un defecto es real y persiste); `vistas.md` si afecta a una vista.
 - **MUST NOT** cargar el contexto de §4.
 
 ### 2.6 test-unitarios — escribe `test-unit-desc.md`
 
 Escribe `design/test-unit-desc.md` según `tests-unitarios.md`.
 
-- Lee `tests-unitarios.md` entero: en un tipo de expediente no proceden tests unitarios de clases, y allí están el motivo, la plantilla literal y las prohibiciones (§1, §3). Puede consultar `design.md` para nombrar el tipo y sus fases y para detectar la excepción de su §2 (clase auxiliar propia con lógica aislable).
+- Lee `tests-unitarios.md` entero (motivo, plantilla literal y prohibiciones): en un tipo de expediente no proceden tests unitarios de clases.
+- Puede consultar `design.md` para nombrar el tipo y sus fases y para detectar la excepción de `tests-unitarios.md` §2 (clase auxiliar propia con lógica aislable).
 - **MUST NOT** modificar ningún otro fichero del diseño.
 
 ### 2.7 verificador-test-unitarios — comprueba la coherencia
 
 Revisa `design/test-unit-desc.md` y reporta toda incoherencia con el diseño y el contrato, o lo declara conforme.
 
-- Aplica `tests-unitarios-verificacion.md` (existe, declara «no aplica» con motivo, sin código Java, sin clases ni métodos inventados, no propone tocar los tests de `tiposexpedientes`, la excepción de §2 —si se usó— corresponde a una clase que el diseño define).
-- Fuente de verdad: `design.md`. **MUST NOT** modificar nada.
+- Aplica `tests-unitarios-verificacion.md`. Fuente de verdad: `design.md`. **MUST NOT** modificar nada.
 
 ### 2.8 corrector-test-unitarios — corrige `test-unit-desc.md`
 
 Aplica en sitio cada incoherencia reportada, ajustándose a la plantilla de `tests-unitarios.md` §3.
 
-- Fuente de verdad: `design.md`. **MUST NOT** modificar el diseño para que cuadre con los tests. **MUST NOT** tocar ningún otro fichero del diseño.
+- Fuente de verdad: `design.md`; tarea y prohibiciones → `tests-unitarios-verificacion.md` §«Tarea del corrector-test-unitarios».
 
 ### 2.9 Crítico — critica el diseño con una sola lente
 
-Un crítico por lente, en paralelo (→ `SKILL.md` §10): mira `design/` solo con su lente, carga entero el rasero de su fila y reporta lo que un revisor senior especializado no dejaría pasar.
+Un crítico por lente, en paralelo (→ `SKILL.md` §10): mira `design/` solo con su lente, carga entero el rasero de su fila y reporta lo que un revisor senior no dejaría pasar.
 
 **Tabla de lentes** (contrato con el motor, columna `Lente` → `SKILL.md` §2.2):
 
@@ -135,14 +149,14 @@ Un crítico por lente, en paralelo (→ `SKILL.md` §10): mira `design/` solo co
 
 - Lee `design-contract.md` (qué es cada pieza) y `vistas.md` solo si su crítica toca una vista.
 - Carga el rasero de su fila aunque sea contexto de §4; el código real es de solo lectura.
-- **MUST NOT** reportar cobertura de la especificación ni formato del contrato (son del verificador), ni el trabajo de otra lente.
+- Qué no reporta (cumplimiento, otras lentes) → `../prompts/critico.md`.
 - **MUST NOT** proponer ampliar `subsystem/tramitador` ni `subsystem/expedientes` (`contexto-proyecto.md` §4.2) ni añadir piezas no pedidas: una crítica quita, funde, mueve o sustituye, y la aplica el corrector (§2.4).
 
 ---
 
 ## 3. Estructura de salida `design/`
 
-La estructura exacta, fichero a fichero, la define `design-contract.md` §1: el diseñador la produce tal cual y el verificador comprueba que no falta ni sobra nada. Además:
+La estructura exacta la define `design-contract.md` §1: el verificador comprueba que no falta ni sobra nada. Además:
 
 - El índice `design.md` (frontmatter: contrato fijo de la cabecera) lo consume `/sdd-implementer`.
 - `test-e2e-desc.md` lo escribe el **diseñador**; `test-unit-desc.md`, el rol **test-unitarios** en una fase posterior.
@@ -152,7 +166,7 @@ La estructura exacta, fichero a fichero, la define `design-contract.md` §1: el 
 
 ## 4. Contexto del proyecto a cargar
 
-→ `contexto-proyecto.md` (cárgalo cuando seas diseñador —antes de generar—, crítico cuya fila de lente cite §4.1/§4.2, o verificador —lecturas de §4.3—): skills técnicos (§4.1), código a explorar (§4.2), qué no aplica (§4.3) y lecturas del verificador.
+→ `contexto-proyecto.md` (cárgalo cuando seas diseñador —antes de generar—, crítico cuya fila de lente cite §4.1/§4.2, o verificador —qué no aplica, §4.3—): skills técnicos (§4.1), código a explorar (§4.2) y qué no aplica (§4.3).
 
 ---
 

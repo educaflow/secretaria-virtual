@@ -9,7 +9,7 @@ Tipos de campo y relaciones de Axelor: `k-sistemas` (`modelos.md`); aquí solo l
 ```xml
 <domain-models ...>
     <module name="expedientes" package="com.educaflow.subsystem.expedientes.db"/>
-    <entity name="MiTramiteV1" extends="Expediente">
+    <entity name="MiTramiteV1" extends="ExpedienteResoluble">
         <!-- tus campos -->
         <extra-code-model><![CDATA[ ... generado por el build ... ]]></extra-code-model>
     </entity>
@@ -19,9 +19,10 @@ Tipos de campo y relaciones de Axelor: `k-sistemas` (`modelos.md`); aquí solo l
 
 - **MUST NOT** cambiar el `<module>`: todas las entidades de expediente se generan en `com.educaflow.subsystem.expedientes.db` y el código y los tests las buscan ahí.
 - El `name` de la entidad **MUST** ser exactamente el `code` del tipo (code del trámite + `VN`); si no, el build falla.
-- **MUST** mantener `extends="Expediente"`, o `extends="ExpedienteResoluble"` si el trámite se tramita con **resolución firmada y registro de salida**.
-  `ExpedienteResoluble` (`tramites/shared/expedienteresoluble/domains.xml`) es la entidad base compartida de esos trámites; ejemplos: busca `extends="ExpedienteResoluble"` en `tramites/`.
-  - Con `extends="ExpedienteResoluble"` el tipo **hereda y MUST NOT redeclarar** sus 15 campos:
+- Todo tipo con las fases comunes `ENTRADA`/`VERIFICACION` **MUST** declarar `extends="ExpedienteResoluble"`; `extends="Expediente"` queda solo para los tipos sin esas fases (como `tramites/prueba/v1`).
+  El esqueleto de `CreateFilesTask` ya elige la base según las fases del `TipoExpedienteInstance.xml`; con `Expediente` en un tipo con esas fases los helpers no compilan (`recetas/presentacion.md` §1.1) y los paneles `expedienteresoluble.*` se pintan vacíos (`vistas.md` §3).
+  `ExpedienteResoluble` (`tramites/shared/expedienteresoluble/domains.xml`) es la entidad base compartida; ejemplos: busca `extends="ExpedienteResoluble"` en `tramites/`.
+  - El tipo **hereda y MUST NOT redeclarar** sus 15 campos:
     - 6 `many-to-one` a `MetaFile`: `pdfSolicitud`, `pdfSolicitudFirmada`, `pdfJustificanteRegistroEntrada`, `pdfResolucion`, `pdfResolucionFirmada`, `pdfResolucionFirmadaRegistroSalida`;
     - 6 `<datetime>` `fechaHoraPdf<X>`, uno por cada PDF anterior;
     - 3 de la verificación: `resultadoVerificacion` (enum compartido `ResultadoVerificacion`, declarado en ese mismo `domains.xml`), `textoSubsanacion` y `fechaVerificacion` (`<date>`, la fija el `triggerVerificar` de cada tipo).
@@ -33,11 +34,10 @@ Tipos de campo y relaciones de Axelor: `k-sistemas` (`modelos.md`); aquí solo l
     - Los paneles `expedienteresoluble.ver-pdf*`/`descargar-pdf*` (`vistas-visor-pdf.md`) la pintan junto al PDF.
     - ❌ INCORRECTO: `expediente.setPdfResolucion(null);` sin `expediente.setFechaHoraPdfResolucion(null);` (el panel pinta la fecha de un PDF que ya no está)
     - ❌ INCORRECTO: un campo propio `fechaHoraPresentacion` (es `fechaHoraPdfJustificanteRegistroEntrada`, ya heredado)
-  - Si el tipo incluye cualquier panel `expedienteresoluble.*` **MUST** declarar `extends="ExpedienteResoluble"` → `vistas.md` §3.
-  - En cualquiera de las dos bases el tipo **MUST** declarar lo que su base no trae (con `Expediente`, también los cinco comunes, §4.1) y sus campos específicos.
-  - Con base `Expediente`, los `pdf*` del ciclo de resolución que necesite **MUST** declararlos el tipo (§4), con sus propios paneles; **MUST NOT** usar los `expedienteresoluble.*`.
+  - Los paneles `expedienteresoluble.*` exigen esa base → `vistas.md` §3.
+  - El tipo declara solo sus campos específicos.
 - La entidad del expediente **MUST** ser la **primera** `<entity>` del fichero; las auxiliares (entidades hija) van después, **MUST NOT** por delante.
-  Es la que parametriza el `InitialEventManagerImpl` y los `PhaseEventManagerImpl` → `phaseeventmanager.md` §7 (M1).
+  Es la que parametriza el `InitialEventManagerImpl` y los `PhaseEventManagerImpl` → test M1 (`tests.md`).
 - **MUST NOT** editar el `<extra-code-model>`: el build lo reescribe en cada compilación con el enum `TipoDocumentoPdf` (una constante por documento de `documentospdf/`) y el método `getDocumentoPdf(...)` (`acciones-evento.md` §6.1).
 
 ## 2. Campos heredados de `Expediente`
@@ -98,42 +98,23 @@ field(model::getPersonaInteresada) {
 Cada PDF que el expediente guarde es un `many-to-one` a `com.axelor.meta.db.MetaFile`, con un `title` propio:
 
 ```xml
-<many-to-one name="justificante" title="Foto o PDF del justificante" ref="com.axelor.meta.db.MetaFile" />
-<many-to-one name="pdfSolicitud" title="Solicitud" ref="com.axelor.meta.db.MetaFile" />
-<many-to-one name="pdfSolicitudFirmada" title="Solicitud firmada" ref="com.axelor.meta.db.MetaFile" />
-<many-to-one name="pdfJustificanteRegistroEntrada" title="Justificante de presentación" ref="com.axelor.meta.db.MetaFile" />
 <many-to-one name="pdfResolucion" title="Resolución" ref="com.axelor.meta.db.MetaFile" />
 ```
 
 - Firmar un documento exige el **par** original/firmado → `recetas/firma-usuario.md` §1.2.
-- Los documentos que devuelven los registros de entrada y salida también necesitan su campo (`pdfJustificanteRegistroEntrada`, `pdfResolucion`), salvo que se hereden de `ExpedienteResoluble` (§1).
+- Los campos de los documentos que devuelven los registros de entrada y salida (`pdfJustificanteRegistroEntrada`, `pdfResolucionFirmadaRegistroSalida`…) se heredan de `ExpedienteResoluble` (§1).
 
 ### 4.1 Los campos comunes de las fases `ENTRADA` y `VERIFICACION`
 
-Todo tipo **MUST** declarar estos cinco campos **con exactamente estos nombres** (`SKILL.md` §1.2), salvo que los herede de `ExpedienteResoluble` (§1): los paneles comunes de los `common-template-views.xml` de `tramites/shared` los nombran igual (`vistas-fases-comunes.md`).
-Los helpers comunes de las dos fases exigen extender de `ExpedienteResoluble` → `recetas/presentacion.md` §1.1.
+Los cinco campos que usan las dos fases se heredan de `ExpedienteResoluble` (§1) con **exactamente estos nombres**, y **MUST NOT** redeclararse: los paneles comunes de los `common-template-views.xml` de `tramites/shared` (`vistas-fases-comunes.md`) y los helpers comunes (`recetas/presentacion.md` §1.1) los nombran así.
 
-```xml
-<many-to-one name="pdfSolicitud" title="Solicitud" ref="com.axelor.meta.db.MetaFile" />
-<many-to-one name="pdfSolicitudFirmada" title="Solicitud firmada" ref="com.axelor.meta.db.MetaFile" />
-<many-to-one name="pdfJustificanteRegistroEntrada" title="Justificante de presentación" ref="com.axelor.meta.db.MetaFile" />
-<enum name="resultadoVerificacion" title="Resultado de la verificación" ref="ResultadoVerificacionMiTramiteV1" />
-<string name="textoSubsanacion" title="Qué hay que subsanar" large="true" />
-...
-<enum name="ResultadoVerificacionMiTramiteV1">
-    <item name="CORRECTO" title="La solicitud es correcta"/>
-    <item name="SUBSANAR" title="Pedir subsanación"/>
-</enum>
-```
-
+- `pdfSolicitud`, `pdfSolicitudFirmada`, `pdfJustificanteRegistroEntrada`, `resultadoVerificacion` y `textoSubsanacion`.
 - `pdfSolicitudFirmada` es la solicitud que se registra: la firmada por el usuario o, en papel, la escaneada.
-- Con `extends="Expediente"` el enum es **propio del tipo** (§3); con `ExpedienteResoluble` se usa el compartido `ResultadoVerificacion`.
-  En los dos casos **MUST** tener los ítems `CORRECTO` y `SUBSANAR`: el panel común `verificacion` y los `trigger*` los nombran.
-- El `title` de cada campo sí es libre.
+- `resultadoVerificacion` usa el enum compartido `ResultadoVerificacion` (ítems `CORRECTO` y `SUBSANAR`, que nombran el panel común `verificacion` y los `trigger*`); **MUST NOT** crear un enum propio del tipo para él.
 
-- ❌ INCORRECTO: `pdfSolicitudFirmado`, `solicitudEscaneada` o `motivoSubsanacion` (los paneles comunes pintarían campos vacíos, sin ningún error)
+- ❌ INCORRECTO: usar `pdfSolicitudFirmado`, `solicitudEscaneada` o `motivoSubsanacion` en un panel, trigger o validador (no existen: el nombre heredado es el de arriba)
 - ❌ INCORRECTO: un campo aparte para el escaneado del papel (es `pdfSolicitudFirmada`)
 
-## 5. Anti-patrones
+## 5. Checklist
 
-Checklist: §1 (`<module>`, `name`, `extends`, primera `<entity>`, `<extra-code-model>`), §2 (nada heredado redeclarado), §3 (sufijo entidad+versión), §4.1 (nombres exactos).
+- §1 (`<module>`, `name`, `extends="ExpedienteResoluble"` si tiene las fases comunes, primera `<entity>`, `<extra-code-model>`), §2 y §4.1 (nada heredado redeclarado), §3 (sufijo entidad+versión).

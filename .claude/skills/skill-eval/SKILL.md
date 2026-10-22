@@ -36,14 +36,15 @@ Los argumentos fijan el modo A/B/C/D (§2); vacío → modo guiado (§2.1); prim
 
 **STOP conditions**:
 
-- Skill objetivo inexistente o no action-skill con entrada y artefacto de salida → **ERROR** (§3.1).
-- Gold inexistente, ilegible o con frontmatter distinto del output del skill objetivo → **ERROR** (§3.2).
-- Input inexistente o con frontmatter distinto del esperado → **ERROR** (§3.3 caso A).
-- Modo B: el usuario no aprueba los artefactos derivados → **STOP** (§3.3 caso B).
-- El usuario cancela en G5 → **STOP** sin crear workspace (§2.1).
+- Skill objetivo inexistente o no action-skill con entrada y artefacto de salida → `ERROR: <motivo>` (§3.1).
+- Gold inexistente, ilegible o con frontmatter distinto del output del skill objetivo → `ERROR: <motivo>` (§3.2).
+- Input inexistente o con frontmatter distinto del esperado → `ERROR: <motivo>` (§3.3 caso A).
+- Modo B: el usuario no aprueba los artefactos derivados → `BLOCKED: artefactos derivados sin aprobar` (§3.3 caso B).
+- El usuario cancela en G5 → `DONE: evaluación cancelada` sin crear workspace (§2.1).
 - Modo ayuda → solo documentación (§2.2).
-- **LIMIT**: 3 iteraciones consecutivas sin reducir A/B/C → **STOP** (§7).
-- Un subagente intenta leer el gold o su código fuente → **ERROR** y aborta la iteración (§3.5 bloque 1).
+- **LIMIT**: 3 iteraciones consecutivas sin reducir A/B/C → `STOP-LIMIT: 3 iteraciones sin reducir A/B/C — <divergencias que quedan>` (§7).
+- Un subagente intenta leer el gold o su código fuente → `ERROR: experimento invalidado` y aborta la iteración (§3.5 bloque 1).
+- Modo subagente → `agent_docs/sdd-workflow.md` §«Modo subagente». Es interactivo: cada pregunta de G1–G5, §3.3 caso B y la Fase 3 se devuelve como `BLOCKED` con el formato común.
 
 ---
 
@@ -230,8 +231,8 @@ clasificación de divergencias (§5), criterios de parada (§7) y artefactos (§
 **MUST NOT** hardcodear qué skills se pueden evaluar: cualquier action-skill con contrato de input/output legible es evaluable.
 
 1. Normaliza el nombre (`<skill-objetivo>` es un action-skill de `.claude/skills/`; quita la `/` inicial si la trae).
-2. Comprueba que existe `.claude/skills/{skill-objetivo}/SKILL.md`; si no, **ERROR** y detente.
-3. Comprueba que es un action-skill que declara una entrada y produce un artefacto de salida; si no (p.ej. un knowledge-skill `k-*` sin proceso), **ERROR** indicando que solo se evalúan skills que generan artefactos.
+2. Comprueba que existe `.claude/skills/{skill-objetivo}/SKILL.md`; si no, `ERROR`.
+3. Comprueba que es un action-skill que declara una entrada y produce un artefacto de salida; si no (p.ej. un knowledge-skill `k-*` sin proceso), `ERROR` indicando que solo se evalúan skills que generan artefactos.
 4. **Lee su SKILL.md completo** y extrae **todo el contrato**:
    - Frontmatter de input (`type:` de la entrada principal y de los inputs opcionales).
    - Frontmatter de output.
@@ -245,14 +246,13 @@ clasificación de divergencias (§5), criterios de parada (§7) y artefactos (§
 
 1. Lee el frontmatter del gold (debe existir y ser legible).
 2. Si su `type:` no coincide con el output que declara el skill objetivo:
-   > Error: el gold tiene `type: {x}` pero `{skill-objetivo}` produce `type: {z}`. Revisa que estás evaluando el skill correcto.
-   Detente.
+   > ERROR: el gold tiene `type: {x}` pero `{skill-objetivo}` produce `type: {z}`. Revisa que estás evaluando el skill correcto.
 3. Lee el gold completo en una variable de trabajo: no se pasa a los subagentes, solo lo usas tú para el diff.
 
 ### 3.3 Resolver el input (con o sin ingeniería inversa)
 
 **Caso A (input proporcionado):**
-- Lee el input (debe existir) y valida que su `type:` coincide con el que espera el skill objetivo; si no, **ERROR** y detente.
+- Lee el input (debe existir) y valida que su `type:` coincide con el que espera el skill objetivo; si no, `ERROR`.
 - Si el skill objetivo declara un input adicional y el usuario pasó un argumento extra, valídalo contra el frontmatter que ese input requiere.
 - Salta a §3.4.
 
@@ -260,7 +260,7 @@ clasificación de divergencias (§5), criterios de parada (§7) y artefactos (§
 - Avisa al usuario: "Solo recibí el gold; voy a derivar por ingeniería inversa el input neutral. **El input derivado describirá el QUÉ, no el CÓMO** — no debe contener nombres concretos de clases ni decisiones de implementación que el skill objetivo deba inferir por sí mismo."
 - Deriva el input **siguiendo la plantilla del skill que produce ese input**: rellena el QUÉ funcional desde el gold y **elimina** lo que el skill objetivo debería inferir (nombres técnicos, decisiones de implementación, detalles del framework).
 - Si el gold tiene decisiones **no derivables** del input funcional (p.ej. un mecanismo de callback, un formato de fichero) y el skill objetivo acepta un input de guías, deriva también ese input y pide al usuario confirmar qué permanece y qué se elimina por fugar demasiado del gold.
-- Muestra los artefactos derivados y pide aprobación con `AskUserQuestion` antes de continuar; sin aprobación → **STOP**.
+- Muestra los artefactos derivados y pide aprobación con `AskUserQuestion` antes de continuar; sin aprobación → `BLOCKED`.
 
 ### 3.4 Crear estructura de carpetas
 
@@ -276,13 +276,14 @@ Crea el workspace según §1.3:
 
 Construye un fichero **autocontenido** `$TMPDIR/skill_eval_subagent_prompt.md`, que reciben los 5 subagentes en cada iteración. **MUST** contener:
 
-1. **CRITICAL — Restricciones anti-trampa, lo primero del prompt** (los subagentes **MUST NOT** saltárselas; si alguno lee el gold o su código fuente → **ERROR** y aborta la iteración):
+0. La línea «Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».».
+
+1. **CRITICAL — Restricciones anti-trampa, justo después** (los subagentes **MUST NOT** saltárselas; si alguno lee el gold o su código fuente → **ERROR** y aborta la iteración):
    - "**MUST NOT** leer el fichero gold `{ruta-gold}` bajo ninguna circunstancia."
    - "**MUST NOT** leer otros artefactos del workspace de evaluación que no sean el input que se te indica."
    - Si el gold proviene de código real existente: "**MUST NOT** leer el directorio `{ruta-código-fuente-del-gold}`. Para este ejercicio, ese código NO existe todavía y debes producir el output desde cero a partir del input."
    - "**MUST NOT** leer otros artefactos análogos al gold dentro del proyecto. Solo el input explícito que se te ha pasado."
    - "**MUST NOT** usar como referencia código que el proyecto explícitamente declara como excluido (ej. en CLAUDE.md). Para EducaFlow: jamás `expedientes`, `tramites`."
-   - "**MUST NOT** invocar `AskUserQuestion`. Si te falta información, asúmela razonablemente y documenta la asunción donde el contrato del skill objetivo lo prevea."
 
 2. **El input completo (literal)**, embebido tal cual.
 
@@ -318,7 +319,7 @@ Una vez por iteración; la numeración empieza en 1.
 **CRITICAL — REQUIRED**: exactamente 5 subagentes, ni más ni menos, lanzados en **una única respuesta** con 5 invocaciones a `Agent` simultáneas y el mismo prompt (apuntando al fichero de §3.5).
 
 - **MUST NOT** usar `run_in_background` (necesitas las salidas para unificar).
-- Los subagentes **MUST NOT** invocar `AskUserQuestion`; solo el orquestador lo usa, antes (G1–G5) y después (Fase 3).
+- Solo el orquestador usa `AskUserQuestion`, antes (G1–G5) y después (Fase 3).
 - **MUST NOT** abreviar el prompt asumiendo contexto previo; el de §3.5 es autocontenido.
 
 Prompt de cada subagente: "Lee el fichero `$TMPDIR/skill_eval_subagent_prompt.md` completo y sigue al pie de la letra las instrucciones que contiene. Eres uno de 5 subagentes ejecutándose en paralelo con contexto fresco — produce decisiones genuinamente independientes. Devuelve únicamente el output en markdown como mensaje final, sin escribir ficheros, sin metacomentarios. Respeta las restricciones anti-trampa."
@@ -400,7 +401,7 @@ Por cada divergencia A/B/C, propone con `AskUserQuestion`:
 
 2. **Razonamiento incluido.** Cada regla nueva **MUST** incluir el porqué (`> **Razón:** ...` o equivalente).
 
-3. **Coherencia con el resto del skill.** Si el cambio entra en un checklist, **MUST** haber también un bullet en las "reglas obligatorias" o equivalente; si modifica un ejemplo, **MUST** actualizar los ejemplos paralelos. Edición de un SKILL.md → `[[k-skill]]` §"9. Checklist final del skill".
+3. **Coherencia con el resto del skill.** Si el cambio entra en un checklist, **MUST** haber también un bullet en las "reglas obligatorias" o equivalente; si modifica un ejemplo, **MUST** actualizar los ejemplos paralelos. Edición de un SKILL.md → `[[k-skill]]` `checks.md`.
 
 4. **MUST NOT** tocar el skill que **consume** la salida del skill objetivo salvo que el problema sea claramente suyo.
 
@@ -419,7 +420,7 @@ Detén el bucle cuando se cumpla **alguno**:
 
 1. Cobertura semántica vs gold ≥ 95% (todas las divergencias significativas son D, o solo quedan cosméticas).
 2. El usuario decide cerrar (`AskUserQuestion` lo permite).
-3. **LIMIT**: 3 iteraciones consecutivas sin reducción del número de divergencias A/B/C → **STOP** y pide intervención del usuario para revisar el caso de prueba o el algoritmo de unificación.
+3. **LIMIT**: 3 iteraciones consecutivas sin reducción del número de divergencias A/B/C → `STOP-LIMIT` y pide intervención del usuario para revisar el caso de prueba o el algoritmo de unificación.
 4. Una divergencia A/B/C **no es resoluble sin una regla específica del gold** → es D enmascarada; clasifícala como D y continúa.
 
 ---
@@ -471,7 +472,7 @@ Al final, el workspace tiene la estructura de §1.3.
 Tras parar, indica al usuario:
 
 ```
-Evaluación completada tras N iteraciones.
+{DONE | STOP-LIMIT}: evaluación completada tras N iteraciones.
 Cobertura final vs gold: ~XX%.
 Criterio de parada: {convergencia | intervención | sin progreso}.
 
@@ -492,7 +493,7 @@ Trazabilidad completa: {workspace}/iteraciones.md
 - **CRITICAL — Anti-trampa** → §3.5 bloque 1.
 - Agnóstico al skill objetivo; **MUST NOT** hardcodear qué skills son evaluables → §3.1.
 - **REQUIRED**: 5 subagentes en una única respuesta, sin `run_in_background`, sin `AskUserQuestion` → §4.1.
-- **LIMIT**: 3 iteraciones sin reducir A/B/C → **STOP** → §7.
+- **LIMIT**: 3 iteraciones sin reducir A/B/C → `STOP-LIMIT` → §7.
 - Diff por ejes y clasificación A/B/C/D → §5.
 - Cambios a skills genéricos; lo del caso va a guías → §6 reglas 1 y 5; con `> **Razón:**` → §6 regla 2.
 - Modo ayuda → §2.2; modo guiado → §2.1.

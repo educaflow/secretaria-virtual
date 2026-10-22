@@ -2,8 +2,6 @@
 
 Las §N y rutas citadas sin fichero son de `../design-contract.md`, salvo las de los apartados que este fichero contiene.
 
-Estructura del **índice** `design.md`:
-
 ```markdown
 ---
 type: design

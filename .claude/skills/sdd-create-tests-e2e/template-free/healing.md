@@ -18,7 +18,7 @@ La descripción ya pasó al depurarse con `/sdd-debug-with-test-e2e-desc`: el co
    - **Cambio de actor** mal hecho: falta `logout` antes del segundo `login`.
    - **Auth**: selectores del helper que no casan → `generation.md` §3.
    - **Import** de `_support/auth` incorrecto → README §3.2.
-2. **Fallo de la app** (la UI no hace lo que la descripción depurada espera) → **NO sanable**: regresión. `BLOQUEADO` con el detalle. **MUST NOT** ocultarla debilitando aserciones.
+2. **Fallo de la app** (la UI no hace lo que la descripción depurada espera) → **NO sanable**: posible regresión de la app. `UNRESOLVED` con el detalle (no `REGRESION`, que es solo de la puerta de regresión del motor). **MUST NOT** ocultarla debilitando aserciones.
 3. **Test `Manual: sí`**: solo llegas aquí por `INFIEL` (el motor no lo ejecuta). Arregla lo que el verificador señale; **MUST NOT** quitarle el `@manual` ni «hacerlo pasar» ejecutándolo (→ `generation.md` §6).
 
 ---
@@ -43,8 +43,8 @@ La descripción ya pasó al depurarse con `/sdd-debug-with-test-e2e-desc`: el co
 ## 4. Respuesta (token literal)
 
 - `CORREGIDO: {T-NNN}` — ajustaste el `.spec.ts` (o el helper) y debería pasar / ser fiel.
-- `BLOQUEADO: {T-NNN} — {motivo}` — el fallo no es del `.spec.ts`: posible regresión de la app o recurso del entorno. Repórtalo con precisión (qué esperaba la descripción vs qué hace la app).
+- `UNRESOLVED: {T-NNN} — {motivo}` — el fallo no es del `.spec.ts`: posible regresión de la app o recurso del entorno. Repórtalo con precisión (qué esperaba la descripción vs qué hace la app).
 
 - ✅ `CORREGIDO: T-001` — el `getByText` del banner tenía dos matches (cabecera y pantalla); acotado al contenedor del aviso.
-- ✅ `BLOQUEADO: T-003 — con el aviso desactivado el banner sigue mostrándose; posible regresión de la app`
+- ✅ `UNRESOLVED: T-003 — con el aviso desactivado el banner sigue mostrándose; posible regresión de la app`
 - ❌ `Arreglado ✅`, borrar una aserción, editar un servicio Java, quitar `@manual`.

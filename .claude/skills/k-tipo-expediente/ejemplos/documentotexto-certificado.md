@@ -31,10 +31,6 @@ Recorte del certificado de horario (fichero completo en `src/test/resources/.../
             <valenciano>Dilluns: 16.50 - 20.50 hores</valenciano>
             <castellano>Lunes: 16:50 - 20:50 horas</castellano>
         </item>
-        <item>
-            <valenciano>Dimarts: 9.10 - 14.05 hores</valenciano>
-            <castellano>Martes: 9:10 - 14:05 horas</castellano>
-        </item>
     </lista>
 
     <espacio alto="44.28"/>
@@ -59,16 +55,6 @@ Recorte del certificado de horario (fichero completo en `src/test/resources/.../
         <fila>
             <espacio alto="132.84"/>
             <parrafo/>
-        </fila>
-        <fila>
-            <parrafo alineamiento="centrado">
-                <valenciano>Signat: José Mariano Monzó del Olmo</valenciano>
-                <castellano>Fdo: José Mariano Monzó del Olmo</castellano>
-            </parrafo>
-            <parrafo alineamiento="centrado">
-                <valenciano>Signat: Javier Elvira Soria</valenciano>
-                <castellano>Fdo: Javier Elvira Soria</castellano>
-            </parrafo>
         </fila>
     </tabla>
 </documentoTexto>

@@ -1,6 +1,6 @@
 # Catálogo de cobertura del ciclo de vida
 
-Catálogo para detectar **escenarios que faltan para recorrer el ciclo de vida**: estados a los que ningún escenario llega, acciones que ninguno lanza, ramas que nadie ejercita.
+Catálogo para detectar **escenarios que faltan para recorrer el ciclo de vida**.
 No inventa funcionalidad: cada comprobación se deduce de lo que `estados.md` y los `pantallas-<fase>.md` **ya declaran**.
 No es exhaustivo → `../../prompts/barrido-completitud.md`.
 
@@ -12,7 +12,7 @@ No es exhaustivo → `../../prompts/barrido-completitud.md`.
 |---|---|---|
 | A cada estado declarado llega al menos un escenario | Las secciones `### Estado …` de `estados.md` | «Ningún escenario deja el expediente en el estado que cierra el trámite tras denegarse» |
 | El estado en el que nace el expediente lo recorre un escenario desde la creación | `## Al crear el expediente` | «Ningún escenario empieza creando el expediente y comprueba qué datos aparecen ya rellenos» |
-| Cada estado que cierra el expediente se comprueba como cerrado (sin acciones disponibles) | Columna «Cierra el expediente» | «Se llega al estado final pero nadie comprueba que ya no queda ningún botón de acción» |
+| Cada estado que cierra el expediente se comprueba como cerrado (sin acciones disponibles) | Viñeta «Cierra el expediente» de cada estado | «Se llega al estado final pero nadie comprueba que ya no queda ningún botón de acción» |
 | Un estado al que se puede volver hacia atrás se recorre también en la segunda visita | Transiciones cuyo destino es un estado anterior | «Nadie comprueba qué ve el interesado cuando vuelve a rellenar los datos tras pedírsele una corrección» |
 
 ## Acciones y transiciones

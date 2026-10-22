@@ -1,7 +1,7 @@
 # Parte del diseño: tests unitarios (TDD)
 
 El subagente `test-unitarios` escribe `design/test-unit-desc.md`: la **descripción** (no el código) de los tests unitarios JUnit 5 + Mockito de las piezas con lógica del diseño.
-`/sdd-implementer` genera el código de cada test **antes** que el de su pieza de producción (fase «red» del TDD) y la implementa hasta que el test pasa.
+`/sdd-implementer` genera el código de cada test **antes** que el de su pieza (TDD).
 
 **CRITICAL — todavía no hay código.** Las piezas se enumeran **desde el diseño** (`design.md`: tabla de ficheros, «Piezas» y, sobre todo, la tabla 6.1 de la «Estrategia de verificación»), no del árbol de fuentes; solo para piezas que el diseño **modifica** se puede leer el fichero real.
 
@@ -24,13 +24,12 @@ El subagente `test-unitarios` escribe `design/test-unit-desc.md`: la **descripci
 - **CRITICAL**: el valor esperado (mensaje, límite, orden) sale de la **spec**, no de «lo que devolverá el método» → `k-code-quality/tests.md`.
 
 - ✅ CORRECTO: `insert_textoVacio_lanzaExcepcion` — error — Verifica `REQ-003`; Arrange: aviso con texto `""`; mock `SecurityUtil.getUser()` → admin; Act: `insert(aviso)`; Assert: lanza `ValidationException` con «El texto del aviso es obligatorio».
-- ❌ INCORRECTO: pegar `@Test void x(){…}`, o un test sin `Assert` con el mensaje exacto.
+- ❌ INCORRECTO: pegar `@Test void x(){…}` (la fase solo describe, sin código), o un test sin `Assert` con el mensaje exacto (el valor esperado MUST salir de la spec).
 
 ## 3. Estrategia de mocking (stack Axelor / Guice / JPA)
 
 - Convenciones: JUnit 5 (Jupiter) con `org.junit.jupiter.api.Assertions`, Mockito con `@ExtendWith(MockitoExtension.class)` y `MockedStatic` para los estáticos. **MUST** seguir el estilo de los tests existentes en `src/test/java/com/educaflow/...` (incluido `JUnitHelper`).
-- Clase bajo test: instanciada (o `@InjectMocks`) con **mocks** de sus colaboradores. **MUST NOT** tocar la BD real.
-- Repositorios y otros servicios: **mock**; programa cada finder.
+- Clase bajo test con **mocks** de sus colaboradores (repositorios y servicios incluidos). **MUST NOT** tocar la BD real.
 - Estáticos del stack — `SecurityUtil` (`getUser`, `isAdmin`), `Beans.get(...)`, `ModelServiceFactory`, `I18n.get(...)`, `AppSettings`: `Mockito.mockStatic(...)`; indica por test qué devuelve cada uno.
 - Entidades: `new <Entidad>()` + setters; no se mockean.
 - Controladores: mockea `ActionRequest`/`ActionResponse`; verifica las interacciones sobre `response`.
@@ -91,7 +90,7 @@ Descripción de los tests unitarios (JUnit 5 + Mockito) por pieza y método. **S
 - [ ] ¿No hay código Java?
 - [ ] ¿La estructura sigue la plantilla §5?
 
-**MUST NOT** devolver `ESCRITO: test-unit-desc.md` si queda algo. **LIMIT**: 3 iteraciones.
+**MUST NOT** devolver `ESCRITO: test-unit-desc.md` si queda algo (**LIMIT** de autocorrección → `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes»).
 
 ## 7. Verificación de coherencia con el diseño (post-generación)
 

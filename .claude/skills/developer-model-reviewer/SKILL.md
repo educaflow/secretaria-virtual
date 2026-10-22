@@ -32,9 +32,10 @@ You **MUST** consider the user input before proceeding (if not empty). Los argum
 
 **STOP conditions**:
 
-- No se indica la ubicación de los dominios → **ERROR** y detente indicando que faltan los dominios a revisar.
-- La ubicación no encaja en el `## Alcance` de `review-contract.md` → **STOP** y remite **al destino que esa sección indique para ese caso concreto**, aplicando la exclusión **más específica** que case. **MUST NOT** deducir el destino por tu cuenta ni tomarlo de las menciones orientativas del `description`: el `## Alcance` es la única fuente.
-- El motor se detiene por `UNCLEAR`, `PUSHBACK` o **LIMIT** → traslada su parada tal cual al usuario; **MUST NOT** continuar por tu cuenta. **CRITICAL**: los `UNCLEAR` marcados como cambio destructivo de esquema los decide el usuario, nunca tú.
+- No se indica la ubicación de los dominios → `ERROR: faltan los dominios a revisar`.
+- La ubicación no encaja en el `## Alcance` de `review-contract.md` → `ERROR: <ubicación fuera del alcance>` y remite **al destino que esa sección indique para ese caso concreto**, aplicando la exclusión **más específica** que case. **MUST NOT** deducir el destino por tu cuenta ni tomarlo de las menciones orientativas del `description`: el `## Alcance` es la única fuente.
+- El motor se detiene (`BLOCKED` por `UNCLEAR`/`PUSHBACK`, `STOP-LIMIT`…) → traslada su parada tal cual al usuario; **MUST NOT** continuar por tu cuenta. **CRITICAL**: los `UNCLEAR` marcados como cambio destructivo de esquema los decide el usuario, nunca tú.
+- Modo subagente → `agent_docs/sdd-workflow.md` §«Modo subagente».
 
 ---
 
@@ -63,7 +64,7 @@ Ubicación de los dominios + skills adicionales opcionales + descripción/requis
 ## 2. Fase 0 — Validar argumentos y alcance
 
 1. Si falta la ubicación de los dominios → **ERROR** (STOP condition).
-2. Comprueba la ubicación contra el `## Alcance` de `review-contract.md`. Si no encaja → **STOP** con el destino que indique esa sección (STOP condition). **MUST** aplicar la exclusión **más específica** que case, no la primera.
+2. Comprueba la ubicación contra el `## Alcance` de `review-contract.md`. Si no encaja → **ERROR** con el destino que indique esa sección (STOP condition). **MUST** aplicar la exclusión **más específica** que case, no la primera.
 
 ---
 

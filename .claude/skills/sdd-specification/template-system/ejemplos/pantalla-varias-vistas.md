@@ -15,11 +15,11 @@ En el fichero real el árbol va en su propio bloque de código.
 
 ## Estructura jerárquica de las vistas
 Listado de ciclos
-└── Formulario de ciclo   (se abre al pulsar una fila o con «Nuevo»)
+└── Formulario de ciclo   (se abre al pulsar una fila o con «Nuevo ciclo»)
     └── Listado de cursos   (panel maestro-detalle «Cursos» del formulario de ciclo)
-        └── Formulario de curso   (se abre al pulsar una fila del listado de cursos o con «Añadir»)
+        └── Formulario de curso   (se abre al pulsar una fila del listado de cursos o con «Añadir un nuevo curso»)
             └── Listado de módulos   (panel maestro-detalle «Módulos» del formulario de curso)
-                └── Formulario de módulo   (se abre al pulsar una fila del listado de módulos o con «Añadir»)
+                └── Formulario de módulo   (se abre al pulsar una fila del listado de módulos o con «Añadir un nuevo módulo»)
 
 ## Vista: Listado de ciclos
 - **Slug:** listado
@@ -39,7 +39,7 @@ Listado de ciclos
 - **Slug:** formulario
 - **Tipo:** formulario
 - **Qué muestra:** los datos del ciclo, en edición.
-- **Se abre desde:** el listado de ciclos, al pulsar una fila o «Nuevo».
+- **Se abre desde:** el listado de ciclos, al pulsar una fila o «Nuevo ciclo».
 ### Propiedades
 - **Modo:** editable.
 ### Paneles
@@ -73,6 +73,10 @@ Listado de ciclos
 - **Módulos** (maestro-detalle → «Listado de módulos») — los módulos del curso
 ### Botones
 *(solo los botones estándar: Guardar, Cancelar, Borrar)*
+### Reglas de UI
+- RUI-ciclos-formulario-curso-001 — Al añadir un curso, su ciclo queda fijado con el ciclo desde cuyo formulario se abre
+  - disparador: al crear
+  - condición: Siempre
 
 ## Vista: Listado de módulos
 - **Slug:** listado-modulos
@@ -98,6 +102,10 @@ Listado de ciclos
 - **Módulo** (normal) — módulo
 ### Botones
 *(solo los botones estándar: Guardar, Cancelar, Borrar)*
+### Reglas de UI
+- RUI-ciclos-formulario-modulo-001 — Al añadir un módulo, su curso queda fijado con el curso desde cuyo formulario se abre
+  - disparador: al crear
+  - condición: Siempre
 ````
 
 Las RUI de cada vista se numeran desde 001 con su propio slug → `../README.md` «Identificadores numerados».

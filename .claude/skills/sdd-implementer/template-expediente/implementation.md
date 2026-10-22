@@ -39,7 +39,7 @@ Placeholders: `README.md` §0.1.
 
 ## 5. Prohibiciones duras
 
-- **CRITICAL — MUST NOT crearse JAMÁS `i18n_es.csv` ni `i18n_ca.csv`** en ninguna carpeta (los genera el build), ni añadirse o quitarse filas a uno existente.
+- `i18n_es.csv`/`i18n_ca.csv` → `CLAUDE.md` §«i18n»; **MUST NOT** añadirse ni quitarse filas a uno existente.
 - **MUST NOT** escribirse `States.java`: la emite `GenerateStatesTask`.
 - **MUST NOT** escribirse ni editarse `estados.png`: lo renderiza `GenerateDocs` (§5.1).
 - **MUST NOT** editarse el `<extra-code-model>` de un `domains.xml` ya colocado: `RichDomainXmlTask` lo reescribe.
@@ -52,15 +52,9 @@ Placeholders: `README.md` §0.1.
 
 ### 5.1 `GenerateDocs` tras tocar un `.puml`
 
-Al colocar (o cambiar) `<carpeta de versión>/estados.puml`, la tarea **MUST** regenerar su PNG:
+Al colocar (o cambiar) `<carpeta de versión>/estados.puml`, la tarea **MUST** regenerar su PNG con `GenerateDocs` (→ `CLAUDE.md` §«Script del proyecto»).
 
-```bash
-./gradlew -q GenerateDocs
-```
-
-- Es incremental por fecha: sin relanzarla, el PNG queda desincronizado.
 - Lánzala suelta al terminar la tarea del `.puml`.
-- **MUST NOT** editarse el `.png` a mano ni invocarse el jar de PlantUML por separado.
 
 ---
 
@@ -75,5 +69,5 @@ Al colocar (o cambiar) `<carpeta de versión>/estados.puml`, la tarea **MUST** r
 **Solo al devolver `DONE`**, antes de responder, marca **esta** tarea en `{iniciativa}/implementation/tasks.md` cambiando con `Edit` su línea de `- [ ] [Tarea NN](task_NN.md)` a `- [x] [Tarea NN](task_NN.md)`.
 
 - **MUST** marcarse **solo** la línea de la tarea recibida; **MUST NOT** tocarse las demás.
-- **MUST NOT** marcarse ante `CONFLICT`, `BLOCKED`, `DESIGN-ERROR` o `DESIGN-ERRATA`.
+- **MUST NOT** marcarse ante otro token.
 - Si el índice no existe, omite este paso sin error.

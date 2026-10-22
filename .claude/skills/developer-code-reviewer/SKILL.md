@@ -32,10 +32,11 @@ You **MUST** consider the user input before proceeding (if not empty). Los argum
 
 **STOP conditions**:
 
-- No se indica ningún skill de conocimiento → **ERROR** y detente indicando que falta el skill a usar.
-- No se indica la ubicación del código → **ERROR** y detente indicando que falta el código a revisar.
-- La ubicación no encaja en el `## Alcance` de `review-contract.md` → **STOP** y remite **al destino que esa sección indique para ese caso concreto**, aplicando la exclusión **más específica** que case. **MUST NOT** deducir el destino por tu cuenta ni tomarlo de las menciones orientativas del `description`: el `## Alcance` es la única fuente.
-- El motor se detiene por `UNCLEAR`, `PUSHBACK` o **LIMIT** → traslada su parada tal cual al usuario; **MUST NOT** continuar por tu cuenta.
+- No se indica ningún skill de conocimiento → `ERROR: falta el skill a usar`.
+- No se indica la ubicación del código → `ERROR: falta el código a revisar`.
+- La ubicación no encaja en el `## Alcance` de `review-contract.md` → `ERROR: <ubicación fuera del alcance>` y remite **al destino que esa sección indique para ese caso concreto**, aplicando la exclusión **más específica** que case. **MUST NOT** deducir el destino por tu cuenta ni tomarlo de las menciones orientativas del `description`: el `## Alcance` es la única fuente.
+- El motor se detiene (`BLOCKED` por `UNCLEAR`/`PUSHBACK`, `STOP-LIMIT`…) → traslada su parada tal cual al usuario; **MUST NOT** continuar por tu cuenta.
+- Modo subagente → `agent_docs/sdd-workflow.md` §«Modo subagente».
 
 ---
 
@@ -65,7 +66,7 @@ Skills de conocimiento + ubicación del código + descripción/requisitos opcion
 
 1. Si falta la lista de skills → **ERROR** (STOP condition).
 2. Si falta la ubicación del código → **ERROR** (STOP condition).
-3. Comprueba la ubicación contra el `## Alcance` de `review-contract.md`. Si no encaja → **STOP** con el destino que indique esa sección (STOP condition). **MUST** aplicar la exclusión **más específica** que case, no la primera.
+3. Comprueba la ubicación contra el `## Alcance` de `review-contract.md`. Si no encaja → **ERROR** con el destino que indique esa sección (STOP condition). **MUST** aplicar la exclusión **más específica** que case, no la primera.
 
 ---
 

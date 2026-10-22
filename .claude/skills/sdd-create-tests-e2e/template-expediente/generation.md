@@ -72,7 +72,7 @@ await logout(page);   // en el ÚLTIMO tramo NO: ese logout va en el `finally`, 
 3. Entre tramos: `logout` del actor anterior y `login` del siguiente. **MUST NOT** encadenar dos `login` sin `logout` en medio.
 4. El actor del tramo **final** (el que dispara el `Evento`) **MUST** ser el del campo `Perfil`. Los tramos previos usan los actores que digan los `Given`.
 5. **MUST** abrir el expediente por la **lista que corresponde al actor del tramo** (qué lista es cada una → `README.md` §3.2).
-6. Un tramo `SECRETARIO`/`DIRECTOR`/`AUDITOR` entra por «Tramitación» (`README.md` §3.2). Si el usuario **no tiene ese perfil** verá la vista genérica: no es la lista, es el usuario → revisa los `Given` y, si el diseño no da ningún usuario con ese perfil, devuelve `BLOQUEADO` (§9).
+6. Un tramo `SECRETARIO`/`DIRECTOR`/`AUDITOR` entra por «Tramitación» (`README.md` §3.2). Si el usuario **no tiene ese perfil** verá la vista genérica: no es la lista, es el usuario → revisa los `Given` y, si el diseño no da ningún usuario con ese perfil, devuelve `UNRESOLVED` (§9).
 
 **`_support/auth.ts` es test code, no código de la app** (§8): si sus selectores no casan con la UI real, **MUST** ajustarlo. **MUST NOT** tocar `src/main/...`.
 
@@ -250,15 +250,15 @@ export async function logout(page: Page): Promise<void> {
 
 ---
 
-## 9. Cuándo devolver `BLOQUEADO`
+## 9. Cuándo devolver `UNRESOLVED`
 
-**MUST** devolver `BLOQUEADO: {T-NNN} — {motivo}` (y **MUST NOT** inventar un test que finja pasar) cuando:
+**MUST** devolver `UNRESOLVED: {T-NNN} — {motivo}` (y **MUST NOT** inventar un test que finja pasar) cuando:
 
 - el perfil del test **no tiene bandeja** por la que abrir el expediente y el trámite no ofrece otra pantalla;
 - falta un recurso del entorno (usuario de demo inexistente, adjunto que la descripción no describe);
 - la app **no se comporta** como la descripción ya depurada espera (posible regresión): reporta qué esperaba y qué hace.
 
-**MUST NOT** devolver `BLOQUEADO` porque el test exija **firmar con AutoFirma** ni por otro paso no automatizable: eso viene marcado `Manual: sí` y va por §6.1. Si el paso es imposible y la cabecera dice `Manual: no`, genera hasta donde puedas y devuelve `BLOQUEADO` diciendo **exactamente eso**: que el diseño no lo marcó como manual.
+**MUST NOT** devolver `UNRESOLVED` porque el test exija **firmar con AutoFirma** ni por otro paso no automatizable: eso viene marcado `Manual: sí` y va por §6.1. Si el paso es imposible y la cabecera dice `Manual: no`, genera hasta donde puedas y devuelve `UNRESOLVED` diciendo **exactamente eso**: que el diseño no lo marcó como manual.
 
 ---
 
@@ -280,4 +280,4 @@ export async function logout(page: Page): Promise<void> {
 - [ ] ¿Comentarios de trazabilidad (`// T-NNN`, `// origen: ESC-NNN`, transición, `// fuente: …`) (§7)?
 - [ ] ¿`_support/auth.ts` existe y **no** lo has sobrescrito (§8)?
 - [ ] ¿`browser_close` hecho (`README.md` §2)?
-- [ ] ¿La respuesta es **exactamente** `ESCRITO: {ruta del .spec.ts}` o `BLOQUEADO: {T-NNN} — {motivo}`?
+- [ ] ¿La respuesta es **exactamente** `ESCRITO: {ruta del .spec.ts}` o `UNRESOLVED: {T-NNN} — {motivo}`?

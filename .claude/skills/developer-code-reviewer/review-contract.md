@@ -8,15 +8,15 @@ Entran: el código Java/Kotlin escrito a mano bajo `src/main/java/**` y `src/tes
 
 **MUST NOT** entrar ni corregirse:
 
-- Vistas XML (`**/views/*.xml`, `menus.xml`) → **STOP** y remite a `/developer-view-reviewer`.
-- Modelos de dominio: **todo** XML con raíz `<domain-models>`, se llame como se llame su carpeta (`**/domains/*.xml`, `**/domains.xml`, y también los modelos auxiliares tipo `views-models/`, `view_models/`) → **STOP** y remite a `/developer-model-reviewer`. **MUST** mirar el elemento raíz, no la ruta.
-- Entidades generadas (`build/src-gen/**`): son un artefacto derivado; lo que hay que revisar es el modelo del que salen → **STOP** y remite a `/developer-model-reviewer`.
+- Vistas XML (`**/views/*.xml`, `menus.xml`) → `ERROR: <fuera de alcance>` y remite a `/developer-view-reviewer`.
+- Modelos de dominio: **todo** XML con raíz `<domain-models>`, se llame como se llame su carpeta (`**/domains/*.xml`, `**/domains.xml`, y también los modelos auxiliares tipo `views-models/`, `view_models/`) → `ERROR: <fuera de alcance>` y remite a `/developer-model-reviewer`. **MUST** mirar el elemento raíz, no la ruta.
+- Entidades generadas (`build/src-gen/**`): son un artefacto derivado; lo que hay que revisar es el modelo del que salen → `ERROR: <fuera de alcance>` y remite a `/developer-model-reviewer`.
 - `src/test/java/com/educaflow/views` y `src/test/java/com/educaflow/architecture`: son **proyecciones** de `agent_docs/view-rules.md` y `agent_docs/architecture-rules.md`. Para cambiarlos se edita el markdown y se re-ejecuta `/developer-create-view-tests` o `/developer-create-arch-tests`; **MUST NOT** editarlos a mano.
-- Cualquier otro artefacto (properties, `data-init`, recursos): no hay revisor para ese tipo de fichero → **STOP** y dilo, sin remitir a ningún skill.
+- Cualquier otro artefacto (properties, `data-init`, recursos): no hay revisor para ese tipo de fichero → `ERROR: <sin revisor para este fichero>`, sin remitir a ningún skill.
 
 ## Skills obligatorios
 
-- Los que indique el usuario en la invocación: a diferencia de los skills hermanos, este contrato **no tiene lista fija de conocimiento** y son el criterio principal. Si el usuario no aporta ninguno → **STOP**: sin criterio no hay revisión posible.
+- Los que indique el usuario en la invocación: a diferencia de los skills hermanos, este contrato **no tiene lista fija de conocimiento** y son el criterio principal. Si el usuario no aporta ninguno → `ERROR: falta el skill a usar`: sin criterio no hay revisión posible.
 - **REQUIRED** `k-secure-coding`: si la revisión toca entidades, servicios, controladores o cualquier endpoint nuevo, **MUST** añadirlo aunque la invocación no lo liste. Solo se omite si la revisión es estrictamente sobre código sin frontera de confianza (utilidad pura sin acceso a entidades, refactor de tests, etc.).
 - **REQUIRED** `k-validaciones`: si la revisión toca un `*ServiceImpl`, **MUST** añadirlo aunque la invocación no lo liste, y comprobar que todo `fireActionRule_` pasa las dos pruebas de `reglas-negocio.md` §1.0 (no es el cuerpo de la acción ni mecánica técnica).
 

@@ -31,9 +31,11 @@ Frontera entre familias → `../barridos.md`; una regla de pantalla nunca es una
 | Al abrir el estado por primera vez, un dato aparece propuesto con un valor | `## Datos que rellena el sistema` con momento «al crear» | «El curso en vigor no aparece propuesto y el usuario tiene que buscarlo» |
 | Al cambiar un dato, otro se rellena o se limpia en consecuencia | Datos dependientes entre sí | «Se cambia el tipo de ayuda y el importe de la ayuda anterior sigue escrito» |
 | Las opciones de un dato se limitan según otro dato del expediente | Datos que apuntan a otra ficha | «Se ofrecen opciones que no aplican a lo elegido antes» |
-| Las opciones de un dato se limitan al centro del usuario | «Seguridad» (alcance por centro) | «Se pueden elegir fichas de otro centro» |
+| Las opciones de un dato se limitan al centro del expediente | «Seguridad» (alcance por centro) | «Se pueden elegir fichas de otro centro» |
 
 ## Avisos, ayudas y confirmaciones
+
+Las dos confirmaciones no son `RUI-` y solo se aplican al redactar (`../../SKILL.md` §6.2) y al revisar (Fase 3), no en el barrido: lo que falta se escribe en «Pide confirmación antes de ejecutarse» de la acción (`../estados.md`) y en la línea de su botón (`../pantallas.md`).
 
 | Comprobación | De dónde se deduce | Ejemplo de hueco |
 |---|---|---|

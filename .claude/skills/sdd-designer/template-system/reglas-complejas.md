@@ -26,8 +26,8 @@ Una regla de 2-3 llamadas directas a un servicio existente **no** es compleja: s
 
 ## 2. Cómo se diseña cada regla compleja (en orden)
 
-1. **Análisis de la regla** (sección `## Análisis de la regla`), funcional y paso a paso: qué se dispara y cuándo; qué lee y de dónde; qué acciones y en qué orden; efectos colaterales y garantías de transaccionalidad/idempotencia; errores y su tratamiento; entradas/salidas de cada colaborador. **Solo después** se pasa al diseño detallado.
-2. **Diseño detallado**, **sin código Java real**: clases nuevas (FQN, responsabilidad, firmas + comentario), interfaces (métodos + justificación), tipos propios (campos y semántica), diagrama de secuencia (ASCII o lista numerada), tabla de errores y el contenido del `fireActionRule_*` (firma + comentario con la secuencia de llamadas, referenciando este fichero).
+1. **Análisis de la regla** (sección `## Análisis de la regla`), funcional y paso a paso: qué se dispara y cuándo; qué lee y de dónde; qué acciones y en qué orden; efectos colaterales y garantías de transaccionalidad/idempotencia; errores y su tratamiento; entradas/salidas de cada colaborador.
+2. **Diseño detallado**, **sin código Java real**: las subsecciones de la plantilla §3 (el diagrama de secuencia puede ser ASCII o lista numerada).
 
 ---
 
@@ -83,7 +83,7 @@ fireActionRule_<x>
 ```
 ````
 
-En `design.md`, el comentario del `fireActionRule_*` referencia el fichero (`Diseño detallado en design/rules/R-<Entidad>-NNN.md`) y la matriz de trazabilidad marca la regla con un puntero a él:
+En `design.md`, el comentario del `fireActionRule_*` lleva `Diseño detallado en design/rules/R-<Entidad>-NNN.md` y la matriz de trazabilidad marca la regla con un puntero:
 
 ```
 | R-Bar-003 | RN-Bar-008 | BarServiceImpl.fireActionRule_publicar (Después de repository.save) | Detalle: design/rules/R-Bar-003.md |

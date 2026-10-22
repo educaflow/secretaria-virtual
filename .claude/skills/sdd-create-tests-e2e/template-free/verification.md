@@ -37,4 +37,4 @@ Lo lee el **verificador** (README §2.2). Para un test normal, el runner ya lo p
 - ✅ `OK: T-001`
 - ✅ `INFIEL: T-001 — el finally no desactiva el aviso «Mantenimiento…» creado; queda activo para toda la suite`
 - ✅ `INFIEL: T-004 — el punto «la pantalla funciona como siempre» solo comprueba que la URL cambió, no el contenido`
-- ❌ `El test está bien ✅`, editar el `.spec.ts`, ejecutarlo, devolver `BLOQUEADO` (es del sanador).
+- ❌ `El test está bien ✅`, editar el `.spec.ts`, ejecutarlo, devolver `UNRESOLVED` (es del sanador).

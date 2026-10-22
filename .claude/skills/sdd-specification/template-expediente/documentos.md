@@ -9,7 +9,7 @@
 
 | Documento | Cuándo se genera | Quién lo firma | Se registra |
 |---|---|---|---|
-| <Nombre del documento> | al lanzar <ACCION> desde <FASE> / <ESTADO> | <el propio interesado, en su equipo | el centro, con la firma del <cargo> | <quién>, con su certificado custodiado | nadie> | <de entrada | de salida | no se registra> |
+| <Nombre del documento> | al lanzar <ACCION> desde <FASE> / <ESTADO> | <el propio interesado, en su equipo \| el centro, con la firma del <cargo> \| <quién>, con su certificado custodiado \| nadie> | <de entrada \| de salida \| no se registra> |
 
 ---
 

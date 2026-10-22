@@ -5,7 +5,7 @@ Las §N citadas sin fichero son de `README.md`, salvo las de los apartados que e
 El detalle de cada fichero → `design-contract.md` §1; aquí, cuándo existe cada parte.
 El verificador comprueba las dos direcciones: lo obligatorio está, y lo condicional está si y solo si se cumple su condición.
 
-**MODIFICACIÓN de una versión existente** (`contexto-proyecto.md` §4.2, cárgalo cuando necesites qué código existente explorar en una MODIFICACIÓN): §5.1 NO aplica tal cual.
+**MODIFICACIÓN de una versión existente** (qué código existente explorar → `contexto-proyecto.md` §4.2): §5.1 NO aplica tal cual.
   Lo obligatorio es `design.md` (15 secciones con `*(sin cambios)*` donde el delta no toque, salvo «Identidad del trámite y del tipo», «Ficheros a crear o modificar» y «Pasos», siempre completas), `test-e2e-desc.md`, `test-unit-desc.md` y exactamente los ficheros que el delta toca (si añade perfiles, el fichero maestro que lleva sus `<ace>`).
   Un fichero de §5.1 ausente porque el delta no lo toca no es fallo → `design-contract.md` §8.
   La subsección `### Tests E2E supersedidos` de `## 13. Tests` existe si y solo si el delta invalida a propósito algún E2E ya persistido → `design-contract.md` §15.3.
@@ -33,7 +33,8 @@ El verificador comprueba las dos direcciones: lo obligatorio está, y lo condici
 | El bloque `<extra-code-model>` del `domains.xml` | **si y solo si** hay al menos un documento PDF | **MUST NOT** aparecer el bloque |
 | La pieza de **firma en cliente** (par de campos + `<action-method>` con botón `serial:` + `FirmaPdf` en el validador) | algún documento se firma con AutoFirma | las tres piezas no existen |
 | Las acciones `FIRMAR_SERVIDOR` y sus constantes con el nombre del campo de firma | algún documento se firma en servidor por cargo | no se declaran |
-| Las acciones `REGISTRO_ENTRADA` / `REGISTRO_SALIDA` | el trámite registra entrada o salida | el `triggerInitialEvent` **MUST** declarar explícitamente que no hace falta rellenar `personaSolicitante`/`personaInteresada` |
+| La acción `REGISTRO_ENTRADA` | el trámite registra entrada | el `triggerInitialEvent` **MUST** declarar explícitamente que no hace falta rellenar `personaSolicitante`/`personaInteresada` |
+| La acción `REGISTRO_SALIDA` | el trámite registra salida | no se declara |
 | Paneles gemelos `<panel>-readonly` | la vista de lectura necesita **otro layout** | se usa solo el prefijo `-` |
 | `<action-method>` propias de una fase | esa fase encadena una acción antes de un evento | no se declaran |
 | Grids y forms auxiliares de entidades hija | el `domains.xml` declara entidades hija (`one-to-many`) | no se declaran |

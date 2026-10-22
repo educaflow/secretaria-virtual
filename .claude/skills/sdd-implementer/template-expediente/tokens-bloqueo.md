@@ -6,11 +6,12 @@ Token según el **origen** del problema (→ `SKILL.md` §2.4/§9):
 |---|---|---|
 | `DONE: {tarea}` | Tarea materializada | — |
 | `CONFLICT: {tarea} — {qué destino ya existe}` | El destino **preexistía a la iniciativa** con contenido propio y la fila dice `Crear` | La carpeta del trámite ya existía con su `TramiteInstance.xml`; ya existe una carpeta de versión con el mismo nombre |
-| `BLOCKED: {tarea} — {motivo}` | Bloqueo del **entorno**, no culpa del diseño | `CreateFilesTask` falla porque Gradle no arranca; falta un esqueleto que la tarea 3 debía crear; una fila `Modificar` cuyo destino no existe; superficie insuficiente para implementar lo que la especificación pide |
+| `BLOCKED: {tarea} — {motivo}` | Bloqueo del **entorno**, no culpa del diseño | `CreateFilesTask` falla porque Gradle no arranca; falta un esqueleto que la tarea 3 debía crear |
+| `STOP-LIMIT: {LIMIT} — {tarea}: {estado}` | El delegado agotó sus reintentos (`materializar-java.md` §4.1) | — |
 | `DESIGN-ERRATA: {tarea}` + sus líneas `ERRATA:` | **Errata pequeña** del diseño | Ver §6.1 |
 | `DESIGN-ERROR: {tarea} — {motivo detallado}` | Problema del diseño que no es errata pequeña ni se resuelve con código | Ver §6.1 |
 
-Solo el token + 1-2 líneas de resumen → `../prompts/implementador.md`; sin pegar código → `SKILL.md` §2.3.
+Solo el token + 1-2 líneas de resumen → `../prompts/implementador.md`; sin pegar código → `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».
 
 ### 6.1 Qué es un `DESIGN-ERRATA` y un `DESIGN-ERROR` en este artefacto
 
@@ -24,6 +25,9 @@ Solo el token + 1-2 líneas de resumen → `../prompts/implementador.md`; sin pe
 
 **`DESIGN-ERROR`**:
 
+- XML de `design/` mal formado cuya forma correcta **no** es evidente.
+- Superficie insuficiente: la tarea necesitaría un método, clase, campo o acción que la especificación no lista (`materializar-java.md`).
+- Una fila `Acción: Modificar` cuyo destino no existe: la base que el diseño asume no existe (`materializar-xml.md` §2.1).
 - XML de `design/` incompleto o con restos de esqueleto (`TODO`, `...`, `<button name="">`) cuyo contenido no se deduce del resto del diseño.
 - Fase declarada sin `design/fases/<fase>/views.xml`, o al revés → `README.md` §2.1.
 - **Falta** el `trigger<Evento>` de §9 de un evento declarado o el método de §10 de una pareja (estado, evento) declarada; o §10 incluye un `getForState<Estado>InEventDelete` (prohibido).

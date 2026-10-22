@@ -37,7 +37,7 @@ Cada subagente lee solo los ficheros de esta carpeta que su tarea necesita (§3)
 | `README.md` | Esta guía/índice: contrato fijo, reparto por rol, estructura de entrada/salida, la UI real del subsistema de expedientes (§4), la gestión de la app (§5) y los principios comunes. | Los tres subagentes y el motor (§5). **MUST NOT** copiarse al output. |
 | `decomposition.md` | Cómo descomponer `test-e2e-desc.md` en un fichero por test: cabecera común (`Actores` + `Datos de demo`), los siete campos de cada test, las plantillas de `t-NNN-<slug>.desc.md` y del índice (estados `[ ]`/`[x]`/`[-]`), numeración y checklist. | El **descomponedor** (§3.1). |
 | `execution.md` | Cómo ejecutar un test contra la app: crear un expediente, por qué bandeja se abre cada perfil, disparar un evento, dónde se lee la fase/estado de llegada y los mensajes de validación, errores recurrentes, equivalencia semántica y el formato `SUCCESS`/`FAIL`. | El **ejecutor** (§3.2). |
-| `correction.md` | Cómo corregir el código del tipo de expediente: mapa síntoma → clase responsable, qué skills cargar, qué **MUST NOT** tocarse (XML materializados → `DESIGN-ERROR`) y el formato `CORREGIDO`/`BLOQUEADO`/`DESIGN-ERROR`. | El **corrector** (§3.3). |
+| `correction.md` | Cómo corregir el código del tipo de expediente: mapa síntoma → clase responsable, qué skills cargar, qué **MUST NOT** tocarse (XML materializados → `DESIGN-ERROR`) y el formato `CORREGIDO`/`MANUAL`/`BLOCKED`/`STOP-LIMIT`/`DESIGN-ERROR`, con la traducción de los estados de `developer-code-implementer`. | El **corrector** (§3.3). |
 
 ---
 
@@ -90,13 +90,23 @@ Los tres estados del índice (`[ ]`/`[x]`/`[-]`) y qué hace el motor con cada u
 
 ## 3. Tareas de los tres subagentes
 
-> **Común a los tres:** **MUST** leer este `README.md` y seguir desde él a los ficheros que su tarea necesite. **MUST NOT** copiar ningún bloque explicativo de la plantilla a los ficheros de salida. **MUST NOT** usar `AskUserQuestion` (reportan con el token de su rol). **MUST NOT** pegar en la respuesta contenido que ya está en disco.
+> **Común a los tres:** Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes». Además: seguir desde este `README.md` solo a los ficheros que su tarea necesite y **MUST NOT** copiar ningún bloque explicativo de la plantilla a los ficheros de salida.
 
 | Rol | Qué hace | Entrada propia | Lee de esta plantilla | Resultado |
 |---|---|---|---|---|
 | **descomponedor** (§3.1) | **Lee `test-e2e-desc.md` y escribe los ficheros de test** | la ruta del `test-e2e-desc.md` | `decomposition.md` | `{iniciativa}/test-e2e-desc/` con el índice y un fichero por test |
 | **ejecutor** (§3.2) | **Pilota un test** en el navegador | la ruta de **un** `t-NNN-<slug>.desc.md` | `execution.md` (+ contexto §4) | `SUCCESS {id}` o `FAIL {id}` + `=== FALLO ===` (no toca código) |
-| **corrector** (§3.3) | **Corrige el código** ante un `FAIL` | la ruta del test + el problema + el log de la app | `correction.md` (+ contexto §4) | el árbol corregido en `src/main/...` + `CORREGIDO`/`BLOQUEADO`/`DESIGN-ERROR` |
+| **corrector** (§3.3) | **Corrige el código** ante un `FAIL` | la ruta del test + el problema + el log de la app | `correction.md` (+ contexto §4) | el árbol corregido en `src/main/...` + `CORREGIDO`/`MANUAL`/`BLOCKED`/`STOP-LIMIT`/`DESIGN-ERROR` |
+
+### Perfil del rol
+
+Cada prompt del motor pide al subagente que asuma este perfil:
+
+| Rol | Perfil |
+|---|---|
+| **descomponedor** | experto en testing E2E de la secretaría virtual (Axelor) |
+| **ejecutor** | ejecutor de un único test E2E de la secretaría virtual (Axelor) |
+| **corrector** | experto arquitecto en Java/Kotlin y el framework Axelor |
 
 ### 3.1 descomponedor — lee `test-e2e-desc.md` y escribe los ficheros de test
 
@@ -169,7 +179,7 @@ El expediente se abre desde las **listas** del menú, y **ninguna lista fija el 
 Si el diseño olvidó la marca:
 
 - **ejecutor** → `FAIL {T-NNN}` con motivo literal «paso no automatizable (AutoFirma)»; → `execution.md` §5 punto 8.
-- **corrector** → `MANUAL: {T-NNN} — {motivo}`, no `BLOQUEADO`; → `correction.md` §5 "Qué NO tocar".
+- **corrector** → `MANUAL: {T-NNN} — {motivo}`, no `BLOCKED`; → `correction.md` §5 "Qué NO tocar".
 - **CRITICAL — `MANUAL` no es una vía de escape** (locator, timing, vista, mensaje = fallo a corregir) → `correction.md` §5.
 
 Un test manual solo se entrega a una persona con `--manuales` (→ `SKILL.md` §9.4); persistido como regresión lleva el tag `@manual`, excluido por defecto (→ `sdd-create-tests-e2e/template-expediente/README.md`).
@@ -196,7 +206,7 @@ curl -s -o /dev/null -w "%{http_code}" "http://localhost:${APP_PORT:-8080}"
 **CRITICAL:** con una instancia previa en `<APP_PORT>` el connector Tomcat falla el bind en silencio (el proceso loga "Running at…" pero nunca llega el `200`).
 
 Ejecuta **tal cual** el bloque de «Parar la app» de [`agent_docs/deploy.md`](../../../../agent_docs/deploy.md#parar-la-app): mata **solo** el PID que escucha en `<APP_PORT>`, y solo si es del usuario actual y de este worktree, y espera a que el puerto quede libre.
-Si el puerto lo ocupa otra cosa (el contenedor `/build`, otro worktree, otro usuario u otro programa), el bloque no la toca y lo dice: el motor hace **STOP** e informa; **MUST NOT** buscar otra forma de liberarlo.
+Si el puerto lo ocupa otra cosa (el contenedor `/build`, otro worktree, otro usuario u otro programa), el bloque no la toca y lo dice: el motor devuelve `BLOCKED: puerto <APP_PORT> ocupado por <proceso>` (→ `SKILL.md` STOP conditions); **MUST NOT** buscar otra forma de liberarlo.
 **MUST NOT** matar por nombre o por línea de comandos (`pkill -f`, `killall`, `kill $(pgrep …)`) ni con `fuser -k`/`lsof … | xargs kill` a pelo: alcanzan los procesos del contenedor `/build`, de otros worktrees y el propio shell.
 
 El contenedor Docker `secretaria-virtual-dev` **NO** ocupa el puerto `<APP_PORT>` del host. **MUST NOT** parar ni matar procesos del contenedor Docker.
@@ -213,7 +223,7 @@ Usa **siempre** `./run.sh`. **MUST NOT** invocar `gradlew run` a mano ni añadir
 - **Sondea** hasta `200` repitiendo el `curl` de §5.1 con `Monitor`/reintentos, **LIMIT** de sondeo ~420 s por ventana, varias ventanas si hace falta.
 - **CRITICAL** — el arranque ejecuta `GenerateStatesTask` (proyecta `States` desde `TipoExpedienteInstance.xml`) y `viewProcessorTask` (preprocesa los `views.xml`): un fallo de cualquiera aparece como `BUILD FAILED` antes de que la app levante; trátalo como fallo de compilación (§5.5), no como app caída.
 - **CRITICAL — un `<object-views>` sin hijos tumba el arranque sin `BUILD FAILED`**: el síntoma es «The content of element 'object-views' is not complete» en el log y una app en pie **sin vistas, sin menús y sin data-init**; el fallo está en un `views.xml` vacío o con todos sus forms comentados.
-- Si tras el sondeo no da `200` → el motor hace **STOP** y `AskUserQuestion`.
+- Si tras el sondeo no da `200` → el motor devuelve `BLOCKED: la app no responde 200 — <ruta del log>` y `AskUserQuestion`.
 
 ### 5.4 Parar
 

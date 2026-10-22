@@ -1,5 +1,7 @@
 # Contrato del subagente inventariador (Fase 1 de skill-compact)
 
+Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».
+
 Lo lee el subagente inventariador de la Fase 1; las §N citadas son de `../SKILL.md`.
 Devuelve `inventario.md` con este formato exacto:
 

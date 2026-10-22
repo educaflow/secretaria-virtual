@@ -173,12 +173,13 @@ Las `action-record`/`action-method` propias se declaran en el `views.xml` de la 
 
 La convención de `k-vistas` (`forms.md`, «Campos de tipo enumerado: `RadioSelect`») **sí** aplica a los forms de los trámites (tests W1–W3, `tests.md`).
 
+- **MUST NOT** usar `widget="SwitchSelect"` en ningún `<field>` de un `<form>`.
 - Todo `<field>` de tipo enumerado editable **MUST** llevar `widget="RadioSelect"` y `x-direction` (`horizontal` hasta 4 valores, `vertical` con 5 o más).
 - Los de solo lectura quedan libres del `RadioSelect`; si lo llevan, el `x-direction` se exige igual.
   Un campo es de solo lectura si:
   - lleva `readonly="true"` él o un ancestro hasta el `<form>`;
   - o su panel se incluye en algún `<include-panels>` y **siempre** con `-`; basta una inclusión sin guion en cualquier estado (o cualquier tipo, si el panel es común) para contar como editable; un panel nunca incluido no es de solo lectura.
-- Cuentan los campos del tipo y los heredados de `Expediente`, en el form plantilla, en los auxiliares y en los paneles comunes; también los ocultos (§6.2) y los de dentro de un `<editor>`.
+- Cuentan los campos del tipo y los heredados (de `Expediente` o `ExpedienteResoluble`), en el form plantilla, en los auxiliares y en los paneles comunes; también los ocultos (§6.2) y los de dentro de un `<editor>`.
 - No cuentan los `<field>` hijos de un `panel-related`.
 
 ## 7. Paneles gemelos `-readonly` para el modo lectura

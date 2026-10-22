@@ -2,8 +2,7 @@
 
 Esta carpeta define **todo lo específico de convertir el DISEÑO (`design.md`) de un trámite y su tipo de expediente en código real** del árbol del proyecto; el motor `sdd-implementer` solo aporta el flujo (→ `SKILL.md` §2.2 "El README es el contrato único").
 
-Lo leen los cuatro subagentes (descomponedor, implementador, verificador-build y corrector-build), cada uno con una tarea distinta (§3).
-Cada subagente lee **solo los ficheros de esta carpeta que su tarea necesita** (§3, columna «Lee de esta plantilla»).
+Lo leen los cuatro subagentes; cada uno lee **solo los ficheros de esta carpeta que su tarea necesita** (§3, columna «Lee de esta plantilla»).
 
 > **Contrato fijo** (entrada `design.md` con `type: design`; salida en `implementation/` y en `src/main/...`): → `SKILL.md` §1 "Entrada y salida". Todo lo demás lo define esta plantilla.
 
@@ -143,14 +142,14 @@ Todos reciben este `README.md` y la carpeta `{iniciativa}/design`; el implementa
 **Común a los cuatro:**
 - **MUST** leer este `README.md` y seguir desde él a los ficheros que su tarea necesite.
 - **MUST NOT** copiar ningún bloque explicativo de la plantilla a los ficheros de salida.
-- Bloqueos con el token de su rol (→ `SKILL.md` §6).
+- Bloqueos con el token de su rol (→ `../prompts/<rol>.md`).
 
 | Rol | Qué hace | Entrada propia | Lee de esta plantilla | Resultado |
 |---|---|---|---|---|
-| **descomponedor** (§3.1) | Lee el diseño y escribe las tareas en el orden obligatorio | la carpeta `design` | `decomposition.md`; `tests-code.md` | `implementation/` con `task_NN.md`, `tasks.md` y `test-e2e-desc.md` |
+| **descomponedor** (§3.1) | Lee el diseño y escribe las tareas en el orden obligatorio | la carpeta `design` | `decomposition.md`; `tests-code.md`; `createfilestask.md` §3 (al escribir la tarea 3) | `implementation/` con `task_NN.md`, `tasks.md` y `test-e2e-desc.md` |
 | **implementador** (§3.2) | Materializa **una** tarea en el árbol | la ruta de una tarea | `implementation.md` y, según la tarea, `materializar-xml.md` (XML o `.puml`), `createfilestask.md` (tarea de `CreateFilesTask`), `materializar-java.md` (`.java`/`.kt`), `tests-existentes.md` (código o XML); `tokens-bloqueo.md` ante un bloqueo; `tests-code.md` si la tarea lo referencia | la tarea materializada bajo `src/main/...` |
 | **verificador-build** (§3.3) | Compila y reporta (no corrige) | el árbol del proyecto | `build.md`; `build-conformidad.md` tras `BUILD SUCCESSFUL` | `OK-COMPILA`, el JSONL de errores o `BLOCKED` |
-| **corrector-build** (§3.4) | Corrige en sitio los errores reportados | el JSONL de errores | `build.md`, `build-corrector.md`, `implementation.md` (qué puede tocar); `catalogo-errores.md` al diagnosticar; `materializar-java.md` al delegar; `tests-existentes.md` al leer un fallo de test | el árbol corregido |
+| **corrector-build** (§3.4) | Corrige en sitio los errores reportados | el JSONL de errores | `build.md`, `build-corrector.md`, `implementation.md` (qué puede tocar); `catalogo-errores.md` al diagnosticar; `materializar-java.md` al delegar; `tests-existentes.md` al leer un fallo de test; `tests-code.md` §1 al tocar o leer un test que falla | el árbol corregido |
 
 ### 3.1 descomponedor — lee el diseño y escribe las tareas
 
@@ -165,20 +164,31 @@ Todos reciben este `README.md` y la carpeta `{iniciativa}/design`; el implementa
 
 - XML del diseño = contrato fijo, se copian sin regenerar → `materializar-xml.md` §2.
 - Cargar los skills de la tarea con `Skill` y delegar en `developer-code-implementer` → `materializar-java.md`.
-- Ante un bloqueo, token según `tokens-bloqueo.md` §6; nunca adivinar (→ `SKILL.md` §9).
+- Ante un bloqueo, token según `tokens-bloqueo.md` §6; nunca adivinar (→ `../prompts/implementador.md`).
 
 ### 3.3 verificador-build — compila y reporta
 
 **Tarea:** compilar con el comando de `build.md` §1, aplicar el chequeo de `build-conformidad.md` §5 y reportar.
 
-- Quién ejecuta el comando → `SKILL.md` §2.2; que no corrige → `SKILL.md` §10.
+- Quién ejecuta el comando → `SKILL.md` §2.2; que no corrige → `../prompts/verificador-build.md`.
 
 ### 3.4 corrector-build — corrige los errores
 
 **Tarea:** dada la lista JSONL del verificador-build, corregir los errores en sitio sin tocar lo que el contrato prohíbe.
 
-- Qué puede tocar, fuente de verdad y tokens → `build-corrector.md` (parte genérica → `SKILL.md` §10).
+- Qué puede tocar, fuente de verdad y tokens → `build-corrector.md` (parte genérica → `../prompts/corrector-build.md`).
 - Tests de `tiposexpedientes` y `views` intocables → `tests-code.md` §1.
+
+### 3.5 Perfil del rol
+
+Cada `prompts/<rol>.md` del motor toma de aquí el perfil con el que trabaja su subagente:
+
+| Rol | Perfil |
+|---|---|
+| **descomponedor** | experto arquitecto en Java y el framework Axelor |
+| **implementador** | experto arquitecto en Java y el framework Axelor |
+| **verificador-build** | experto en build Java/Gradle sobre Axelor |
+| **corrector-build** | experto arquitecto en Java y el framework Axelor |
 
 ---
 
@@ -188,8 +198,6 @@ Los skills técnicos van **por tarea** en cada `task_NN.md`: cuáles lleva cada 
 Son `k-tramite`, `k-tipo-expediente`, `k-validaciones`, `k-secure-coding`, `k-i18n` y `k-code-quality`.
 
 ### 4.1 CRITICAL — aquí el código real de `tramites/` SÍ es referencia legítima
-
-Un tipo de expediente nuevo se escribe con la misma arquitectura que los existentes.
 
 - **Es legítimo** leer los trámites de `src/main/java/com/educaflow/tramites/` para ver cómo se resuelve un patrón (la forma de un `PhaseEventManagerImpl`, el DSL de un `StateEventValidatorImpl`, un `views.xml` de fase, un documento de `documentospdf/`, un `<extra-code-model>`).
 - **SHOULD** consultarse cuando el diseño describe una acción cuya sintaxis exacta no está en la especificación (firma en servidor, visor de PDF embebido, maestro-detalle).

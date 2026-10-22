@@ -5,7 +5,7 @@ Los seis PDF de `ExpedienteResoluble` (`pdfSolicitud`, `pdfSolicitudFirmada`, `p
 - `expedienteresoluble.ver-<pdf>`: el visor embebido y su `fechaHora<Pdf>`.
 - `expedienteresoluble.descargar-<pdf>`: el enlace de descarga (`binary-link`) y su `fechaHora<Pdf>`.
 - **MUST NOT** redeclarar en el form plantilla un visor o una descarga de esos seis PDF: se incluye el común.
-- Exigen `extends="ExpedienteResoluble"` → `vistas.md` §3; un tipo que extienda de `Expediente` declara sus `pdf*` y sus visores con el patrón de abajo.
+- Exigen `extends="ExpedienteResoluble"` → `vistas.md` §3.
 
 - ✅ CORRECTO: `-expedienteresoluble.ver-pdfSolicitudFirmada`
 - ❌ INCORRECTO: `-pdfSolicitudFirmada` (ese panel ya no existe: el build falla)

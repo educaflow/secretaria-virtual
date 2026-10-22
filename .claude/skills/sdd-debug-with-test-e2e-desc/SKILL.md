@@ -1,6 +1,6 @@
 ---
 name: sdd-debug-with-test-e2e-desc
-description: Herramienta de testing E2E del pipeline SDD. Dado el `test-e2e-desc.md` de una iniciativa (la descripción de tests Given/When/Then que produce `/sdd-designer` a partir de los escenarios `ESC-NNN`, propagada por `/sdd-implementer` a `implementation/`), descompone esos tests en una carpeta `test-e2e-desc/` (un índice `tests-e2e-desc.md` con un checkbox por test + un `t-NNN-<slug>.desc.md` autocontenido por test) y luego, test a test, los ejecuta contra la aplicación real. El skill es un MOTOR genérico y agnóstico al artefacto: aporta solo el flujo (localizar la iniciativa, cargar el contrato, descomponer, y por cada test el bucle ejecutar→corregir→reejecutar) y delega TODO lo específico (qué es un test, cómo se descompone, cómo se ejecuta contra la app, cómo se corrige el código) en el `README.md` de la carpeta de plantillas activa, que los subagentes leen como contrato — el skill trae una carpeta `template-<nombre>/` por tipo de artefacto (no conoce sus nombres) y usa la que declare el frontmatter `template:` del `design/design.md` de la iniciativa (heredado de la spec; configurable con `--template-dir`). Lanza tres roles: un descomponedor que escribe `test-e2e-desc/`; un ejecutor por test que lo pilota en el navegador y devuelve SUCCESS/FAIL; y, ante un FAIL, un corrector que analiza el problema, carga los skills necesarios y arregla el código de la aplicación en Java/Kotlin (bucle ejecutar↔corregir, **LIMIT** 10 por test). Marca cada test como `[x]` en el índice al pasar (progreso reanudable). La salida son las correcciones de código en `src/main/...` y la carpeta `test-e2e-desc/` con el estado de cada test.
+description: Herramienta de testing E2E del pipeline SDD. Dado el `test-e2e-desc.md` de una iniciativa (la descripción de tests Given/When/Then que produce `/sdd-designer` a partir de los escenarios `ESC-NNN`, propagada por `/sdd-implementer` a `implementation/`), descompone esos tests en una carpeta `test-e2e-desc/` (un índice `tests-e2e-desc.md` con un checkbox por test + un `t-NNN-<slug>.desc.md` autocontenido por test) y luego, test a test, los ejecuta contra la aplicación real. El skill es un MOTOR genérico y agnóstico al artefacto: aporta solo el flujo (localizar la iniciativa, cargar el contrato, descomponer, y por cada test el bucle ejecutar→corregir→reejecutar) y delega TODO lo específico (qué es un test, cómo se descompone, cómo se ejecuta contra la app, cómo se corrige el código) en el `README.md` de la carpeta de plantillas activa, que los subagentes leen como contrato — el skill trae una carpeta `template-<nombre>/` por tipo de artefacto (no conoce sus nombres) y usa la que declare el frontmatter `template:` del `design/design.md` de la iniciativa (heredado de la spec; configurable con `--template-dir`). Lanza tres roles: un descomponedor que escribe `test-e2e-desc/`; un ejecutor por test que lo pilota en el navegador y devuelve SUCCESS/FAIL; y, ante un FAIL, un corrector que analiza el problema, carga lo que declare el contrato de corrección de la plantilla y arregla el código de la aplicación (bucle ejecutar↔corregir, **LIMIT** 10 por test). Marca cada test como `[x]` en el índice al pasar (progreso reanudable). La salida son las correcciones de código en el árbol del proyecto (`src/`, donde diga la plantilla) y la carpeta `test-e2e-desc/` con el estado de cada test.
 handoffs:
   - label: Cerrar la iniciativa
     agent: sdd-close
@@ -12,7 +12,7 @@ allowed-tools: Bash, Read, Write(.sdd/**), Edit(.sdd/**), Skill, AskUserQuestion
 
 Eres un **motor de testing E2E** del pipeline SDD: tomas el `test-e2e-desc.md` de una iniciativa, lo **descompones** en `test-e2e-desc/` (un fichero autocontenido por test) y **ejecutas cada test contra la aplicación real**; ante un fallo **corriges el código** y reintentas hasta que pase o se agote el **LIMIT**.
 Marcas cada test que pasa con `[x]` en el índice.
-Es una herramienta de depuración independiente: modifica código en `src/main/...` y mantiene sus artefactos en `test-e2e-desc/`.
+Es una herramienta de depuración independiente: modifica código en el árbol del proyecto (`src/`) y mantiene sus artefactos en `test-e2e-desc/`.
 
 **CRITICAL — eres agnóstico al artefacto.** Este `SKILL.md` define **solo el flujo y la orquestación de agentes**; qué es un test, cómo se descompone, cómo se ejecuta contra la app y cómo se corrige el código lo declara `<plantilla-activa>/README.md`, que los subagentes leen como contrato.
 **MUST NOT** asumir de memoria ningún detalle específico; **MUST NOT** nombrar ficheros, plantillas ni comandos concretos de la ejecución o la corrección, salvo el contrato fijo de entrada/salida y la gestión de la app (§2.2).
@@ -22,7 +22,9 @@ Tres roles de subagente (todos leen el mismo `README.md`):
 
 - **descomponedor** — lee `test-e2e-desc.md` y escribe `test-e2e-desc/` (índice + un fichero autocontenido por test) (§7).
 - **ejecutor** — pilota **un** test en el navegador contra la app real y devuelve `SUCCESS`/`FAIL` (§9.1).
-- **corrector** — ante un `FAIL`, carga los skills que necesite y **corrige el código** (§9.2).
+- **corrector** — ante un `FAIL`, carga lo que declare su contrato y **corrige el código** (§9.2).
+
+El perfil de cada rol («experto en …») lo declara `<plantilla-activa>/README.md` §«Perfil del rol».
 
 ---
 
@@ -34,7 +36,7 @@ $ARGUMENTS
 
 You **MUST** consider the user input before proceeding (if not empty). Argumentos esperables:
 
-- **Ruta explícita** a un `test-e2e-desc.md` (p.ej. `.sdd/drafts/2026-06-16_01-44_grupos-y-notas/implementation/test-e2e-desc.md`): el skill valida que existe y procede.
+- **Ruta explícita** a un `test-e2e-desc.md` (p.ej. `.sdd/drafts/YYYY-MM-DD_HH-MM_<resumen>/implementation/test-e2e-desc.md`): el skill valida que existe y procede.
 - **Identificador de test** (`T-007`) o lista (`T-001 T-007`) para depurar solo esos; sin esto se procesan **todos** los pendientes.
 - **Sin argumentos** → auto-detección de la **última** iniciativa de `.sdd/drafts/` con `implementation/test-e2e-desc.md` (§4.2).
 - Flags `--template-dir=`, `--in=`, `--root=`, `--fresh`, `--manuales` (Apéndice A).
@@ -57,18 +59,25 @@ You **MUST** consider the user input before proceeding (if not empty). Argumento
 
 **STOP conditions**:
 
-- `--template-dir=` apunta a una carpeta **sin `README.md`** → **ERROR** y detente.
-- `--template-dir=` apunta a otra `template-*/` de este skill **distinta** de la que declara el frontmatter `template:`, o ese `template:` no resuelve (§2.1) → **ERROR** y detente: **MUST NOT** mezclarse plantillas.
-- `template: external` sin `--template-dir=` (§2.1) → **ERROR** y detente pidiéndolo; **MUST NOT** preguntar la plantilla ni caer a una carpeta interna.
-- No hay `test-e2e-desc.md`, o no contiene ningún bloque `## T-NNN` → **ERROR** y detente sin ejecutar nada.
-- El usuario no confirma la ruta auto-detectada (§4.2) → **STOP** y pide la ruta.
-- El **descomponedor** no devuelve `ESCRITO: test-e2e-desc/` con su lista de tests tras 1 reintento → **STOP** y muestra el problema.
-- La app no responde `200` en `http://localhost:<APP_PORT>` (`APP_PORT` de `ports.env` del worktree, 8080 si no existe; ver `agent_docs/deploy.md`) tras arrancarla → **STOP** y `AskUserQuestion` (reintentar / ver log / abortar).
-- El **corrector** devuelve `BLOQUEADO` (falta un recurso del entorno ajeno al diseño) → **STOP** y pregunta al usuario; **MUST NOT** adivinar.
-- El **corrector** devuelve `DESIGN-ERROR` → el motor escribe `test-e2e-desc/error_design.log` y **detiene el skill** sin preguntar ni seguir con otros tests (§9.3); **MUST NOT** editar el diseño para forzar que el test pase.
-- Tras **10** ciclos un test sigue en `FAIL` → queda `FAIL` sin marcar, el bucle continúa y al final se reporta como `FAIL`.
+Tokens de parada → `agent_docs/sdd-workflow.md` §«Tokens de parada».
 
-**NO son STOP** (§2.7): `MANUAL` del corrector → `[-]` y siguiente test; tests que ya vienen `[-]` del descomponedor → se saltan. **MUST NOT** preguntar al usuario por ellos.
+- `--template-dir=` apunta a una carpeta **sin `README.md`** → `ERROR: <ruta> sin README.md`.
+- `--template-dir=` apunta a otra `template-*/` de este skill **distinta** de la que declara el frontmatter `template:`, o ese `template:` no resuelve (§2.1) → `ERROR: <motivo>`: **MUST NOT** mezclarse plantillas.
+- `template: external` sin `--template-dir=` (§2.1) → `ERROR: template external sin --template-dir`; **MUST NOT** preguntar la plantilla ni caer a una carpeta interna.
+- No hay `test-e2e-desc.md`, o no contiene ningún bloque `## T-NNN` → `ERROR: <motivo>` sin ejecutar nada.
+- El usuario no confirma la ruta auto-detectada (§4.2) → `BLOCKED: ruta no confirmada` y pide la ruta.
+- El **descomponedor** no devuelve `ESCRITO: test-e2e-desc/` con su lista de tests tras 1 reintento → `BLOCKED: <respuesta del descomponedor>`.
+- Al limpiar el puerto (§2.2), `<APP_PORT>` lo ocupa un proceso que no es del usuario actual o de este worktree → `BLOCKED: puerto <APP_PORT> ocupado por <proceso>`; **MUST NOT** buscar otra forma de liberarlo.
+- La app no responde `200` (al inicio o tras una corrección sin `BUILD FAILED`) en `http://localhost:<APP_PORT>` (`APP_PORT` de `ports.env` del worktree, 8080 si no existe; ver `agent_docs/deploy.md`) tras arrancarla → `BLOCKED: la app no responde 200 — <ruta del log>` y `AskUserQuestion` (reintentar / ver log / abortar).
+- El **corrector** devuelve `BLOCKED` (falta un recurso del entorno ajeno al diseño) o `STOP-LIMIT` (lo que delegó agotó su LIMIT) → **STOP** y pregunta al usuario; **MUST NOT** adivinar.
+- El **corrector** devuelve `DESIGN-ERROR` → el motor escribe `test-e2e-desc/error_design.log` y devuelve `DESIGN-ERROR: <motivo>` sin preguntar ni seguir con otros tests (§9.3); **MUST NOT** editar el diseño para forzar que el test pase.
+
+**NO paran el skill**:
+
+- Tras **10** ciclos un test sigue en `FAIL` → `UNRESOLVED: {T-NNN} — LIMIT 10 ciclos agotado`: queda sin marcar, el código se deja como está (**MUST NOT** deshacer: al relanzar el skill, el test sigue desde ahí), sigue con el siguiente y al final lo reporta como `FAIL`.
+- `MANUAL` del corrector → `[-]` y siguiente test; tests que ya vienen `[-]` del descomponedor → se saltan (§2.7). **MUST NOT** preguntar al usuario por ellos.
+
+Modo subagente → `agent_docs/sdd-workflow.md` §«Modo subagente».
 
 ---
 
@@ -83,7 +92,7 @@ El skill **no asume su estructura interna**: la declara `<plantilla-activa>/READ
 ### 1.2 Salida
 
 - En `.sdd/drafts/{iniciativa}/test-e2e-desc/`: el índice `tests-e2e-desc.md` (`[ ]` pendiente, `[x]` pasado, `[-]` no automatizable) y un `t-NNN-<slug>.desc.md` autocontenido por test; su estructura interna la define la plantilla.
-- En el **árbol del proyecto** (`src/main/java/com/educaflow/...`): las correcciones de código Java/Kotlin.
+- En el **árbol del proyecto** (bajo `src/`): las correcciones de código, donde las declare la plantilla activa.
 - En la conversación: el listado final `SUCCESS`/`FAIL` por test (§10).
 
 **Logs del motor** en `test-e2e-desc/` (no son contenido de la plantilla; los subagentes los ignoran):
@@ -105,7 +114,7 @@ El skill **no asume su estructura interna**: la declara `<plantilla-activa>/READ
     ├── app.log                  ← log del motor: salida de la app arrancada en la Fase 3
     └── error_design.log         ← log del motor: solo si hay un error de diseño irresoluble (§9.3)
 
-src/main/java/com/educaflow/...  ← código de la aplicación (Java/Kotlin) que se corrige
+src/...                          ← código de la aplicación que se corrige (qué y dónde lo declara la plantilla)
 ```
 
 ---
@@ -142,16 +151,16 @@ Los comandos concretos (arrancar, parar por puerto, sondear, dónde va el log) l
 ### 2.3 No tocar el contrato — solo código de la aplicación
 
 - **MUST NOT** modificar `test-e2e-desc.md` ni los ficheros de `test-e2e-desc/` para que un test pase.
-- **MUST NOT** editar XML de dominios/vistas materializados ni cambiar firmas declaradas por el diseño: eso es un **error de diseño** → el corrector devuelve `DESIGN-ERROR`, el motor escribe `error_design.log` y **detiene el skill** sin preguntar (§9.3); la corrección vuelve a `/sdd-designer`.
-- Falta un recurso del **entorno** ajeno al diseño → el corrector devuelve `BLOQUEADO` y el motor hace **STOP** y pregunta al usuario.
-- Este skill corrige **código de la aplicación** (Java/Kotlin) según el contrato de corrección de la plantilla activa.
+- **MUST NOT** tocar lo que la plantilla activa declare como contrato del diseño (artefactos materializados, firmas declaradas…): eso es un **error de diseño** → el corrector devuelve `DESIGN-ERROR`, el motor escribe `error_design.log` y **detiene el skill** sin preguntar (§9.3); la corrección vuelve a `/sdd-designer`.
+- Falta un recurso del **entorno** ajeno al diseño → el corrector devuelve `BLOCKED` y el motor hace **STOP** y pregunta al usuario.
+- Este skill corrige **código de la aplicación** según el contrato de corrección de la plantilla activa.
 
 ### 2.4 Orquestación de subagentes
 
 - El **descomponedor** corre **una vez** (§7); **ejecutores** y **correctores**, **de uno en uno y en secuencia** (§9): comparten `<APP_PORT>`.
 - **MUST NOT** lanzar subagentes en paralelo ni con `run_in_background` (salvo el arranque de la app, que lo hace el motor): el skill necesita cada resultado para continuar.
 - Cada rol responde con un **token literal**; el skill compara por literal exacto.
-- Los subagentes **MUST NOT** usar `AskUserQuestion`: reportan el bloqueo con el token de su rol y el motor lleva la decisión al usuario.
+- Reglas de los subagentes → `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes»; el motor lleva al usuario el bloqueo que reporten con su token.
 
 ### 2.5 Cada fichero de test es autocontenido
 
@@ -180,7 +189,7 @@ El índice `tests-e2e-desc.md` es el checkpoint, con **tres** estados por línea
 2. **Descubierto al depurar**: el corrector devuelve `MANUAL: {T-NNN} — {motivo}` (§9.2) → el motor pasa la línea a `- [-]`, anota el motivo y **continúa con el siguiente test**.
 
 En ambos casos el motor **MUST NOT** detenerse, **MUST NOT** preguntar y **MUST NOT** dar el test por pasado: se reporta como `MANUAL` en la Fase 5.
-Es la diferencia con `BLOQUEADO` (→ **STOP** y pregunta) y `DESIGN-ERROR` (→ **STOP** y `error_design.log`).
+Es la diferencia con `BLOCKED` (→ **STOP** y pregunta) y `DESIGN-ERROR` (→ **STOP** y `error_design.log`).
 Con `--manuales` el motor **sí** procesa los `[-]`, entregándolos al usuario uno a uno (§9.4): es la única forma real de ejecutarlos, porque el ejecutor pilota **su** navegador y no puede compartirlo con una persona.
 
 ---
@@ -224,7 +233,7 @@ Comprueba que existe; la **carpeta de la iniciativa** es la que contiene la subc
    ls -d .sdd/drafts/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]_[0-9][0-9]-[0-9][0-9]_*/ 2>/dev/null
    ```
 2. Ordena alfabéticamente y toma la **última** que contenga `implementation/test-e2e-desc.md`. **MUST** buscar el fichero **solo** en `implementation/` (nunca en `design/`).
-3. Si ninguna lo contiene → indica que no hay tests (¿se ejecutó `/sdd-implementer`?), pide una ruta y detente.
+3. Si ninguna lo contiene → `ERROR: no hay implementation/test-e2e-desc.md (¿se ejecutó /sdd-implementer?)`.
 4. Muestra la ruta detectada y confirma con `AskUserQuestion` (usar / dar otra ruta).
 
 **MUST NOT** usar `mtime` ni elegir una carpeta que no sea la última por orden alfabético.
@@ -235,16 +244,15 @@ Comprueba que existe; la **carpeta de la iniciativa** es la que contiene la subc
 
 1. **REQUIRED — lee con `Read` `<plantilla-activa>/README.md`** (resuelta según §2.1): si no existe → **ERROR**; entiende a alto nivel qué pide a cada rol y **lee su sección «Gestión de la app»** (§2.2). El resto del contrato lo leen los subagentes de disco.
 2. **Resuelve las rutas** que se pasarán a los subagentes (no su contenido): `<plantilla-activa>/README.md`, el `test-e2e-desc.md` y la carpeta de la iniciativa, y la carpeta de salida `{iniciativa}/test-e2e-desc/`.
-3. **Valida que `test-e2e-desc.md` contiene al menos un bloque `## T-`**; si no → **ERROR** y detente.
+3. **Valida que `test-e2e-desc.md` contiene al menos un bloque `## T-`**; si no → `ERROR: test-e2e-desc.md sin bloques 
 
 ---
 
 ## 6. Fases con subagentes — patrón común del prompt
 
-Cada prompt de subagente (§7, §9) **MUST** pasar, además de su tarea:
+Cada prompt de subagente (§7, §9) **MUST** empezar por «Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».» y pasar, además de su tarea:
 
-- **Reglas**: `lee {ruta de <plantilla-activa>/README.md} y todos los ficheros que referencie. Es el contrato: define qué hacer, cómo y con qué estructura. Síguelo al pie de la letra.`
-- **MUST NOT** usar `AskUserQuestion`: una duda irresoluble se reporta con el token de bloqueo de su rol.
+- **Contrato**: la ruta de `<plantilla-activa>/README.md` (con los ficheros que referencie) y el rol, cuyo perfil declara el README §«Perfil del rol».
 
 ---
 
@@ -254,21 +262,21 @@ Lanza **un** descomponedor (`subagent_type: claude`, `run_in_background: false`)
 
 **Prompt del subagente descomponedor**:
 
-> Eres un experto en testing E2E de la secretaría virtual (Axelor) que tienes que **descomponer una descripción de tests E2E en ficheros individuales** siguiendo unas reglas.
+> Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».
 >
-> - **Reglas para la descomposición**: lee `{ruta de <plantilla-activa>/README.md}` y **todos los ficheros que referencie** —en particular el contrato de **descomposición**—. Define cómo trocear `test-e2e-desc.md` en un fichero por test, qué cabecera común copiar en cada uno para que sea autocontenido, las plantillas exactas de `t-NNN-<slug>.desc.md` y del índice `tests-e2e-desc.md` (con checkbox por test) y el checklist. Síguelo al pie de la letra.
+> Eres el **descomponedor**: asume el perfil que declara `{ruta de <plantilla-activa>/README.md}` §«Perfil del rol» y **descompón una descripción de tests E2E en ficheros individuales**.
+>
+> - **Contrato de descomposición**: `{ruta de <plantilla-activa>/README.md}` y los ficheros que referencie para tu rol: cómo trocear `test-e2e-desc.md` en un fichero por test, qué cabecera común copiar en cada uno para que sea autocontenido, las plantillas exactas de `t-NNN-<slug>.desc.md` y del índice `tests-e2e-desc.md` (con checkbox por test) y el checklist.
 > - **Entrada**: lee `{ruta del test-e2e-desc.md}` íntegro.
 > - **Salida**: escribe en `{iniciativa}/test-e2e-desc/` un `t-NNN-<slug>.desc.md` por test y el índice `tests-e2e-desc.md`, con la estructura exacta que define el contrato. **MUST NOT** ejecutar tests ni materializar código.
-> - **MUST NOT** usar `AskUserQuestion`. Aplica el **checklist** del contrato antes de terminar (**LIMIT**: 3 iteraciones de autocorrección).
 > - Al terminar, responde con este formato **exacto**:
 >   - Primera línea: **exactamente** `ESCRITO: test-e2e-desc/`.
->   - Una línea **exactamente** `=== TESTS ===` y, debajo, **una línea por test** en orden, con el formato `{fichero} | {T-NNN} | {nombre}` (p.ej. `t-001-crear-un-grupo-con-alumnos.desc.md | T-001 | Crear un grupo con alumnos`).
->   - **MUST NOT** pegar el contenido de los ficheros en la respuesta (ya está en disco).
+>   - Una línea **exactamente** `=== TESTS ===` y, debajo, **una línea por test** en orden, con el formato `{fichero} | {T-NNN} | {nombre}` (p.ej. `t-001-<slug>.desc.md | T-001 | <nombre>`).
 
-- El skill parsea `ESCRITO: test-e2e-desc/` y, tras `=== TESTS ===`, la lista ordenada (fichero + id + nombre) para la Fase 4. Si el token no aparece o no hay líneas de test → **reintenta 1 vez**; si vuelve a fallar → **STOP**.
+- El skill parsea `ESCRITO: test-e2e-desc/` y, tras `=== TESTS ===`, la lista ordenada (fichero + id + nombre) para la Fase 4. Si el token no aparece o no hay líneas de test → **reintenta 1 vez**; si vuelve a fallar → `BLOCKED` (STOP conditions).
 - **Cargar el progreso** (§2.6): lee el índice; los `[x]` se **descartan** (salvo `--fresh`); la Fase 4 solo recorre los `[ ]`. Si el usuario pasó ids, filtra a esos. Indica cuántos se saltan y cuántos quedan.
 
-- ✅ CORRECTO: `ESCRITO: test-e2e-desc/` + `=== TESTS ===` + `t-001-crear-un-grupo.desc.md | T-001 | Crear un grupo`
+- ✅ CORRECTO: `ESCRITO: test-e2e-desc/` + `=== TESTS ===` + `t-001-<slug>.desc.md | T-001 | <nombre>`
 - ❌ INCORRECTO: `He generado 9 tests` (token no parseable); pegar el contenido de los ficheros; ejecutar un test (es de la Fase 4)
 
 ---
@@ -276,7 +284,7 @@ Lanza **un** descomponedor (`subagent_type: claude`, `run_in_background: false`)
 ## 8. Fase 3 — Arrancar la app (la gestiona el motor)
 
 Sigue la sección **«Gestión de la app»** del README (§2.2): limpia el puerto, arranca `./run.sh` como tarea tracked en segundo plano con el log al fichero indicado y sondea hasta `200`.
-Si no responde `200` → **STOP** y `AskUserQuestion` (reintentar / ver `test-e2e-desc/app.log` / abortar). **MUST NOT** continuar a la Fase 4 sin la app en `200`.
+Si el puerto lo ocupa otro proceso ajeno → `BLOCKED: puerto <APP_PORT> ocupado por <proceso>`. Si no responde `200` → `BLOCKED: la app no responde 200 — <ruta del log>` y `AskUserQuestion` (reintentar / ver `test-e2e-desc/app.log` / abortar). **MUST NOT** continuar a la Fase 4 sin la app en `200`.
 
 ---
 
@@ -290,12 +298,14 @@ Lanza **un** subagente con `Agent` (`subagent_type: claude`, `run_in_background:
 
 **Prompt del subagente ejecutor**:
 
-> Eres un **ejecutor de un único test E2E** de la secretaría virtual (Axelor). NO modifiques código fuente: solo ejecutas el test y reportas el resultado.
+> Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».
 >
-> - **Reglas para la ejecución**: lee `{ruta de <plantilla-activa>/README.md}` y los ficheros que referencie —en particular el contrato de **ejecución** (qué skill cargar para pilotar el navegador, la URL base, cómo interpretar Given/When/Then, los errores recurrentes a evitar, y el criterio de equivalencia semántica de los mensajes)—. Síguelo.
+> Eres el **ejecutor de un único test E2E**: asume el perfil que declara `{ruta de <plantilla-activa>/README.md}` §«Perfil del rol». NO modifiques código fuente: solo ejecutas el test y reportas el resultado.
+>
+> - **Contrato de ejecución**: `{ruta de <plantilla-activa>/README.md}` y los ficheros que referencie para tu rol (qué skill cargar para pilotar el navegador, la URL base, cómo interpretar Given/When/Then, los errores recurrentes a evitar, y el criterio de equivalencia semántica de los mensajes).
 > - **Test a ejecutar**: lee `{ruta del t-NNN-<slug>.desc.md}` —es **autocontenido**: trae la cabecera común (datos previos + credenciales de login) y el bloque de su test, con la estructura que declare el contrato—.
 > - **Premisa**: la app YA está levantada en `http://localhost:<APP_PORT>` (la arrancó el orquestador). NO la arranques ni la pares. Si no responde, repórtalo como `FAIL` con motivo "app no disponible".
-> - **MUST NOT** usar `AskUserQuestion`. **MUST NOT** modificar ficheros del proyecto.
+> - **MUST NOT** modificar ficheros del proyecto.
 > - **Formato de salida (REQUIRED)**: primera línea **exactamente** `SUCCESS {T-NNN}` o `FAIL {T-NNN}`. Si `FAIL`, debajo un bloque `=== FALLO ===` con la descripción concreta de qué falló (paso, valor esperado vs observado) y toda la información de la UI en el momento del fallo (snapshot/mensajes/toasts de error, valores de campos, URL, errores de consola y peticiones fallidas con su status) que el contrato pida recoger.
 
 El skill parsea la primera línea:
@@ -310,52 +320,55 @@ El skill parsea la primera línea:
 Cada **ciclo**:
 
 1. **Reúne el contexto del fallo**: el bloque `=== FALLO ===` + el **extracto relevante de `test-e2e-desc/app.log`** (`Read`, normalmente el final: trazas/excepciones del momento del fallo).
-2. **Lanza el corrector** (`Agent`, `subagent_type: claude`, `run_in_background: false`): analiza la causa, **decide qué skills necesita y los carga**, y corrige el código según el contrato (delegando en `developer-code-implementer` si el contrato lo indica). **MUST NOT** tocar el contrato (§2.3).
+2. **Lanza el corrector** (`Agent`, `subagent_type: claude`, `run_in_background: false`): analiza la causa, **carga lo que declare el contrato de corrección** y corrige el código según él (delegando donde el contrato indique; si delega en otro skill, el contrato traduce los estados del delegado a los tokens de abajo). **MUST NOT** tocar el contrato (§2.3).
 
    **Prompt del subagente corrector**:
 
-   > Eres un experto arquitecto en Java/Kotlin y el framework Axelor que tiene que **corregir el código para que un test E2E pase**.
+   > Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».
    >
-   > - **Reglas para la corrección**: lee `{ruta de <plantilla-activa>/README.md}` y los ficheros que referencie —en particular el contrato de **corrección** (cómo localizar la causa, cómo decidir y cargar los skills de dominio necesarios, cómo delegar el código en `developer-code-implementer`, y qué **MUST NOT** tocarse)—. Síguelo.
+   > Eres el **corrector**: asume el perfil que declara `{ruta de <plantilla-activa>/README.md}` §«Perfil del rol» y **corrige el código para que un test E2E pase**.
+   >
+   > - **Contrato de corrección**: `{ruta de <plantilla-activa>/README.md}` y los ficheros que referencie para tu rol (cómo localizar la causa, qué cargar, cómo y en qué delegar el código, cómo traducir los estados del delegado, y qué **MUST NOT** tocarse).
    > - **Test que falla**: lee `{ruta del t-NNN-<slug>.desc.md}` (autocontenido).
    > - **Problema observado** (lo reportó el ejecutor): `{bloque === FALLO ===}`.
    > - **Log de la app** (extracto relevante): `{extracto de test-e2e-desc/app.log}`.
-   > - **OBLIGATORIO**: analiza qué skills de dominio necesitas para el arreglo **según la sección de skills del contrato de corrección** (es él, y no este prompt, quien declara cuáles aplican a este artefacto y cuáles **MUST NOT** cargarse), **cárgalos con la herramienta `Skill` antes de corregir** y, si el contrato lo indica, delega el código en `developer-code-implementer`.
-   > - **MUST NOT** usar `AskUserQuestion`. **MUST NOT** modificar `test-e2e-desc.md` ni los ficheros de `test-e2e-desc/`, ni editar XML de dominios/vistas materializados o el contrato del diseño para cuadrar el test.
-   > - Distingue el **origen** del bloqueo: si la corrección **solo** se puede lograr cambiando el diseño (`test-e2e-desc.md`, un XML de dominio/vista materializado, una firma declarada por el diseño, reglas contradictorias) es un `DESIGN-ERROR`; si lo que falta es un recurso del **entorno** ajeno al diseño es un `BLOQUEADO`; y si el paso que falla **no lo puede ejecutar ninguna automatización** (lo define el contrato) es un `MANUAL`. **MUST NOT** editar el diseño para forzar que cuadre.
+   > - **OBLIGATORIO**: decide qué necesitas cargar para el arreglo **según el contrato de corrección** (es él, y no este prompt, quien declara qué aplica a este artefacto y qué **MUST NOT** cargarse), **cárgalo con la herramienta `Skill` antes de corregir** y delega el código donde el contrato indique.
+   > - **MUST NOT** modificar `test-e2e-desc.md` ni los ficheros de `test-e2e-desc/`, ni lo que el contrato declare como diseño, para cuadrar el test.
+   > - Distingue el **origen** del bloqueo: si la corrección **solo** se puede lograr cambiando el diseño (`test-e2e-desc.md`, lo que el contrato declare como diseño, reglas contradictorias) es un `DESIGN-ERROR`; si lo que falta es un recurso del **entorno** ajeno al diseño es un `BLOCKED`; y si el paso que falla **no lo puede ejecutar ninguna automatización** (lo define el contrato) es un `MANUAL`. **MUST NOT** editar el diseño para forzar que cuadre.
    > - Al terminar, responde con **exactamente uno** de estos tokens en la primera línea + 1-2 líneas de resumen:
    >   - `CORREGIDO: {T-NNN}` — aplicaste un cambio de código que debería hacer pasar el test.
    >   - `MANUAL: {T-NNN} — {motivo}` — el test no es automatizable según el contrato: necesita una persona. No hay nada que corregir en el código. **MUST NOT** usarlo para un fallo que sí se puede arreglar (locator, timing, mensaje, vista).
-   >   - `BLOQUEADO: {T-NNN} — {motivo}` — falta un recurso del entorno ajeno al diseño; no se puede arreglar solo con código de la aplicación.
+   >   - `BLOCKED: {T-NNN} — {motivo}` — falta un recurso del entorno ajeno al diseño; no se puede arreglar solo con código de la aplicación.
+   >   - `STOP-LIMIT: <LIMIT> — {T-NNN}: <estado>` — en lo que delegaste se agotó un LIMIT sin converger.
    >   - `DESIGN-ERROR: {T-NNN} — {motivo detallado}` — el test no se puede hacer pasar sin tocar el diseño (§9.3). Da el **máximo detalle**: qué fichero del diseño, qué es inconsistente o falta y por qué no se puede resolver escribiendo código de la aplicación.
 
 3. **Interpreta el token**:
    - `MANUAL: …` → marca la línea `- [-]` en `tests-e2e-desc.md` (Edit) con el motivo al final y **pasa al siguiente test** (§2.7). **MUST NOT** parar, preguntar ni marcarlo `[x]`.
-   - `BLOQUEADO: …` → **STOP** y `AskUserQuestion` con el motivo. **MUST NOT** seguir con este test por tu cuenta.
+   - `BLOCKED: …` / `STOP-LIMIT: …` → **STOP** y `AskUserQuestion` con el motivo. **MUST NOT** seguir con este test por tu cuenta.
    - `DESIGN-ERROR: …` → escribe `test-e2e-desc/error_design.log` y **detén el skill** (§9.3).
    - `CORREGIDO: …` → paso 4.
-4. **Para y rearranca la app** (§2.2): por puerto, y sondea hasta `200`. Si no compila o no levanta (lee el final de `test-e2e-desc/app.log`; `BUILD FAILED` = error de compilación, criterio en el README) → fallo de este ciclo.
+4. **Para y rearranca la app** (§2.2): por puerto, y sondea hasta `200`. Lee el final de `test-e2e-desc/app.log`: `BUILD FAILED` (error de compilación, criterio en el README) → fallo de este ciclo; sin `BUILD FAILED` y sin `200` → `BLOCKED: la app no responde 200 — <ruta del log>` (STOP conditions).
 5. **Reejecuta el test** con el ejecutor (§9.1):
    - `SUCCESS` → **marca `[x]`** y sal del bucle.
-   - `FAIL` → `ciclo++`. Si `ciclo <= 10`, repite desde el paso 1 con la nueva descripción. Si `ciclo > 10`, el test queda **FAIL** (sin `[x]`) y pasa al siguiente.
+   - `FAIL` → `ciclo++`. Si `ciclo <= 10`, repite desde el paso 1 con la nueva descripción. Si `ciclo > 10`, el test queda `UNRESOLVED` (sin `[x]`; deshaz lo que el último ciclo dejó a medias, p. ej. un cambio que no compila), se reporta como **FAIL** y pasa al siguiente.
 
 **MUST NOT** superar los **10** ciclos por test.
 
 - ✅ CORRECTO (ejecutor): `SUCCESS T-001` / `FAIL T-001` + bloque `=== FALLO ===`
 - ✅ CORRECTO (corrector): `CORREGIDO: T-001` + 1 línea de resumen
-- ✅ CORRECTO (corrector, error de diseño): `DESIGN-ERROR: T-009 — el test espera que GrupoService.cerrar() exista, pero el diseño no declara ese método en ninguna firma; no se puede arreglar con código`
+- ✅ CORRECTO (corrector, error de diseño): `DESIGN-ERROR: T-009 — el test espera que <Pieza>.<operacion>() exista, pero el diseño no la declara en ninguna firma; no se puede arreglar con código`
 - ✅ CORRECTO (corrector, no automatizable): `MANUAL: T-014 — el paso exige firmar en la máquina del usuario con una aplicación de escritorio` → el motor marca `[-]` y sigue
-- ❌ INCORRECTO: `El test pasa ✅` (token no exacto); pegar el código en la respuesta; que el corrector **edite** `test-e2e-desc.md` o un XML del diseño en vez de devolver `DESIGN-ERROR`
+- ❌ INCORRECTO: `El test pasa ✅` (token no exacto); pegar el código en la respuesta; que el corrector **edite** `test-e2e-desc.md` o un artefacto del diseño en vez de devolver `DESIGN-ERROR`
 - ❌ INCORRECTO: que el motor **pare** ante un `MANUAL`, o que lo marque `[x]` (el test no se ha ejecutado)
 
 ### 9.3 Error de diseño irresoluble (`DESIGN-ERROR` → `error_design.log`)
 
-Un **error de diseño** es un fallo cuyo origen está en el diseño (`design/`, los XML/firmas materializados o el propio `test-e2e-desc.md`) y que **NO se resuelve corrigiendo código de la aplicación** (p.ej. el test espera un método que el diseño no declara, una vista/dominio inconsistente con lo que el test exige, o un `test-e2e-desc.md` que contradice el diseño).
+Un **error de diseño** es un fallo cuyo origen está en el diseño (`design/`, lo materializado que la plantilla declare como diseño o el propio `test-e2e-desc.md`) y que **NO se resuelve corrigiendo código de la aplicación** (p.ej. el test espera una operación que el diseño no declara, una pieza materializada inconsistente con lo que el test exige, o un `test-e2e-desc.md` que contradice el diseño).
 
-- El corrector lo señala con `DESIGN-ERROR: {T-NNN} — {motivo detallado}` en la primera línea, **en vez** de `BLOQUEADO` o `CORREGIDO`; **MUST NOT** editar el diseño.
+- El corrector lo señala con `DESIGN-ERROR: {T-NNN} — {motivo detallado}` en la primera línea, **en vez** de `BLOCKED` o `CORREGIDO`; **MUST NOT** editar el diseño.
 - Al recibirlo, el motor **MUST**:
   1. Escribir con `Write` `{iniciativa}/test-e2e-desc/error_design.log` con la plantilla de abajo, volcando **verbatim** el motivo.
-  2. **Detener el skill inmediatamente** (**STOP**): **MUST NOT** preguntar al usuario, relanzar subagentes, seguir con otros tests ni pasar a la Fase 5.
+  2. **Detener el skill inmediatamente** con `DESIGN-ERROR: <motivo>`: **MUST NOT** preguntar al usuario, relanzar subagentes, seguir con otros tests ni pasar a la Fase 5.
   3. Mostrar la ruta de `error_design.log` y avisar de que hay que corregir el diseño con `/sdd-designer` y relanzar el pipeline. **MUST NOT** lanzar `/sdd-designer` tú mismo.
 
 **Plantilla de `error_design.log`** (literal; rellena los `{…}`):
@@ -403,12 +416,12 @@ Por cada test `[-]`, **en orden**:
 ```
 Resultado del testing E2E ({N} tests) — .sdd/drafts/{iniciativa}/test-e2e-desc/
 
-SUCCESS  T-001 — Crear un grupo con alumnos y notas iniciales
-FAIL     T-009 — Envío automático con éxito
+SUCCESS  T-001 — <nombre>
+FAIL     T-009 — <nombre>
          ↳ {última descripción del fallo}
-MANUAL   T-014 — El interesado firma la solicitud
+MANUAL   T-014 — <nombre>
          ↳ {motivo por el que no es automatizable}
-SUCCESS  T-011 — Reenvío de un grupo cerrado
+SUCCESS  T-011 — <nombre>
 ...
 
 Resumen: {P} SUCCESS / {F} FAIL / {M} MANUAL (no ejecutados).
@@ -425,9 +438,9 @@ Resumen: {P} SUCCESS / {F} FAIL / {M} MANUAL (no ejecutados).
 - **Localizar** (§4): ruta explícita o última iniciativa alfabética con `implementation/test-e2e-desc.md`, y confirmar; **MUST NOT** `mtime`.
 - **Descomponer** (§7): un descomponedor → `ESCRITO: test-e2e-desc/` + `=== TESTS ===`; ficheros autocontenidos (§2.5).
 - **App por el motor** (§2.2, §8): tracked en segundo plano, puerto limpio antes, sondeo hasta `200`, parar por puerto, idempotente.
-- **Ejecutar y corregir** (§9): un subagente cada vez, en secuencia; tokens `SUCCESS`/`FAIL` y `CORREGIDO`/`MANUAL`/`BLOQUEADO`/`DESIGN-ERROR`; **LIMIT** 10 ciclos por test.
+- **Ejecutar y corregir** (§9): un subagente cada vez, en secuencia; tokens `SUCCESS`/`FAIL` y `CORREGIDO`/`MANUAL`/`BLOCKED`/`STOP-LIMIT`/`DESIGN-ERROR`; **LIMIT** 10 ciclos por test (agotado → `UNRESOLVED`, se sigue).
 - **No automatizables** (§2.7): `[-]` se salta sin preguntar y no cuenta como pasado; `--manuales` los entrega al usuario (§9.4).
-- **No tocar el contrato** (§2.3): `DESIGN-ERROR` → `error_design.log` y detener (§9.3); `BLOQUEADO` → **STOP** y preguntar.
+- **No tocar el contrato** (§2.3): `DESIGN-ERROR` → `error_design.log` y detener (§9.3); `BLOCKED` → **STOP** y preguntar.
 - **Progreso** (§2.6): `[x]` al pasar; `--fresh` no toca los `[-]`.
 
 ---

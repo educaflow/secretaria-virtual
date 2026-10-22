@@ -1,6 +1,6 @@
 ## 2. Tareas de XML y `.puml` — mapeo origen → destino
 
-Copia **literalmente** (con `cp`, creando la carpeta destino con `mkdir -p` si no existe):
+Copia **literalmente** con `cp`:
 
 | Origen en `design/` | Destino en el árbol |
 |---|---|
@@ -25,7 +25,7 @@ Copia **literalmente** (con `cp`, creando la carpeta destino con `mkdir -p` si n
 - Los XML del diseño se copian **encima** de esas cáscaras, sobrescribiéndolas: la fila de §6 dice `Crear` y el destino existe porque lo acaba de crear `CreateFilesTask`.
 - **MUST NOT** reportarse `CONFLICT` por ello ni «fusionarse» el XML del diseño con la cáscara.
 - `CONFLICT` **sí** procede cuando el destino existía **antes de esta iniciativa** con contenido propio y la fila dice `Crear` (el diseño debería decir `Modificar`; lo decide el usuario).
-- Fila `Acción: Modificar` cuyo destino **no exista** → `BLOCKED: {tarea} — la base que el diseño asume no existe: {ruta destino}`.
+- Fila `Acción: Modificar` cuyo destino **no exista** → `DESIGN-ERROR: {tarea} — la base que el diseño asume no existe: {ruta destino}`.
 - **Iniciativa de MODIFICACIÓN** (fila «Modificación de» de la sección «Identidad del trámite y del tipo» del diseño): sobrescribir con una fila `Modificar` un fichero real con contenido propio **es lo esperado, no un `CONFLICT`**; **MUST NOT** tocarse ningún fichero de la carpeta de versión sin fila en la tabla del diseño.
 
 - ✅ CORRECTO: `cp design/fases/<fase>/views.xml <carpeta de versión>/<fase>/views.xml`, sobrescribiendo la cáscara con `<button name="">` sin rellenar.

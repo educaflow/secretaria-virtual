@@ -8,12 +8,12 @@ Entran: las vistas Axelor bajo `**/views/*.xml` y los `menus.xml`.
 
 **MUST NOT** entrar ni corregirse:
 
-- Código Java/Kotlin → **STOP** y remite a `/developer-code-reviewer`.
-- Modelos de dominio (`**/domains/*.xml`, `**/domains.xml`) → **STOP** y remite a `/developer-model-reviewer`.
+- Código Java/Kotlin → `ERROR: <fuera de alcance>` y remite a `/developer-code-reviewer`.
+- Modelos de dominio (`**/domains/*.xml`, `**/domains.xml`) → `ERROR: <fuera de alcance>` y remite a `/developer-model-reviewer`.
 - Los `.java` de test bajo `src/test/java/com/educaflow/views`: son una proyección de `agent_docs/view-rules.md` y se regeneran con `/developer-create-view-tests`.
-- Ficheros cuya raíz es `<domain-models>` aunque la carpeta se llame `views-models/` o `view_models/`: **no son vistas**, son modelos → **STOP** y remite a `/developer-model-reviewer`. **MUST** mirar el elemento raíz, no el nombre de la carpeta.
-- Otros ficheros con raíz `<object-views>` que **no** están en una carpeta `views/`: los `views.xml` de los tipos de expediente, `shared/common-template-views.xml` y los `actions-*.xml` de controladores. Quedan fuera **a propósito**: el alcance normativo de `agent_docs/view-rules.md` y de sus tests es `**/views/*.xml` + `menus.xml`, y ampliarlo aquí desalinearía revisor y tests → **STOP** y dilo, sin remitir a ningún skill.
-- Cualquier otro artefacto (properties, `data-init`, recursos): no hay revisor para ese tipo de fichero → **STOP** y dilo, sin remitir a ningún skill.
+- Ficheros cuya raíz es `<domain-models>` aunque la carpeta se llame `views-models/` o `view_models/`: **no son vistas**, son modelos → `ERROR: <fuera de alcance>` y remite a `/developer-model-reviewer`. **MUST** mirar el elemento raíz, no el nombre de la carpeta.
+- Otros ficheros con raíz `<object-views>` que **no** están en una carpeta `views/`: los `views.xml` de los tipos de expediente, `shared/common-template-views.xml` y los `actions-*.xml` de controladores. Quedan fuera **a propósito**: el alcance normativo de `agent_docs/view-rules.md` y de sus tests es `**/views/*.xml` + `menus.xml`, y ampliarlo aquí desalinearía revisor y tests → `ERROR: <sin revisor para este fichero>`, sin remitir a ningún skill.
+- Cualquier otro artefacto (properties, `data-init`, recursos): no hay revisor para ese tipo de fichero → `ERROR: <sin revisor para este fichero>`, sin remitir a ningún skill.
 
 ## Skills obligatorios
 
@@ -69,7 +69,7 @@ Comando (puerta de entrada y cada puerta de salida):
 
 Los fallos se leen en `build/test-results/test/*.xml` (cada `<testcase>` con `<failure>`/`<error>`). Clasifica cada fallo aplicando estas reglas **en este orden**; la primera que case gana:
 
-1. El test es correcto pero **la regla de `agent_docs/view-rules.md` es discutible**, no la vista → **STOP** y pregunta al usuario: se edita el markdown y se re-ejecuta `/developer-create-view-tests`. **MUST NOT** editar los `.java` de test a mano, ni gastar reentradas intentando "corregir" una vista que está bien. Esta regla se evalúa **primero**, también cuando el fichero es de la ubicación revisada.
+1. El test es correcto pero **la regla de `agent_docs/view-rules.md` es discutible**, no la vista → `BLOCKED: <regla discutible>` y pregunta al usuario: se edita el markdown y se re-ejecuta `/developer-create-view-tests`. **MUST NOT** editar los `.java` de test a mano, ni gastar reentradas intentando "corregir" una vista que está bien. Esta regla se evalúa **primero**, también cuando el fichero es de la ubicación revisada.
 2. Afecta a un fichero **de la ubicación revisada** → problema `BLOCKING`, con el nombre del test y el mensaje de fallo.
 3. Afecta a otra vista → **informativo**; anótalo para el informe y **MUST NOT** corregirlo (está fuera del encargo).
 

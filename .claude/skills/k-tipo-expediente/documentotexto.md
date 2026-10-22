@@ -1,6 +1,6 @@
 # Los documentos de tipo TEXTO (`<documentoTexto>`)
 
-El segundo tipo de documento de `documentospdf/` (el FORMULARIO está en `documentos.md`): prosa —párrafos, listas, tablas sin bordes— con cabecera de logo y título en la primera página (certificados, resoluciones, escritos).
+El segundo tipo de documento de `documentospdf/`: prosa —párrafos, listas, tablas sin bordes— con cabecera de logo y título en la primera página (certificados, resoluciones, escritos).
 
 **MUST** leerse junto a `documentos.md`, donde está lo común a los dos tipos y no se repite aquí: carpeta y enum `TipoDocumentoPdf` (§1), idioma (§1.1), fragmentos `_*.xml` e `<include>` (`documentos/fragmentos.md`), traducción del `<valenciano>` (§2.6), expresiones Groovy y test P1 (§2.8), `visible`/`siOculto` (§2.9) y `campoFirma` (`documentos/campo-firma.md`).
 
@@ -14,7 +14,7 @@ Ejemplo real: `src/test/resources/com/educaflow/base/infrastructure/pdfgenerator
 - **CRITICAL — un solo idioma**, el pedido; **MUST NOT** escribir dos documentos → `documentos.md` §1.1.
 - No hay rejilla, `colspan`, `nombreCampo` ni `<check>`: el único valor estampado es el de los `${expresion}` inline.
 - **CRITICAL — `<titulo>` es la CABECERA, no un encabezado del texto**: obligatorio (§2), se estampa en la cabecera de la primera página (§4.3). Un encabezado del texto (`VISTO:`, `SE RESUELVE:`) es un `<parrafo negrita="true" mayusculas="true" alineamiento="izquierda">` (§3).
-- No hay imágenes ni pie: un `<documentoTexto>` no declara ningún fichero de imagen.
+- No hay imágenes ni pie.
 - Los fragmentos `_*.xml` de un TEXTO son de tipo TEXTO: incluir uno de FORMULARIO rompe el build → `documentos.md` §1.
 
 ---

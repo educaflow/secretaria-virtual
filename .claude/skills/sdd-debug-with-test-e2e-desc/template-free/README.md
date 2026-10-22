@@ -17,19 +17,29 @@ Este `README.md` es el único fichero que el skill conoce por nombre (→ `SKILL
 | `README.md` | **Esta guía/índice**: roles, entrada/salida, tests manuales, gestión de la app, contexto. | Los tres subagentes y el **motor** («Gestión de la app»). **MUST NOT** copiarse al output. |
 | `decomposition.md` | **Cómo descomponer `test-e2e-desc.md`** en un fichero autocontenido por test, la cabecera común, las plantillas de `t-NNN-<slug>.desc.md` y del índice (con `- [ ]` o `- [-]` según `Manual`), y el checklist. | **Descomponedor**. |
 | `execution.md` | **Cómo ejecutar un test**: skill de pilotaje, URL base, Given/When/Then, errores recurrentes (esperas, caché SPA, editores, crons), equivalencia semántica de mensajes, qué recoger al fallar, formato `SUCCESS`/`FAIL`. | **Ejecutor**. |
-| `correction.md` | **Cómo corregir el código**: localizar la causa (IntelliJ MCP + log), decidir y cargar los skills según **qué parte** de la aplicación falla, delegar en `developer-code-implementer`, qué **MUST NOT** tocarse, cuándo un test es `MANUAL`, y los tokens `CORREGIDO`/`MANUAL`/`DESIGN-ERROR`/`BLOQUEADO`. | **Corrector**. |
+| `correction.md` | **Cómo corregir el código**: localizar la causa (IntelliJ MCP + log), decidir y cargar los skills según **qué parte** de la aplicación falla, delegar en `developer-code-implementer`, qué **MUST NOT** tocarse, cuándo un test es `MANUAL`, los tokens `CORREGIDO`/`MANUAL`/`DESIGN-ERROR`/`BLOCKED`/`STOP-LIMIT` y la traducción de los estados de `developer-code-implementer`. | **Corrector**. |
 
 ---
 
 ## 2. Tareas de los tres subagentes
 
-> **Común a los tres:** **MUST** leer este `README.md` y seguir desde él a los ficheros que su tarea necesite. **MUST NOT** copiar bloques explicativos al output. **MUST NOT** usar `AskUserQuestion` (→ `SKILL.md` §2.4). **MUST NOT** pegar en la respuesta contenido que ya está en disco.
+> **Común a los tres:** Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes». Además: seguir desde este `README.md` solo a los ficheros que su tarea necesite y **MUST NOT** copiar bloques explicativos al output.
 
 | Rol | Qué hace | Entrada propia | Lee de esta plantilla | Resultado |
 |---|---|---|---|---|
 | **descomponedor** (§2.1) | **Escribe los ficheros de test** | la ruta del `test-e2e-desc.md` | `decomposition.md` | `{iniciativa}/test-e2e-desc/` con índice y un fichero por test |
 | **ejecutor** (§2.2) | **Pilota un test** | la ruta de **un** `t-NNN-<slug>.desc.md` | `execution.md` | `SUCCESS {id}` o `FAIL {id}` + `=== FALLO ===` |
-| **corrector** (§2.3) | **Corrige el código** ante un `FAIL` | la ruta del test + `=== FALLO ===` + extracto del log | `correction.md` | código corregido + `CORREGIDO`/`MANUAL`/`DESIGN-ERROR`/`BLOQUEADO` |
+| **corrector** (§2.3) | **Corrige el código** ante un `FAIL` | la ruta del test + `=== FALLO ===` + extracto del log | `correction.md` | código corregido + `CORREGIDO`/`MANUAL`/`DESIGN-ERROR`/`BLOCKED`/`STOP-LIMIT` |
+
+### Perfil del rol
+
+Cada prompt del motor pide al subagente que asuma este perfil:
+
+| Rol | Perfil |
+|---|---|
+| **descomponedor** | experto en testing E2E de la secretaría virtual (Axelor) |
+| **ejecutor** | ejecutor de un único test E2E de la secretaría virtual (Axelor) |
+| **corrector** | experto arquitecto en Java/Kotlin y el framework Axelor |
 
 ### 2.1 descomponedor
 
@@ -45,7 +55,7 @@ Nunca recibe un test `Manual: sí` (el motor lo salta); si lo recibiera, red de 
 ### 2.3 corrector
 
 Ante un `FAIL`, analizar la causa, cargar con `Skill` los skills que **esa parte** de la aplicación requiera antes de corregir y delegar el código en `developer-code-implementer` (→ `correction.md` §2 y §3).
-Qué **MUST NOT** tocar y cuándo devolver `DESIGN-ERROR` / `BLOQUEADO` / `MANUAL`: `correction.md` §4.
+Qué **MUST NOT** tocar y cuándo devolver `DESIGN-ERROR` / `BLOCKED` / `MANUAL`: `correction.md` §4.
 
 ---
 
@@ -103,7 +113,7 @@ curl -s -o /dev/null -w "%{http_code}" "http://localhost:${APP_PORT:-8080}"
 **CRITICAL:** con una instancia previa en `<APP_PORT>` el connector Tomcat falla el bind en silencio y nunca llega el `200`.
 
 Ejecuta **tal cual** el bloque de «Parar la app» de [`agent_docs/deploy.md`](../../../../agent_docs/deploy.md#parar-la-app): mata **solo** el PID que escucha en `<APP_PORT>`, y solo si es del usuario actual y de este worktree, y espera a que el puerto quede libre.
-Si el puerto lo ocupa otra cosa (el contenedor `/build`, otro worktree, otro usuario u otro programa), el bloque no la toca y lo dice: el motor hace **STOP** e informa; **MUST NOT** buscar otra forma de liberarlo.
+Si el puerto lo ocupa otra cosa (el contenedor `/build`, otro worktree, otro usuario u otro programa), el bloque no la toca y lo dice: el motor devuelve `BLOCKED: puerto <APP_PORT> ocupado por <proceso>` (→ `SKILL.md` STOP conditions); **MUST NOT** buscar otra forma de liberarlo.
 **MUST NOT** matar por nombre o por línea de comandos (`pkill -f`, `killall`, `kill $(pgrep …)`) ni con `fuser -k`/`lsof … | xargs kill` a pelo: alcanzan los procesos del contenedor `/build`, de otros worktrees y el propio shell.
 
 El contenedor Docker `secretaria-virtual-dev` **NO** ocupa el puerto `<APP_PORT>` del host: **MUST NOT** tocarlo.
@@ -119,7 +129,7 @@ Usa **siempre** `./run.sh` (ver `CLAUDE.md`).
   **MUST NOT** añadir `&`/`nohup`.
 - **Sondea** hasta `200` con el `curl` de §4.1. **LIMIT**: 420 s por ventana, máximo 3 ventanas.
 - `BUILD FAILED` en el log = el build no pasó (tests unitarios, ArchUnit, vistas, CPD, CRAP…): fallo del ciclo de corrección, no de la app.
-- Agotadas las ventanas sin `200` → el motor hace **STOP** y `AskUserQuestion`.
+- Agotadas las ventanas sin `200` → el motor devuelve `BLOCKED: la app no responde 200 — <ruta del log>` y `AskUserQuestion`.
 
 ### 4.4 Parar
 

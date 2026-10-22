@@ -13,7 +13,7 @@ Los paneles de las dos fases comunes (`SKILL.md` §1.2) se incluyen con nombre p
 | `presentadoenpapel.solicitud-escaneada-upload` | Subida del PDF de la solicitud entregada en papel (`binary-link`, solo `.pdf`) | `pdfSolicitudFirmada` | sin guion, en `PENDIENTE_DOCUMENTO_ESCANEADO` |
 | `presentadoenpapel.solicitud-escaneada-readonly` | Descarga de esa solicitud escaneada; solo se ve si `presentadoEnPapel` | `pdfSolicitudFirmada` | con `-`, en el form `profile="TRAMITADOR"` de `ENTRADA_DATOS` |
 
-- Estos paneles nombran campos que **no son de `Expediente`**: el tipo los declara con ese mismo nombre salvo que los herede → `modelo.md` §4.1 (si falta el campo, el build no falla: el panel pinta un campo vacío).
+- Estos paneles nombran campos que **no son de `Expediente`**: vienen de `ExpedienteResoluble` y **MUST NOT** redeclararse → `modelo.md` §4.1.
 - Los tres paneles de la **verificación**:
   - `expedienteresoluble.verificacion` (**sin guion**, en `PENDIENTE_VERIFICACION`): `resultadoVerificacion` (`RadioSelect`) y, si vale `SUBSANAR`, `textoSubsanacion`.
   - `-expedienteresoluble.subsanacion` (el primero, en los forms de `ENTRADA` en los que se corrige la solicitud): lo que hay que subsanar; solo se ve mientras `textoSubsanacion` tiene valor.

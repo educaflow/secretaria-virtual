@@ -80,12 +80,10 @@ public class InitialEventManagerImpl implements InitialEventManager<MiTramiteV1>
 - Parámetro de tipo de `implements InitialEventManager<…>` = la entidad del tipo (test M1) → `modelo.md` §1. **MUST NOT** implementarla en crudo.
 - El motor ya ha rellenado los campos del alta (`modelo.md` §2); `initialEventContext.getContextoTramitacion()` da el trámite, el centro y el perfil con que se crea.
 - **CRITICAL**: **MUST** fijar el estado inicial con `initialEventContext.updateState(...)`: si no, el alta revienta sin que ningún test lo detecte.
-- El estado inicial depende de `presentadoEnPapel` → `perfiles.md` §3.
+- El estado inicial depende de `presentadoEnPapel` (un `updateState(States.Entrada.ENTRADA_DATOS)` a secas haría nacer sin su escaneado un expediente en papel) → `perfiles.md` §3.
 - Aquí se inicializan los campos propios del tipo que no dependen de lo que teclee el usuario (curso, datos del centro…).
 - **MUST NOT** crear ni reasignar `personaSolicitante` ni `personaInteresada`: las decide el alta (`modelo.md` §2.1).
 - El `onEnter<Estado>` del estado inicial se ejecuta justo después, en el `PhaseEventManagerImpl` de su fase.
-- ❌ INCORRECTO: `initialEventContext.updateState(States.Entrada.ENTRADA_DATOS)` a secas (un expediente en papel nacería sin su escaneado)
-- ❌ INCORRECTO: un `triggerInitialEvent` con el cuerpo vacío (el alta falla en runtime)
 
 ### 2.2 En cada `trigger<Evento>`
 
@@ -185,16 +183,9 @@ if (RegistroEntradaSalidaHelper.estaEn(original, States.Entrada.ENTRADA_DATOS)) 
 
 ## 7. Los tests que comprueban estas clases
 
-Tabla completa → `tests.md`; el mensaje de fallo trae el código del método que falta, listo para pegar.
+Qué exige cada test (E0–E5, I1–I2, M1, A1) → `tests.md`; el mensaje de fallo trae el código del método que falta, listo para pegar.
 
-- **E0**: existe `<paquete de la fase>.PhaseEventManagerImpl` y extiende `PhaseEventManager`.
-- **E1 / E3**: **exactamente un** `trigger<Evento>` por evento de la fase (los de `systemEvents` incluidos) y **un** `onEnter<Estado>` por estado de la fase, con la firma de §2.
-- **E2 / E4**: ningún `@WhenEvent`/`@OnEnterState` de más. Si quitas un evento del XML, quita su método (y el del validador); si mueves un estado de fase, mueve su `onEnter`.
-- **E5**: §2.
-- **I1 / I2**: existe `InitialEventManagerImpl` en la raíz y declara su `triggerInitialEvent`.
-- **M1**: todas estas clases usan como entidad la primera `<entity>` del `domains.xml`.
-- **A1**: ningún nombre de estado o evento produce un método que pise uno de la clase base.
-- Solo cuentan los métodos declarados en la propia clase → `tests.md`.
+- Si quitas un evento del XML, quita su método (y el del validador); si mueves un estado de fase, mueve su `onEnter`.
 
 ## 8. Anti-patrones
 

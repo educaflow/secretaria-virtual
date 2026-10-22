@@ -3,18 +3,11 @@
 Se usa al rellenar las **Reglas de negocio** (`RN-`) de un `entity-*.md`: recorre las tablas acción a acción y transición a transición y comprueba cuáles aplican.
 La columna "fase típica" orienta el atributo `fase` (`antes_de_commit` / `después_de_commit`); la decisión final es del negocio.
 
-Frontera (una RN **siempre actúa, nunca bloquea**; bloquear → `VAL-`, solo cambia lo que se ve → `RUI-`, valor calculado de un campo → `CC-`) → `../README.md` «Reglas de UI».
+Frontera RN / `VAL-` / `RUI-` / `CC-` → `../README.md` «Reglas de UI» (**Criterio:**).
 
 ## Sobre el propio registro
 
-| Descripción de la regla                                                    | Cuándo se dispara            | fase típica       | Ejemplo                                                            |
-|-----------------------------------------------------------------------------|-------------------------------|--------------------|----------------------------------------------------------------------|
-| Asignar una numeración secuencial al registro                              | Al crear                      | antes_de_commit    | "Al crear el registro de salida se le asigna el número NNNNN/AAAA-<códigoDeCentro> secuencial por centro y año" |
-| Registrar la fecha (y/o el usuario) de un evento de negocio                | Al crear / al ejecutar la acción | antes_de_commit | "Al enviar el correo se registra la fecha del último intento"       |
-| Fijar o cambiar el estado del registro como consecuencia de la acción      | Al crear / al ejecutar la acción | antes_de_commit | "Al crearse, el correo queda en estado PENDIENTE"                   |
-| Recalcular un valor derivado del propio registro                           | Al crear / al modificar       | antes_de_commit    | "Al guardar se recalcula el total como suma de las líneas"          |
-| Guardar una copia (snapshot) de datos de otra entidad tal y como están ahora | Al crear                    | antes_de_commit    | "Al crear la matrícula se copia el nombre del ciclo vigente en ese momento" |
-| Incrementar un contador de intentos/usos                                   | Al ejecutar la acción         | antes_de_commit    | "Al reenviar se incrementa el número de reintentos"                 |
+Valores que el sistema fija en un campo del propio registro (numeración, fecha o usuario del evento, estado inicial, recálculo, snapshot, contador) → `catalogo-campos-calculados.md`; el cambio de estado que provoca una acción va en «Estados y transiciones» del `entity-*.md`.
 
 ## Sobre otros registros
 
@@ -38,5 +31,5 @@ Frontera (una RN **siempre actúa, nunca bloquea**; bloquear → `VAL-`, solo ca
 
 | Descripción de la regla                                                    | Cuándo se dispara            | fase típica       | Ejemplo                                                            |
 |-----------------------------------------------------------------------------|-------------------------------|--------------------|----------------------------------------------------------------------|
-| Al entrar el registro en el estado X, ejecutar la operación O              | Al cambiar a X                | según la operación | "Al pasar a EMITIDA se registra la fecha de resolución"             |
+| Al entrar el registro en el estado X, ejecutar la operación O              | Al cambiar a X                | según la operación | "Al pasar a ANULADA se cancelan las citas pendientes de la solicitud"             |
 | Si la operación externa tiene éxito el registro pasa a X; si falla pasa a Y guardando el motivo | Al terminar la operación | después_de_commit | "Si el envío funciona el correo pasa a SUCCESS; si falla pasa a FAIL y se guarda la descripción del fallo" |

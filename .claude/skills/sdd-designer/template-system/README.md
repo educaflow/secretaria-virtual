@@ -6,7 +6,6 @@ Este `README.md` es **el único fichero que el skill conoce por nombre** y **lo 
 Cada subagente lee desde aquí **solo los ficheros de esta carpeta que su tarea necesita**.
 
 > **Contrato fijo (lo garantiza el skill):** entrada `specification.md` y salida `design/` con índice `design.md` → `../SKILL.md` §1 y §2.2, y `design-contract.md` §10.
-> Todo lo demás lo define esta plantilla.
 
 ---
 
@@ -17,13 +16,15 @@ Quién lee cada uno → §2.1–§2.9.
 | Fichero | Qué define |
 |---|---|
 | `README.md` | **Esta guía/índice**: tareas por rol, estructura de salida, contexto del proyecto a cargar y partes condicionales. |
-| `design-contract.md` | **Qué produce el diseño y cómo**: estructura, conversión spec→V/R/U, clasificación `cliente`/`servidor`, cobertura, mapeo de capas, reglas arquitectónicas, pasos y su orden, servicios y campos `servidor`, frontera de confianza `AllowProperties`, checklist y estructura del `design.md`. |
-| `vistas.md` | **Parte del diseño — vistas**: contrato de `views/*.xml` + `menus.xml` (un `<action-view>` por fichero, menús en fichero único, PI `sv-*`, `buttons-panel`, validación remota global, forms modales, **ASCII Layout**) y su checklist; su verificación, incluida la **auditoría de layout**, en `vistas-verificacion.md` (cárgalo cuando verifiques las vistas). La técnica vive en el skill `k-vistas`. |
+| `design-contract.md` | **Qué produce el diseño y cómo**: conversión spec→V/R/U, clasificación `cliente`/`servidor`, capas, reglas arquitectónicas, frontera de confianza `AllowProperties` y estructura del `design.md`. |
+| `vistas.md` | **Parte del diseño — vistas**: contrato de `views/*.xml` + `menus.xml` (incluido el **ASCII Layout**) y su checklist; su verificación, en `vistas-verificacion.md`. La técnica vive en el skill `k-vistas`. |
 | `reglas-complejas.md` | **Parte del diseño — reglas complejas**: criterios de "regla compleja" y formato de `rules/R-*.md`. |
 | `tests-e2e.md` | **Parte del diseño — tests E2E**: reglas de materialización, plantilla de `design/test-e2e-desc.md` y checklist. |
-| `tests-unitarios.md` | **Parte del diseño — tests unitarios**: qué clases Java testear, mocking del stack (Axelor/Guice/JPA), plantilla de `design/test-unit-desc.md`, trazabilidad, checklist y **comprobaciones de coherencia con el diseño**. |
+| `tests-unitarios.md` | **Parte del diseño — tests unitarios**: qué clases Java testear, mocking del stack, plantilla de `design/test-unit-desc.md`, trazabilidad y checklist. |
 | `validacion.md` | **Reglas de verificación**: la validación XML mecánica (`validate.sh`) y las comprobaciones semánticas de coherencia/cobertura/seguridad. |
 | `validate.sh` | **Script de validación mecánica** de cada XML del diseño contra su XSD de AOP → `validacion.md` §1. |
+
+El resto de ficheros de la carpeta los carga el fichero que los cita (este README §2–§5 u otro de la tabla), cuando lo indica.
 
 ---
 
@@ -31,9 +32,23 @@ Quién lee cada uno → §2.1–§2.9.
 
 Las rutas de entrada comunes te llegan en tu prompt; el contrato de tokens y la orquestación los fija el skill.
 
-> **Común a los nueve:** **MUST** leer este `README.md` y seguir desde él a los ficheros que su tarea necesite. **MUST NOT** copiar al `design.md` ningún bloque explicativo ni fichero de la plantilla (ni este README ni `validate.sh`). **MUST NOT** usar `AskUserQuestion`.
+> **Común a los nueve:** reglas comunes → `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes». **MUST NOT** copiar al `design.md` ningún bloque explicativo ni fichero de la plantilla (ni este README ni `validate.sh`).
 
-Solo el **diseñador** carga el contexto de §4 y cada **crítico** el rasero de su lente (§2.9); los otros siete trabajan sobre lo que ya está en disco, salvo el **test-unitarios** y su verificador, que pueden consultar el código real de las clases que el diseño *modifica* o de las utilidades a mockear.
+### 2.0 Perfil del rol y rasero de calidad
+
+**Perfil del rol**:
+
+- diseñador, juez, enriquecedor, verificador y corrector: arquitecto experto en Java y el framework Axelor.
+- crítico: crítico de diseño senior en Java y el framework Axelor.
+- test-unitarios, verificador-test-unitarios y corrector-test-unitarios: experto en tests unitarios del stack del proyecto (Java sobre Axelor/Guice/JPA).
+
+**Rasero de calidad** (`k-code-quality`):
+
+- diseñador y enriquecedor: `.claude/skills/k-code-quality/disenyo.md` (prueba del segundo desarrollador; una ventaja que añade un olor no es ventaja).
+- juez: `disenyo.md` y, para las clases y métodos que describan los diseños, las reglas de **clases (SOLID)** y de **métodos** de `k-code-quality` (su `SKILL.md` indexa los ficheros).
+- crítico: el de la fila de su lente (§2.9).
+
+Solo el **diseñador** carga el contexto de §4 y cada **crítico** el rasero de su lente (§2.9); los otros siete trabajan sobre lo que ya está en disco, salvo el **test-unitarios** y su verificador, que pueden consultar el código real de las clases que el diseño *modifica* o de las utilidades a mockear, y las lecturas (solo lectura) del verificador que autoriza `validacion.md` §2.j/§2.l.
 
 ### 2.1 Diseñador — crea un diseño
 
@@ -49,7 +64,7 @@ Solo el **diseñador** carga el contexto de §4 y cada **crítico** el rasero de
 **Tarea:** dadas dos carpetas de diseño, decidir cuál cumple mejor la especificación, las guías y la plantilla, y devolver el ganador con ventajas y defectos concretos de CADA uno (formato y detalle → `../prompts/juez.md`, cárgalo cuando actúes de juez).
 
 - **Lee de esta plantilla:** `design-contract.md` y `vistas.md` como criterios de ventajas y defectos (cobertura, taxonomía, clasificación de campos, reglas arquitectónicas, frontera de confianza, contrato de vistas y calidad del **ASCII Layout**).
-- **NO** ejecuta `validacion.md` ni carga el contexto de §4 (el rasero `k-code-quality` que le indica el skill no cuenta como tal): compara los diseños tal como están en disco.
+- **NO** ejecuta `validacion.md` ni carga el contexto de §4 (su rasero de calidad, §2.0, no cuenta como tal): compara los diseños tal como están en disco.
 - **MUST NOT** modificar, completar ni corregir ninguno de los dos; si ambos son deficientes, elige el menos malo.
 
 ### 2.3 Verificador — busca problemas en un diseño
@@ -69,8 +84,8 @@ Solo el **diseñador** carga el contexto de §4 y cada **crítico** el rasero de
 
 - **Lee de esta plantilla:** `validacion.md` (por qué cada cosa es un fallo y la corrección esperada) y `design-contract.md` (la regla a la que ajustarse); `vistas.md`, `reglas-complejas.md` o `tests-e2e.md` **solo si** el fallo/mejora afecta a una vista, a una `rules/R-*.md` o a `test-e2e-desc.md`.
 - **Aplica** exactamente lo reportado, manteniendo la estructura y las decisiones que no estén en falta.
-- **Corrige sin complicar:** **MUST NOT** resolver un problema añadiendo entidades, clases, métodos, campos o acciones si se resuelve modificando lo que ya hay; si dos críticas se contradicen, aplica la que deja menos cosas que recordar.
-- **MUST NOT** renombrar ni mover `design/`; **MUST NOT** regenerar el diseño ni reconstruirlo desde el spec.
+- **Corrige sin complicar:** **MUST NOT** resolver un problema añadiendo entidades, clases, métodos, campos o acciones si se resuelve modificando lo que ya hay.
+- Críticas contradictorias → `../prompts/corrector-criticas.md`; no renombrar/mover `design/` ni regenerarlo → `../prompts/comun-correctores.md`.
 
 ### 2.5 Enriquecedor — incorpora ventajas de los descartados y sanea los defectos del ganador
 
@@ -113,11 +128,10 @@ Cada crítico mira `design/` solo con su lente, carga **entero** el rasero de su
 | `simplicidad` | **El resto del proyecto**, no el encargo: el código real de §4.2 — los sistemas y subsistemas hermanos de `src/main/java/com/educaflow/system/` y `subsystem/`, `base/infrastructure/` — y, si la spec declara `**Modifica:**`, ese sistema real entero. Más el `CLAUDE.md` del proyecto y `agent_docs/architecture.md`. | Piezas que la especificación **no pide** (entidades, campos, servicios, acciones, pantallas, parámetros o configuración «por si acaso»); **reinvención** de algo que ya existe en `base`, en un subsistema o en el propio sistema que se modifica; **divergencia** — resolver de otra forma lo que los sistemas hermanos ya resuelven, sin declararlo patrón nuevo en `decisiones.md`; **indirección gratuita** (interfaz con una sola implementación que no es un `ModelService`, colaboradora de un solo uso, capas que solo delegan, `Provider` o módulo Guice innecesarios); **ubicación** — una pieza genérica enterrada en el sistema, o una del sistema propuesta para `base` o un subsistema ajeno; en `decisiones.md`, una alternativa más simple descartada por un motivo que no se sostiene. Pregunta final obligatoria: **¿se consigue lo mismo con la mitad de piezas?** Si sí, di cuáles sobran. |
 | `skills` | Los skills de §4.1 que apliquen al contenido del diseño, **enteros** (el `SKILL.md` de cada uno indexa sus ficheros): siempre `k-sistemas`, `k-validaciones`, `k-secure-coding` y `k-vistas`; `k-guice` o `k-scheduler` solo si el diseño cablea DI o programa un job; y, aunque §4.1 no lo liste, `k-datainit` si el diseño incluye una carpeta `data-init/`. Más el `CLAUDE.md` del proyecto. | Cada regla `MUST`/`MUST NOT`/`CRITICAL`/`REQUIRED` de esos skills contrastada contra el diseño: un patrón del skill seguido a medias o con pasos cambiados; un nombre, una ubicación o una firma que el skill fija y el diseño altera; un campo `servidor` que el cliente puede dictar o un `AllowProperties` que falta; el usuario autenticado, el multicentro o la i18n resueltos de una forma que `CLAUDE.md` prohíbe. El `origen` **MUST** citar `<skill>/<fichero> § <sección>`. |
 
-- **Lee de esta plantilla:** `design-contract.md` (qué es cada pieza del diseño) y `vistas.md` solo si su crítica toca una vista. **MUST NOT** ejecutar `validacion.md` ni `validate.sh`: son del verificador.
+- **Lee de esta plantilla:** `design-contract.md` (qué es cada pieza del diseño) y `vistas.md` solo si su crítica toca una vista.
 - **Carga el rasero de su fila aunque sea contexto de §4**; el código real es de solo lectura.
-- **MUST NOT** reportar fallos de cobertura de la especificación ni de formato del contrato (son del verificador), ni el trabajo de otra lente.
 - **MUST NOT** añadir piezas que la especificación no pide ni ampliar lo que prohíbe §4.2: una crítica quita, funde, mueve o sustituye.
-- No modifica nada → `../prompts/critico.md` (cárgalo cuando actúes de crítico).
+- No modifica nada, no valida y no reporta cumplimiento ni otras lentes → `../prompts/critico.md` (cárgalo cuando actúes de crítico).
 
 ---
 
@@ -145,10 +159,10 @@ Carpeta `design/` dentro de la de la iniciativa; el detalle de cada fichero en `
 
 ---
 
-## 4. Contexto del proyecto a cargar (Fase 1)
+## 4. Contexto del proyecto a cargar
 
 Lo carga el **diseñador** (§2.1) antes de generar; cada **crítico**, solo lo que declare la fila de su lente (§2.9).
-Cada uno lo carga él mismo leyendo los skills y explorando el código real: no se le copia código, se le indica dónde mirar.
+Cada uno lo carga él mismo (skills y código real): no se le copia código.
 
 ### 4.1 Skills técnicos
 
@@ -181,6 +195,6 @@ Además de dominios, vistas y menús, el diseñador produce dentro de `design_<n
 | `rules/R-<Entidad>-NNN.md` (una por regla compleja) | si alguna regla `R-` cumple los criterios de complejidad | `reglas-complejas.md` |
 | `test-e2e-desc.md` (tests E2E) | si el spec tiene escenarios | `tests-e2e.md` |
 
-Si una parte no aplica, no se crea (sin error); el verificador comprueba que las que **deben** existir, existen.
+Si una parte no aplica, no se crea.
 
 `test-unit-desc.md` **NO** lo produce el diseñador: lo genera el rol **`test-unitarios`** después, sobre el ganador `design/`, siempre que el diseño defina clases Java (§2.6).

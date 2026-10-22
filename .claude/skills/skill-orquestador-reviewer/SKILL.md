@@ -37,14 +37,16 @@ You **MUST** consider the user input before proceeding (if not empty). Los argum
 
 **STOP conditions**:
 
-- No se indica `--contract=` o la ruta no existe → **ERROR** y detente.
-- El contrato no declara las ocho secciones obligatorias (§1.3) → **ERROR** y detente indicando cuál falta.
-- No se indica la ubicación del artefacto → **ERROR** y detente.
-- La ubicación no encaja en el `## Alcance` del contrato → **STOP** y remite al skill que el propio contrato indique.
-- El revisor reporta problemas `UNCLEAR` → **STOP** y pregunta al usuario exactamente qué hay que aclarar (en modo subagente: devuélvelos como resultado, §2.4).
-- El corrector reporta `PUSHBACK` → **STOP** y reporta al usuario qué correcciones se rechazaron y por qué, para que decida.
-- **LIMIT**: 30 iteraciones sin `OK-No hay problemas` → **STOP** y reporta que no has podido seguir corrigiendo.
-- **LIMIT**: 3 reentradas al bucle desde la puerta de salida → **STOP** y reporta qué quedó rojo.
+- No se indica `--contract=` o la ruta no existe → `ERROR: <motivo>`.
+- El contrato no declara las ocho secciones obligatorias (§1.3) → `ERROR: falta la sección <sección>`.
+- No se indica la ubicación del artefacto → `ERROR: falta la ubicación del artefacto`.
+- La ubicación no encaja en el `## Alcance` del contrato → `ERROR: <ubicación fuera del alcance>` y remite al skill que el propio contrato indique.
+- El revisor reporta problemas `UNCLEAR` → **STOP** con `BLOCKED: <n> problemas UNCLEAR` y pregunta al usuario exactamente qué hay que aclarar.
+- El corrector reporta `PUSHBACK` → **STOP** con `BLOCKED: <n> correcciones con PUSHBACK` y reporta al usuario qué correcciones se rechazaron y por qué, para que decida.
+- **LIMIT**: 30 iteraciones sin `OK-No hay problemas` → `STOP-LIMIT: 30 iteraciones — <problemas que quedan>`.
+- **LIMIT**: 3 reentradas al bucle desde la puerta de salida → `STOP-LIMIT: 3 reentradas — <qué quedó rojo>`.
+- La puerta no se puede ejecutar, o falla con un fallo que el contrato declara STOP condition → `BLOCKED: <motivo>`.
+- Modo subagente → `agent_docs/sdd-workflow.md` §«Modo subagente». Los bloques `UNCLEAR`/`PUSHBACK` van tal cual (§6.1) detrás de las líneas del formato común.
 
 ---
 
@@ -133,7 +135,7 @@ Revisar y corregir lo hacen subagentes con contexto propio. Tu trabajo es ejecut
 
 ### 2.4 Modo subagente
 
-Si este skill se ejecuta **dentro de un subagente** (otro skill lo invoca vía `Agent`), no hay usuario al que preguntar: ante **cualquier STOP que requiera decisión del usuario** —`UNCLEAR`, `PUSHBACK` o una parada declarada por el contrato en `## Puertas`—, **devuelve el motivo como resultado final**, con sus bloques `BEGIN:----`/`END:----` tal cual (§6.1) cuando los haya, en vez de `AskUserQuestion`/esperar. El orquestador padre decide.
+Modo subagente → `agent_docs/sdd-workflow.md` §«Modo subagente»; cubre todas las paradas de las STOP conditions, `STOP-LIMIT` incluido. Lo propio de este skill: los bloques `UNCLEAR`/`PUSHBACK` (§6.1) van tal cual detrás de las líneas del formato común.
 
 ### 2.5 Contexto mínimo de vuelta
 
@@ -179,10 +181,10 @@ El subagente revisor coordina la corrección internamente y devuelve al orquesta
 
 ## 4. Fase 0 — Validar argumentos y leer el contrato
 
-1. Si falta `--contract=` o la ruta no existe → **ERROR** (STOP condition).
-2. Lee el contrato. Si falta alguna de las ocho secciones de §1.3 → **ERROR** indicando cuál.
-3. Si falta la ubicación del artefacto → **ERROR** (STOP condition).
-4. Comprueba la ubicación contra `## Alcance`. Si no encaja → **STOP** y remite al skill que indique esa sección.
+1. Si falta `--contract=` o la ruta no existe → `ERROR` (STOP condition).
+2. Lee el contrato. Si falta alguna de las ocho secciones de §1.3 → `ERROR` indicando cuál.
+3. Si falta la ubicación del artefacto → `ERROR` (STOP condition).
+4. Comprueba la ubicación contra `## Alcance`. Si no encaja → `ERROR` y remite al skill que indique esa sección.
 5. Compón la lista de skills: los de `## Skills obligatorios` (evaluando sus condiciones sobre la ubicación real) + los adicionales del usuario. Deja constancia de la lista final en una línea.
 6. Pasa a la Fase 1 con: contrato, skills definitivos, ubicación y descripción/requisitos si los hay.
 
@@ -194,7 +196,7 @@ Si `## Puertas` es `NINGUNA` → salta a la Fase 2 sin ejecutar nada.
 
 1. Ejecuta el comando de la puerta que declare el contrato. Ese comando es **arbitrario por definición** —lo fija cada contrato—, y por eso el `allowed-tools` de este motor declara `Bash` sin acotar en vez de una lista de comandos concretos, que acoplaría el motor al artefacto. **REQUIRED**: el skill invocante **MUST** declarar además en su propio `allowed-tools` el comando concreto de su puerta.
 2. Clasifica sus fallos **según la regla del contrato**, no por criterio propio: los que entran como problemas `BLOCKING` de la primera iteración, los que son solo informativos, y los que son STOP conditions.
-3. Si la puerta no se puede ejecutar (no compila, no arranca) → **STOP**: sin línea base no hay revisión fiable.
+3. Si la puerta no se puede ejecutar (no compila, no arranca) → `BLOCKED: <motivo>`: sin línea base no hay revisión fiable.
 
 ---
 
@@ -208,6 +210,7 @@ Si `## Puertas` es `NINGUNA` → salta a la Fase 2 sin ejecutar nada.
 
 Lanza **un** subagente (`Agent`, contexto propio, secuencial — **MUST NOT** paralelo ni `run_in_background`) cuyo prompt **MUST** incluir: la lista de skills a cargar con `Skill`, la ubicación del artefacto, las secciones `## Alcance`, `## Ejes de revisión`, `## Pasos obligatorios del revisor` y `## Clasificación específica` del contrato **literales**, la descripción/requisitos (si los hay), los problemas `BLOCKING` heredados de las puertas (los de la Fase 1 en la primera entrada al bucle y los de la Fase 3 en cada reentrada; en las iteraciones normales no se hereda nada) y estas instrucciones:
 
+0. Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».
 1. Carga los skills indicados y revisa el artefacto comparándolo con ese conocimiento y con los ejes del contrato.
 2. **MUST NOT** modificar ningún fichero durante la revisión.
 3. Ejecuta los `## Pasos obligatorios del revisor` del contrato.
@@ -258,6 +261,7 @@ Lanza **un** subagente (`Agent`, contexto propio, secuencial — **MUST NOT** pa
 
 El prompt del corrector **MUST** incluir: la lista de skills a cargar, la ubicación del artefacto, las secciones `## Alcance`, `## Pasos obligatorios del corrector` y `## Clasificación específica` del contrato **literales** (§1.3) y la lista de problemas del revisor. Instrucciones:
 
+0. Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».
 1. Carga los skills indicados.
 2. Corrige los problemas en orden de severidad: primero `BLOCKING`, luego `IMPORTANT`, luego `MINOR`.
 3. Para cada problema, re-verifica que existe tal como fue descrito antes de tocarlo y que la `REGLA:` citada dice lo que el problema afirma. Si la corrección sugerida es técnicamente incorrecta para este artefacto, o la regla no lo dice → **MUST NOT** aplicarla; repórtala como `PUSHBACK` con justificación técnica (principio 2.3).
@@ -270,9 +274,9 @@ El prompt del corrector **MUST** incluir: la lista de skills a cargar, la ubicac
 ### 6.3 Control del bucle (orquestador)
 
 1. `OK-No hay problemas` → sal del bucle y pasa a la Fase 3.
-2. Hay al menos un bloque cuya línea de tipo es literalmente `UNCLEAR` → **STOP**: pregunta al usuario exactamente qué hay que aclarar (modo subagente: devuelve los bloques como resultado). No se itera con ambigüedades abiertas.
-3. Hay al menos un bloque cuya línea de tipo es literalmente `PUSHBACK` → **STOP**: reporta al usuario qué correcciones se rechazaron y por qué, para que decida.
-4. `CORREGIDO …` sin `UNCLEAR` ni `PUSHBACK` → `iter = iter + 1`; si `iter <= max_iter`, vuelve a 6.1 (la nueva revisión parte del artefacto ya corregido); si `iter > max_iter`, **STOP** (STOP condition).
+2. Hay al menos un bloque cuya línea de tipo es literalmente `UNCLEAR` → **STOP** con `BLOCKED`: pregunta al usuario exactamente qué hay que aclarar. No se itera con ambigüedades abiertas.
+3. Hay al menos un bloque cuya línea de tipo es literalmente `PUSHBACK` → **STOP** con `BLOCKED`: reporta al usuario qué correcciones se rechazaron y por qué, para que decida.
+4. `CORREGIDO …` sin `UNCLEAR` ni `PUSHBACK` → `iter = iter + 1`; si `iter <= max_iter`, vuelve a 6.1 (la nueva revisión parte del artefacto ya corregido); si `iter > max_iter`, `STOP-LIMIT` (STOP condition).
 
 ---
 
@@ -287,15 +291,15 @@ Si `## Puertas` es `NINGUNA` → salta a la Fase 4 sin ejecutar nada.
 1. Vuelve a ejecutar el comando de la puerta que declare el contrato.
 2. Verde → pasa a la Fase 4.
 3. Rojo → clasifica cada fallo **con la misma regla de `## Puertas` que aplicaste en la Fase 1** (§5 punto 2), no por criterio propio. **MUST NOT** asumir que todo fallo rojo lo han causado las correcciones: el contrato puede declarar fallos que son STOP conditions y no material de reentrada. Según la clase que le dé el contrato:
-   - Fallo que entra como problema → `reentradas = reentradas + 1`; si `reentradas <= max_reentradas`, vuelve a la Fase 2 con esos fallos como problemas `BLOCKING` y con `iter` **sin reiniciar** (§6); si no, **STOP** y reporta qué quedó rojo (STOP condition).
+   - Fallo que entra como problema → `reentradas = reentradas + 1`; si `reentradas <= max_reentradas`, vuelve a la Fase 2 con esos fallos como problemas `BLOCKING` y con `iter` **sin reiniciar** (§6); si no, `STOP-LIMIT` y reporta qué quedó rojo (STOP condition).
    - Fallo informativo → anótalo y pasa a la Fase 4 diciéndolo.
-   - Fallo que el contrato declara STOP condition → **STOP** y lleva la decisión al usuario (modo subagente: devuélvela como resultado, §2.4). **MUST NOT** gastar reentradas intentando corregirlo.
+   - Fallo que el contrato declara STOP condition → `BLOCKED: <fallo>` y lleva la decisión al usuario. **MUST NOT** gastar reentradas intentando corregirlo.
 
 ---
 
 ## 8. Fase 4 — Informe final
 
-Presenta al usuario:
+Presenta al usuario un informe que empieza por `DONE: <resultado>` o por el token de la parada, con:
 
 - Skill invocante y contrato usado, y lista final de skills de conocimiento.
 - Resultado de cada pasada de las puertas (entrada y cada paso por la de salida), si las hubo, y fallos informativos fuera del alcance.
@@ -316,7 +320,7 @@ Presenta al usuario:
 - Las puertas se ejecutan **solo en las puertas** (una a la entrada, una en cada paso por la de salida), **nunca** dentro del bucle: un build por iteración multiplicaría por 30 el coste.
 - Tokens literales: `OK-No hay problemas` termina el bucle; `CORREGIDO — BLOCKING: n, IMPORTANT: n, MINOR: n` itera; bloques `BEGIN:----`/`SEVERIDAD:`/`FICHERO:`/`REGLA:`/`END:----` para los problemas y `BEGIN:----`/`UNCLEAR`|`PUSHBACK`/`FICHERO:`/`END:----` para la vuelta (§6.1).
 - Solo es problema lo que incumple una **regla citable** (skill cargado, contrato, requisitos o puerta — §2.6): sin `REGLA:` no se reporta ni se corrige, y el bucle termina aunque el artefacto admita otra forma de escribirse.
-- `UNCLEAR` y `PUSHBACK` paran el bucle y van al usuario (o se devuelven como resultado en modo subagente, §2.4).
+- `UNCLEAR` y `PUSHBACK` paran el bucle con `BLOCKED` y van al usuario (modo subagente, §2.4).
 - Subagentes secuenciales, sin `run_in_background`; contexto mínimo de vuelta (tokens, contadores y bloques, no el detalle de las correcciones).
 - **LIMIT**: 30 iteraciones (acumuladas, `iter` no se reinicia) y 3 reentradas (`reentradas` tampoco); corrección en orden BLOCKING → IMPORTANT → MINOR, verificada individualmente.
 

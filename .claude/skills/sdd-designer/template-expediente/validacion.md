@@ -3,7 +3,7 @@
 Define qué cuenta como fallo en el diseño: la **validación mecánica** de cada artefacto materializado (§1) y las **comprobaciones semánticas** de coherencia, cobertura y seguridad (§2).
 Lo aplica el **verificador** sobre `design/`; el **corrector** lee en cada comprobación por qué es fallo y cuál es la corrección esperada.
 
-**Contrato de salida del verificador** (lo fija el motor): sin nada que corregir responde **exactamente** `OK-CORRECTO`; si no, **solo** líneas JSONL, una por problema, con los campos `id` / `severidad` / `fichero` / `ubicacion` / `origen` / `problema` / `correccion`.
+Salida → contrato del verificador del motor (`../prompts/verificador.md`, cárgalo cuando actúes de verificador).
 En `origen` va el identificador de la regla incumplida: el `ID` de la comprobación de §2 (p.ej. `C-E02`), la regla de vistas de `vistas.md` §4 (`X1`…`Y4`) o el identificador del spec (`VAL-…`, `RN-…`, `ESC-…`).
 
 Regla de generalidad (placeholders de `design-contract.md` §0.1, ejemplos en bloque `> **Ejemplo** (ilustrativo, NO normativo):`) → `README.md` §0.
@@ -31,12 +31,12 @@ La tabla es normativa: cada familia se valida **como dice su fila y de ninguna o
 ### 1.1 Bien formado — todos los XML
 
 ```bash
-D=.sdd/drafts/{iniciativa}/design
+D={iniciativa}/design
 find "$D" -name '*.xml' -print0 | xargs -0 -n1 xmllint --noout
 ```
 
 Cada error de `xmllint` es **BLOCKING**.
-**Corrección esperada:** arreglar el XML (etiqueta sin cerrar, entidad sin escapar, `&` suelto, CDATA sin cerrar).
+**Corrección esperada:** arreglar el XML.
 
 ### 1.2 `domains.xml` — bien formado **y** contra el XSD
 
@@ -44,19 +44,19 @@ El XSD es el local del repositorio hermano de AOP, resuelto desde la raíz del p
 
 ```bash
 XSD=../axelor-open-platform/axelor-core/src/main/resources/domain-models.xsd
-xmllint --noout --schema "$XSD" .sdd/drafts/{iniciativa}/design/domains.xml
+xmllint --noout --schema "$XSD" {iniciativa}/design/domains.xml
 ```
 
 - Salida esperada: `… validates`. Los warnings del propio XSD (`Skipping attribute use prohibition…`) **MUST NOT** reportarse como fallo.
 - Sin el XSD local: validar contra la URL del `xsi:schemaLocation` del `domains.xml`; sin red tampoco: degradar a solo bien formado y **MUST NOT** reportar fallo por ello.
-- Un error de validación real es **BLOCKING**. **Corrección esperada:** ajustar el elemento o atributo rechazado al esquema (tipo de campo inexistente, atributo mal escrito, orden de elementos inválido).
+- Un error de validación real es **BLOCKING**. **Corrección esperada:** ajustar al esquema el elemento o atributo rechazado.
 
 ### 1.3 Los `views.xml` — solo bien formado
 
 **CRITICAL — MUST NOT** validarse ningún `views.xml` de un tipo de expediente contra `object-views.xsd`: son un formato propio preprocesado (`<include-panels>`, `<footer>`, `<buttons-left>`, `<buttons-right>`, `<form state=…>`, líneas sueltas con prefijo `-`) y el corrector «arreglaría» ficheros correctos.
 
 ```bash
-D=.sdd/drafts/{iniciativa}/design
+D={iniciativa}/design
 xmllint --noout "$D/views.xml"
 find "$D/fases" -name 'views.xml' -print0 | xargs -0 -n1 xmllint --noout
 ```
@@ -76,7 +76,7 @@ Sustituyen al XSD las reglas del bloque **H** de §2 y el checklist de `vistas.m
 Cada documento y fragmento declara `xsi:noNamespaceSchemaLocation` con una URL remota.
 
 ```bash
-D=.sdd/drafts/{iniciativa}/design
+D={iniciativa}/design
 [ -d "$D/documentospdf" ] || echo "(el tipo no genera PDFs: nada que validar aquí)"
 for f in "$D"/documentospdf/*.xml; do
   xmllint --noout "$f" || echo "FAIL-WELLFORMED: $f"
@@ -97,7 +97,7 @@ fi
 ### 1.6 `estados.puml` — comprobación sintáctica
 
 ```bash
-D=.sdd/drafts/{iniciativa}/design
+D={iniciativa}/design
 head -1 "$D/estados.puml" | grep -qx '@startuml' || echo "FAIL: falta @startuml en la primera linea"
 grep -qx '@enduml' "$D/estados.puml"              || echo "FAIL: falta @enduml"
 ```
@@ -109,14 +109,14 @@ Cualquier `FAIL` es **BLOCKING**. **Corrección esperada:** añadir la directiva
 
 - **MUST NOT** ejecutar `./gradlew`, `./run.sh`, `CreateFilesTask`, `GenerateDocs` ni ninguna tarea de build en esta fase: el build es de `/sdd-implementer`.
 - Ante un error de creación de directorio en `.gradle/` o `build/` por el sandbox de `Bash` (`Cannot create directory '…/.gradle/…'`, `Failed to create parent directory '…/build/…'`) **MUST** reintentarse el **mismo comando** con `dangerouslyDisableSandbox: true` **antes de reportar nada**.
-- **MUST NOT** reportarse ese error como fallo del diseño; si el reintento falla por la misma causa, se reporta como **bloqueo de entorno** en prosa, no como línea JSONL.
+- **MUST NOT** reportarse ese error como fallo del diseño; si el reintento falla por la misma causa, se reporta como una línea JSONL con `severidad: BLOCKING`, `fichero: null`, `origen: "entorno"`, el error literal en `problema` y `correccion: "ninguna en el diseño: revisar el entorno"`.
 - **MUST NOT** cambiarse un comando ni tocarse ningún fichero para sortear el sandbox.
 
 ---
 
 ## 2. Comprobaciones semánticas
 
-Cada comprobación declara **qué se mira**, **qué es fallo** y **cuál es la corrección esperada** (la aplica el corrector); los identificadores entre paréntesis son las reglas de la superficie normativa que materializa.
+Los identificadores entre paréntesis de cada ID son las reglas de la superficie normativa que materializa.
 
 Severidad por defecto: **BLOCKING** para lo que impida arrancar, compilar o tramitar y para toda fuga de la frontera de confianza; **IMPORTANT** para incoherencias entre representaciones; **MINOR** para forma y redacción.
 
@@ -129,21 +129,20 @@ El verificador **puede leer** (nunca escribir) estos ficheros reales del árbol,
 - el `UnidadesTramitadoras.xml` del data-init de expedientes;
 - en `tramites/shared/`: el `system-template-views.xml` (paneles `subsysExpedientes*`), los `common-template-views.xml` (uno por carpeta) y el `domains.xml` de `expedienteresoluble/` (base de §6.3 del contrato);
 - el árbol `src/main/java/com/educaflow/tramites/` (para `Crear` vs `Modificar` y, en una modificación, el as-is de la versión modificada);
-- en una modificación, además la carpeta de tests **espejo** de esa versión (`src/test/e2e/tramites/…/<vN>/`), para C-A09 y la numeración de los `T-NNN`.
+- en una modificación, además la carpeta de tests **espejo** de esa versión (`src/test/e2e/tramites/…/<vN>/`), para C-A08 y la numeración de los `T-NNN`.
 
 ### Bloque A — Estructura de `design/`
 
 | ID | Qué se mira | Qué es fallo | Corrección esperada |
 |---|---|---|---|
-| **C-A01** | El inventario de `design/` frente a `design-contract.md` §1 | Falta alguno de los ficheros obligatorios (`partes-diseno.md` §5.1, cárgalo cuando apliques C-A01; en una **iniciativa de modificación** aplica el conjunto reducido de §5 del README, no §5.1), o sobra alguno que la plantilla no declara | Crear el que falta; borrar el que sobra |
+| **C-A01** | El inventario de `design/` frente a `design-contract.md` §1 | Falta alguno de los ficheros obligatorios (`partes-diseno.md` §5.1, cárgalo cuando apliques C-A01; en una **iniciativa de modificación** aplica el conjunto reducido de §5 del README, no §5.1), salvo `test-unit-desc.md` (C-A07), o sobra alguno que la plantilla no declara | Crear el que falta; borrar el que sobra |
 | **C-A02** | Que no haya artefactos prohibidos | Existe en `design/` un `.java`, un `.kt`, un `i18n_es.csv`, un `i18n_ca.csv`, un `estados.png`, un `States.java`, un data-init generado, una carpeta `documentospdf/originales/` o un `.pdf` binario | Borrar el fichero. Si era un `.java`/`.kt`, trasladar su contenido a la sección de especificación correspondiente del `design.md` |
 | **C-A03** | El frontmatter y las secciones del `design.md` | No lleva `type: design`, o su clave `template:` falta o no coincide con la del `specification.md`, o falta alguna de las 15 secciones de `design-contract.md` §2, o están en otro orden o con otro título | Añadir/corregir el frontmatter; añadir/renombrar/reordenar las secciones exactamente como §2 |
 | **C-A04** | Un `fases/<fase>/views.xml` por **cada** fase declarada en el `TipoExpedienteInstance.xml` | Falta el de alguna fase, sobra el de una fase inexistente, o el nombre de la carpeta no es la fase **en minúsculas** | Crear/borrar/renombrar la carpeta y su `views.xml` |
 | **C-A05** | Que los XML materializados estén **completos** | Contienen `TODO`, `...`, `FIXME`, un placeholder sin resolver (`<FASE>`, `<Entidad>`…) o un atributo de esqueleto vacío (`<button name="">`) | Resolver el valor real. Un `<button name="">` es además violación de `Y1` |
 | **C-A06** | Que `test-e2e-desc.md` exista y lo haya escrito el diseñador | No existe | Crearlo según `tests-e2e.md` |
-| **C-A07** | Que el diseñador **no** haya escrito `test-unit-desc.md` | Existe `test-unit-desc.md` en un diseño que aún no ha pasado por el rol `test-unitarios` | Borrarlo |
-| **C-A08** | Que los ficheros del motor se ignoren en el inventario | Se reporta como sobrante o se cuestiona `decisiones.md`, `log_best.txt`, `log_critica.txt`, `log_revision.txt` o `log_revision_unit-test.txt` | No reportarlos (los declara el motor, `sdd-designer` §1.2) |
-| **C-A09** | La subsección `### Tests E2E supersedidos` de `## 13. Tests` (**solo** en una iniciativa de modificación; en cualquier otra, que **no** exista) | Existe fuera de una iniciativa de modificación; existe vacía; lista un `.spec.ts` que no está en la carpeta espejo de **esta** versión o que no existe; lista uno sin ID de spec o sin motivo; o el delta invalida un test persistido de esa carpeta que **no** está listado | Borrar la subsección o la línea sobrante; añadir la línea que falta con su ruta, su ID de spec y su motivo (`design-contract.md` §15.3). Ante la duda de si un test cae, **no** listarlo |
+| **C-A07** | Que los ficheros del motor se ignoren en el inventario | Se reporta como sobrante o se cuestiona `decisiones.md`, `log_best.txt`, `log_critica.txt`, `log_revision.txt` o `log_revision_unit-test.txt`, o se reporta como sobrante o faltante `test-unit-desc.md` | No reportarlos (los declara el motor, `sdd-designer` §1.2; `test-unit-desc.md` lo escribe la Fase 8, después de la verificación → `../prompts/verificador.md`) |
+| **C-A08** | La subsección `### Tests E2E supersedidos` de `## 13. Tests` (**solo** en una iniciativa de modificación; en cualquier otra, que **no** exista) | Existe fuera de una iniciativa de modificación; existe vacía; lista un `.spec.ts` que no está en la carpeta espejo de **esta** versión o que no existe; lista uno sin ID de spec o sin motivo; o el delta invalida un test persistido de esa carpeta que **no** está listado | Borrar la subsección o la línea sobrante; añadir la línea que falta con su ruta, su ID de spec y su motivo (`design-contract.md` §15.3). Ante la duda de si un test cae, **no** listarlo |
 
 ### Bloque B — Identidad del trámite y del tipo (T1)
 
@@ -193,7 +192,7 @@ El verificador **puede leer** (nunca escribir) estos ficheros reales del árbol,
 |---|---|---|---|
 | **C-E01** | El `<module>` | No es exactamente `<module name="expedientes" package="com.educaflow.subsystem.expedientes.db"/>` | Restaurarlo: el paquete está **hardcodeado** |
 | **C-E02 (M1)** | Que la entidad del tipo sea la **primera** `<entity>` del fichero | Hay una entidad auxiliar por delante | Moverla detrás |
-| **C-E03 (M1)** | La declaración de la entidad | No es `<entity name="<Entidad>" extends="Expediente">` ni `<entity name="<Entidad>" extends="ExpedienteResoluble">` (la base compartida de los trámites con resolución firmada y registro de salida, `design-contract.md` §6.3; su `domains.xml` real está en `tramites/shared/expedienteresoluble/`) | Corregir `name` y/o el `extends` al que corresponda según el trámite |
+| **C-E03 (M1)** | La declaración de la entidad | No es `<entity name="<Entidad>" extends="Expediente">` ni `<entity name="<Entidad>" extends="ExpedienteResoluble">` (`design-contract.md` §6.3; su `domains.xml` real está en `tramites/shared/expedienteresoluble/`) | Corregir `name` y/o el `extends` al que corresponda según el trámite |
 | **C-E04** | Los campos heredados de `Expediente` —y, si la entidad extiende de `ExpedienteResoluble` (C-E03), los heredados de esta— | Alguno está **redeclarado** en el `domains.xml` del tipo | Borrar la redeclaración. (Referenciarlos desde las secciones de especificación, el validador o las vistas **sí** es legítimo) |
 | **C-E05** | La obligatoriedad en el modelo | Algún campo lleva `required="true"` | Quitarlo y llevar la obligatoriedad al DSL del validador (`+Required()`) en la pareja (estado, evento) donde se pide |
 | **C-E06** | El sufijo de los enums propios | Un `<enum>` cuyo `name` no acaba en `<Entidad>` | Renombrarlo |
@@ -243,7 +242,7 @@ El verificador **puede leer** (nunca escribir) estos ficheros reales del árbol,
 | **C-G04** | `DELETE` | Se describe un `getForState<Estado>InEventDelete` | Quitarlo |
 | **C-G05** | La firma de los métodos | No son `@BeanValidationRulesForStateAndEvent`, con **cero** parámetros, devolviendo `BeanValidationRules` | Corregir la firma |
 | **C-G06** | Los métodos sin reglas | Un método que devolvería `null`, o cuya ausencia de reglas no se declara | Declarar explícitamente `rules { }` vacío |
-| **C-G07** | Los argumentos del DSL | Una regla con el argumento en prosa (`«el rango del año»`) en vez del valor literal, o una regla que no existe en el catálogo de `design-contract.md` §12.2 | Escribir el argumento exacto; sustituir la regla inventada por una del catálogo |
+| **C-G07** | Los argumentos del DSL | Una regla con el argumento en prosa (`«el rango del año»`) en vez del valor literal, o una regla que no existe en el catálogo de `k-tipo-expediente/validator.md` §3 (→ `design-contract.md` §12.2) | Escribir el argumento exacto; sustituir la regla inventada por una del catálogo |
 | **C-G08** | Los `import` de enums | Un `ifValueIn(...)` usa un enum propio sin declarar su `import` | Declararlo |
 | **C-G09** | La tabla de cobertura por fase | Falta, o no cuadra con los métodos descritos (incluida la fila `DELETE → ninguno (exento)`) | Regenerar la tabla a partir de los `events` declarados |
 | **C-G10** | Lógica de negocio en el validador | El validador transiciona, genera PDF, registra o asigna campos | Mover esa lógica al `trigger*` correspondiente |
@@ -261,7 +260,7 @@ El verificador **puede leer** (nunca escribir) estos ficheros reales del árbol,
 | **C-H07 (Y3)** | El `onClick` | No incluye `subsysTramitador-event-action`, o una cadena `serial:` no **termina** en ella | Corregir el `onClick` |
 | **C-H08** | El `state` de cada form | Lleva la fase dentro del atributo, o nombra un estado que **no** es de esa fase | Poner solo el nombre del estado; la fase la deduce el preprocesador del nombre de la carpeta |
 | **C-H09** | El `profile` de cada form | No pertenece a la **unión de perfiles del tipo** (los que usa algún estado del XML maestro) | Corregirlo (el build falla) |
-| **C-H10** | Los paneles referenciados en un `<include-panels>` | Un panel citado que **no existe** en ninguno de los tres escalones de `vistas.md` §2.3: ni en el form plantilla del diseño, ni —si el nombre empieza por `subsysExpedientes`— en el `system-template-views.xml` real de `tramites/shared/`, ni —si es punteado— en el `common-template-views.xml` real de la carpeta que indica, ni —si es simple— en el `common-template-views.xml` de la raíz de `tramites/shared/` (ficheros reales que el verificador **MUST** leer), ni es la cabecera `subsysExpedientes-template-header-panel`; o un panel punteado de una carpeta de `tramites/shared/` cuyos campos son de una entidad base de la que la entidad del diseño no hereda (p. ej. `expedienteresoluble.*` sin `extends="ExpedienteResoluble"`) | Declarar el panel en el form plantilla, o corregir el nombre (y su carpeta, si es punteado); en el caso de la entidad base, cambiar el `extends` o usar un panel propio |
+| **C-H10** | Los paneles referenciados en un `<include-panels>` | Un panel citado que no es la cabecera `subsysExpedientes-template-header-panel` y **no existe** en ninguno de los tres escalones de `vistas.md` §2.3 (form plantilla del diseño; `system-template-views.xml` real de `tramites/shared/` si empieza por `subsysExpedientes`; `common-template-views.xml` real de la carpeta que indica si es punteado, o de la raíz de `tramites/shared/` si es simple; el verificador **MUST** leer esos ficheros reales); o un panel punteado de una carpeta de `tramites/shared/` cuyos campos son de una entidad base de la que la entidad del diseño no hereda (p. ej. `expedienteresoluble.*` sin `extends="ExpedienteResoluble"`) | Declarar el panel en el form plantilla, o corregir el nombre (y su carpeta, si es punteado); en el caso de la entidad base, cambiar el `extends` o usar un panel propio |
 | **C-H11** | Paneles muertos y repetidos | Un panel del form plantilla que **ninguna** fase incluye; o un panel repetido dentro del mismo `<include-panels>` | Borrar el panel muerto; dejar una sola línea por panel |
 | **C-H12 (CRITICAL)** | Ficheros de vistas vacíos | Algún `views.xml` sin ningún elemento hijo de `<object-views>`, o con todos sus forms comentados | Rellenarlo, o eliminar el fichero entero. **Un `<object-views>` vacío tumba el arranque y el build NO lo detecta** |
 | **C-H13** | El form plantilla | Hay cero o más de un `<form name="exp-<Entidad>-Templates">` en el `views.xml` de la raíz; su `<Entidad>` no es la del **propio** tipo; o aparece un `<form state=…>` en la raíz, o el form plantilla dentro de una fase | Corregirlo |
@@ -306,7 +305,7 @@ Solo si el tipo genera al menos un documento; si no, el fallo es el inverso: que
 | **C-K09** | El orden de los pasos (en una **iniciativa de modificación**, el orden **relativo** de las filas de la tabla §6 del `design.md`: un paso por fila, renumerados sin huecos, `./run.sh` el último) | No sigue el orden obligatorio de `design-contract.md` §9, o hay un paso sin fila en la tabla §6 del `design.md` | Reordenar; borrar el paso sobrante |
 | **C-K10** | Los pasos de XML | No dicen «cópialo literalmente» con origen (`design/<x>`) y destino, o no declaran su verificación | Reescribir el paso con esa forma |
 | **C-K11** | Los pasos de Java/Kotlin | Duplican la especificación en vez de apuntar a la sección (`## 8. …`, `## 9. …`, `## 10. …`) por su título exacto | Sustituir la copia por la referencia |
-| **C-K12** | El paso final | No es el último, no lleva el comando exacto `./run.sh`, o no declara la **comprobación en runtime** de lo que el build no ve (`personaSolicitante`/`personaInteresada`, las transiciones del `.puml`, las expresiones Groovy de los PDFs) | Completarlo |
+| **C-K12** | El paso final | No es el último, no lleva el comando exacto `./run.sh`, o no declara la **comprobación en runtime** de lo que el build no ve (→ `design-contract.md` §9.4) | Completarlo |
 
 ### Bloque L — Cobertura de la especificación
 
@@ -317,7 +316,7 @@ Solo si el tipo genera al menos un documento; si no, el fallo es el inverso: que
 | **C-L03** | Los escenarios de la spec | Un escenario sin test en `test-e2e-desc.md` | Añadir el test (ver `tests-e2e.md`) |
 | **C-L04** | Lo inventado | El diseño declara una fase, un estado, un evento, un campo, un perfil o un documento que la especificación **no** pide y que no está justificado en «Notas y supuestos» | Quitarlo, o justificarlo como supuesto |
 | **C-L05** | Las guías de diseño | Existe `design-guidelines.md` y el diseño incumple alguna de sus indicaciones | Aplicar la guía, con la ubicación de la fuga |
-| **C-L06** | «Notas y supuestos» | Una ambigüedad de la spec resuelta por el diseñador sin dejar constancia | Añadir el supuesto, en una línea, con qué se asumió y por qué |
+| **C-L06** | «Notas y supuestos» | Una ambigüedad de la spec resuelta por el diseñador sin su línea en «Notas y supuestos» (que cita su `D<k>` si también está en `decisiones.md`) | Añadir el supuesto, en una línea, con qué se asumió y por qué |
 
 ### Bloque M — Prohibiciones transversales
 

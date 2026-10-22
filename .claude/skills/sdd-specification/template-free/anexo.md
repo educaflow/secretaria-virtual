@@ -4,5 +4,4 @@
 
 <!-- Dentro siguen las mismas reglas que el apartado del índice que desarrolla: mismo formato, mismos IDs (REQ-NNN, HU-NNN/ESC-NNN), lenguaje de negocio. Sin frontmatter. -->
 
-- REQ-0NN — <…>
-  - etiqueta: <…>
+<contenido del apartado, con su mismo formato>

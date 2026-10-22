@@ -27,7 +27,7 @@
   - fecha prevista de devolución — como fecha
 - **Textos fijos que lleva impresos:** el encabezado con el nombre del centro, el título «Solicitud de préstamo de equipo informático», el compromiso de devolución en la fecha indicada y en el mismo estado de conservación, la cláusula de protección de datos y el pie con el espacio para la firma.
 - **Idiomas:** se emite en castellano y en valenciano.
-- **A quién se le muestra y dónde:** al alumno, incrustado a tamaño grande, en la pantalla del estado SOLICITUD / PENDIENTE_FIRMA, para que lo revise antes de firmarlo; a la jefatura de estudios, ya firmado e incrustado, en la pantalla del estado VALORACION / PENDIENTE_VALORACION; a la administrativa, como descarga, en la pantalla del estado ENTREGA / PENDIENTE_ENTREGA.
+- **A quién se le muestra y dónde:** al alumno, incrustado a tamaño grande, en la pantalla del estado SOLICITUD / PENDIENTE_FIRMA, para que lo revise antes de firmarlo; a la jefatura de estudios, ya firmado e incrustado, en la pantalla del estado VALORACION / PENDIENTE_VALORACION; a la administrativa, como descarga, en la pantalla del estado ENTREGA / PENDIENTE_ENTREGA; a cualquier otro perfil con acceso, como descarga, en las pantallas de solo consulta de SOLICITUD / PENDIENTE_FIRMA (todavía sin firmar) y de VALORACION / PENDIENTE_VALORACION (ya firmada).
 
 ---
 
@@ -77,4 +77,3 @@
 
 - **Cabecera del centro** — el logotipo, el nombre y la dirección del centro, más el curso académico — lo usan: Solicitud de préstamo, Resolución de denegación, Acta de entrega
 - **Identificación del solicitante** — nombre y apellidos y documento de identidad del alumno — lo usan: Solicitud de préstamo, Resolución de denegación, Acta de entrega
-- **Cláusula de protección de datos** — el texto legal sobre el tratamiento de los datos personales — lo usan: Solicitud de préstamo, Acta de entrega

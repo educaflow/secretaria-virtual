@@ -92,14 +92,14 @@ type: test-e2e-index
 
 ## 4. Token de salida
 
-- Formato → `SKILL.md` §7: primera línea exactamente `ESCRITO: test-e2e-desc/`, luego `=== TESTS ===` y una línea por test `{fichero} | {T-NNN} | {nombre}`; **MUST NOT** pegar el contenido de los ficheros.
+- Formato → `SKILL.md` §7: primera línea exactamente `ESCRITO: test-e2e-desc/`, luego `=== TESTS ===` y una línea por test `{fichero} | {T-NNN} | {nombre}`.
 - Además, una línea por cada test al que le faltaba el campo `Manual` (§1).
 
 ---
 
 ## 5. Checklist del descomponedor
 
-**LIMIT**: 3 iteraciones de autocorrección.
+Autocorrección → `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».
 
 - [ ] ¿Se leyó el `test-e2e-desc.md` íntegro y se localizaron la cabecera común y todos los `## T-NNN`?
 - [ ] ¿Exactamente un `t-NNN-<slug>.desc.md` por test, con `t-NNN` de tres dígitos y slug en kebab-case?

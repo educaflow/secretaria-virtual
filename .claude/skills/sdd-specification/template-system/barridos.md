@@ -17,8 +17,23 @@ Esta tabla **declara** los barridos de esta plantilla; cómo los lanza el motor 
 Reglas propias de esta plantilla:
 
 - **CRITICAL** — lo obvio cuenta igual que lo complejo → `README.md` «Lo obvio pesa tanto como lo complicado».
-- Los pasos de escenario propuestos cumplen `README.md` «Historias de usuario», incluidos los usuarios y centros de demo.
+- Los pasos de escenario propuestos cumplen `README.md` «Historias de usuario».
 - **historias-escenarios** propone HU/ESC nuevos solo para **cubrir lo ya declarado** (una pantalla sin escenario, un actor con acceso sin historia, una validación sin escenario de error…).
-- Frontera entre familias → `README.md` «Reglas de UI» (mnemotecnia); ante la duda, una sola vez, en la familia de su **efecto real**.
+- Frontera entre familias → `README.md` «Reglas de UI» (**Criterio:**); ante la duda, una sola vez, en la familia de su **efecto real**.
 - **Iniciativas que modifican** (línea `**Modifica:**`): sobre un fichero `**Modelo existente:** sí` / `**Pantalla existente:** sí`, candidatas **solo del delta declarado**; **MUST NOT** re-especificar comportamiento preexistente.
   Excepción: **historias-escenarios** SÍ **MUST** proponer al menos un `ESC-` de **no-regresión** por cada pantalla/flujo existente que el delta roce (p. ej. «el flujo principal de la pantalla modificada sigue funcionando con el campo nuevo vacío»).
+
+Lo que esta plantilla fija del contrato de los subagentes (`../prompts/barrido-completitud.md`):
+
+- **Perfil del rol**: analista funcional experto en sistemas de gestión con modelos, pantallas de mantenimiento maestro-detalle y permisos por centro.
+- **Tipos** del contrato `reglas`: `RES` | `VAL` | `RN` | `CC` | `RUI`.
+- **`elemento`**: `entidad: <Entidad> — campo: <campo>`, `entidad: <Entidad> — acción: <Acción> — campo: <campo>` (si la regla no toca ningún campo se omite `— campo: <campo>`) o `pantalla: <pantalla> — vista: <vista>` (con `<pantalla>` y `<vista>` como en el ID `RUI-`).
+- **Atributos** por tipo: `condición`, `mensaje`, `actor` (`RES`, `VAL`); `fase`, `estado`, `condición` (`RN`); `momento`, `sobreescribible`, `cálculo` (`CC`); `disparador`, `condición`, `actor` (`RUI`).
+- **Datos de prueba** de los pasos: solo los usuarios y centros de demo y `admin` / `admin` → `README.md` «Historias de usuario».
+
+Ejemplos de candidatas:
+
+- ✅ CORRECTO (regla): `{"id":"C-001","tipo":"VAL","elemento":"entidad: Correo — acción: Crear — campo: para","regla":"La dirección del «para» tiene formato de correo válido","atributos":{"mensaje":"El «para» debe tener el formato usuario@dominio.com"},"origen_catalogo":"El campo A debe cumplir el formato F","motivo":"El campo «para» es una dirección de correo y ningún VAL- valida su formato"}`
+- ✅ CORRECTO (escenario que falta): `{"id":"C-001","tipo":"ESC","pertenece_a":"HU-003","titulo":"El supervisor no ve los correos de otro centro","pasos":["El administrador inicia sesión con usuario «admin» y contraseña «admin».","Abre la pantalla de administración de correos.","Pulsa «Nuevo correo».","Rellena el destinatario con el DNI «95591733F», el «para» con «alumno1@mislata.es», el asunto «Aviso Batoi» y el cuerpo «texto», y elige el centro «CIPFP Batoi».","Pulsa «Guardar».","Cierra sesión.","El supervisor «supervisor1@mislata.es» inicia sesión con contraseña «demo1234».","Abre la pantalla de correos de su centro.","El sistema no muestra el correo «Aviso Batoi»."],"origen_catalogo":"Alcance multicentro","motivo":"Seguridad declara alcance por centro para el Supervisor pero ningún escenario lo prueba"}`
+- ✅ CORRECTO (estado que el escenario no crea): `{"id":"C-001","escenario":"ESC-004","problema":"depende_del_estado","ubicacion":"paso 2","propuesta":["El administrador abre la pantalla de administración de correos.","Pulsa «Nuevo correo».","Rellena el destinatario con el DNI «95591733F», el «para» con «destino-invalido@example.com», el asunto «Aviso» y el cuerpo «texto», y elige el centro «CIPFP Mislata».","Pulsa «Guardar».","El sistema intenta el envío, falla y el correo queda en estado FAIL."],"origen_catalogo":"Dependencias del estado de la base de datos","motivo":"El paso 2 abre un correo en FAIL que nadie ha creado dentro del escenario"}`
+- ❌ INCORRECTO: `{"tipo":"VAL","elemento":"acción: Crear — campo: para",…}` (falta la entidad: se agruparía con el campo homónimo de otra entidad), `{"tipo":"VAL","regla":"validar en validateInsert…"}` (vocabulario técnico), pasos con el usuario `pepe@test.com` (cuenta inventada, no es de los datos de demo).

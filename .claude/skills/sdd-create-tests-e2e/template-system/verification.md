@@ -38,4 +38,4 @@ Responde **exactamente** una línea (+ 1 línea de resumen opcional):
 
 - ✅ CORRECTO: `OK: T-001`
 - ✅ CORRECTO: `INFIEL: T-007 — no asierta que la matrícula de honor cuenta como 10 en la media (solo comprueba que la fila existe)`
-- ❌ INCORRECTO: `El test está bien ✅` (token no parseable), editar el `.spec.ts`, ejecutar el test, devolver `BLOQUEADO` (token del sanador, no del verificador).
+- ❌ INCORRECTO: `El test está bien ✅` (token no parseable), editar el `.spec.ts`, ejecutar el test, devolver `UNRESOLVED` (token del sanador, no del verificador).

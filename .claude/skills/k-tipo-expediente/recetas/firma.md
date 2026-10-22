@@ -1,6 +1,6 @@
 # Receta: firmar documentos en un tipo de expediente
 
-Las tres formas de que un documento acabe firmado, cada una con sus piezas en orden (modelo, vista, validator, trigger).
+Las tres formas de que un documento acabe firmado y las piezas que toca cada una.
 Ejemplos con el trámite inventado `MiTramite` (`SKILL.md`); uno real: cualquier tipo bajo `src/main/java/com/educaflow/tramites/` con `pdfSolicitudFirmada`.
 
 | Forma | Quién firma | Dónde | Sección |

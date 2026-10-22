@@ -55,6 +55,16 @@ Lo lee el **corrector** (§3.3 del `README.md`). Tarea: ante un test que falla, 
 
 1. Construye un plan de corrección pequeño: un paso por causa localizada (fichero/clase/método, qué cambiar y por qué), con la descripción del fallo y el extracto del log.
 2. Delega el código en `developer-code-implementer` (herramienta `Skill`), pasándole ese plan y los skills de dominio aplicables.
+
+   **Estados de `developer-code-implementer` → tu token** (lista común → `agent_docs/sdd-workflow.md` §«Tokens de parada»):
+
+   | Estado del delegado | Tu token |
+   |---|---|
+   | `DONE: <n> pasos implementados` | `CORREGIDO: {T-NNN}` + su resumen |
+   | `BLOCKED: rama protegida <rama>` / `BLOCKED: paso <n> — <qué necesita>` | según el motivo: `DESIGN-ERROR` si lo que falta o bloquea está en el diseño (§5); `BLOCKED: {T-NNN} — <motivo>` si es del entorno; un paso no automatizable, `MANUAL` |
+   | `ERROR: <motivo>` (p. ej. `ERROR: falta el plan`) | `BLOCKED: {T-NNN} — developer-code-implementer: <motivo>` |
+   | `STOP-LIMIT: <LIMIT> — <historial>` | `STOP-LIMIT: <LIMIT> — {T-NNN}: <historial>` |
+
 3. **MUST NOT** corregir el XML del diseño para cuadrar el Java, ni al revés: corrige solo lo que causa este fallo.
 4. **CRITICAL — la clase `States` es generada** (`GenerateStatesTask` la proyecta del `TipoExpedienteInstance.xml` en `build/src-gen-states/main/java`): **MUST NOT** editarla ni versionarla. Si un estado o un evento no existe en `States`, el problema está en el XML → `DESIGN-ERROR`.
 5. **CRITICAL — respeta las firmas**: `trigger<Evento>` lleva **dos** parámetros de entidad (actual y original) más el `EventContext`; `onEnter<Estado>` lleva **uno**; `getForState<Estado>InEvent<Evento>` lleva **cero** y devuelve `BeanValidationRules`. El nombre del estado/evento va **sin la fase**. Los tests de `src/test/java/com/educaflow/tiposexpedientes/` verifican esto y son fuente de verdad: **MUST NOT** editarlos, debilitarlos ni excluir de ellos el tipo.
@@ -75,8 +85,8 @@ Lo lee el **corrector** (§3.3 del `README.md`). Tarea: ante un test que falla, 
 Qué token devolver cuando no se puede corregir con código:
 
 - Haría falta cambiar el contrato/diseño (cualquier XML de la lista anterior, una firma declarada, una transición, una regla del spec) → `DESIGN-ERROR` con la explicación, sin forzarlo. Ruta de salida: `/sdd-designer` en modo Revisar/Modificar sobre esta iniciativa y después re-invocar `/sdd-implementer` para rematerializar el fichero afectado.
-- Falta un recurso del entorno ajeno al diseño (un usuario o un dato de demo inexistente, un servicio externo caído) → `BLOQUEADO`: alguien debe proveerlo.
-- El paso no lo puede ejecutar ninguna automatización (la firma en cliente con AutoFirma, `README.md` §4.4) → `MANUAL`, **no** `BLOQUEADO`: el test necesita una persona. El motor lo pasa a `[-]` y sigue con los demás tests; un `BLOQUEADO` detiene la pasada y pregunta.
+- Falta un recurso del entorno ajeno al diseño (un usuario o un dato de demo inexistente, un servicio externo caído) → `BLOCKED`: alguien debe proveerlo.
+- El paso no lo puede ejecutar ninguna automatización (la firma en cliente con AutoFirma, `README.md` §4.4) → `MANUAL`, **no** `BLOCKED`: el test necesita una persona. El motor lo pasa a `[-]` y sigue con los demás tests; un `BLOCKED` detiene la pasada y pregunta.
   - ✅ CORRECTO (`MANUAL`): el `When` es «pulsa Firmar», se abre AutoFirma y hace falta el certificado del interesado en su máquina.
   - ❌ INCORRECTO (`MANUAL`): el locator del botón no se encuentra, la vista no abre, el mensaje no coincide, el test tarda demasiado. Eso es un fallo a **corregir**: `MANUAL` ahí esconde un bug real.
 
@@ -88,13 +98,14 @@ Primera línea **exactamente** uno de estos tokens, + 1-2 líneas de resumen:
 
 - `CORREGIDO: {T-NNN}` — aplicaste un cambio de código que debería hacer pasar el test (resume qué cambiaste y dónde).
 - `MANUAL: {T-NNN} — {motivo}` — el test no es automatizable (§5).
-- `BLOQUEADO: {T-NNN} — {motivo}` — falta un recurso del entorno ajeno al diseño.
+- `BLOCKED: {T-NNN} — {motivo}` — falta un recurso del entorno ajeno al diseño.
 - `DESIGN-ERROR: {T-NNN} — {motivo}` — la corrección exigiría tocar un XML del diseño, una transición o una firma declarada.
+- `STOP-LIMIT: <LIMIT> — {T-NNN}: <historial>` — `developer-code-implementer` agotó su LIMIT (§4).
 
 - ✅ CORRECTO: `CORREGIDO: T-006` + "Faltaba el `eventContext.updateState(States.Revision.PENDIENTE_REVISAR)` en `trigger<Evento>` de la fase de recepción."
 - ✅ CORRECTO: `DESIGN-ERROR: T-011 — el estado de destino no declara el evento en su `events`; hay que corregir el TipoExpedienteInstance.xml en el diseño.`
 - ✅ CORRECTO: `MANUAL: T-014 — el paso exige firmar con AutoFirma en la máquina del usuario; ninguna automatización puede hacerlo.`
-- ✅ CORRECTO: `BLOQUEADO: T-016 — el juego de datos usa el login `ejemplo@centro-x.es`, que no existe en `usuarios-demo.xml`.`
+- ✅ CORRECTO: `BLOCKED: T-016 — el juego de datos usa el login `ejemplo@centro-x.es`, que no existe en `usuarios-demo.xml`.`
 - ❌ INCORRECTO: `Lo he arreglado` (token no exacto), pegar el `.java` en la respuesta (ya está en disco), añadir a mano el `<form state=…>` que falta en vez de devolver `DESIGN-ERROR`.
 
-**MUST NOT** usar `AskUserQuestion` (→ `README.md` §3 «Tareas de los tres subagentes», común a los tres): un bloqueo se devuelve con su token y el motor lleva la decisión al usuario.
+Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes». Un bloqueo se devuelve con su token y el motor lleva la decisión al usuario.

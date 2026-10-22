@@ -12,7 +12,7 @@ Cada `ESC-NNN` se convierte en uno o más tests `T-NNN` Given/When/Then en lengu
 ## 1. Reglas de materialización
 
 - Numeración `T-NNN` de tres dígitos, global al fichero y sin huecos.
-  **Arranca en el primer número libre de la carpeta destino** `**Carpeta de tests E2E:**` del `design.md`:
+  **Arranca en el siguiente al mayor `NNN` de la carpeta destino** `**Carpeta de tests E2E:**` del `design.md`:
   ```bash
   ls <Carpeta de tests E2E>/t-*.desc.md 2>/dev/null
   ```
@@ -25,18 +25,18 @@ Cada `ESC-NNN` se convierte en uno o más tests `T-NNN` Given/When/Then en lengu
   **MUST NOT** marcar manual un test por laborioso.
   Un test manual se describe **entero**, con todos sus pasos y aserciones: es el único registro ejecutable de ese escenario.
 - **Cobertura mínima obligatoria**: cada `ESC-NNN` de la spec es `Origen ESC` de al menos un test; un escenario con ramas puede dar más de uno.
-- Pasos en lenguaje de negocio con `Dado`/`Cuando`/`Y`/`Entonces`, con nombres reales entrecomillados.
-- Cada test es **autosuficiente e independiente**: login del actor, preparación de sus datos, acción, verificación y, **si cambió algo global** (una configuración, un aviso para todos), lo **deshace al final**.
+- Pasos con `Dado`/`Cuando`/`Y`/`Entonces`, con los nombres reales entrecomillados.
+- Cada test es **autosuficiente e independiente**: login del actor, preparación de sus datos, acción, verificación y, **si cambió algo global** (p. ej. una configuración), lo **deshace al final**.
 - `test-e2e-desc.md` **MUST** empezar con la sección `## Estado inicial de la base de datos`: los datos de «Recursos y datos iniciales» de la spec y la **tabla de usuarios** (`| Login | Contraseña | Rol / Tipo | Centro |`) de **cada** actor que inicia sesión en algún test, sacados de los datos de demo que usó la spec (`admin`/`admin` para el administrador).
 
 - ✅ CORRECTO `Manual`: `no` · `sí — la firma abre AutoFirma__!! en la máquina del usuario`
-- ❌ INCORRECTO: `Manual: sí — el flujo es muy largo` (laborioso ≠ manual), omitir el campo `Manual`.
+- ❌ INCORRECTO: `Manual: sí — el flujo es muy largo` (laborioso ≠ manual), omitir el campo `Manual` (es uno de los campos obligatorios de la cabecera).
 
 ---
 
 ## 2. Plantilla de `test-e2e-desc.md`
 
-→ `plantillas/test-e2e-desc.md` (cárgalo cuando escribas `test-e2e-desc.md` o, como corrector, lo reescribas): la estructura exacta del fichero.
+→ `plantillas/test-e2e-desc.md` (cárgalo cuando escribas `test-e2e-desc.md` o, como corrector, lo reescribas).
 
 ---
 
@@ -52,4 +52,4 @@ Cada punto cita una regla de §1.
 - [ ] ¿Cada pantalla, botón, campo o mensaje de los pasos existe en el diseño o en la spec (no inventado)?
 - [ ] ¿Pasos en `Dado`/`Cuando`/`Y`/`Entonces`, sin selectores ni comandos?
 - [ ] ¿Cada test es independiente desde el login y deshace lo global que cambió?
-- [ ] ¿La numeración `T-NNN` arranca en el primer libre de la `**Carpeta de tests E2E:**` del `design.md`?
+- [ ] ¿La numeración `T-NNN` arranca en el siguiente al mayor `NNN` de la `**Carpeta de tests E2E:**` del `design.md`?

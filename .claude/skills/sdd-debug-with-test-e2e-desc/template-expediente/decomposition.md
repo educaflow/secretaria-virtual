@@ -117,7 +117,7 @@ Estados: `[ ]` pendiente · `[x]` pasado · `[-]` no automatizable (requiere ate
 
 ## 4. Checklist del descomponedor
 
-**MUST NOT** terminar si queda algún punto sin cumplir. **LIMIT**: 3 iteraciones de autocorrección.
+**MUST NOT** terminar si queda algún punto sin cumplir (autocorrección → `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes»).
 
 - [ ] ¿Se leyó el `test-e2e-desc.md` íntegro y se localizaron `## Actores`, `## Datos de demo` y todos los bloques `## T-NNN`?
 - [ ] ¿Hay **exactamente un** `t-NNN-<slug>.desc.md` por cada `## T-NNN` del origen, con `t-NNN` de tres dígitos y `<slug>` en kebab-case?

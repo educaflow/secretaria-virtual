@@ -13,11 +13,11 @@ Lo carga el **diseñador**; cada **crítico** solo lo que declare su fila (§2.9
 
 ### 4.2 Código existente a explorar
 
-- `CLAUDE.md` del proyecto, `agent_docs/architecture.md` y `agent_docs/architecture-rules.md`: capas, dependencias permitidas e invariantes que ya verifican los tests ArchUnit.
+- `CLAUDE.md` del proyecto, `agent_docs/architecture.md` y `agent_docs/architecture-rules.md`.
 - Si la feature roza los expedientes, los `CLAUDE.md` de `src/main/java/com/educaflow/subsystem/tramitador/`, `subsystem/expedientes/` y `tramites/shared/`.
 - `src/main/java/com/educaflow/base/` entero: **MUST** conocer qué hay para no reinventarlo y para decidir si la feature va ahí.
 - A fondo, las carpetas de **cada parte afectada** de «Contexto y alcance» de la spec: son la base de toda fila `Modificar`.
 - `src/test/java/com/educaflow/`: estilo de los tests unitarios (JUnit 5 + Mockito, `JUnitHelper`, `mockStatic` de `SecurityUtil`) y los tests de arquitectura/vistas/orden de métodos que deben seguir pasando.
-- `src/test/e2e/`: para elegir la carpeta destino (`design-contract.md` §2) y numerar los `T-NNN` desde el primer libre (`tests-e2e.md` §1).
+- `src/test/e2e/`: para elegir la carpeta destino (`design-contract.md` §2) y numerar los `T-NNN` desde el siguiente al mayor `NNN` de la carpeta destino (`tests-e2e.md` §1).
 - **MUST NOT** proponer crear ni modificar nada en `subsystem/tramitador` salvo que la feature sea **del motor mismo** y lo justifique `decisiones.md`; lo de un expediente va a `tramites/shared/` o a su carpeta de versión.
 - **MUST NOT** usar `design.md` de otras iniciativas como plantilla, **salvo lectura** de las archivadas que cite `design-guidelines.md`.

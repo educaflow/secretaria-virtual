@@ -67,4 +67,4 @@ UI: pantalla de inicio sin elemento de aviso. URL: #/. Consola: 403 en GET /ws/r
 - ✅ CORRECTO: `SUCCESS T-001` (solo eso) / `FAIL T-001` + bloque completo.
 - ❌ INCORRECTO: `El test ha pasado`, `FAIL` sin `=== FALLO ===`, reportar sin snapshot/consola/requests.
 
-**MUST NOT** usar `AskUserQuestion` (README «Común a los tres»).
+Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».

@@ -16,7 +16,7 @@ Distingue el origen:
 
 | Síntoma | Causa | Arreglo |
 |---|---|---|
-| Todo readonly y sin botones (causa #1) | usuario sin el perfil del estado: la vista genérica significa que el servidor no le da ese perfil (`README.md` §3.2) | usar el usuario que los `Given` indican para el tramo; si el diseño no da ninguno con ese perfil → `BLOQUEADO` (fallo de diseño) |
+| Todo readonly y sin botones (causa #1) | usuario sin el perfil del estado: la vista genérica significa que el servidor no le da ese perfil (`README.md` §3.2) | usar el usuario que los `Given` indican para el tramo; si el diseño no da ninguno con ese perfil → `UNRESOLVED` (fallo de diseño) |
 | El expediente «no aparece» | lista equivocada (→ `README.md` §3.2: «En tramitación», «Finalizados»/«Cerrados», lista de la unidad) | localizarlo siempre por su número en la lista correcta |
 | RED al reejecutar (causa #1; BD compartida) | no idempotente: `.first()`, nombre del trámite o contar filas | capturar el número de expediente y localizar por él (→ `generation.md` §5) |
 | «Cannot find module» | profundidad del import de `_support/auth` | contar los segmentos reales (→ `generation.md` §7) |
@@ -27,8 +27,8 @@ Distingue el origen:
 | Falla el login/logout | selectores del helper `_support/auth.ts` | ajustar el helper solo si de verdad está roto (→ `generation.md` §4) |
 | `INFIEL` del verificador | falta una aserción | añadirla: la de no-transición en `Tipo: error`, la de fase/estado en `happy` (→ `generation.md` §6) |
 
-2. **Fallo de la app** (la UI no hace lo que la descripción ya depurada espera) → **NO sanable** aquí: es una **regresión**.
-   Devuelve `BLOQUEADO` con el detalle.
+2. **Fallo de la app** (la UI no hace lo que la descripción ya depurada espera) → **NO sanable** aquí: es una **posible regresión de la app**.
+   Devuelve `UNRESOLVED` con el detalle y el motivo «posible regresión de la app» (no `REGRESION`, que es solo de la puerta de regresión del motor).
    **MUST NOT** ocultarla debilitando o borrando aserciones.
    - Señal inequívoca: «No existe la vista en el expediente», un `500` al pulsar el botón del footer, o el expediente que transiciona a un estado distinto del declarado en `Hasta`.
 
@@ -63,10 +63,10 @@ Distingue el origen:
 Responde **exactamente** una de estas líneas (+ 1 línea de resumen opcional):
 
 - `CORREGIDO: {T-NNN}` — ajustaste el `.spec.ts` (o `_support/auth.ts`) y debería pasar.
-- `BLOQUEADO: {T-NNN} — {motivo}` — el fallo no es del `.spec.ts`: regresión de la app o falta un recurso del entorno.
+- `UNRESOLVED: {T-NNN} — {motivo}` — el fallo no es del `.spec.ts`: posible regresión de la app o falta un recurso del entorno.
   El motor lo registra y salta el test; tu trabajo es reportarlo con precisión (qué esperaba la descripción vs. qué hace la app).
-  **MUST NOT** devolver `BLOQUEADO` alegando que el paso no es automatizable: eso lo resuelve el tag `@manual` (→ `generation.md` §9).
+  **MUST NOT** devolver `UNRESOLVED` alegando que el paso no es automatizable: eso lo resuelve el tag `@manual` (→ `generation.md` §9).
 
 - ✅ CORRECTO: `CORREGIDO: T-005` — buscaba el expediente en «Mis trámites → Pendientes de mí» cuando ya esperaba al centro; ahora lo abre desde «En tramitación».
-- ✅ CORRECTO: `BLOQUEADO: T-014 — al pulsar el botón del evento la app responde «No existe la vista en el expediente»; falta el form genérico del estado de destino: regresión.`
+- ✅ CORRECTO: `UNRESOLVED: T-014 — al pulsar el botón del evento la app responde «No existe la vista en el expediente»; falta el form genérico del estado de destino; posible regresión de la app`
 - ❌ INCORRECTO: `Arreglado ✅` (token no parseable), borrar la aserción de no-transición de un test de error, editar el `views.xml` de la fase para añadir el form que falta.

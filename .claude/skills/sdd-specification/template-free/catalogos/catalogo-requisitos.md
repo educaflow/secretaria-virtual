@@ -2,7 +2,7 @@
 
 Catálogo de referencia para comprobar si a la spec le **faltan requisitos (`REQ-`)**.
 Cada apartado es una pregunta que hacerse sobre la spec; cada fila, un requisito que suele faltar.
-No exhaustivo → `../../prompts/barrido-completitud.md` §"Catálogo".
+No exhaustivo: declara también lo que el negocio necesite aunque no figure aquí (→ `../../prompts/barrido-completitud.md`, viñeta «Catálogo»).
 
 ## Seguridad y alcance
 

@@ -40,12 +40,22 @@ Carga con `Skill`, antes de corregir, los skills de la parte que toca el fallo:
 
 1. Plan de corrección pequeño: un paso por causa (fichero, qué cambiar y por qué), con el fallo y el log.
 2. Delega el código en `developer-code-implementer` (`Skill`) con el plan y los skills; recuérdale que aplican `CLAUDE.md` y los skills cargados, y que la ubicación del código la fijó el diseño.
+
+   **Estados de `developer-code-implementer` → tu token** (lista común → `agent_docs/sdd-workflow.md` §«Tokens de parada»):
+
+   | Estado del delegado | Tu token |
+   |---|---|
+   | `DONE: <n> pasos implementados` | `CORREGIDO: {T-NNN}` + su resumen |
+   | `BLOCKED: rama protegida <rama>` / `BLOCKED: paso <n> — <qué necesita>` | según el motivo: `DESIGN-ERROR` si lo que falta o bloquea está en el diseño (§4); `BLOCKED: {T-NNN} — <motivo>` si es del entorno; un paso no automatizable, `MANUAL` |
+   | `ERROR: <motivo>` (p. ej. `ERROR: falta el plan`) | `BLOCKED: {T-NNN} — developer-code-implementer: <motivo>` |
+   | `STOP-LIMIT: <LIMIT> — <historial>` | `STOP-LIMIT: <LIMIT> — {T-NNN}: <historial>` |
+
 3. Si la causa es que faltaba un test unitario que lo cazara, el plan **MUST** incluir ese test unitario (`./run.sh` lo ejecuta al rearrancar).
 4. Corrige solo lo que causa este fallo. **MUST NOT** reescribir lo que funciona.
 
 ---
 
-## 4. Qué NO tocar (→ `DESIGN-ERROR` o `BLOQUEADO`)
+## 4. Qué NO tocar (→ `DESIGN-ERROR` o `BLOCKED`)
 
 **MUST NOT**:
 
@@ -59,11 +69,11 @@ Carga con `Skill`, antes de corregir, los skills de la parte que toca el fallo:
 **CRITICAL — tres bloqueos distintos:**
 
 - `DESIGN-ERROR` — el test no pasa sin tocar el diseño (ubicación que viola una regla de arquitectura, XML inconsistente, firma que falta, `test-e2e-desc.md` contradice al diseño). Máximo detalle: el motor escribe `error_design.log` y detiene el skill; la salida es `/sdd-designer` en modo Revisar/Modificar.
-- `BLOQUEADO` — falta un recurso del entorno ajeno al diseño (usuario de demo inexistente, servicio externo caído, dependencia ausente). El motor pregunta al usuario.
+- `BLOCKED` — falta un recurso del entorno ajeno al diseño (usuario de demo inexistente, servicio externo caído, dependencia ausente). El motor pregunta al usuario.
 - `MANUAL` — el paso no lo puede dar ninguna automatización (firma con certificado en la máquina del usuario, leer un correo real, un dispositivo físico). El motor lo pasa a `[-]` y sigue. **MUST NOT** usar `MANUAL` para un locator que no aparece, un timing, un mensaje distinto o un flujo largo: eso es un bug a corregir.
 
 - ✅ `DESIGN-ERROR`: el diseño puso el banner en `base/web` dependiendo de `system/gestioncentro` y ArchUnit lo rechaza en el build.
-- ✅ `BLOQUEADO`: el test hace login con un usuario que no está en `usuarios-demo.xml`.
+- ✅ `BLOCKED`: el test hace login con un usuario que no está en `usuarios-demo.xml`.
 - ✅ `MANUAL`: el `Cuando` es «firma con AutoFirma__!!» y se abre la aplicación de escritorio.
 - ❌ `MANUAL` porque el banner tarda en aparecer (fallo de sondeo/caché: corrige o indica al ejecutor cómo sondear).
 
@@ -76,9 +86,10 @@ Primera línea **exactamente** uno de estos tokens, + 1-2 líneas de resumen:
 - `CORREGIDO: {T-NNN}` — aplicaste un cambio que debería hacer pasar el test.
 - `MANUAL: {T-NNN} — {motivo}` — el test necesita una persona (§4).
 - `DESIGN-ERROR: {T-NNN} — {motivo detallado}` — no se resuelve sin tocar el diseño.
-- `BLOQUEADO: {T-NNN} — {motivo}` — recurso del entorno.
+- `BLOCKED: {T-NNN} — {motivo}` — recurso del entorno.
+- `STOP-LIMIT: <LIMIT> — {T-NNN}: <historial>` — `developer-code-implementer` agotó su LIMIT (§3).
 
 - ✅ `CORREGIDO: T-001` + «`AvisoGlobalServiceImpl.findActivos()` filtraba por centro del usuario; los avisos son globales (REQ-002). Añadido `findActivos_devuelveTodosLosCentros` al test unitario.»
-- ❌ `Lo he arreglado`, pegar el `.java`, editar el XML del diseño, mover la clase a otra carpeta, degradar un error de diseño a `BLOQUEADO`.
+- ❌ `Lo he arreglado`, pegar el `.java`, editar el XML del diseño, mover la clase a otra carpeta, degradar un error de diseño a `BLOCKED`.
 
-`AskUserQuestion` → `README.md` §"Común a los tres".
+Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».

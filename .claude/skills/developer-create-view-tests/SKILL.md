@@ -26,7 +26,7 @@ Asumes el rol de **generador de tests de vistas**: transformas el catálogo decl
 ## User Input
 
 ```text
-
+$ARGUMENTS
 ```
 
 You **MUST** consider the user input before proceeding (if not empty). Argumentos posibles (todos opcionales; en uso normal no se pasa ninguno):
@@ -47,9 +47,12 @@ You **MUST** consider the user input before proceeding (if not empty). Argumento
 
 **STOP conditions**:
 
-- No existe el fichero de entrada → **ERROR** y detente.
-- El catálogo no contiene **ninguna** regla `## VAR-N.M — …` con bloque `**Verificación.**` bajo un encabezado `# Categoría` → **ERROR** (entrada no válida).
-- El paquete de una categoría ya contiene ficheros **sin** la cabecera `GENERADO` (editados a mano) → **STOP** y pregunta antes de sobrescribir. La librería `support/` **NO** cuenta como generada (ver §2.3).
+- No existe el fichero de entrada → `ERROR: no existe <fichero>`.
+- El catálogo no contiene **ninguna** regla `## VAR-N.M — …` con bloque `**Verificación.**` bajo un encabezado `# Categoría` → `ERROR: entrada no válida`.
+- El paquete de una categoría ya contiene ficheros **sin** la cabecera `GENERADO` (editados a mano) → `CONFLICT: <ruta>` y pregunta antes de sobrescribir. La librería `support/` **NO** cuenta como generada (ver §2.3).
+- `./gradlew compileTestJava` sigue fallando tras 3 iteraciones → `STOP-LIMIT: 3 iteraciones de compilación — <error>`.
+- Fallo (B) hueco del catálogo (§8) → `BLOCKED: hueco del catálogo en <VAR-N.M>`.
+- Modo subagente → `agent_docs/sdd-workflow.md` §«Modo subagente».
 - Una categoría está marcada en el catálogo como **no testeada** (p.ej. «catalogadas, no testeadas») → **MUST NOT** generarle clase.
 
 ---
@@ -128,7 +131,7 @@ src/test/java/com/educaflow/views/
 
 1. Carga `/k-vistas` con `Skill` (referencia de vistas Axelor).
 2. Resuelve el fichero de entrada (`--in=` o `agent_docs/view-rules.md`) y léelo **entero** (incluidas las secciones globales y el glosario).
-   - Si no existe → **ERROR** y detente.
+   - Si no existe → `ERROR`.
 3. Comprueba que existe la librería `support/` bajo el paquete raíz. Si falta, anota que hay que crearla en la Fase 3 (§7).
 
 ---
@@ -168,7 +171,7 @@ Por cada regla incluida, registra: `id` (`VAR-N.M`), el título, el bloque *Veri
 ## 6. Fase 3 — Reconciliar y generar las clases de test
 
 1. Si `support/` no existe, créala (§7).
-2. Si hay `.java` de categoría **sin** cabecera `GENERADO` → **STOP** (§Outline).
+2. Si hay `.java` de categoría **sin** cabecera `GENERADO` → `CONFLICT` por fichero (§Outline).
 3. **Reconcilia** el catálogo con los tests existentes (§6.3):
    clasifica cada regla/test en INTACTO, RENOMBRAR, REGENERAR, NUEVO o BORRAR.
 4. Aplica el plan:
@@ -291,11 +294,11 @@ Casos especiales:
 
 ## 8. Fase 4 — Verificar, clasificar y reportar
 
-1. Compila los tests: `./gradlew compileTestJava`. Si falla, corrige y recompila. **LIMIT**: máximo 3 iteraciones; si tras la 3ª no compila, **STOP** y muestra el error.
+1. Compila los tests: `./gradlew compileTestJava`. Si falla, corrige y recompila. **LIMIT**: máximo 3 iteraciones; si tras la 3ª no compila, `STOP-LIMIT` y muestra el error.
 2. Ejecuta la suite: `./gradlew test --tests "com.educaflow.views.*"`.
 3. **Clasifica cada fallo** en una de tres categorías (**MUST NOT** «arreglar» un fallo sin clasificarlo antes):
    - **(A) Bug del test** — el test NO implementa fielmente la *Verificación* (mal sujeto, condición o exención). ⇒ **MUST** corregir la traducción (en el skill/plantilla) y regenerar.
-   - **(B) Hueco del catálogo** — la regla no contempla un mecanismo legítimo (p.ej. una referencia Axelor no listada en una tabla). ⇒ **STOP** y propón al usuario editar `view-rules.md`; NO lo edites por tu cuenta sin aprobación.
+   - **(B) Hueco del catálogo** — la regla no contempla un mecanismo legítimo (p.ej. una referencia Axelor no listada en una tabla). ⇒ `BLOCKED` y propón al usuario editar `view-rules.md`; NO lo edites por tu cuenta sin aprobación.
    - **(C) Desviación real del XML** — el XML incumple una regla correcta (`## Fuente de verdad`). ⇒ **MUST NOT** tocar el test ni la regla; se reporta como bug del XML para que lo arreglen sus dueños.
 4. Aplica el checklist §9. **MUST NOT** dar por terminado si queda algún punto sin cumplir.
 5. Reporta al usuario, escueto:
@@ -332,7 +335,7 @@ Casos especiales:
 - Traducción **ESTRICTA**: mismo sujeto, condición y **solo** las exenciones que la regla declara. Un XML que incumple una regla correcta es un bug del XML (`## Fuente de verdad`), no una exención a añadir: el test **DEBE** fallar.
 - Un único paquete raíz (`com.educaflow.views`), un sub-paquete + una clase por categoría, sobre la librería compartida `support/` (§7), que **NO** es proyección y **NO** se regenera.
 - Cada regla ⇒ uno o varios `@Test varN_M_…` que acumulan `Violacion` y cierran con `Violacion.assertNone(...)`.
-- Regeneración **INCREMENTAL** (§6.3): empareja regla↔test por la cita literal de la *Verificación* (el ID solo es una etiqueta: el catálogo renumera sin huecos) y clasifica en INTACTO / RENOMBRAR / REGENERAR / NUEVO / BORRAR; **MUST NOT** tocar los tests cuya regla no cambió ni `support/`. **STOP** si encuentras `.java` de categoría sin cabecera `GENERADO`.
+- Regeneración **INCREMENTAL** (§6.3): empareja regla↔test por la cita literal de la *Verificación* (el ID solo es una etiqueta: el catálogo renumera sin huecos) y clasifica en INTACTO / RENOMBRAR / REGENERAR / NUEVO / BORRAR; **MUST NOT** tocar los tests cuya regla no cambió ni `support/`. `CONFLICT` si encuentras `.java` de categoría sin cabecera `GENERADO`.
 - Carga `/k-vistas` como referencia; verifica con `compileTestJava` (**LIMIT** 3) y clasifica los fallos de `test` en (A) bug del test / (B) hueco del catálogo / (C) desviación real del XML.
 
 ---

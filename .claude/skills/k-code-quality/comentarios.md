@@ -16,7 +16,7 @@ Incorrectos:
 
 - `/** Servicio que gestiona los expedientes. */` (repite el nombre de la clase)
 - `// Se marca la fecha de revisión y quién revisa` (narra las dos líneas que tiene debajo)
-- `// VAL-PENDIENTE_REVISION-SUBSANAR-004: el texto es obligatorio` (identificador de la spec)
+- `// VAL-REVISION-PENDIENTE_REVISION-SUBSANAR-004: el texto es obligatorio` (identificador de la spec)
 
 ---
 

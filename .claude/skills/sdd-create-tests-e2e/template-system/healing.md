@@ -16,7 +16,7 @@ La descripción ya pasó al depurarse con `/sdd-debug-with-test-e2e-desc`: el co
    - **Timing** (se asierta antes de que la UI actualice) → `await expect(...)`, **nunca** `waitForTimeout` (→ `generation.md` §"5. Plantilla literal del `.spec.ts`").
    - **Equivalencia semántica de textos** (mismo mensaje con otras palabras u otro idioma es/ca) → regex con ambas variantes, **sin** debilitar la aserción.
    - **Auth**: selectores de login/logout que no casan con la UI real → ajustar el helper, que es test code (→ `generation.md` §"3. Ciclo de autenticación").
-2. **Fallo de la app** (la UI no hace lo que la descripción ya depurada espera) → **NO sanable** aquí: es una **regresión**. Devuelve `BLOQUEADO` con el detalle. **MUST NOT** ocultarla debilitando o borrando aserciones.
+2. **Fallo de la app** (la UI no hace lo que la descripción ya depurada espera) → **NO sanable** aquí: es una **posible regresión de la app**. Devuelve `UNRESOLVED` con el detalle (no `REGRESION`, que es solo de la puerta de regresión del motor). **MUST NOT** ocultarla debilitando o borrando aserciones.
 
 ---
 
@@ -41,8 +41,8 @@ La descripción ya pasó al depurarse con `/sdd-debug-with-test-e2e-desc`: el co
 Responde **exactamente** una de estas líneas (+ 1 línea de resumen opcional):
 
 - `CORREGIDO: {T-NNN}` — ajustaste el `.spec.ts` (o `_support/auth.ts`) y debería pasar.
-- `BLOQUEADO: {T-NNN} — {motivo}` — el fallo no es del `.spec.ts`: posible regresión de la app o recurso del entorno. El motor lo registra y salta el test; tu trabajo es **reportarlo con precisión** (qué esperaba la descripción vs. qué hace la app).
+- `UNRESOLVED: {T-NNN} — {motivo}` — el fallo no es del `.spec.ts`: posible regresión de la app o recurso del entorno. El motor lo registra y salta el test; tu trabajo es **reportarlo con precisión** (qué esperaba la descripción vs. qué hace la app).
 
 - ✅ CORRECTO: `CORREGIDO: T-005` — el botón era "Quitar", no "Eliminar"; ajustado el locator por rol.
-- ✅ CORRECTO: `BLOQUEADO: T-014 — la pantalla de notas del alumno no carga (500 en /ws/rest/...); posible regresión de la app`
+- ✅ CORRECTO: `UNRESOLVED: T-014 — la pantalla de notas del alumno no carga (500 en /ws/rest/...); posible regresión de la app`
 - ❌ INCORRECTO: `Arreglado ✅` (token no parseable), borrar una aserción del resultado esperado, editar un servicio Java.

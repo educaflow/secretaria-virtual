@@ -1,7 +1,7 @@
 # Contrato de build — verificar y corregir la compilación (feature libre)
 
 Lo leen el **verificador-build** (README §2.3) y el **corrector-build** (README §2.4).
-El bucle (LIMIT 20) y los tokens de respuesta → `SKILL.md` §10.
+El bucle (LIMIT 20) → `SKILL.md` §10; tokens de respuesta → `../prompts/verificador-build.md`, `../prompts/corrector-build.md`.
 
 ---
 
@@ -12,7 +12,7 @@ El bucle (LIMIT 20) y los tokens de respuesta → `SKILL.md` §10.
 ```
 
 - El verificador-build lo ejecuta **él mismo** con `Bash`.
-- **MUST NOT** usar `gradlew run` ni `--debug-jvm`.
+- `gradlew run` / `--debug-jvm` → `CLAUDE.md` §«Script del proyecto».
 - No ejecuta los E2E; todo lo demás que corre (tests, CPD, CRAP) cuenta como fallo según §2.
 
 ---
@@ -32,14 +32,15 @@ Salen como `warning: [NombreDelCheck] …` con fichero y línea.
 
 ## 3. Formato de reporte de errores (verificador-build)
 
-Formato JSONL y campos → `SKILL.md` §10; aquí:
+Formato JSONL y campos → `../prompts/verificador-build.md`; aquí:
 
 - `tipo` — `COMPILE` | `WARNING` | `TEST` (test unitario) | `ARCH` (ArchUnit, vistas, orden de métodos, tipos de expediente) | `QUALITY` (CPD o CRAP) | `CONFORMANCE` (`build-conformidad.md`).
+- `QUALITY` lleva lo que el corrector necesita para cambiar el código, una línea por duplicado o por método:
+  - CPD: `fichero`/`ubicacion` = un fragmento (ruta, líneas); `mensaje` = la otra ruta y líneas, de la salida del build o de `build/reports/cpd/cpd.md`.
+  - CRAP: `fichero`/`ubicacion` = el método (ruta, línea, nombre); `mensaje` = CRAP, CC y cobertura, de la salida o de `build/reports/crap/crap.csv`.
 - `ubicacion` — línea / método / nombre del test / regla (`C-12`, `VAR-forms.3`); `null` si no aplica.
 
 - ✅ CORRECTO: `{"id":"E-001","tipo":"ARCH","fichero":"src/main/java/com/educaflow/base/web/AvisoGlobalBanner.java","ubicacion":"C-3","tarea":"task_04.md","mensaje":"Classes in base should not depend on com.educaflow.system..","correccion":"Invertir la dependencia: base expone una interfaz y gestioncentro la implementa (ver design.md §2)."}`
-- ✅ CORRECTO: `{"id":"E-002","tipo":"TEST","fichero":"src/test/java/com/educaflow/system/gestioncentro/service/AvisoGlobalServiceImplTest.java","ubicacion":"insert_textoVacio_lanzaExcepcion","tarea":"task_04.md","mensaje":"expected ValidationException but none was thrown","correccion":"Implementar REQ-003 en AvisoGlobalServiceImpl.validateInsert."}`
-- ✅ CORRECTO: `{"id":"E-003","tipo":"QUALITY","fichero":"src/main/java/com/educaflow/base/web/AvisoGlobalBanner.java","ubicacion":"render","tarea":"task_04.md","mensaje":"CRAP 42 > crapUmbral 30 (CC 6, cobertura 0.10)","correccion":"Añadir los tests de ramas descritos en test-unit-desc.md o trocear render()."}`
 - ❌ INCORRECTO: prosa; `OK` con un test rojo; omitir un fallo de `cpdCheck` porque «no es código mío».
 
 ---

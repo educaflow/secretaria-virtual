@@ -36,11 +36,21 @@ Carga con `Skill`, ANTES de corregir, los skills de la parte de la arquitectura 
 1. Construye un plan de corrección pequeño: un paso por causa localizada (fichero/clase, qué cambiar y por qué), con la descripción del fallo y el extracto del log.
 2. Delega el código en `developer-code-implementer` (herramienta `Skill`) con ese plan y los skills aplicables.
    **MUST NOT** corregir XML del diseño para cuadrar el Java.
+
+   **Estados de `developer-code-implementer` → tu token** (lista común → `agent_docs/sdd-workflow.md` §«Tokens de parada»):
+
+   | Estado del delegado | Tu token |
+   |---|---|
+   | `DONE: <n> pasos implementados` | `CORREGIDO: {T-NNN}` + su resumen |
+   | `BLOCKED: rama protegida <rama>` / `BLOCKED: paso <n> — <qué necesita>` | según el motivo: `DESIGN-ERROR` si lo que falta o bloquea está en el diseño (§4); `BLOCKED: {T-NNN} — <motivo>` si es del entorno |
+   | `ERROR: <motivo>` (p. ej. `ERROR: falta el plan`) | `BLOCKED: {T-NNN} — developer-code-implementer: <motivo>` |
+   | `STOP-LIMIT: <LIMIT> — <historial>` | `STOP-LIMIT: <LIMIT> — {T-NNN}: <historial>` |
+
 3. **MUST NOT** reescribir lo que ya funciona: corrige solo lo que causa este fallo.
 
 ---
 
-## 4. Qué NO tocar (si la corrección lo exige → `DESIGN-ERROR` o `BLOQUEADO`)
+## 4. Qué NO tocar (si la corrección lo exige → `DESIGN-ERROR` o `BLOCKED`)
 
 **MUST NOT**:
 
@@ -53,11 +63,11 @@ Carga con `Skill`, ANTES de corregir, los skills de la parte de la arquitectura 
 - **Error de diseño → `DESIGN-ERROR`** (definición → `SKILL.md` §9.3): el test no pasa sin tocar el diseño (XML materializado inconsistente con el test, método o firma que el diseño no declara, `test-e2e-desc.md` que contradice al diseño).
   **MUST NOT** editar el diseño para forzarlo.
   Ruta de salida: `/sdd-designer` en modo Revisar/Modificar sobre esta iniciativa y después `/sdd-implementer` para rematerializar el fichero afectado.
-- **Recurso del entorno → `BLOQUEADO`**: falta algo ajeno al diseño que alguien tiene que proveer (dependencia inexistente, dato maestro ausente, usuario de demo que no existe, servicio externo caído).
+- **Recurso del entorno → `BLOCKED`**: falta algo ajeno al diseño que alguien tiene que proveer (dependencia inexistente, dato maestro ausente, usuario de demo que no existe, servicio externo caído).
 
 - ✅ `DESIGN-ERROR`: el test espera un campo `estado` que el `Grupo.xml` materializado no declara.
-- ✅ `BLOQUEADO`: el test hace login con un usuario que no está en los datos de demo.
-- ❌ `BLOQUEADO` para un error de diseño: el motor preguntaría al usuario en vez de escribir `error_design.log` y encaminarlo a `/sdd-designer`.
+- ✅ `BLOCKED`: el test hace login con un usuario que no está en los datos de demo.
+- ❌ `BLOCKED` para un error de diseño: el motor preguntaría al usuario en vez de escribir `error_design.log` y encaminarlo a `/sdd-designer`.
 
 El token `MANUAL` no forma parte del contrato de esta plantilla: aquí ningún test se declara no automatizable.
 **MUST NOT** devolverlo.
@@ -70,10 +80,11 @@ Primera línea **exactamente** uno de estos tokens, + 1-2 líneas de resumen:
 
 - `CORREGIDO: {T-NNN}` — aplicaste un cambio de código que debería hacer pasar el test (qué cambiaste y dónde).
 - `DESIGN-ERROR: {T-NNN} — {motivo detallado}` — §4; **MUST** dar el máximo detalle (fichero del diseño, qué falta o es inconsistente, por qué no se resuelve con Java): el motor lo vuelca verbatim en `error_design.log` → `SKILL.md` §9.3.
-- `BLOQUEADO: {T-NNN} — {motivo}` — recurso del entorno (§4).
+- `BLOCKED: {T-NNN} — {motivo}` — recurso del entorno (§4).
+- `STOP-LIMIT: <LIMIT> — {T-NNN}: <historial>` — `developer-code-implementer` agotó su LIMIT (§3).
 
 - ✅ `CORREGIDO: T-009` + "Asignado el estado ABIERTO en GrupoServiceImpl.open() (faltaba)."
 - ✅ `DESIGN-ERROR: T-009 — el campo `estado` no existe en el dominio Grupo.xml materializado por el diseño y el test lo exige; no se puede arreglar con código Java.`
-- ❌ `Lo he arreglado` (token no exacto), pegar el `.java` en la respuesta, editar `Grupo.xml` en vez de devolver `DESIGN-ERROR`, o degradar un error de diseño a `BLOQUEADO`.
+- ❌ `Lo he arreglado` (token no exacto), pegar el `.java` en la respuesta, editar `Grupo.xml` en vez de devolver `DESIGN-ERROR`, o degradar un error de diseño a `BLOCKED`.
 
-**MUST NOT** `AskUserQuestion` → `README.md` «Común a los tres».
+Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».

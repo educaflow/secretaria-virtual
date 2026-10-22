@@ -1,8 +1,8 @@
 # Ejemplo de esqueleto de `estados.puml` (`design-contract.md` §5.3)
 
-Las §N citadas sin fichero son de `../design-contract.md`, salvo las de los apartados que este fichero contiene.
+Las §N citadas sin fichero son de `../design-contract.md`.
 
-> **Ejemplo** ilustrativo, NO normativo: dos fases solo para mostrar el alias cualificado y una transición entre fases; hay un bloque `state` por fase, con una línea `state "<ESTADO…>" as …` por estado:
+> **Ejemplo** (ilustrativo, NO normativo): dos fases solo para mostrar el alias cualificado y una transición entre fases; hay un bloque `state` por fase, con una línea `state "<ESTADO…>" as …` por estado:
 >
 > ```
 > @startuml

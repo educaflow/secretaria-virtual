@@ -5,7 +5,7 @@
 
 # Pantallas de la fase <FASE> — <título que ve el usuario>
 
-<!-- CRITICAL — por cada estado de la fase hay SIEMPRE al menos dos pantallas:
+<!-- CRITICAL — por cada estado de la fase hay SIEMPRE la pantalla (b) y, si tiene perfil con acciones, también la (a):
      (a) la del perfil que tiene el turno, con lo que puede rellenar y sus botones de acción; y
      (b) la del resto de perfiles, de solo consulta y con un único botón «Salir».
      Un estado sin perfil (o sin acciones, o que cierra el expediente) solo tiene la (b). -->
@@ -34,15 +34,14 @@
 <!-- Solo lo que cambia lo que el usuario VE o puede editar. Si impide una operación es una
      comprobación (VAL-, en estados.md); si escribe o produce algo es una regla de negocio (RN-). -->
 
-- RUI-<ESTADO>-<PERFIL>-001 — <qué se muestra, se oculta, se marca obligatorio o pasa a solo lectura>
+- RUI-<FASE>-<ESTADO>-<PERFIL>-001 — <qué se muestra, se oculta, se marca obligatorio o pasa a solo lectura>
   - disparador: <continuo | al abrir la pantalla | al cambiar <dato>>
   - condición: <la condición que lo activa, o «Siempre»>
 - *(ninguna)*
 
 ### Pantalla: <ESTADO> — resto de perfiles (solo consulta)
 
-<!-- OBLIGATORIA en TODOS los estados, sin excepción: es la red de seguridad para quien mira el
-     expediente sin tener el turno. Sin ella, ese usuario no puede ni abrir el expediente. -->
+<!-- OBLIGATORIA en todos los estados: sin ella, quien no tiene el turno no puede ni abrir el expediente. -->
 
 - **Quién la ve:** cualquier perfil con acceso al expediente distinto del <PERFIL> <!-- en un estado sin perfil: todos, incluido quien lo creó -->, mientras el expediente está en <FASE> / <ESTADO>.
 - **Qué ve el usuario, bloque a bloque:**
@@ -50,13 +49,13 @@
 - **Qué puede rellenar:** *(nada: toda la pantalla es de solo consulta)*
 - **Documentos que se le muestran:** <qué documento se le enseña> | *(ninguno)*
 - **Botones:**
-  - **«Salir»** — cierra el expediente y vuelve al listado, sin cambiar nada.
+  - **«Salir»** — sale del expediente y vuelve al listado, sin cambiar nada.
 
 #### Reglas de pantalla
 
 <!-- En esta pantalla el identificador lleva la palabra GENERICA en el lugar del perfil. -->
 
-- RUI-<ESTADO>-GENERICA-001 — <qué se muestra u oculta a quien solo consulta>
+- RUI-<FASE>-<ESTADO>-GENERICA-001 — <qué se muestra u oculta a quien solo consulta>
   - disparador: <continuo | al abrir la pantalla>
   - condición: <la condición que lo activa, o «Siempre»>
 - *(ninguna)*

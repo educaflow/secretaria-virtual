@@ -17,7 +17,7 @@ para la clase <FQN> (sección «## Clase: <FQN>»).
 - Un test comprueba COMPORTAMIENTO (k-code-quality/tests.md): nada de copiar el valor del código ni
   aserciones triviales.
 - Si la descripción cita un método o firma que NO está en las firmas del diseño pegadas abajo,
-  **detente y reporta** (`DESIGN-ERRATA` si es una errata pequeña; si no, `BLOCKED`), no lo inventes.
+  para y reporta la divergencia (`DESIGN-ERRATA` si es una errata pequeña; si no, `DESIGN-ERROR`), no lo inventes.
 
 Firmas de la pieza según design.md:
 <bloque de firmas de la subsección «Piezas» de esa clase, verbatim>

@@ -20,7 +20,7 @@ Quién lee cada uno: columna «Lee de esta plantilla» de §2.
 | `tokens-bloqueo.md` | Cuándo detenerse y qué token usar (§5 de `implementation.md`). |
 | `tests-code.md` | Código de los tests unitarios (JUnit 5 + Mockito) desde `design/test-unit-desc.md`: ubicación en `src/test/...`, skills y delegación. |
 | `plantilla-tarea-test.md` | Plantilla del `<texto del prompt>` de una tarea de test. |
-| `build.md` | Verificar el build: comando (`./gradlew clean build`), criterio de éxito, reporte JSONL y fallos persistentes. |
+| `build.md` | Verificar el build: comando (`./gradlew clean build --info`), criterio de éxito y reporte JSONL. |
 | `build-corrector.md` | Qué puede y qué no puede tocar el corrector-build (§4 de `build.md`). |
 | `build-conformidad.md` | Chequeo de conformidad de superficie (§5 de `build.md`). |
 
@@ -28,11 +28,9 @@ Quién lee cada uno: columna «Lee de esta plantilla» de §2.
 
 ## 2. Tareas de los cuatro subagentes
 
-Todos reciben este `README.md` y la carpeta `{iniciativa}/design`; el implementador además la ruta de su tarea y el corrector-build las líneas JSONL de errores.
-
 > **Común a los cuatro:** **MUST** leer este `README.md` y seguir desde él a los ficheros que su rol necesite.
 > **MUST NOT** copiar ningún bloque explicativo de la plantilla a los ficheros de salida.
-> Sin `AskUserQuestion` → `SKILL.md` §"6. Fases con subagentes — patrón común del prompt".
+> Sin `AskUserQuestion` → `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».
 
 | Rol | Qué hace | Entrada propia | Lee de esta plantilla | Resultado |
 |---|---|---|---|---|
@@ -41,7 +39,7 @@ Todos reciben este `README.md` y la carpeta `{iniciativa}/design`; el implementa
 | **verificador-build** (§2.3) | Compila y reporta | el árbol del proyecto | `build.md` (comando, criterio de éxito, JSONL); `build-conformidad.md` tras `BUILD SUCCESSFUL` | `OK-COMPILA`, la lista de errores o `BLOCKED` |
 | **corrector-build** (§2.4) | Corrige los errores de compilación | el árbol + la lista de errores | `build.md` + `build-corrector.md` + `implementation.md` (qué puede tocar) + `materializar-java.md` (al corregir Java) | el árbol corregido en sitio |
 
-Solo el descomponedor lee el diseño íntegro; el implementador carga los skills que su tarea lista; verificador-build y corrector-build trabajan sobre el código ya escrito.
+Solo el descomponedor lee el diseño íntegro; verificador-build y corrector-build trabajan sobre el código ya escrito.
 
 ### 2.1 descomponedor — lee el diseño y escribe las tareas
 
@@ -56,21 +54,32 @@ Solo el descomponedor lee el diseño íntegro; el implementador carga los skills
 
 - XML contrato fijo, no se regeneran → `implementation.md` §1.
 - Cargar skills con `Skill` y delegar verbatim → `materializar-java.md`.
-- No adivinar ante un bloqueo → `SKILL.md` §"9. Fase 4 — Implementar las tareas (un subagente por tarea)"; el token (`CONFLICT` / `BLOCKED` / `DESIGN-ERROR` / `DESIGN-ERRATA`) → `tokens-bloqueo.md`.
+- No adivinar ante un bloqueo → `../prompts/implementador.md`; el token (`CONFLICT` / `BLOCKED` / `DESIGN-ERROR` / `DESIGN-ERRATA` / `STOP-LIMIT`) → `tokens-bloqueo.md`.
 
 ### 2.3 verificador-build — compila y reporta
 
 **Tarea:** compilar con el comando que prescribe la plantilla y reportar si pasa o los errores.
 
 - Éxito incluye los tests unitarios del build → `build.md` §2.
-- Lo ejecuta el propio subagente con `Bash` y no corrige nada → `SKILL.md` §"10. Fase 5 — Verificar y corregir el build (bucle, LIMIT 20)".
+- Lo ejecuta el propio subagente con `Bash` y no corrige nada → `../prompts/verificador-build.md`.
 
 ### 2.4 corrector-build — corrige los errores de compilación
 
 **Tarea:** corregir en sitio los errores reportados por el verificador-build, sin tocar lo que el contrato prohíbe.
 
 - Delegar el Java con los skills de la tarea de origen → `build-corrector.md`.
-- XML materializados como fuente de verdad, sin editarlos (XML mal → `DESIGN-ERRATA` / `DESIGN-ERROR`) y solo lo reportado, sin reescribir lo que funciona → `SKILL.md` §"10. Fase 5 — Verificar y corregir el build (bucle, LIMIT 20)".
+- XML materializados como fuente de verdad, sin editarlos (XML mal → `DESIGN-ERRATA` / `DESIGN-ERROR`) y solo lo reportado, sin reescribir lo que funciona → `../prompts/corrector-build.md`.
+
+### 2.5 Perfil del rol
+
+Cada `prompts/<rol>.md` del motor toma de aquí el perfil con el que trabaja su subagente:
+
+| Rol | Perfil |
+|---|---|
+| **descomponedor** | experto arquitecto en Java y el framework Axelor |
+| **implementador** | experto arquitecto en Java y el framework Axelor |
+| **verificador-build** | experto en build Java/Gradle sobre Axelor |
+| **corrector-build** | experto arquitecto en Java y el framework Axelor |
 
 ---
 

@@ -3,7 +3,7 @@
 Las §N citadas son de `../SKILL.md`.
 
 ```
-Diseño guardado en {iniciativa}/design/
+DONE: diseño guardado en {iniciativa}/design/
 
   - design.md
   - {resto de ficheros y carpetas según la estructura que define la plantilla}
@@ -29,5 +29,4 @@ Para implementar este diseño tal cual ejecuta:
   /sdd-implementer {iniciativa}/design/design.md
 ```
 
-- Ajusta la lista de ficheros a la estructura real que define la plantilla.
 - Si `test-unit-desc.md` no se generó (§12 paso 3), quítalo de la lista y sustituye la línea `Tests unitarios: …` por `Tests unitarios: test-unit-desc.md NO se generó (el subagente test-unitarios falló tras 1 reintento); re-ejecuta en modo Revisar/Modificar para describirlos.`

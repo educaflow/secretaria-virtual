@@ -11,6 +11,6 @@ Las columnas `momento` y `sobreescribible` orientan esos atributos (criterio de 
 | Estado inicial del ciclo de vida                                        | escritura       | nunca                    | "Al crearse queda en PENDIENTE"                                             |
 | Contador de intentos, usos o reenvíos                                   | escritura       | nunca                    | "Número de veces que se ha intentado el envío, empezando en 1"              |
 | Total / suma / recuento de los registros hijos                          | escritura o lectura | nunca                | "Suma de (cantidad × precio unitario) de todas las líneas"                  |
-| Derivado de otros campos del propio registro                            | lectura         | nunca                    | "El nombre completo es nombre + apellidos"; "la edad se deriva de la fecha de nacimiento" |
+| Derivado de otros campos del propio registro                            | lectura         | nunca                    | "El nombre completo es nombre + apellidos"                                   |
 | Copia (snapshot) de datos de otra entidad en el momento del alta        | escritura       | nunca                    | "Al crear se copian el nombre y apellidos actuales del destinatario"        |
 | Valor fijado por el sistema que ciertos roles pueden forzar             | escritura       | [ROL]                    | "0 por defecto; el administrador puede indicar un descuento distinto"       |

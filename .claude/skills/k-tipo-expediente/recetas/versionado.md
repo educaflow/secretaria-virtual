@@ -21,7 +21,7 @@ Se copia el árbol entero (raíz y **una subcarpeta por fase**) salvo lo generad
 
 ```bash
 # Rutas de las carpetas de versión, relativas a src/main/java/com/educaflow/tramites,
-# tal cual están (o van a estar) en el árbol. Ajusta ambas al caso concreto.
+# tal cual están (o van a estar) en el árbol.
 ORIGEN=agrupacion/mi_tramite/actual/v1
 DESTINO=agrupacion/mi_tramite/futuro/v2
 
@@ -32,7 +32,6 @@ find "$DESTINO" -name 'i18n_*.csv' -delete   # también los de las carpetas de f
 rm -f "$DESTINO/estados.png"
 ```
 
-- ✅ `ORIGEN=mi_tramite/v1`, `DESTINO=mi_tramite/v2` (hermanas), o las subcarpetas distintas del script.
 - ❌ `cd <tramite> && cp -r v1 v2`: da por hecho que la versión cuelga del trámite y que la nueva es hermana.
 
 **MUST NOT** dejar copiados `i18n_es.csv`/`i18n_ca.csv` (**incluidas las de fase**; → `SKILL.md` §"1.3 Contenido de la carpeta del tipo"), `estados.png`, locks (`.~lock.*#`) ni otro resto temporal.

@@ -17,7 +17,7 @@ Lo lee el **descomponedor** (README §2.1): convierte el diseño en tareas atóm
    | `subsystem/foo/service/BarService.java` | Crear | k-sistemas, k-secure-coding | Interfaz del servicio |
    | `src/main/java/com/educaflow/secretariavirtual/menus/menus.xml` | Modificar | k-vistas (menus.md) | Añadir menú |
 
-   Sin esa tabla → no respondas `ESCRITO: implementation/`: indica el problema (el motor lo trata como STOP).
+   Sin esa tabla → no respondas `ESCRITO: implementation/`: responde `DESIGN-ERROR: falta la tabla de ficheros a crear o modificar` (→ `../prompts/descomponedor.md`).
 3. Las rutas tipo `subsystem/foo/domains/Bar.xml` se resuelven contra `src/main/java/com/educaflow/`; las que empiezan por `src/main/...` se usan tal cual.
 
 ---
@@ -30,7 +30,7 @@ Cada fila de la tabla genera **una tarea**, salvo los ficheros **fuertemente aco
 - ❌ NO AGRUPAR: `Bar.xml` (dominio) con `BarController.java` (capas distintas).
 - ❌ NO AGRUPAR: dos vistas distintas (`Bar-Todos.xml` y `Bar-MiCentro.xml`) que el diseño describe por separado.
 
-**LIMIT**: una tarea agrupa como mucho los ficheros de **un único componente lógico** (un servicio con su impl/DTO/auxiliares, o un dominio con su enum embebido). Si dudas, **NO agrupes**.
+Una tarea **MUST NOT** agrupar ficheros de más de **un componente lógico** (un servicio con su impl/DTO/auxiliares, o un dominio con su enum embebido). Si dudas, **NO agrupes**.
 
 Numera las tareas `01`, `02`, … **colocando cada tarea después de aquellas de las que depende**, empezando por las independientes, según las dependencias reales del diseño (qué clase usa a cuál).
 Fallback por capas, solo sin más información:
@@ -47,7 +47,7 @@ Fallback por capas, solo sin más información:
 **Dependencias cruzadas — no bloquean.** Si varias tareas se dependen mutuamente:
 
 - **MUST NOT** detenerte, bloquear ni reportar el ciclo como error; **MUST NOT** fusionar tareas solo para romperlo.
-- Elige un orden razonable (el de capas sirve) y **continúa**: cada tarea se implementa con **su propio** `<texto del prompt>`, y la compilación final (`./gradlew clean build`, `SKILL.md` §10) verifica que las piezas encajan.
+- Elige un orden razonable (el de capas sirve) y **continúa**: cada tarea se implementa con **su propio** `<texto del prompt>`, y la compilación final (`build.md` §1, `SKILL.md` §10) verifica que las piezas encajan.
 
 ---
 
@@ -123,7 +123,6 @@ template: <valor copiado del design.md>
 - [ ] [Tarea 02](task_02.md)
 ```
 
-- Un enlace por cada `task_NN.md` creado, en orden, con checkbox **sin marcar** `- [ ]`; texto `Tarea NN`, destino `task_NN.md`.
 - `template:` verbatim del `design.md`, igual que en §4.
 - **MUST NOT** marcar ningún checkbox al crear el índice: los marca el implementador (`implementation.md` §6).
 - ✅ CORRECTO: `- [ ] [Tarea 01](task_01.md)`.
@@ -142,7 +141,7 @@ template: <valor copiado del design.md>
 
 ## 7. Checklist del descomponedor
 
-Antes de devolver el token, **MUST** recorrer este checklist; si algo falla, corrige y repite (**LIMIT** → `../prompts/descomponedor.md`).
+Antes de devolver el token, **MUST** recorrer este checklist; si algo falla, corrige y repite (**LIMIT** → `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes» (regla 6)).
 
 - [ ] `design.md` leído íntegro y tabla localizada (§1).
 - [ ] Cada fichero de la tabla en **exactamente una** tarea, agrupando solo los acoplados (§2).

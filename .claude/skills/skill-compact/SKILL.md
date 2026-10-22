@@ -12,7 +12,7 @@ Eres un compactador de skills: conviertes un skill largo en el mismo skill con m
 ## User Input
 
 ```text
-
+$ARGUMENTS
 ```
 
 You **MUST** consider the user input before proceeding (if not empty). Argumentos:
@@ -34,11 +34,12 @@ You **MUST** consider the user input before proceeding (if not empty). Argumento
 
 **STOP conditions**:
 
-- La ruta no contiene `SKILL.md` → **ERROR** (§3).
-- El skill tiene cambios sin commitear en git → **STOP** (§3).
-- `DUDA` del inventario que §2.5 no resuelve → **STOP** (§2.5).
+- La ruta no contiene `SKILL.md` → `ERROR: <ruta> no contiene SKILL.md` (§3).
+- El skill tiene cambios sin commitear en git → `BLOCKED: cambios sin commitear en <ruta>` (§3).
+- `DUDA` del inventario que §2.5 no resuelve → `BLOCKED: <n> DUDA sin resolver` (§2.5).
 - Fichero nuevo no marcado por el usuario en la Fase 1b → no se crea (§4b).
-- `PERDIDA` tras 3 rondas de la Fase 3 → **STOP** (§6).
+- `PERDIDA` tras 3 rondas de la Fase 3 → `STOP-LIMIT: 3 rondas — <reglas PERDIDA>` (§6).
+- Modo subagente → `agent_docs/sdd-workflow.md` §«Modo subagente». La pregunta de la Fase 1b se devuelve como `BLOCKED` con un candidato por opción.
 
 ---
 
@@ -81,7 +82,7 @@ No es regla: la explicación de por qué existe, la teoría general, la repetici
 2. **Regla repetida dentro del mismo fichero** (en la prosa, en el ejemplo, en el checklist y en una nota): una vez, donde se aplica; el checklist la cita en una línea.
 3. **Motivos**: **LIMIT** una frase por regla. Un motivo de un párrafo se queda en su primera frase.
 4. **Teoría general** que el modelo ya sabe (qué es JPA, cómo funciona una transacción, qué es un ADR): fuera.
-5. **Prosa enumerable** → receta (`[[k-skill]]` §6.1), que siempre es más corta.
+5. **Prosa enumerable** → receta (`[[k-skill]]` `estilo.md` §6.1), que siempre es más corta.
 6. **Ejemplos ✅/❌**: **LIMIT** 1 ✅ y 2 ❌ por regla; se conservan los que muestran un fallo distinto, no variaciones del mismo.
 7. **Marcadores** `MUST`/`CRITICAL` sobre instrucciones no bloqueantes: se quita el marcador, se queda la instrucción.
 8. **Introducciones y transiciones** («como se ha visto», «es importante recordar», «a continuación»): fuera.
@@ -103,7 +104,7 @@ Las resuelves tú, sin preguntar, cuando encajan en una de estas, y las anotas a
 - **Consecuencia** de una regla ya inventariada: fuera.
 - **Repetida con otro skill**: el dueño es el skill cuyo tema es; aquí queda el puntero.
 
-Lo que no encaja en ninguna → **STOP** y pregunta al usuario antes de recortar.
+Lo que no encaja en ninguna → `BLOCKED: <duda>` y pregunta al usuario antes de recortar.
 
 ### 2.6 Candidatos a fichero aparte
 
@@ -135,8 +136,8 @@ Reglas de la extracción:
 
 ## 3. Fase 0 — Medir
 
-1. Comprueba que la ruta tiene `SKILL.md`; si no, **ERROR**.
-2. Comprueba con `git status --porcelain -- <ruta>` que no hay cambios sin commitear; si los hay, **STOP** y pide al usuario que los commitee o descarte: el informe es el `git diff` y necesita un punto de partida limpio.
+1. Comprueba que la ruta tiene `SKILL.md`; si no, `ERROR`.
+2. Comprueba con `git status --porcelain -- <ruta>` que no hay cambios sin commitear; si los hay, `BLOCKED` y pide al usuario que los commitee o descarte: el informe es el `git diff` y necesita un punto de partida limpio.
 3. Lista todos los `.md` del skill, mídelos (§2.4) y guarda la tabla como cabecera de `informe.md`:
 
 ```
@@ -178,7 +179,7 @@ Lanza **exactamente 1 subagente** con todos los ficheros del skill, la definici�
 
 ## 6. Fase 3 — Verificar
 
-1. Lanza **exactamente 1 subagente** con `inventario.md` y los ficheros compactados. Por cada regla devuelve una línea:
+1. Lanza **exactamente 1 subagente** verificador con `inventario.md` y los ficheros compactados; su prompt, como el del corrector del punto 2, empieza por «Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».». Por cada regla devuelve una línea:
 
 ```
 R-servicios-007: OK servicios.md L140
@@ -188,7 +189,7 @@ R-validaciones-003: PERDIDA
 
    Y, aparte, `PUNTEROS ROTOS: <fichero> L<línea> → <destino que no existe>` para cada «→ fichero §sección» que no resuelva, o para cada puntero a un fichero de la Fase 1b sin «cárgalo cuando…».
 2. Cada `PERDIDA` y cada puntero roto los corrige un subagente corrector en el fichero dueño (reinserta la regla en una frase, arregla el puntero). Vuelve a 1.
-3. **LIMIT**: 3 rondas. Si tras la 3ª queda alguna `PERDIDA` → **STOP**: deja el skill como está en disco y lista las reglas al usuario.
+3. **LIMIT**: 3 rondas. Si tras la 3ª queda alguna `PERDIDA` → `STOP-LIMIT`: deja el skill como está en disco y lista las reglas al usuario.
 
 ---
 

@@ -1,6 +1,6 @@
 # Receta: el usuario presenta un documento (acaba en el registro de entrada)
 
-El camino de las dos **fases comunes** `ENTRADA` y `VERIFICACION` (→ `SKILL.md` §"1.2 Fases"): los datos tecleados se convierten en PDF, se firma, se presenta, queda **asentado en el registro de entrada** con su resguardo y se verifica.
+El camino de las dos **fases comunes** `ENTRADA` y `VERIFICACION` (→ `SKILL.md` §"1.2 Fases"), de los datos tecleados al documento **asentado en el registro de entrada** y verificado.
 Ejemplos con el trámite inventado `MiTramite` (`SKILL.md`); uno real: las carpetas `entrada/` y `verificacion/` de cualquier tipo bajo `src/main/java/com/educaflow/tramites/`.
 
 El registro de entrada asienta el documento **firmado por el usuario** (`RegistroEntrada.documentoOriginalFirmado`): la presentación telemática pasa **siempre** por la firma de `recetas/firma-usuario.md`, aunque el trámite «no la necesite» (servidor o AutoFirma según el certificado); en papel se asienta la solicitud firmada a mano y escaneada (`recetas/presentacion-papel.md`).
@@ -199,7 +199,7 @@ public void triggerDelete(MiTramiteV1 exp, MiTramiteV1 original, EventContext ev
 }
 ```
 
-- Genera el PDF (`acciones-evento.md` §6.1) y decide por `original.getPresentadoEnPapel()`.
+- Generar el PDF → `acciones-evento.md` §6.1.
 - Telemáticamente **MUST NOT** crear aquí el registro ni registrar `pdfSolicitud`: el asiento lleva el documento firmado, y aún no está firmado ni visto.
 - Telemáticamente **MUST** vaciar `pdfSolicitudFirmada`: tras `BACK` o subsanación el firmado anterior ya no vale (`FirmaPdf` lo rechazaría contra el nuevo original).
 - En papel **MUST NOT** vaciarlo: es el escaneado que se registra; en papel se registra aquí mismo (`recetas/presentacion-papel.md`).
@@ -264,7 +264,7 @@ public void triggerBack(MiTramiteV1 exp, MiTramiteV1 original, EventContext even
 3. **Transición** con el `States` del tipo: el código común no puede nombrar los estados de cada tipo.
 4. `Preconditions.checkState(...)` en línea (**MUST NOT** extraerse a una función: no dice más que el código): `PRESENTAR` es solo del telemático → `perfiles.md` §"3. Qué implica al escribir el tipo".
 5. `triggerBack` decide con `RegistroEntradaSalidaHelper.estaEn`, no con `switch` → `phaseeventmanager.md` §"5. Patrones de transición".
-6. Los helpers se inyectan con `@Inject` de campo; `estaEn` y `actualizarFechaHoraPdf*Firmada` son estáticos.
+6. Los helpers se inyectan con `@Inject` de campo.
 
 Restricciones de `createRegistroEntrada` (uno por evento, PDF no nulo, anexos con `fileName`) → `phaseeventmanager.md` §"3. API de `EventContext`". No hay `BusinessException` que capturar: sus fallos son de programación, no del usuario.
 
@@ -360,7 +360,6 @@ public void triggerVerificar(MiTramiteV1 exp, MiTramiteV1 original, EventContext
 
 - `notificarSubsanacion(expediente, textoSubsanacion)` avisa a `personaSolicitante` por correo y SMS.
 - Con `SUBSANAR`, `resultadoVerificacion` y `textoSubsanacion` **se conservan** (los enseña `-expedienteresoluble.subsanacion` en `ENTRADA`) hasta que `registroEntradaSolicitud` los vacía al volver a presentar (§1.1).
-- Con `CORRECTO` se vacía el texto que hubiera quedado tecleado.
 - El `switch` **MUST** quedarse en cada tipo: el destino de `CORRECTO` es un estado de su fase propia (§5.3 punto 3).
 - Guardas, fecha y autor de la verificación → `SKILL.md` §"1.6 Qué hace el motor por ti".
 

@@ -7,7 +7,7 @@ La **fuente de verdad** es `design.md`: si un test no cuadra, se corrige el **te
 
 ### 7.1 Comprobaciones del `verificador-test-unitarios`
 
-**MUST NOT** haber en `test-unit-desc.md` clases, métodos ni reglas que no estén en el diseño (cualquier elemento inventado → `BLOCKING`):
+**MUST NOT** haber en `test-unit-desc.md` clases, métodos ni reglas que no estén en el diseño:
 - **Clase:** cada `## Clase: <FQN>` es una clase que el diseño crea o modifica (inventario de `design.md`); si no → `BLOCKING`.
 - **Método:** cada `### Método: <firma>` existe en esa clase según el diseño (nombre y, si el diseño la fija, firma compatible); inexistente o de otra clase → `BLOCKING`.
 - **Regla:** cada `Verifica: V-…/R-…/CC-…` es una regla que el diseño define para ese método/clase; inventada o mal asignada → `IMPORTANT`.
@@ -20,5 +20,4 @@ Además:
 ### 7.2 Tarea del `corrector-test-unitarios`
 
 - Aplica **en sitio** sobre `design/test-unit-desc.md` cada incoherencia (eliminar/reasignar la clase/método/regla inexistente, corregir la cobertura, mover la `U-` a excluidas…), ajustándose a la plantilla §5.
-- **MUST NOT** modificar `design.md` ni ningún otro fichero del diseño.
 - **MUST NOT** introducir clases/métodos/reglas que no estén en el diseño.

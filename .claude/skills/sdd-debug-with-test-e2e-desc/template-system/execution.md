@@ -66,4 +66,4 @@ UI: toast rojo "No se pudo abrir el grupo: …". URL: #/ds/...Grupo.../edit. Con
 - ❌ INCORRECTO: `El test ha pasado` (token no exacto), `FAIL` sin `=== FALLO ===`.
 - ❌ INCORRECTO: reportar el fallo sin haber recogido snapshot/consola/requests.
 
-**MUST NOT** usar `AskUserQuestion` → `README.md` §2 "Común a los tres".
+Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».

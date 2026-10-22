@@ -8,9 +8,9 @@ Lo lee el **descomponedor** (README §2.1): convierte el diseño en tareas atóm
 
 ## 1. Leer el `design.md` íntegro
 
-1. Lee **todo** el `design.md`: la tabla dice **qué** ficheros; «Piezas», «Estrategia de verificación» y «Pasos», **cómo** y **en qué orden**.
+1. Lee **todo** el `design.md` (cabecera, tabla, «Piezas», «Estrategia de verificación», «Pasos»).
 2. Cabecera `**Ubicación del código:**`: carpetas contra las que se resuelven las rutas relativas (prefijo `src/main/java/com/educaflow/`); las rutas que ya empiezan por `src/` se usan tal cual.
-3. Localiza la tabla **«Ficheros a crear o modificar»** (`| Fichero | Acción | Skill | Descripción |`); si no existe → indica el problema en la respuesta (STOP).
+3. Localiza la tabla **«Ficheros a crear o modificar»** (`| Fichero | Acción | Skill | Descripción |`); si no existe → responde `DESIGN-ERROR: falta la tabla «Ficheros a crear o modificar»` (→ `../prompts/descomponedor.md`).
 4. Lee `design/test-unit-desc.md` → qué tareas de test salen: `tests-code.md` §2.
 5. `## 7. Pasos` del `design.md` es el **orden** de las tareas: **MUST** respetarlo; solo lo ajustas si una dependencia real lo obliga, y lo anotas en la respuesta.
 
@@ -103,21 +103,21 @@ template: <valor copiado del design.md>
 - [ ] [Tarea 02](task_02.md)
 ```
 
-- Un enlace por tarea, en orden, con checkbox **sin marcar** (lo marca el implementador).
-- Si existe `design/test-e2e-desc.md`, **cópialo literalmente** a `implementation/test-e2e-desc.md`: es contrato fijo, **MUST NOT** modificarlo.
+- Un enlace por tarea, en orden, con checkbox **sin marcar**.
+- Si existe `design/test-e2e-desc.md`, **cópialo literalmente** a `implementation/test-e2e-desc.md`; **MUST NOT** modificarlo.
 
 ---
 
 ## 6. Token de salida
 
-- Formato de respuesta (`ESCRITO: implementation/`, `=== TAREAS ===`, `task_NN.md | {título} | {ficheros que cubre}`, sin pegar el contenido) → `SKILL.md` §"7. Fase 2 — Descomponer".
+- Formato de respuesta (`ESCRITO: implementation/`, `=== TAREAS ===`, `task_NN.md | {título} | {ficheros que cubre}`, sin pegar el contenido) → `../prompts/descomponedor.md`.
 - En el título de una tarea de test añade `(TDD red)` y en el de su pieza `(TDD green de task_MM)`.
 
 ---
 
 ## 7. Checklist del descomponedor
 
-**LIMIT** de autocorrección → `../prompts/descomponedor.md`.
+**LIMIT** de autocorrección → `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes» (regla 6).
 
 - [ ] ¿Se leyó el `design.md` íntegro (cabecera, tabla, Piezas, Estrategia de verificación, Pasos) y `test-unit-desc.md`?
 - [ ] ¿Cada fichero de la tabla está en **exactamente una** tarea?

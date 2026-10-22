@@ -23,11 +23,11 @@ Referencia de nombres reales (pantallas, botones, campos, mensajes): el propio d
   **MUST NOT** rellenarse un hueco dejado por un test retirado: el bloque de esta iniciativa arranca por encima de **todos** los existentes y es contiguo.
 
   - ✅ CORRECTO: la carpeta tiene `t-001…t-026`; la iniciativa describe 4 tests → `T-027`…`T-030`.
-  - ❌ INCORRECTO: numerar `T-001`… sobre una carpeta poblada.
+  - ❌ INCORRECTO: numerar `T-001`… sobre una carpeta poblada (choca con los `t-NNN` ya persistidos).
 - Cabecera de cada test: `Origen ESC` (lista de `ESC-NNN` que materializa, **mínimo 1**), `Verifica` (lista de `V-`/`R-`/`U-` que ejerce, o `—`), `Pantalla principal` (un `screen-*.md` que exista) y `Tipo` (`happy` | `error` | `UI`).
   Cada `V-`/`R-`/`U-` de `Verifica` existe en el diseño.
   - ✅ CORRECTO `Origen ESC`: `ESC-001`, `ESC-002, ESC-005`
-  - ❌ INCORRECTO: `ESC-1` (sin 3 dígitos), `Escenario 1` (sin prefijo), celda vacía en `Origen ESC` (mínimo 1 ID)
+  - ❌ INCORRECTO: `ESC-1` (sin 3 dígitos), `Escenario 1` (sin prefijo)
 - **Cobertura mínima obligatoria**: cada `ESC-NNN` del spec aparece como `Origen ESC` en **al menos un test**; un escenario con ramas condicionales da **un test por rama**.
 - Pasos en lenguaje de negocio con `Dado`/`Cuando`/`Y`/`Entonces` (o `Given`/`When`/`And`/`Then`), con nombres reales de pantallas (entrecomillados), botones, campos y mensajes que existan en el `screen-*.md` / `entity-*.md` correspondiente (no inventados). **MUST NOT** selectores CSS ni comandos `playwright-cli`: la traducción la hace `/sdd-debug-with-test-e2e-desc`.
 - Cada test es **autosuficiente e independiente**: empieza por el login del actor, prepara sus propios datos, realiza la acción y verifica la respuesta. El único estado previo admisible es el de «Estado inicial de la base de datos».

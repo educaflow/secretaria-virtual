@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Validación mecánica de los artefactos XML de un diseño contra los XSD de Axelor (AOP).
 # Es el hook de validación determinista de esta plantilla: lo ejecuta el **subagente
-# verificador** con `Bash` en la fase de verificación (`sdd-designer` SKILL.md §10),
+# verificador** con `Bash` en la fase de verificación (`sdd-designer` SKILL.md §11),
 # tal como prescribe `validacion.md` §1. El motor `sdd-designer` **NUNCA** lo ejecuta:
 # solo conoce el `README.md` de la plantilla, y son los subagentes quienes descubren
 # este script leyéndolo. Es la fuente de verdad de la validación XML; `validacion.md` §1

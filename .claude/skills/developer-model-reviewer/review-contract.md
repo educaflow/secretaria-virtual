@@ -17,9 +17,9 @@ Formas que adopta hoy en el proyecto, a título orientativo:
 **MUST NOT** entrar ni corregirse:
 
 - Las clases generadas (`build/src-gen/**`): son un artefacto derivado. Ni el revisor las revisa ni el corrector las toca.
-- Código Java/Kotlin escrito a mano → **STOP** y remite a `/developer-code-reviewer`.
-- Vistas (`**/views/*.xml`, `menus.xml`) → **STOP** y remite a `/developer-view-reviewer`.
-- Cualquier otro artefacto (properties, `data-init`, recursos): no hay revisor para ese tipo de fichero → **STOP** y dilo, sin remitir a ningún skill.
+- Código Java/Kotlin escrito a mano → `ERROR: <fuera de alcance>` y remite a `/developer-code-reviewer`.
+- Vistas (`**/views/*.xml`, `menus.xml`) → `ERROR: <fuera de alcance>` y remite a `/developer-view-reviewer`.
+- Cualquier otro artefacto (properties, `data-init`, recursos): no hay revisor para ese tipo de fichero → `ERROR: <sin revisor para este fichero>`, sin remitir a ningún skill.
 
 ## Skills obligatorios
 

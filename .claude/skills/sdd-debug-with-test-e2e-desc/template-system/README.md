@@ -15,7 +15,7 @@ Lo leen los tres subagentes, cada uno con su tarea (§2), y el **motor** lee de 
 | `README.md` | **Esta guía/índice**: contrato fijo, estructura de entrada/salida, gestión de la app y principios comunes a todos los roles. | Todos los subagentes y el **motor** (la sección «Gestión de la app»). |
 | `decomposition.md` | **Cómo descomponer `test-e2e-desc.md`** en un fichero por test: la cabecera común que hace autocontenido a cada uno, las plantillas exactas de `t-NNN-<slug>.desc.md` y del índice `tests-e2e-desc.md`, la numeración y el checklist. | El **descomponedor** (§2.1). |
 | `execution.md` | **Cómo ejecutar un test** contra la app: skill de pilotaje, URL base, cómo interpretar los pasos, errores recurrentes a evitar, equivalencia semántica de mensajes, qué recoger al fallar y el formato `SUCCESS`/`FAIL`. | El **ejecutor** (§2.2). |
-| `correction.md` | **Cómo corregir el código** para que un test pase: localizar la causa, decidir y cargar los skills de dominio, delegar en `developer-code-implementer`, qué **MUST NOT** tocarse (error de **diseño** vs recurso del **entorno**) y el formato `CORREGIDO`/`DESIGN-ERROR`/`BLOQUEADO`. | El **corrector** (§2.3). |
+| `correction.md` | **Cómo corregir el código** para que un test pase: localizar la causa, decidir y cargar los skills de dominio, delegar en `developer-code-implementer`, qué **MUST NOT** tocarse (error de **diseño** vs recurso del **entorno**) el formato `CORREGIDO`/`DESIGN-ERROR`/`BLOCKED`/`STOP-LIMIT` y la traducción de los estados de `developer-code-implementer`. | El **corrector** (§2.3). |
 
 ---
 
@@ -23,17 +23,25 @@ Lo leen los tres subagentes, cada uno con su tarea (§2), y el **motor** lee de 
 
 Todos reciben este `README.md` más **su** entrada propia, y cada uno lee un subconjunto distinto de los ficheros de esta carpeta.
 
-> **Común a los tres:**
-> - **MUST** leer este `README.md` y seguir desde él solo a los ficheros que su tarea necesite.
+> **Común a los tres:** Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes». Además:
+> - seguir desde este `README.md` solo a los ficheros que su tarea necesite;
 > - **MUST NOT** copiar ningún bloque explicativo de la plantilla (este README incluido) a los ficheros de salida.
-> - **MUST NOT** usar `AskUserQuestion`: el bloqueo se reporta con el token de su rol y el motor lleva la decisión al usuario.
-> - **MUST NOT** pegar en la respuesta contenido que ya está en disco.
 
 | Rol | Qué hace | Entrada propia | Lee de esta plantilla | Resultado |
 |---|---|---|---|---|
 | **descomponedor** (§2.1) | **Lee `test-e2e-desc.md` y escribe los ficheros de test** | la ruta del `test-e2e-desc.md` | `decomposition.md` | `{iniciativa}/test-e2e-desc/` con el índice y un fichero por test |
 | **ejecutor** (§2.2) | **Pilota un test** en el navegador | la ruta de **un** `t-NNN-<slug>.desc.md` | `execution.md` | `SUCCESS {id}` o `FAIL {id}` + `=== FALLO ===` (no toca código) |
-| **corrector** (§2.3) | **Corrige el código** ante un `FAIL` | la ruta del test + el problema + el log de la app | `correction.md` | el árbol corregido en `src/main/...` + `CORREGIDO`/`DESIGN-ERROR`/`BLOQUEADO` |
+| **corrector** (§2.3) | **Corrige el código** ante un `FAIL` | la ruta del test + el problema + el log de la app | `correction.md` | el árbol corregido en `src/main/...` + `CORREGIDO`/`DESIGN-ERROR`/`BLOCKED`/`STOP-LIMIT` |
+
+### Perfil del rol
+
+Cada prompt del motor pide al subagente que asuma este perfil:
+
+| Rol | Perfil |
+|---|---|
+| **descomponedor** | experto en testing E2E de la secretaría virtual (Axelor) |
+| **ejecutor** | ejecutor de un único test E2E de la secretaría virtual (Axelor) |
+| **corrector** | experto arquitecto en Java/Kotlin y el framework Axelor |
 
 ### 2.1 descomponedor — lee `test-e2e-desc.md` y escribe los ficheros de test
 
@@ -53,7 +61,7 @@ Todos reciben este `README.md` más **su** entrada propia, y cada uno lee un sub
 **Tarea:** dado un test que falla, su bloque `=== FALLO ===` y el extracto del log de la app, analizar la causa, cargar los skills necesarios y corregir el código Java para que el test pase (→ `correction.md`).
 
 - Qué skills cargar antes de corregir y cómo delegar en `developer-code-implementer` → `correction.md` §2 y §3.
-- Qué **MUST NOT** tocar (`test-e2e-desc.md`, `test-e2e-desc/`, XML/contrato del diseño → `DESIGN-ERROR`; recurso del entorno → `BLOQUEADO`) → `correction.md` §4.
+- Qué **MUST NOT** tocar (`test-e2e-desc.md`, `test-e2e-desc/`, XML/contrato del diseño → `DESIGN-ERROR`; recurso del entorno → `BLOCKED`) → `correction.md` §4.
 
 ---
 
@@ -122,7 +130,7 @@ curl -s -o /dev/null -w "%{http_code}" "http://localhost:${APP_PORT:-8080}"
 **CRITICAL:** con una instancia previa en `<APP_PORT>`, Tomcat falla el bind en silencio (el proceso loga «Running at…» pero nunca da `200`).
 
 1. Ejecuta **tal cual** el bloque «Parar la app» de [`agent_docs/deploy.md`](../../../../agent_docs/deploy.md#parar-la-app): mata **solo** el PID que escucha en `<APP_PORT>`, y solo si es del usuario actual y de este worktree; espera a que el puerto quede libre.
-2. Si el puerto lo ocupa otra cosa (contenedor `/build`, otro worktree, otro usuario, otro programa), el bloque no la toca y lo dice: el motor hace **STOP** e informa. **MUST NOT** buscar otra forma de liberarlo.
+2. Si el puerto lo ocupa otra cosa (contenedor `/build`, otro worktree, otro usuario, otro programa), el bloque no la toca y lo dice: el motor devuelve `BLOCKED: puerto <APP_PORT> ocupado por <proceso>` (→ `SKILL.md` STOP conditions). **MUST NOT** buscar otra forma de liberarlo.
 3. **MUST NOT** matar por nombre o línea de comandos (`pkill -f`, `killall`, `kill $(pgrep …)`) ni con `fuser -k`/`lsof … | xargs kill` a pelo: alcanzan procesos del contenedor `/build`, de otros worktrees y el propio shell.
 4. El contenedor Docker `secretaria-virtual-dev` **NO** ocupa `<APP_PORT>` del host (ahí solo hay instancias de `./run.sh`). **MUST NOT** parar ni matar procesos del contenedor.
 
@@ -136,7 +144,7 @@ Usa **siempre** `./run.sh`. **MUST NOT** `gradlew run` a mano ni `--debug-jvm` (
   ```
   **MUST NOT** añadir `&`/`nohup`: morirían al cerrarse el job; `run_in_background` mantiene la tarea viva entre subagentes.
 - **Sondea** hasta `200` repitiendo el `curl` con `Monitor`/reintentos, **LIMIT** ~420 s por ventana, varias ventanas si hace falta (el `clean build` tarda minutos). Verifica también `lsof -p <pid> -a -iTCP -sTCP:LISTEN` o `ss -ltn | grep ":${APP_PORT:-8080} "`.
-- Si tras el sondeo no da `200` → **STOP** y `AskUserQuestion`.
+- Si tras el sondeo no da `200` → el motor devuelve `BLOCKED: la app no responde 200 — <ruta del log>` y `AskUserQuestion`.
 
 ### 4.4 Parar
 

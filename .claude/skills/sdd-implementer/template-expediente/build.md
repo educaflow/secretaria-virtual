@@ -16,7 +16,7 @@ El verificador-build **MUST** compilar con:
 
 Compila, genera (`States`, entidades y `Repository`, vistas preprocesadas, `documentospdf`, `i18n_*.csv`, data-init), ejecuta **todos** los tests (incluidos `com/educaflow/tiposexpedientes` y `com/educaflow/views`) y regenera `estados.png`: el fallo de **cualquiera** de esos pasos es un fallo del build.
 
-- **MUST NOT** usarse `./gradlew run` ni `--debug-jvm`.
+- `gradlew run` / `--debug-jvm` → `CLAUDE.md` §«Script del proyecto».
 - **MUST NOT** lanzarse `./run.sh` en este rol: arranca el servidor y bloquea.
 - Quién lo ejecuta → `SKILL.md` §2.2.
 
@@ -40,9 +40,9 @@ Failed to create parent directory '…/build/…'
 
 ## 2. Criterio de éxito
 
-- **Éxito** = `BUILD SUCCESSFUL` (incluye los tests de `src/test/java/com/educaflow/tiposexpedientes/` y de `src/test/java/com/educaflow/views/`) **Y** sin warning de Error Prone en `src/` (§2.1) **Y** `build-conformidad.md` sin hallazgos → responde exactamente `OK-COMPILA`.
-- **Fallo** = error de compilación, warning de Error Prone en `src/`, test que falla o hallazgo de `build-conformidad.md` → JSONL de §3.
-- **Bloqueo** = el build no se puede ni ejecutar por el entorno (falta una herramienta, no hay red, la BD no responde) → `BLOCKED:` según `SKILL.md` §10; **MUST NOT** inventarse un JSONL.
+- **Éxito** = `BUILD SUCCESSFUL` **Y** sin warning de Error Prone en `src/` (§2.1) **Y** `build-conformidad.md` sin hallazgos → responde exactamente `OK-COMPILA`.
+- **Fallo** = error de compilación, warning de Error Prone en `src/`, test que falla, `cpdCheck` con duplicados, `crapCheck` por encima del umbral o hallazgo de `build-conformidad.md` → JSONL de §3.
+- **Bloqueo** = el build no se puede ni ejecutar por el entorno (falta una herramienta, no hay red, la BD no responde) → `BLOCKED:` según `../prompts/verificador-build.md`; **MUST NOT** inventarse un JSONL.
 
 **CRITICAL** — **MUST NOT** darse el build por bueno si falla algún test de `tiposexpedientes` → `tests-existentes.md` §2.
 
@@ -61,12 +61,16 @@ Solo analiza Java: en el `.kt` no se buscan.
 
 ## 3. Formato de reporte de errores (verificador-build)
 
-Formato y campos del JSONL (`id`, `tipo`, `fichero`, `ubicacion`, `tarea`, `mensaje`, `correccion`; una línea por error, sin texto fuera) → `SKILL.md` §10.
+Formato y campos del JSONL (`id`, `tipo`, `fichero`, `ubicacion`, `tarea`, `mensaje`, `correccion`; una línea por error, sin texto fuera) → `../prompts/verificador-build.md`.
 Valores de `tipo` en este artefacto:
 
 - `COMPILE` — error del compilador o de una tarea de generación del build.
 - `WARNING` — aviso de Error Prone (§2.1).
 - `TEST` — test que falla.
+- `QUALITY` — `cpdCheck` con duplicados o `crapCheck` por encima de `crapUmbral` (los dos cuelgan de `check`). Una línea por duplicado o por método, con lo que el corrector necesita para cambiar el código:
+  - CPD: `fichero` y `ubicacion` = un fragmento (`ruta`, `líneas a-b`); `mensaje` = la otra ruta y líneas del duplicado, sacadas de la salida del build o de `build/reports/cpd/cpd.md`.
+  - CRAP: `fichero` y `ubicacion` = el método (`ruta`, `línea`, nombre); `mensaje` = su CRAP, su CC y su cobertura, de la salida del build o de `build/reports/crap/crap.csv`.
+  - CPD no cuenta lo repetido entre versiones (`vN`) del mismo trámite.
 - `CONFORMANCE` — superficie o inventario no declarados (`build-conformidad.md`).
 
 `tarea` es la `task_NN.md` de `implementation/` de la que probablemente proviene.
@@ -77,7 +81,7 @@ Valores de `tipo` en este artefacto:
 > {"id":"E-001","tipo":"TEST","fichero":"src/main/java/com/educaflow/tramites/solicitud_de_ejemplo/v1/revision/PhaseEventManagerImpl.java","ubicacion":"PhaseEventManagerTest [E3]","tarea":"task_07.md","mensaje":"[E3] Falta el método onEnterPendiente anotado con @OnEnterState","correccion":"Añadir onEnterPendiente(SolicitudDeEjemploV1, EventContext) anotado @OnEnterState, con cuerpo vacío, según la lista de onEnter de design.md seccion 9."}
 > ```
 
-- ❌ INCORRECTO: `BUILD FAILED, hay 3 errores` (prosa); `OK-COMPILA` con un test de `tiposexpedientes` fallando.
+- ❌ INCORRECTO: `BUILD FAILED, hay 3 errores` (prosa, no JSONL).
 
 ---
 

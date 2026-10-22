@@ -2,7 +2,7 @@
 
 Las §N citadas sin fichero son de `design-contract.md`, salvo las de los apartados que este fichero contiene.
 
-**MUST NOT** devolver `ESCRITO:` si queda algún punto sin cumplir. **LIMIT**: 3 iteraciones de autocorrección.
+**MUST NOT** devolver `ESCRITO:` si queda algún punto sin cumplir (**LIMIT** de autocorrección → `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes»).
 
 - [ ] ¿La cabecera tiene `type: design`, `template:` copiado verbatim, `**Ubicación del código:**` con todas las carpetas y `**Carpeta de tests E2E:**` elegida por la regla de §2?
 - [ ] ¿Están las 10 secciones de §3, en orden, ninguna vacía sin su `*(no aplica — motivo)*`?

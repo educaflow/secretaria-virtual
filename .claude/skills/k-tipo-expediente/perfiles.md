@@ -30,4 +30,3 @@ presentadoEnPapel == false  ⟺  actúa el CREADOR     (presenta el expediente t
 
 - ✅ CORRECTO: `initialEventContext.updateState(Boolean.TRUE.equals(expediente.getPresentadoEnPapel()) ? States.Entrada.PENDIENTE_DOCUMENTO_ESCANEADO : States.Entrada.ENTRADA_DATOS)`
 - ❌ INCORRECTO: `initialEventContext.getProfile()` (no existe)
-- ❌ INCORRECTO: tratar `AFECTADO` o `COLABORADOR` como si decidieran algo del alta (no son especiales)

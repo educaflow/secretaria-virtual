@@ -2,8 +2,6 @@
 
 Cómo materializar **una** `task_NN.md` según su naturaleza: lo lee el **implementador** (README §2.2) y el **corrector-build** (README §2.4), para saber qué puede tocar.
 
-> Tarea de **tests** unitarios → `tests-code.md`.
-
 ---
 
 ## 1. Principio: no regenerar los XML materializados — copiarlos literalmente
@@ -32,11 +30,11 @@ Motivo: regenerarlos pierde correcciones manuales e introduce divergencias silen
 
 ## 4. Los XML ya colocados son contrato fijo para el Java
 
-Las tareas van en orden: dominios y vistas se colocan antes que el Java que los usa.
+Dominios y vistas se colocan antes que el Java que los usa.
 
 - Las firmas de los métodos Java **deben coincidir** con las acciones de las vistas (`<action-method method="action-..." class="..."/>` ↔ controlador.método).
 - Las entidades JPA generadas **deben coincidir** con los dominios XML (campos, tipos, relaciones).
-- XML ya colocado (o del diseño, §1) con un error → **detente y notifica**, no lo edites: `DESIGN-ERRATA` si es errata pequeña; si no, `DESIGN-ERROR: {tarea} — XML del diseño incorrecto: {detalle}` (`tokens-bloqueo.md`).
+- XML ya colocado (o del diseño, §1) con un error → **MUST NOT** editarlo: `DESIGN-ERRATA` si es errata pequeña (p.ej. mal formado con forma correcta evidente); si no, `DESIGN-ERROR: {tarea} — XML del diseño incorrecto: {detalle}` (`tokens-bloqueo.md`).
 
 ---
 
@@ -51,5 +49,5 @@ Las tareas van en orden: dominios y vistas se colocan antes que el Java que los 
 **Solo al devolver `DONE`**, antes de responder, marca **esta** tarea en `{iniciativa}/implementation/tasks.md` con `Edit`: `- [ ] [Tarea NN](task_NN.md)` → `- [x] [Tarea NN](task_NN.md)`.
 
 - **MUST** marcar solo la línea de la tarea recibida; **MUST NOT** tocar las demás.
-- **MUST NOT** marcar ante `CONFLICT`, `BLOCKED`, `DESIGN-ERROR` o `DESIGN-ERRATA`.
+- **MUST NOT** marcar ante otro token.
 - Si el índice se llama distinto o no existe (otra plantilla), omite este paso sin error.

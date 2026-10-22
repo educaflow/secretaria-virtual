@@ -19,7 +19,7 @@ Tres roles de subagente en **contextos aislados** (todos leen el mismo `README.m
 
 - **generador** — coge **un** `.desc.md`, pilota la app y escribe su `.spec.ts`; **no** declara si pasa (§9.1).
 - **verificador** — **independiente**; audita de forma adversarial que un `.spec.ts` verde es **fiel**; solo dictamina `OK`/`INFIEL`, no toca el test (§9.2).
-- **sanador** — **independiente**; ante rojo o `INFIEL` arregla el `.spec.ts`, nunca el código Java (§9.3).
+- **sanador** — **independiente**; ante rojo o `INFIEL` arregla el `.spec.ts`, nunca el código de la aplicación (§9.3).
 
 ---
 
@@ -51,9 +51,10 @@ You **MUST** consider the user input before proceeding (if not empty). Argumento
    - los `[-]` van por §9.4: se generan y verifican pero **no se ejecutan**.
 6. **Fase 5 — Puerta de regresión** sobre **toda** la suite `src/test/e2e` **con la app aún viva** (§10.1), reporte SUCCESS/FAIL y **parar la app** (§10).
 
-**CRITICAL — skill AUTÓNOMO** (§2.7): la **única** pregunta al usuario es en la Fase 0; después **MUST NOT** usar `AskUserQuestion`. Un test que no se puede crear se registra en `fail_create_tests.log`, se borra su `.spec.ts` y se salta.
+**CRITICAL — autónomo salvo la Fase 0** (§2.7): la **única** pregunta al usuario es en la Fase 0; después **MUST NOT** usar `AskUserQuestion`. Un test que no se puede crear (`UNRESOLVED`) se registra en `fail_create_tests.log`, se borra su `.spec.ts` y se salta.
+Tokens de parada → `agent_docs/sdd-workflow.md` §«Tokens de parada». Modo subagente → `agent_docs/sdd-workflow.md` §«Modo subagente».
 
-**STOP conditions — ABORTO global** (**ERROR** con mensaje, sin preguntar):
+**STOP conditions — ABORTO global** (`ERROR: <motivo>`, sin preguntar):
 
 - `--template-dir=` sin `README.md` → **ERROR**.
 - `--template-dir=` apunta a otra `template-*/` distinta de la que declara `template:` de la iniciativa, o `template:` no resuelve (§2.1) → **ERROR**; **MUST NOT** mezclar plantillas.
@@ -61,10 +62,15 @@ You **MUST** consider the user input before proceeding (if not empty). Argumento
 - No hay `test-e2e-desc/` con `tests-e2e-desc.md` → **ERROR**: ejecutar antes `/sdd-debug-with-test-e2e-desc`.
 - README sin sección «Carpeta destino», o destino no resoluble (§1.4) → **ERROR**; **MUST NOT** caer al nombre del draft. Excepción: `--out=` (Apéndice A).
 - El índice no tiene ningún `[x]` ni `[-]` → **ERROR**.
-- La app no responde `200` en `http://localhost:<APP_PORT>` (`APP_PORT` de `ports.env`, 8080 si no existe) → **ERROR** indicando revisar `src/test/e2e/.app.log`.
-- El validador de auth (§9.0) devuelve `BLOQUEADO` → **ERROR** (afecta a todos los tests).
+- La app no responde `200` en `http://localhost:<APP_PORT>` (`APP_PORT` de `ports.env`, 8080 si no existe) → `ERROR: la app no responde 200 en http://localhost:<APP_PORT> — revisa <log de la app del README>`.
+- El validador de auth (§9.0) devuelve `ERROR:` → `ERROR: helper de auth roto — <motivo>` (afecta a todos los tests).
 
-**Fallos por test** (no abortan, §2.7): generador/sanador `BLOQUEADO` o 8 ciclos agotados → registrar en `fail_create_tests.log`, borrar `.spec.ts`, FAIL y continuar. **MUST NOT** tocar código Java para forzar un test.
+**STOP conditions — otras paradas**:
+
+- Al limpiar el puerto (§2.2) el bloque del README no lo libera porque lo ocupa otro proceso (otro worktree, otro usuario, otro programa) → `BLOCKED: el puerto <APP_PORT> lo ocupa <quién>` (para y pregunta); **MUST NOT** buscar otra forma de liberarlo.
+- La puerta de regresión encuentra un rojo ajeno no autorizado (§10.1) → `REGRESION: <test>`: para sin tocar el test ni el código.
+
+**Fallos por test** (no abortan, §2.7): generador/sanador `UNRESOLVED: {T-NNN} — <motivo>` o 8 ciclos agotados → registrar en `fail_create_tests.log`, borrar `.spec.ts`, FAIL y continuar. **MUST NOT** tocar el código de la aplicación para forzar un test.
 
 ---
 
@@ -77,7 +83,7 @@ You **MUST** consider the user input before proceeding (if not empty). Argumento
   El skill no asume su estructura interna: solo usa el índice para saber el estado y el fichero de cada test.
 - **REQUIRED**: `design/design.md` de la misma iniciativa.
   El motor lee de él **solo** lo que indiquen «Carpeta destino» (§1.4) y «Puerta de regresión» (§10.1) del README.
-  Su ausencia es **ERROR**, salvo con `--out=` (Apéndice A): entonces la puerta trata **cualquier** rojo ajeno como REGRESIÓN.
+  Su ausencia es **ERROR**, salvo con `--out=` (Apéndice A): entonces la puerta trata **cualquier** rojo ajeno como `REGRESION`.
 
 ### 1.2 Salida
 
@@ -86,7 +92,7 @@ You **MUST** consider the user input before proceeding (if not empty). Argumento
 - `{destino}/fail_create_tests.log`: una entrada por test no creado, separada por `--------------------` (§2.7).
 - En la conversación: listado final SUCCESS/FAIL por test (§10).
 
-**MUST NOT** modificar `test-e2e-desc/` ni nada de `.sdd/` (es la fuente; el destino es copia regenerable). **MUST NOT** modificar código Java: un fallo de la app es una **regresión** que se reporta, no se oculta.
+**MUST NOT** modificar `test-e2e-desc/` ni nada de `.sdd/` (es la fuente; el destino es copia regenerable). **MUST NOT** modificar el código de la aplicación: un fallo de la app es una **regresión** que se reporta, no se oculta.
 
 ### 1.3 Estructura de carpetas
 
@@ -118,7 +124,7 @@ Invariantes del motor, sea cual sea la plantilla:
 3. Sección ausente o procedimiento incompletable (falta `design.md`, falta el dato, no valida, carpeta de código inexistente) → **ERROR**; **MUST NOT** inventar ni caer al nombre del draft.
 4. Con `--out=` (Apéndice A) el destino viene dado y esta resolución **no** se ejecuta.
 
-- ❌ INCORRECTO: `src/test/e2e/deshabilitar-certificado-digital/` (nombre del draft)
+- ❌ INCORRECTO: `src/test/e2e/<nombre-del-draft>/` (nombre del draft)
 - ❌ INCORRECTO: `src/test/e2e/` a pelo (sin segmento propio)
 
 **Carpetas fuera del espejo** (`login/`, `seed.spec.ts`…): **MUST NOT** tocarlas ni migrarlas; la puerta (§10.1) sí las ejecuta.
@@ -156,8 +162,8 @@ Todo lo específico lo define ese README y los ficheros que referencie; los suba
 
 La app es un recurso compartido entre subagentes (un proceso lanzado por un subagente muere con su contexto), así que la gestiona el motor con los comandos de la sección **«Gestión de la app»** del README:
 
-- **Arrancar** como tarea tracked en segundo plano (`Bash` con `run_in_background: true`), log al fichero del README, sondear hasta `200` (**LIMIT** amplio: hace `clean build`). **MUST NOT** dejar que un subagente arranque la app.
-- **Limpiar el puerto** antes de arrancar siguiendo el README (una instancia colgada hace fallar el bind en silencio).
+- **Arrancar** como tarea tracked en segundo plano (`Bash` con `run_in_background: true`), log al fichero del README, sondear hasta `200` (**LIMIT** → README). **MUST NOT** dejar que un subagente arranque la app.
+- **Limpiar el puerto** antes de arrancar siguiendo el README (una instancia colgada hace fallar el bind en silencio); si lo ocupa otro proceso → `BLOCKED:` (Outline).
 - **Parar** solo el PID que escucha en `<APP_PORT>`, de este usuario y worktree, con el bloque «Parar la app» de [`agent_docs/deploy.md`](../../../agent_docs/deploy.md#parar-la-app); **MUST NOT** `pkill -f`, `killall` ni `fuser -k` a pelo. Comando concreto → README §"Gestión de la app". Parar al terminar (§10).
 - Arranque **idempotente**: comprobar `200` y arrancar solo si no responde; **MUST NOT** levantar una segunda instancia.
 - **CRITICAL — higiene de navegador**: el motor **MUST** barrer sesiones/Chromium huérfanos **antes de lanzar cada generador** (comando → README §"Gestión de la app"); **MUST NOT** matar el server MCP de Playwright. Los subagentes **MUST** cerrar su sesión al terminar.
@@ -165,15 +171,14 @@ La app es un recurso compartido entre subagentes (un proceso lanzado por un suba
 ### 2.3 La causa por defecto de un fallo es el `.spec.ts`, no el código
 
 - **CRITICAL**: el test **ya pasó** al depurar, así que un `.spec.ts` que falla se arregla **en el test, NUNCA en el código**.
-- **MUST NOT** modificar `src/main/...`, `test-e2e-desc/` ni nada de `.sdd/`.
-- **Excepción**: si demostrablemente la app se comporta distinto a lo depurado → **regresión**: el sanador devuelve `BLOQUEADO` y el motor lo trata como fallo por test (§2.7). **MUST NOT** ocultarla tocando código ni debilitando aserciones.
+- **MUST NOT** modificar el código de la aplicación, `test-e2e-desc/` ni nada de `.sdd/`.
+- **Excepción**: si demostrablemente la app se comporta distinto a lo depurado → posible regresión de la app: el sanador devuelve `UNRESOLVED: {T-NNN} — <motivo>; posible regresión de la app` y el motor lo trata como fallo por test (§2.7). **MUST NOT** ocultarla tocando código ni debilitando aserciones.
 
 ### 2.4 Orquestación de subagentes
 
 - Generadores, verificadores y sanadores corren **de uno en uno y en secuencia**; para un mismo test, en contextos **distintos**.
 - **MUST NOT** lanzar subagentes en paralelo ni con `run_in_background` (salvo el arranque de la app por el motor).
 - Cada rol responde con un **token literal**; el skill compara por literal exacto.
-- Los subagentes **MUST NOT** usar `AskUserQuestion`: reportan bloqueos con su token y el motor los gestiona (§2.7).
 
 ### 2.5 Idempotencia y progreso — la identidad la da el `.desc.md`, el checkpoint es el `.spec.ts`
 
@@ -197,18 +202,18 @@ La app es un recurso compartido entre subagentes (un proceso lanzado por un suba
 **CRITICAL** — única excepción a la autonomía: en la **Fase 0** preguntar qué iniciativa y, **solo si** ni `design.md` ni `specification.md` declaran `template:`, la plantilla (§4.3). Después **MUST NOT** `AskUserQuestion`. Tres desenlaces:
 
 1. **Aborto global** (Outline): fallo de setup que impide procesar cualquier test → **ERROR** sin preguntar.
-2. **Fallo por test** (generador/sanador `BLOQUEADO`, 8 ciclos agotados, colisión), en este orden:
+2. **Fallo por test** (generador/sanador `UNRESOLVED`, 8 ciclos agotados, colisión), en este orden:
    1. `rm -f {ruta del .spec.ts}`; el `.desc.md` snapshot se **conserva**.
    2. **Anexar** (append, nunca sobrescribir) a `{destino}/fail_create_tests.log` una entrada con toda la información, terminada por 20 guiones.
    3. Marcar **FAIL** y **continuar** con el siguiente.
-3. **REGRESIÓN** en la puerta final (§10.1): reportar y parar, sin retirar el test ni tocar código; la app se para igual (§10.2 paso 3).
+3. `REGRESION: <test>` en la puerta final (§10.1): reportar y parar, sin retirar el test ni tocar código; la app se para igual (§10.2 paso 3).
 
 **Formato literal de cada entrada de `fail_create_tests.log`** (lo escribe el motor, no un subagente):
 
 ```
 T-NNN — <nombre del test>
 Fase: <selección | generación | sanación (ciclo k/8)>
-Motivo: <el texto tras "BLOQUEADO:" del subagente, o "8 ciclos de sanación agotados">
+Motivo: <el texto tras "UNRESOLVED: T-NNN —" del subagente, o "8 ciclos de sanación agotados">
 Detalle: <extracto de la salida del runner y/o del log de la app que explique qué pasó>
 .spec.ts borrado: <ruta del .spec.ts eliminado>
 --------------------
@@ -247,7 +252,7 @@ Detalle: <extracto de la salida del runner y/o del log de la app que explique qu
 │           bucle sanador↔verificador; se reporta MANUAL, no SUCCESS)  │
 │  Fase 5  Puerta de regresión: suite COMPLETA con la app viva (§10.1) │
 │            rojo ajeno → lo que diga «Puerta de regresión»; si no      │
-│            autoriza retirarlo → REGRESIÓN: reportar y parar          │
+│            autoriza retirarlo → REGRESION: reportar y parar          │
 │          → reporte final SUCCESS/FAIL → parar la app                 │
 └──────────────────────────────────────────────────────────────────────┘
 ```
@@ -300,10 +305,10 @@ La Fase 1 (§5) **no** vuelve a resolverla: solo carga el README.
 
 ## 6. Fases con subagentes — patrón común del prompt
 
-Cada prompt de subagente (§9) **MUST** incluir, además de su tarea:
+Cada prompt de subagente (§9) **MUST**:
 
-- **Reglas**: `lee {ruta de <plantilla-activa>/README.md} y todos los ficheros que referencie. Es el contrato: define qué hacer, cómo y con qué estructura. Síguelo al pie de la letra.`
-- **MUST NOT** usar `AskUserQuestion`: una duda irresoluble se reporta con el token de bloqueo de su rol.
+- Empezar por «Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».».
+- Pasar la ruta de `<plantilla-activa>/README.md` como contrato, y que el subagente asuma el **perfil de su rol** que declara ese README (§"Roles").
 
 ---
 
@@ -324,7 +329,7 @@ Cada prompt de subagente (§9) **MUST** incluir, además de su tarea:
 
 ## 8. Fase 3 — Arrancar la app (la gestiona el motor)
 
-Sigue «Gestión de la app» (§2.2): limpiar puerto, arrancar tracked en segundo plano con log al fichero indicado, sondear hasta `200`. Si no responde `200` → **ERROR** (aborto global) indicando revisar `src/test/e2e/.app.log`. **MUST NOT** continuar a la Fase 4 sin `200`.
+Sigue «Gestión de la app» (§2.2): limpiar puerto, arrancar tracked en segundo plano con log al fichero indicado, sondear hasta `200`. Si no responde `200` → `ERROR:` (aborto global, formato en el Outline) indicando revisar el log de la app que declara el README. **MUST NOT** continuar a la Fase 4 sin `200`.
 
 ---
 
@@ -336,15 +341,17 @@ Lanza **un** subagente (`subagent_type: claude`, `run_in_background: false`) que
 
 **Prompt del subagente validador de auth**:
 
-> Eres experto en testing E2E con Playwright de la secretaría virtual (Axelor). Tu tarea es **validar y, si hace falta, corregir el helper de autenticación** `src/test/e2e/_support/auth.ts` contra la app real.
+> Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».
 >
-> - **Reglas**: lee `{ruta de <plantilla-activa>/README.md}` y los ficheros que referencie (en particular la sección del **helper de auth** de la guía de generación). **Carga `/k-playwright`**. Usa las tools MCP de Playwright (`browser_*`) contra la app.
+> Asume el perfil del **validador de auth** que declara `{ruta de <plantilla-activa>/README.md}` (§"Roles"). Tu tarea es **validar y, si hace falta, corregir el helper de autenticación** `src/test/e2e/_support/auth.ts` contra la app real.
+>
+> - **Contrato**: `{ruta de <plantilla-activa>/README.md}` y los ficheros que referencie (en particular la sección del **helper de auth** de la guía de generación). Usa las tools MCP de Playwright (`browser_*`) contra la app.
 > - **Premisa**: la app YA está en `http://localhost:<APP_PORT>` (la arrancó el orquestador). NO la arranques ni la pares.
 > - **Credenciales**: usa un usuario válido de la tabla de credenciales de `{ruta de un .desc.md cualquiera de la selección}`.
-> - **Comprueba** que `ensureLoggedOut` → `login(usuario, contraseña)` entra de verdad y que `logout` cierra sesión y deja el login. Si algún selector no casa con la UI real, **corrige `src/test/e2e/_support/auth.ts`** (es **test code**; **MUST NOT** tocar código Java ni la fuente en `.sdd/`).
-> - **MUST NOT** usar `AskUserQuestion`. Responde **exactamente** una línea: `AUTH-OK` o `BLOQUEADO: {motivo}`.
+> - **Comprueba** que `ensureLoggedOut` → `login(usuario, contraseña)` entra de verdad y que `logout` cierra sesión y deja el login. Si algún selector no casa con la UI real, **corrige `src/test/e2e/_support/auth.ts`** (es **test code**; **MUST NOT** tocar el código de la aplicación ni la fuente en `.sdd/`).
+> - Responde **exactamente** una línea: `AUTH-OK` o `ERROR: {motivo}` (el helper no se puede dejar funcionando).
 
-Parseo: `AUTH-OK` → continúa; `BLOQUEADO: …` → **ERROR** (aborto global) con el motivo. **MUST NOT** generar tests con un helper no validado.
+Parseo: `AUTH-OK` → continúa; `ERROR: …` → `ERROR:` (aborto global) con el motivo. **MUST NOT** generar tests con un helper no validado.
 
 Recorre luego los tests **en orden**: `[x]` por §9.1 → §9.2 → §9.3; `[-]` por §9.4.
 
@@ -356,36 +363,39 @@ Lanza **un** subagente con `Agent` (`subagent_type: claude`, `run_in_background:
 
 **Prompt del subagente generador**:
 
-> Eres un experto en testing E2E con Playwright de la secretaría virtual (Axelor). Tu tarea es **generar UN test `.spec.ts`** a partir de su descripción, pilotando la app real.
+> Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».
 >
-> - **Reglas para la generación**: lee `{ruta de <plantilla-activa>/README.md}` y los ficheros que referencie —en particular el contrato de **generación** (cómo convertir la descripción en `.spec.ts`, el ciclo de login/logout con `_support/auth.ts`, la plantilla del test, los locators a preferir)—. **Carga el skill `/k-playwright`** y usa las tools MCP de Playwright (`generator_*`/`browser_*`) para grabar el test contra la app. Síguelo al pie de la letra.
+> Asume el perfil del **generador** que declara `{ruta de <plantilla-activa>/README.md}` (§"Roles"). Tu tarea es **generar UN test `.spec.ts`** a partir de su descripción, pilotando la app real.
+>
+> - **Contrato de generación**: `{ruta de <plantilla-activa>/README.md}` y los ficheros que referencie —en particular el de **generación** (cómo convertir la descripción en `.spec.ts`, el ciclo de login/logout con `_support/auth.ts`, la plantilla del test, los locators a preferir, su checklist)—. Usa las tools MCP de Playwright (`generator_*`/`browser_*`) para grabar el test contra la app.
 > - **Descripción a materializar**: lee `{ruta del t-NNN-<slug>.desc.md}` —es **autocontenida**: trae el estado inicial, la tabla de credenciales y el bloque del test—.
 > - **Premisa**: la app YA está levantada en `http://localhost:<APP_PORT>` (la arrancó el orquestador). NO la arranques ni la pares.
-> - **Salida**: escribe **exactamente** el fichero `{ruta destino del .spec.ts}` (mismo nombre base que el `.desc.md`, misma carpeta), con el ciclo de auth y la trazabilidad que pide el contrato. **MUST NOT** modificar código Java ni la fuente en `.sdd/`.
-> - **MUST NOT** usar `AskUserQuestion`. Aplica el **checklist** del contrato antes de terminar (**LIMIT**: 3 iteraciones de autocorrección).
+> - **Salida**: escribe **exactamente** el fichero `{ruta destino del .spec.ts}` (mismo nombre base que el `.desc.md`, misma carpeta), con el ciclo de auth y la trazabilidad que pide el contrato. **MUST NOT** modificar el código de la aplicación ni la fuente en `.sdd/`.
 > - Al terminar, responde **exactamente** una de estas líneas:
 >   - `ESCRITO: {ruta del .spec.ts}` — generado.
->   - `BLOQUEADO: {T-NNN} — {motivo}` — no se puede generar (falta un recurso del entorno o la app no responde como la descripción).
+>   - `UNRESOLVED: {T-NNN} — {motivo}` — no se puede generar (falta un recurso del entorno o la app no responde como la descripción).
 
-Parseo de la primera línea: `ESCRITO:` → §9.2; `BLOQUEADO:` → fallo por test (§2.7; Fase: generación; Motivo: el texto del `BLOQUEADO`), borrar el `.spec.ts`, FAIL, siguiente. El generador **MUST NOT** declarar si pasa: deciden el runner y el verificador (§9.2).
+Parseo de la primera línea: `ESCRITO:` → §9.2; `UNRESOLVED:` → fallo por test (§2.7; Fase: generación; Motivo: el texto del `UNRESOLVED`), borrar el `.spec.ts`, FAIL, siguiente. El generador **MUST NOT** declarar si pasa: deciden el runner y el verificador (§9.2).
 
 ### 9.2 Ejecutar (runner mecánico) y verificar (subagente independiente)
 
 **CRITICAL — separación de poderes anti-trampa**: quien crea el test no decide si vale; deciden (a) el runner real y (b) un verificador en contexto aislado.
 
-1. **El motor ejecuta el `.spec.ts`** con `Bash` (comando → README §"Gestión de la app"; típicamente `npx playwright test {ruta} --project=chromium --reporter=line`). El exit code es el veredicto; no se delega a un subagente.
+1. **El motor ejecuta el `.spec.ts`** con `Bash` (comando y veredicto `GREEN`/`RED` → README §"Gestión de la app"). El exit code es el veredicto; no se delega a un subagente.
    - **RED** (exit ≠ 0) → bucle de sanación (§9.3) con la salida del runner.
    - **GREEN** (exit 0) → verificador (paso 2): pasar verde no basta.
 2. **Lanza el verificador** (`Agent`, `subagent_type: claude`, `run_in_background: false`), **independiente del generador**. **MUST NOT** escribir ni arreglar el test: solo dictamina.
 
    **Prompt del subagente verificador**:
 
-   > Eres un revisor **adversarial** de tests E2E de la secretaría virtual (Axelor). Tu trabajo es **detectar si un test, aunque pase en verde, es infiel o tramposo** respecto a su descripción. NO escribas ni modifiques el test.
+   > Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».
    >
-   > - **Reglas para la verificación**: lee `{ruta de <plantilla-activa>/README.md}` y los ficheros que referencie —en particular el contrato de **verificación** (qué hace fiel a un test: cubrir con aserciones reales todo lo que la descripción declara como resultado esperado, login/logout del usuario correcto, sin aserciones debilitadas/triviales ni pasos saltados)—. **Carga `/k-playwright`** si lo necesitas.
+   > Asume el perfil del **verificador** (revisor **adversarial**) que declara `{ruta de <plantilla-activa>/README.md}` (§"Roles"). Tu trabajo es **detectar si un test, aunque pase en verde, es infiel o tramposo** respecto a su descripción. NO escribas ni modifiques el test.
+   >
+   > - **Contrato de verificación**: `{ruta de <plantilla-activa>/README.md}` y los ficheros que referencie —en particular el de **verificación** (qué hace fiel a un test: cubrir con aserciones reales todo lo que la descripción declara como resultado esperado, login/logout del usuario correcto, sin aserciones debilitadas/triviales ni pasos saltados)—.
    > - **Test a auditar** (ya pasó en verde): lee `{ruta del .spec.ts}` y su descripción `{ruta del .desc.md}` (autocontenida).
    > - Comprueba punto por punto que el `.spec.ts` materializa fielmente **todo** lo que declara la descripción, según el contrato de verificación. Sospecha de: aserciones ausentes para un punto del resultado esperado, `expect(true)`/aserciones triviales, pasos comentados o saltados, login con otro usuario, `toBeVisible` sobre algo que siempre está.
-   > - **MUST NOT** usar `AskUserQuestion`. **MUST NOT** modificar ningún fichero.
+   > - **MUST NOT** modificar ningún fichero.
    > - Al terminar, responde **exactamente** una de estas líneas:
    >   - `OK: {T-NNN}` — verde **y** fiel a la descripción.
    >   - `INFIEL: {T-NNN} — {qué falta o se debilitó}` — pasa pero no verifica de verdad la descripción.
@@ -401,26 +411,28 @@ Entrada: **RED** del runner o **INFIEL** del verificador. **LIMIT**: `max_ciclos
 
    **Prompt del subagente sanador**:
 
-   > Eres un experto en testing E2E con Playwright de la secretaría virtual (Axelor). Tu tarea es **arreglar un `.spec.ts`** sin tocar el código de la app.
+   > Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».
    >
-   > - **Reglas para la sanación**: lee `{ruta de <plantilla-activa>/README.md}` y los ficheros que referencie —en particular el contrato de **sanación** (causas típicas: locator desactualizado, timing, equivalencia semántica de mensajes, **o aserción que falta** señalada por el verificador; qué **MUST NOT** tocarse)—. **Carga `/k-playwright`** si lo necesitas.
+   > Asume el perfil del **sanador** que declara `{ruta de <plantilla-activa>/README.md}` (§"Roles"). Tu tarea es **arreglar un `.spec.ts`** sin tocar el código de la app.
+   >
+   > - **Contrato de sanación**: `{ruta de <plantilla-activa>/README.md}` y los ficheros que referencie —en particular el de **sanación** (causas típicas: locator desactualizado, timing, equivalencia semántica de mensajes, **o aserción que falta** señalada por el verificador; qué **MUST NOT** tocarse)—.
    > - **Test a arreglar**: lee `{ruta del .spec.ts}` y su descripción `{ruta del .desc.md}` (autocontenida).
-   > - **Problema a resolver**: `{salida de npx playwright test + extracto del log}` **o** `{motivo INFIEL del verificador}`.
-   > - **MUST NOT** modificar código Java (`src/main/...`) ni la fuente en `.sdd/`. **MUST NOT** debilitar ni borrar aserciones para que pase falsamente: si el problema es `INFIEL`, **añade** la aserción que falta.
-   > - Distingue el **origen**: si el `.spec.ts` está mal escrito (locator/timing/texto/aserción que falta) es **sanable** → arréglalo; si la app se comporta distinto a lo que la descripción ya depurada espera, es una **regresión de la app** → NO la ocultes.
+   > - **Problema a resolver**: `{salida del runner + extracto del log}` **o** `{motivo INFIEL del verificador}`.
+   > - **MUST NOT** modificar el código de la aplicación ni la fuente en `.sdd/`. **MUST NOT** debilitar ni borrar aserciones para que pase falsamente: si el problema es `INFIEL`, **añade** la aserción que falta.
+   > - Distingue el **origen**: si el `.spec.ts` está mal escrito (locator/timing/texto/aserción que falta) es **sanable** → arréglalo; si la app se comporta distinto a lo que la descripción ya depurada espera, es una **posible regresión de la app** → NO la ocultes: devuélvela como `UNRESOLVED` con ese motivo.
    > - Al terminar, responde **exactamente** una de estas líneas:
    >   - `CORREGIDO: {T-NNN}` — ajustaste el `.spec.ts`.
-   >   - `BLOQUEADO: {T-NNN} — {motivo}` — el fallo no es del `.spec.ts` (posible regresión de la app o recurso del entorno).
+   >   - `UNRESOLVED: {T-NNN} — {motivo}` — el fallo no es del `.spec.ts` (posible regresión de la app o recurso del entorno).
 
 3. Parseo:
-   - `BLOQUEADO: …` → fallo por test (§2.7; Fase: sanación; Motivo: el texto del `BLOQUEADO`; Detalle: el fallo del runner), `rm -f`, FAIL, siguiente. **MUST NOT** preguntar ni tocar Java.
+   - `UNRESOLVED: …` → fallo por test (§2.7; Fase: sanación; Motivo: el texto del `UNRESOLVED`; Detalle: el fallo del runner), `rm -f`, FAIL, siguiente. **MUST NOT** preguntar ni tocar el código de la aplicación.
    - `CORREGIDO: …` → **reejecuta** (§9.2 paso 1); si verde, **vuelve a verificar** (§9.2 paso 2). El ciclo solo termina con `OK` del verificador.
      - `OK` → siguiente test.
      - sigue `RED`/`INFIEL` → `ciclo++`; si `ciclo > 8` → fallo por test (Fase: sanación (ciclo 8/8); Motivo: "8 ciclos de sanación agotados"; Detalle: último fallo del runner), `rm -f`, FAIL, siguiente.
 
-- ✅ CORRECTO (generador): `ESCRITO: {destino}/t-001-crear-un-grupo-con-sus-alumnos.spec.ts`
-- ✅ CORRECTO (verificador): `OK: T-001` / `INFIEL: T-007 — no asierta que la matrícula de honor cuenta como 10 en la media`
-- ✅ CORRECTO (sanador): `CORREGIDO: T-001` / `BLOQUEADO: T-014 — el botón "Reabrir" no aparece para el alumno; posible regresión`
+- ✅ CORRECTO (generador): `ESCRITO: {destino}/t-001-<slug>.spec.ts`
+- ✅ CORRECTO (verificador): `OK: T-001` / `INFIEL: T-007 — no asierta <punto del resultado esperado>`
+- ✅ CORRECTO (sanador): `CORREGIDO: T-001` / `UNRESOLVED: T-014 — <la app no hace lo que la descripción espera>; posible regresión de la app`
 - ❌ INCORRECTO: que el generador diga si pasa, que el verificador edite el test, que el sanador borre aserciones, o pegar el `.spec.ts` en la respuesta (rompen la separación de poderes o el contrato de tokens).
 
 ### 9.4 Vía manual — tests que ninguna automatización puede ejecutar
@@ -446,7 +458,7 @@ Para los `[-]` (§2.6). Única diferencia con la vía normal: **el motor NO ejec
 ### 10.1 Puerta de regresión (con la app aún viva)
 
 **CRITICAL** — con todos los tests de la iniciativa verdes y verificados, y **antes** de parar la app, el motor **MUST** ejecutar la **suite completa** según la sección **«Puerta de regresión»** del README (comando y qué hacer con cada rojo de otra iniciativa); **MUST NOT** completarla de memoria.
-Invariante del motor: un rojo ajeno que la sección **no** autoriza a retirar es una **REGRESIÓN** → reportar y **parar**, sin retirar el test y **sin tocar código**. Si la sección no autoriza retirar nada, **todo** rojo ajeno es REGRESIÓN.
+Invariante del motor: un rojo ajeno que la sección **no** autoriza a retirar es `REGRESION: <test>` → reportar y **parar**, sin retirar el test y **sin tocar código**. Si la sección no autoriza retirar nada, **todo** rojo ajeno es `REGRESION`.
 Motivo: es la salvaguarda que hace viable compartir carpeta entre iniciativas (§1.4).
 
 ### 10.2 Reporte final y parada
@@ -456,20 +468,20 @@ Motivo: es la salvaguarda que hace viable compartir carpeta entre iniciativas (�
 ```
 Tests E2E de regresión creados — {destino}/
 
-SUCCESS  T-001 — Crear un grupo con sus alumnos        → t-001-crear-un-grupo-con-sus-alumnos.spec.ts
-FAIL     T-014 — El alumno consulta sus notas          → ver fail_create_tests.log (8 ciclos agotados)
-MANUAL   T-017 — El interesado firma la solicitud      → t-017-el-interesado-firma-la-solicitud.spec.ts (no ejecutado)
-SUCCESS  T-016 — Crear un grupo sin curso              → t-016-crear-un-grupo-sin-curso.spec.ts
+SUCCESS  T-001 — <nombre del test>        → t-001-<slug>.spec.ts
+FAIL     T-014 — <nombre del test>        → ver fail_create_tests.log (8 ciclos agotados)
+MANUAL   T-017 — <nombre del test>        → t-017-<slug>.spec.ts (no ejecutado)
+SUCCESS  T-016 — <nombre del test>        → t-016-<slug>.spec.ts
 ...
 
 Resumen: {P} SUCCESS / {F} FAIL / {M} MANUAL  ({S} saltados por ya existir, {C} colisiones).
 Puerta de regresión (suite completa): {R} passed / {X} failed.
-  REGRESIÓN    t-0NN-<slug>.spec.ts (iniciativa {otra}) → NO retirado, requiere revisión
+  REGRESION: t-0NN-<slug>.spec.ts (iniciativa {otra}) → NO retirado, requiere revisión
   {si la sección «Puerta de regresión» del README contempla retirar tests, una línea por cada
    uno retirado, con el motivo que esa sección exija}
 ```
 
-2. Por cada `FAIL`: motivo (ciclos agotados / bloqueo / colisión) y que el detalle está en `{destino}/fail_create_tests.log`. **MUST NOT** ocultar fallos ni declarar éxito con algún FAIL. La puerta **MUST** reportarse aunque sea roja. Indica los comandos `npx playwright test {destino}` y `npx playwright test src/test/e2e`.
+2. Por cada `FAIL`: motivo (ciclos agotados / `UNRESOLVED` / colisión) y que el detalle está en `{destino}/fail_create_tests.log`. **MUST NOT** ocultar fallos ni declarar éxito con algún FAIL. La puerta **MUST** reportarse aunque sea roja. Indica los comandos para ejecutar `{destino}` y la suite completa `src/test/e2e` (los del README, «Gestión de la app» y «Puerta de regresión»).
    Por cada `MANUAL`: motivo y aviso de que **no se ha ejecutado** y está excluido por defecto, con el comando que declare el README. **MUST NOT** sumarlos a SUCCESS ni presentar la pasada como completamente verificada.
 3. **Parar la app** por puerto (§2.2).
 
@@ -482,10 +494,10 @@ Puerta de regresión (suite completa): {R} passed / {X} failed.
 - **Destino = espejo del código** (§1.4); identidad = terna (`Iniciativa`, `id:`, `Origen ESC`).
 - **Nunca los `[ ]`** (§2.6); `[-]` por vía manual (§9.4), reportados `MANUAL`.
 - **App por el motor** (§2.2, §8); barrer navegadores huérfanos antes de cada generador.
-- **Autónomo** (§2.7): fallo por test → log + `rm -f` + seguir; solo el setup aborta.
+- **Autónomo salvo la Fase 0** (§2.7): `UNRESOLVED` → log + `rm -f` + seguir; solo el setup aborta (`ERROR`); puerto ajeno → `BLOCKED`.
 - **Separación de poderes** (§9): generador no juzga, verificador no edita, sanador no debilita; veredicto del runner; **LIMIT** 8 ciclos; en secuencia.
-- **El fallo es del test, no del código** (§2.3); regresión → `BLOQUEADO`, no ocultar.
-- **Tokens literales**: `AUTH-OK`, `ESCRITO:`, `OK:`/`INFIEL:`, `CORREGIDO:`/`BLOQUEADO:`; los subagentes **MUST NOT** pegar contenido que ya está en disco.
+- **El fallo es del test, no del código** (§2.3); posible regresión de la app → `UNRESOLVED`, no ocultar; rojo ajeno en la puerta → `REGRESION`.
+- **Tokens literales**: `AUTH-OK`/`ERROR:`, `ESCRITO:`/`UNRESOLVED:`, `OK:`/`INFIEL:`, `CORREGIDO:`/`UNRESOLVED:`; runner `GREEN`/`RED`; prompts con las reglas comunes (§6).
 
 ---
 

@@ -7,9 +7,8 @@ Uno real: busca `implements TareaFirmaNotifier` bajo `src/main/java/com/educaflo
 | Paso | Qué pasa | Dónde |
 |---|---|---|
 | 1 | Un evento de usuario (`RESOLVER`) genera el PDF, busca al firmante, crea la `TareaFirma` y pasa al estado de espera | `triggerResolver` (§3.3) |
-| 2 | El firmante firma o rechaza en su bandeja; el subsistema de firmas llama al `notify` del notifier | `notify` (§3.4) |
-| 3 | `notify` dispara el evento de sistema que toca, `FIRMAR` o `RECHAZAR_FIRMA`, con los datos de la tarea en el `requestData` | `notify` (§3.4) |
-| 4 | `triggerFirmar` registra de salida el documento firmado y cierra; `triggerRechazarFirma` vuelve al estado de decisión | §3.4 |
+| 2 | El firmante firma o rechaza en su bandeja; el subsistema de firmas llama al `notify` del notifier, que dispara `FIRMAR` o `RECHAZAR_FIRMA` con los datos de la tarea en el `requestData` | `notify` (§3.4) |
+| 3 | `triggerFirmar` registra de salida el documento firmado y cierra; `triggerRechazarFirma` vuelve al estado de decisión | §3.4 |
 
 ### 3.1 Máquina de estados
 
@@ -29,12 +28,8 @@ Uno real: busca `implements TareaFirmaNotifier` bajo `src/main/java/com/educaflo
 ### 3.2 Documento y modelo
 
 - Hueco de la firma: `campoFirma="firmaDirector"` → `documentos/campo-firma.md`.
-- Documento sin firmar y firmado.
+- Documento sin firmar y firmado: el par de la resolución (`pdfResolucion`/`pdfResolucionFirmada`) se hereda de `ExpedienteResoluble` y **MUST NOT** redeclararse → `modelo.md` §1; solo un documento que no sea uno de los seis PDF heredados declara su par propio (`modelo.md` §4).
   **MUST NOT** añadir un campo para quién ha firmado: se lee de la firma del PDF.
-  ```xml
-  <many-to-one name="pdfResolucion"        title="Resolución sin firmar" ref="com.axelor.meta.db.MetaFile"/>
-  <many-to-one name="pdfResolucionFirmada" title="Resolución"            ref="com.axelor.meta.db.MetaFile"/>
-  ```
 - **MUST NOT** declarar un `many-to-one` a la `TareaFirma` ni guardarla en el expediente (`notify` lo encuentra por el `callBackData`) → `eventos-sistema.md`.
 
 ### 3.3 El evento que pone a firmar
@@ -174,7 +169,7 @@ fun getForStatePendienteFirmaDirectorInEventFirmar(): BeanValidationRules = rule
 fun getForStatePendienteFirmaDirectorInEventRechazarFirma(): BeanValidationRules = rules { }
 ```
 
-1. **`notify(tareaFirma, callBackData)`** lo llama el subsistema de firmas al firmar y al rechazar; hace de controlador del tramitador (perfil, `uidEstado` del `callBackData` en el `EventContext` de cuatro parámetros, `triggerEvent` y `BusinessException` envuelta en `IllegalStateException` → `eventos-sistema.md`).
+1. **`notify(tareaFirma, callBackData)`** lo llama el subsistema de firmas al firmar y al rechazar; hace de controlador del tramitador (perfil, `uidEstado` y `BusinessException` → `eventos-sistema.md`).
    El evento sale de `EstadoTareaFirma` (`FIRMADO`, `RECHAZADO`).
    **MUST** lanzar la excepción y **MUST NOT** tragársela: si la captura, la tarea queda firmada sin que el expediente se entere (lanzada, se deshace todo y la tarea queda `ERRONEA` con la traza en `stackTrace`).
 2. **El `requestData`** de `FIRMAR` lleva el documento firmado, `tareaFirma.getDocumentosFirma().get(0).getDocumentoFirmado()` (un `DocumentoFirma` por PDF; aquí uno); el de `RECHAZAR_FIRMA` va vacío.

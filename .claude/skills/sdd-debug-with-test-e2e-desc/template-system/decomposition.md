@@ -103,7 +103,7 @@ type: test-e2e-index
 ## 4. Checklist del descomponedor
 
 **MUST NOT** terminar si queda algún punto sin cumplir.
-**LIMIT**: 3 iteraciones de autocorrección.
+Autocorrección → `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».
 
 - [ ] ¿Se leyó el `test-e2e-desc.md` íntegro y se localizaron la cabecera común y todos los bloques `## T-NNN`?
 - [ ] ¿Hay **exactamente un** `t-NNN-<slug>.desc.md` por cada `## T-NNN` del origen, con `t-NNN` de tres dígitos alineado con el `T-NNN` y `<slug>` en kebab-case del nombre del test?

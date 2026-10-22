@@ -23,17 +23,13 @@ template: <nombre de la carpeta de la plantilla activa sin el prefijo `template-
 
 - **<Actor>**: <quién es y qué papel juega>
 
-<!-- Si la feature afecta a todos los usuarios por igual, dilo así en una línea en vez de enumerarlos, y declara aparte quién la administra. -->
-
 # Historias de usuario
-
-<!-- Una historia por cada `## HU-NNN`; debajo de cada una, sus escenarios `ESC-NNN`. Cada escenario va SIEMPRE como una lista de pasos numerados (un paso por línea), con usuarios y centros de los datos de demo. Un escenario no automatizable lleva ` *(manual: <motivo>)*` tras su nombre corto. -->
 
 ## HU-001 — Como <Actor> quiero <feature> para <motivo>
 
 - ESC-001 — <Nombre corto>:
   1. <El actor inicia sesión.>
-  2. <Prepara los datos que necesita la prueba.>
+  2. <Prepara los datos que necesita la prueba, un paso por interacción.>
   3. <Realiza la acción que se prueba.>
   4. <El sistema responde.>
 - ESC-002 — <Nombre corto> *(manual: <motivo>)*:
@@ -48,8 +44,6 @@ template: <nombre de la carpeta de la plantilla activa sin el prefijo `template-
   3. <El sistema sigue respondiendo como antes.>
 
 # Requisitos
-
-<!-- Un REQ-NNN por viñeta: una frase afirmativa y comprobable. Sub-viñetas opcionales: etiqueta, condición, mensaje, actor. Incluye SIEMPRE los de datos existentes y los de fallo. Si hay demasiados, resume aquí y enlaza un anexo. -->
 
 - REQ-001 — <Qué debe cumplirse.>
   - etiqueta: <comportamiento | seguridad | rendimiento | textos | compatibilidad | datos existentes | …>

@@ -1,6 +1,6 @@
 ---
 name: sdd-close
-description: Último paso del pipeline SDD. Cierra una iniciativa ya implementada moviendo su carpeta de draft **verbatim** de `.sdd/drafts/<nombre>` a `.sdd/archive/<nombre>`. Como el resto de skills `/sdd-*`, primero identifica qué iniciativa cerrar (ruta explícita o la última por timestamp) y la confirma con el usuario. No genera ni reescribe documentación: el cierre es solo el archivado del draft.
+description: Último paso del pipeline SDD. Cierra una iniciativa ya implementada moviendo su carpeta de draft **verbatim** de `.sdd/drafts/<nombre>` a `.sdd/archive/<nombre>`. Como el resto de skills `/sdd-*`, primero identifica qué iniciativa cerrar (ruta explícita o la última por timestamp) y la confirma con el usuario (en modo subagente con ruta explícita no confirma). No genera ni reescribe documentación: el cierre es solo el archivado del draft.
 ---
 
 # sdd-close
@@ -32,11 +32,11 @@ Si los argumentos están vacíos, asume cierre del último draft.
 2. **Fase 1 — Archivar**: mover la carpeta del draft **verbatim** a `.sdd/archive/<nombre>` (§5).
 3. **Fase 2 — Reportar** dónde quedó archivado el draft (§6).
 
-**STOP conditions**:
+**STOP conditions** (tokens → `agent_docs/sdd-workflow.md` §«Tokens de parada»):
 
-- No se encuentra ninguna carpeta de iniciativa en `.sdd/drafts/` y el usuario no da ruta → **STOP** y avisa: no hay iniciativas que cerrar.
-- El usuario rechaza el draft auto-detectado y no da ruta alternativa (§4.2) → **STOP**.
-- El destino `.sdd/archive/<nombre>` **ya existe** → **STOP** y avisa: la iniciativa parece ya cerrada; **MUST NOT** sobrescribir (§5).
+- No se encuentra ninguna carpeta de iniciativa en `.sdd/drafts/` y el usuario no da ruta → `ERROR: no hay iniciativas que cerrar`.
+- El usuario rechaza el draft auto-detectado y no da ruta alternativa (§4.2) → `BLOCKED: no hay iniciativa confirmada que cerrar`.
+- El destino `.sdd/archive/<nombre>` **ya existe** → `ERROR: la iniciativa parece ya cerrada ({destino} existe)`; **MUST NOT** sobrescribir (§5).
 
 ---
 
@@ -78,9 +78,10 @@ Si los argumentos están vacíos, asume cierre del último draft.
 
 - La carpeta se mueve **sin alterar su contenido** y con el **mismo nombre** (timestamp incluido). **MUST NOT** renombrar ni renumerar al archivar.
 
-### 2.3 El cierre es semi-autónomo
+### 2.3 Una sola pregunta y modo subagente
 
-La **única** pregunta al usuario es en la **Fase 0** (qué iniciativa cerrar, como todos los `/sdd-*`). A partir de ahí **MUST NOT** usar `AskUserQuestion`; solo las **STOP conditions** del Outline detienen la pasada.
+- La **única** pregunta al usuario es la confirmación de la **Fase 0** (§4.2). A partir de ahí **MUST NOT** usar `AskUserQuestion`; solo las **STOP conditions** del Outline detienen la pasada.
+- Modo subagente → `agent_docs/sdd-workflow.md` §«Modo subagente». Lo propio de este skill: con ruta explícita **no** se confirma (quien invoca ya eligió la iniciativa); sin ruta, la confirmación de §4.2 se devuelve como `BLOCKED` con `OPCIONES: Sí, cerrar {nombre-iniciativa} | Indicar otra ruta`.
 
 ---
 
@@ -107,7 +108,7 @@ Si el usuario no da `ruta-iniciativa`:
    ls -d .sdd/drafts/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]_[0-9][0-9]-[0-9][0-9]_*/ 2>/dev/null
    ```
 2. Ordena alfabéticamente (el prefijo timestamp = orden cronológico) y toma la **última**.
-3. Si ninguna existe → **STOP** y avisa: no hay iniciativas que cerrar.
+3. Si ninguna existe → `ERROR: no hay iniciativas que cerrar`.
 
 Ejemplos de nombre de iniciativa:
 
@@ -117,7 +118,7 @@ Ejemplos de nombre de iniciativa:
 
 ### 4.2 Confirmar con el usuario
 
-Pregunta con `AskUserQuestion`:
+Pregunta con `AskUserQuestion` (en modo subagente → §2.3):
 
 > Voy a cerrar la iniciativa: `{nombre-iniciativa}`
 > Se archivará el draft (verbatim) en `.sdd/archive/{nombre-iniciativa}`.
@@ -132,7 +133,7 @@ Opciones: "Sí, cerrar esta iniciativa" / "No, quiero indicar otra ruta". Si "No
 ## 5. Fase 1 — Archivar el draft (verbatim)
 
 1. Determina el destino: `.sdd/archive/{nombre-iniciativa}` (mismo nombre que la carpeta del draft, con su timestamp). Crea `.sdd/archive/` si no existe.
-2. Si el destino **ya existe** → **STOP** y avisa: la iniciativa parece ya cerrada; **MUST NOT** sobrescribir.
+2. Si el destino **ya existe** → `ERROR: la iniciativa parece ya cerrada ({destino} existe)`; **MUST NOT** sobrescribir.
 3. **Mueve** la carpeta entera del draft al destino (verbatim, sin alterar su contenido):
    ```bash
    git mv .sdd/drafts/{nombre-iniciativa} .sdd/archive/{nombre-iniciativa} 2>/dev/null \
@@ -150,7 +151,7 @@ Opciones: "Sí, cerrar esta iniciativa" / "No, quiero indicar otra ruta". Si "No
 Plantilla literal del mensaje final:
 
 ```text
-Iniciativa cerrada: {nombre-iniciativa}
+DONE: iniciativa cerrada — {nombre-iniciativa}
 
 Draft archivado (verbatim) en: .sdd/archive/{nombre-iniciativa}/
 ```
@@ -161,8 +162,8 @@ Draft archivado (verbatim) en: .sdd/archive/{nombre-iniciativa}/
 
 - **El cierre es solo archivado** (§2.1): mover el draft a `.sdd/archive/`. **MUST NOT** generar ni regenerar documentación, ni tocar el código, ni lanzar subagentes.
 - **Localizar** (§4): ruta explícita o la **última** iniciativa por timestamp, y **confirmar**. **MUST NOT** usar `mtime`.
-- **Archivar verbatim** (§5): mover `.sdd/drafts/<nombre>` → `.sdd/archive/<nombre>` con el **mismo nombre**; si el destino existe → **STOP**. **MUST NOT** reescribir el draft.
-- **Semi-autónomo** (§2.3): la única pregunta es la Fase 0 (qué iniciativa). Después, **MUST NOT** `AskUserQuestion`.
+- **Archivar verbatim** (§5): mover `.sdd/drafts/<nombre>` → `.sdd/archive/<nombre>` con el **mismo nombre**; si el destino existe → `ERROR`. **MUST NOT** reescribir el draft.
+- **Una sola pregunta** (§2.3): la confirmación de la Fase 0, que en modo subagente con ruta explícita no se hace. Después, **MUST NOT** `AskUserQuestion`.
 
 ---
 

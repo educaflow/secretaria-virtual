@@ -3,14 +3,14 @@
 Las §N citadas sin fichero son de `design-contract.md`, salvo las de los apartados que este fichero contiene.
 
 El diseñador revisa y corrige contra esta lista antes de terminar; con algún punto sin cumplir **MUST NOT** dar el diseño por terminado.
-El verificador la vuelve a aplicar (`validacion.md`).
+El verificador la vuelve a aplicar (→ `design-contract.md` §9).
 
 - [ ] ¿Cada paso tiene toda la información para que un implementador entienda qué crear sin leer el resto del diseño?
 - [ ] ¿Los nombres de clases, métodos, ficheros y acciones son coherentes entre todos los pasos?
-- [ ] ¿Ningún paso contiene placeholders ("TBD", "similar a", "según convenga")? (si los hay, sustituir por contenido concreto)
+- [ ] ¿Ningún paso contiene placeholders ("TBD", "similar a", "según convenga")?
 - [ ] ¿El paso de verificación final incluye el comando exacto de compilación? (§8)
 - [ ] ¿Existe un `design_<n>/domains/<Entidad>.xml` por entidad, completo y válido contra `domain-models.xsd`?
-- [ ] ¿El paso de servicios contiene SOLO firmas con comentarios del cuerpo, sin código Java real? (§1.1; si lo hay, pasarlo a comentario)
+- [ ] ¿El paso de servicios contiene SOLO firmas con comentarios del cuerpo, sin código Java real? (§1.1)
 - [ ] ¿Existe un `design_<n>/views/<Fichero>.xml` por `<action-view>`, completo y válido contra `object-views.xsd`, con su resumen estructural en el `design.md`?
 - [ ] ¿Existe `design_<n>/menus.xml`, válido contra `object-views.xsd`?
 - [ ] ¿Cada `views/*.xml` y `menus.xml` cumple `vistas.md` §1 y pasa su checklist (`vistas.md` §2)?
@@ -26,7 +26,7 @@ El verificador la vuelve a aplicar (`validacion.md`).
 - [ ] ¿Ningún cuerpo de método contiene el anti-patrón `if (campo == null) setCampo(...)` para campos `servidor`? (§8.2)
 - [ ] ¿TODAS las `RES-`/`VAL-`/`RN-`/`RUI-`/`CC-` del spec están mapeadas a una V/R/U ubicada (o a un campo, para `CC-` de lectura) **o** en "Reglas del spec descartadas" con justificación? (§2)
 - [ ] ¿La matriz de trazabilidad tiene una entrada por V/R/U, que apunta a clase + método o fichero XML + acción/atributo y declara su `Origen spec`?
-- [ ] ¿Ningún paso crea un módulo Guice para un `ModelService`? (si lo crea, eliminarlo — §6)
+- [ ] ¿Ningún paso crea un módulo Guice para un `ModelService`? (§6)
 - [ ] ¿Ningún paso crea un listener JPA para lógica de negocio? (si lo crea, moverlo al servicio como `fireActionRule_*` — §6)
 - [ ] ¿Cada paso se implementa y verifica en ≤ 30 minutos? (§8)
 - [ ] ¿Los pasos respetan el orden obligatorio de §8?

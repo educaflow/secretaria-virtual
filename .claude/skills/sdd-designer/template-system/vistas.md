@@ -17,7 +17,7 @@ Quién lo lee → `README.md` §2.
 
 - ✅ CORRECTO: `Main-Bar.xml` (con los bloques de sus detalles `Bar.Hijo`); `Ref-Bar.xml`.
 - ❌ INCORRECTO: `Bar.xml`, `Bar-Pendiente.xml` o `Bar-ref.xml` (no siguen `{Variante}-{Entidad}.xml`).
-- ❌ INCORRECTO: `Main-Bar.xml` con dos `<action-view>` dentro.
+- ❌ INCORRECTO: `Main-Bar.xml` con dos `<action-view>` dentro (un `<action-view>` por fichero).
 
 ### 1.2 Menús en el fichero único del proyecto
 
@@ -25,7 +25,7 @@ Quién lo lee → `README.md` §2.
 - En la tabla "Ficheros a crear o modificar" del `design.md` los menús son **Modificar** ese fichero; el diseño produce un `menus.xml` con la **porción** a fusionar.
 
 - ✅ CORRECTO: `Modificar | src/main/java/com/educaflow/secretariavirtual/menus/menus.xml | k-vistas (menus.md) | Añadir menú del subsistema foo`
-- ❌ INCORRECTO: `Crear | src/main/java/com/educaflow/subsystem/foo/menus/menus-foo.xml`
+- ❌ INCORRECTO: `Crear | src/main/java/com/educaflow/subsystem/foo/menus/menus-foo.xml` (los menús van en el `menus.xml` único del proyecto).
 
 ### 1.3 Marcadores de bloque y sección (PI `sv-*`)
 
@@ -41,7 +41,7 @@ Cada bloque lleva las **cinco PI** una vez cada una y en orden — `<?sv-view?>`
 - La validación de servidor antes de guardar va en el `<action-group>` de `btnSave` (antes de `<action name="save"/>`), **no** en el atributo `onSave` del `<form>`.
 
 - ✅ CORRECTO: `<form ... canAttach="false" canBack="false" canDelete="false" canNew="false" canSave="false" canMore="false" canBackOnSave="true">` + `<panel name="buttons-panel">` con los tres `<button>`.
-- ❌ INCORRECTO: `<form ... canBack="true" canDelete="true" canSave="true" onSave="...">` sin `buttons-panel`.
+- ❌ INCORRECTO: `<form ... canBack="true" canDelete="true" canSave="true" onSave="...">` sin `buttons-panel` (usa la toolbar nativa y valida en `onSave`).
 
 ### 1.5 Validación remota global y cierre `save` → `force-back` (form principal)
 
@@ -54,10 +54,8 @@ La validación remota de save/delete son las **acciones globales** `remote-valid
 - **Excepción — form abierto por código en popup sin grid** (ningún `<action-view>` que lo abra declara `<view type="grid">`, `VAR-7.2`): cierra `close`, también tras guardar, y entre `save` y `close` **MUST** ir la acción global `remote-refreshTab-action` (`refresh-tab`): `save` → `remote-refreshTab-action` → `close`; `btnCancel` también cierra con `close`. Ver `k-vistas/forms.md` §"Form maestro en popup (abierto desde un `panel-dashlet`)".
 
 - ✅ CORRECTO: `<action-group name="….btnSave-action">` con `Local-validateSave-action` (opcional) → `remote-validationSave-action` → `save` → `force-back`.
-- ✅ CORRECTO (popup sin grid): `remote-validationSave-action` → `save` → `remote-refreshTab-action` → `close`.
 - ❌ INCORRECTO: `save` → `force-back` en un popup sin grid (queda abierto), o `save` → `close` sin `remote-refreshTab-action` (el listado no muestra el alta).
-- ❌ INCORRECTO: `….btnSave-action` que termina en `save` → `back`.
-- ❌ INCORRECTO: `<action-method name="subsysFoo.Main@Bar-Remote-validateSave-action">` llamando a `BarController.validateSave`.
+- ❌ INCORRECTO: `<action-method name="subsysFoo.Main@Bar-Remote-validateSave-action">` llamando a `BarController.validateSave` (validación por entidad en vez de la acción global).
 
 ### 1.6 Forms modales de detalle (`save-modal`/`delete-modal`)
 
@@ -73,7 +71,7 @@ En el form **modal** de un detalle editado desde un `panel-related` (razón de c
 - **MUST NOT** poner `colSpan="6"`/`"12"` por defecto ni dejar campos cortos solos en una fila con hueco injustificado.
 
 - ✅ CORRECTO: en el `design.md`, junto al resumen de `Main-Bar.xml`, un bloque ` ```aaa...bbbbbb ← code(3)+colOffset(3)+name(6)``` ` y el `<form>` con `colSpan`/`colOffset` que coinciden con él.
-- ❌ INCORRECTO: todos los `<field>` a `colSpan="6"` o sin `colSpan`, sin ASCII Layout.
+- ❌ INCORRECTO: todos los `<field>` a `colSpan="6"` o sin `colSpan`, sin ASCII Layout (`colSpan` por defecto en vez de por proporcionalidad).
 
 ### 1.8 Vistas existentes que se modifican
 

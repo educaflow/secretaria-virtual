@@ -30,41 +30,61 @@ Permitir al administrador publicar un aviso de mantenimiento que vean todos los 
 
 - ESC-001 — Publicar un aviso y que lo vea un usuario de otro centro:
   1. El administrador inicia sesión con usuario «admin» y contraseña «admin».
-  2. Abre la pantalla «Avisos globales» y pulsa «Nuevo».
-  3. Rellena el texto con «Mantenimiento el viernes a las 20:00» y marca «Activo».
-  4. Pulsa «Guardar» y cierra sesión.
-  5. El profesor «profesor1@batoi.es» inicia sesión con contraseña «demo1234».
-  6. El sistema muestra en la parte superior un banner con el texto «Mantenimiento el viernes a las 20:00».
-  7. El profesor abre la pantalla «Mis firmas».
-  8. El banner sigue visible.
-  9. El profesor cierra sesión.
-  10. El administrador inicia sesión con usuario «admin» y contraseña «admin».
-  11. Abre la pantalla «Avisos globales» y abre el aviso «Mantenimiento el viernes a las 20:00».
-  12. Desmarca «Activo» y pulsa «Guardar».
+  2. Abre la pantalla «Avisos globales».
+  3. Pulsa «Nuevo».
+  4. Rellena el texto con «Mantenimiento el viernes a las 20:00» y marca «Activo».
+  5. Pulsa «Guardar».
+  6. Cierra sesión.
+  7. El profesor «profesor1@batoi.es» inicia sesión con contraseña «demo1234».
+  8. El sistema muestra en la parte superior un banner con el texto «Mantenimiento el viernes a las 20:00».
+  9. El profesor abre la pantalla «Mis firmas».
+  10. El banner sigue visible.
+  11. El profesor cierra sesión.
+  12. El administrador inicia sesión con usuario «admin» y contraseña «admin».
+  13. Abre la pantalla «Avisos globales».
+  14. Abre el aviso «Mantenimiento el viernes a las 20:00».
+  15. Desmarca «Activo».
+  16. Pulsa «Guardar».
 - ESC-002 — No se puede guardar un aviso sin texto:
   1. El administrador inicia sesión con usuario «admin» y contraseña «admin».
-  2. Abre la pantalla «Avisos globales» y pulsa «Nuevo».
-  3. Deja el texto vacío, marca «Activo» y pulsa «Guardar».
-  4. El sistema no guarda y muestra «El texto del aviso es obligatorio».
+  2. Abre la pantalla «Avisos globales».
+  3. Pulsa «Nuevo».
+  4. Deja el texto vacío y marca «Activo».
+  5. Pulsa «Guardar».
+  6. El sistema no guarda y muestra «El texto del aviso es obligatorio».
+- ESC-005 — No se puede guardar un aviso de más de 500 caracteres:
+  1. El administrador inicia sesión con usuario «admin» y contraseña «admin».
+  2. Abre la pantalla «Avisos globales».
+  3. Pulsa «Nuevo».
+  4. Rellena el texto con un texto de 501 caracteres y marca «Activo».
+  5. Pulsa «Guardar».
+  6. El sistema no guarda y muestra «El texto del aviso no puede superar 500 caracteres».
+- ESC-006 — Un usuario que no es administrador no puede gestionar avisos:
+  1. El alumno «alumno1@mislata.es» inicia sesión con contraseña «demo1234».
+  2. El sistema no muestra la opción de menú «Avisos globales».
 
 ## HU-002 — Como Administrador quiero desactivar un aviso para que deje de mostrarse cuando ya no haga falta
 
 - ESC-003 — Un aviso desactivado no se muestra:
   1. El administrador inicia sesión con usuario «admin» y contraseña «admin».
-  2. Abre la pantalla «Avisos globales» y pulsa «Nuevo».
-  3. Rellena el texto con «Aviso de prueba desactivado» y deja «Activo» sin marcar.
-  4. Pulsa «Guardar».
-  5. Cierra sesión.
-  6. El supervisor «supervisor1@mislata.es» inicia sesión con contraseña «demo1234».
-  7. El sistema no muestra ningún banner con el texto «Aviso de prueba desactivado».
+  2. Abre la pantalla «Avisos globales».
+  3. Pulsa «Nuevo».
+  4. Rellena el texto con «Aviso de prueba desactivado» y marca «Activo».
+  5. Pulsa «Guardar».
+  6. Abre el aviso «Aviso de prueba desactivado».
+  7. Desmarca «Activo».
+  8. Pulsa «Guardar».
+  9. Cierra sesión.
+  10. El supervisor «supervisor1@mislata.es» inicia sesión con contraseña «demo1234».
+  11. El sistema no muestra ningún banner con el texto «Aviso de prueba desactivado».
 
 ## HU-003 — Como usuario de la aplicación quiero que todo siga funcionando igual cuando no hay avisos para no notar la feature
 
 - ESC-004 — Sin avisos activos no aparece nada (no-regresión):
   1. El alumno «alumno1@mislata.es» inicia sesión con contraseña «demo1234».
-  2. El sistema muestra la pantalla de inicio sin ningún banner de aviso y con el mismo contenido que antes.
+  2. El sistema muestra la pantalla de inicio sin ningún banner de aviso.
   3. El alumno abre la pantalla «Mis expedientes».
-  4. La pantalla se muestra sin banner y funciona como siempre.
+  4. El sistema muestra la pantalla «Mis expedientes» sin ningún banner de aviso.
 
 # Requisitos
 

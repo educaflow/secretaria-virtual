@@ -1,6 +1,6 @@
 # Parte del diseño — las vistas de un tipo de expediente
 
-Formato de las vistas de un tipo de expediente y reglas que el diseño MUST cumplir: `views.xml` de la raíz (§2), de cada fase (§3), reglas duras (§4), patrones (§5, §6), materialización (§7) y checklist (§8).
+Formato de las vistas de un tipo de expediente y reglas que el diseño MUST cumplir.
 
 Lectores: **diseñador** (§1–§7 y pasa §8), **juez** y **enriquecedor** (criterio al comparar), **verificador** (reaplica §4 y §8), **corrector** (ajusta cada corrección a la regla incumplida) y roles de tests (qué botón dispara cada evento).
 
@@ -113,9 +113,9 @@ Si el `domains.xml` declara entidades hija (`one-to-many` del expediente):
 
 Antes de escribir cada `<panel>` del form plantilla (y de los forms de hijos, §2.6), el diseñador **MUST** leer `.claude/skills/k-vistas/forms.md` y maquetarlo con su «Maquetación de un formulario: dibuja el ASCII Layout ANTES del XML»:
 
-1. agrupar los campos por semántica (relacionados en la misma fila);
+1. agrupar los campos relacionados en la misma fila;
 2. dimensionar cada `colSpan` con la tabla de proporcionalidad, sin inflarlo (un código o número corto son 2–3 columnas, no 6 ni 12);
-3. dibujar cada fila en la rejilla de 12 columnas (cada fila suma 12) y alinear los bordes entre filas;
+3. cada fila suma 12 en la rejilla de 12 columnas, con los bordes alineados entre filas;
 4. con `showIf`, un ASCII Layout por estado; un condicional suelto va al borde de su fila con el `showIf` en el propio campo; **MUST NOT** envolverse un solo campo en un panel anidado (§huecos en el grid de `forms.md`).
 
 Particularidades de un tipo de expediente:
@@ -127,8 +127,8 @@ Particularidades de un tipo de expediente:
 El ASCII Layout de los paneles no triviales va en el `design.md` → §7. **MUST NOT** poner `colSpan="6"`/`"12"` por defecto ni dejar campos cortos solos en una fila con hueco injustificado.
 
 - ✅ CORRECTO: en el `design.md`, junto al resumen del form plantilla, un bloque ` ```aaa...bbbbbb ← codigo(3)+colOffset(3)+nombre(6)``` ` por panel no trivial, y el `<panel>` con `colSpan`/`colOffset` que coinciden con él.
-- ❌ INCORRECTO: un panel con todos los `<field>` a `colSpan="6"` o sin `colSpan`, sin ASCII Layout, con campos cortos ocupando media fila.
-- ❌ INCORRECTO: un campo condicional envuelto en un `<panel showIf=…>` propio con `colOffset` «para alinearlo» (campo solo a mitad de pantalla y fila anterior sin completar).
+- ❌ INCORRECTO: un panel con todos los `<field>` a `colSpan="6"` o sin `colSpan`, sin ASCII Layout, con campos cortos ocupando media fila (`colSpan` inflado y huecos injustificados).
+- ❌ INCORRECTO: un campo condicional envuelto en un `<panel showIf=…>` propio con `colOffset` «para alinearlo» (queda solo a mitad de pantalla y la fila anterior sin completar).
 
 ---
 
@@ -203,7 +203,7 @@ El ASCII Layout de los paneles no triviales va en el `design.md` → §7. **MUST
 - Los botones admiten `title`, `colSpan`, `colOffset`, `prompt`, `css`, `outline`, `icon`.
 - `colSpan` por defecto: el `itemSpan` del panel footer (default `1`).
 - Al primer botón de `<buttons-right>` se le asigna siempre `colOffset = 12 − suma de colSpan` (pisa el manual): la suma de los `colSpan` del footer **MUST NOT** pasar de 12.
-- Todo botón de `<buttons-left>`/`<buttons-right>` **MUST** llevar `colSpan="3"` (`k-tipo-expediente/vistas.md` §4): como mucho 4 huecos por footer (una pareja `showIf="x"`/`showIf="!x"` ocupa uno). Lo comprueba el test Y4 (§4).
+- Todo botón de `<buttons-left>`/`<buttons-right>` **MUST** llevar `colSpan="3"` (Y4, §4; `k-tipo-expediente/vistas.md` §4): como mucho 4 huecos por footer (una pareja `showIf="x"`/`showIf="!x"` ocupa uno).
 - Un bloque sin botones se escribe `<buttons-left/>` (vacío), no se omite.
 - **MUST NOT** diseñarse navegación tras `EXIT` y `DELETE` (recargan la aplicación).
 
@@ -245,7 +245,6 @@ Reglas adicionales sin test que rompen en runtime o en build:
 
 - ✅ CORRECTO: un estado con `profile="<PERFIL>"` y `events="<EVENTO>"` tiene **dos** forms: el de `<PERFIL>` con los paneles editables y el botón `<EVENTO>`, y el genérico con los mismos paneles en `-` y el botón `EXIT`; un estado `closed` con `events=""` tiene **solo** el genérico, con `EXIT`.
 - ❌ INCORRECTO: un estado con `events="<EVENTO>"` cuyo único form es el genérico con botón `EXIT` (X2/Y2: el evento no tiene botón, el expediente se atasca sin error).
-- ❌ INCORRECTO: dejar la cáscara que genera `CreateFilesTask` con `<button name=""/>` (Y1).
 
 ---
 
@@ -280,7 +279,7 @@ Reglas adicionales sin test que rompen en runtime o en build:
 
 ## 8. Checklist de vistas
 
-El diseñador **MUST NOT** dar el diseño por terminado con algún punto sin cumplir; el verificador lo reaplica.
+El diseñador **MUST NOT** dar el diseño por terminado con algún punto sin cumplir.
 
 **Raíz de la versión**
 
@@ -312,7 +311,7 @@ El diseñador **MUST NOT** dar el diseño por terminado con algún punto sin cum
 
 **Coherencia y patrones**
 
-- [ ] ¿Cada campo editable en la vista de un estado aparece en el `field(...)` del validador del evento que se dispara desde ella, y ningún campo `servidor` (salvo el destino de una firma en cliente) es editable? (§2.5)
+- [ ] ¿Cada campo editable en la vista de un estado aparece en el `field(...)` del validador del evento que se dispara desde ella, y ningún campo `servidor` (salvo el destino de una firma en cliente) es editable? (`design-contract.md` §12.3)
 - [ ] ¿Cada visor de PDF sigue §5, con el campo real en `depends`?
 - [ ] ¿Cada firma en cliente tiene sus tres piezas (§6) y sus **4** argumentos completos?
 - [ ] ¿El `design.md` lleva el resumen estructural de la plantilla y, por fase, la tabla `(estado, perfil) → paneles → botones`, coherente con el XML? (§7)
