@@ -81,3 +81,6 @@ ports.env
 
 # Adjuntos, temporales y logs del worktree (modo worktree de run.sh)
 .axelor-data/
+
+# Resultados de /skill-test (los regenera cada evaluación)
+.claude/skills/*/evals/results/

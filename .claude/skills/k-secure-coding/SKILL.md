@@ -65,7 +65,7 @@ Si un término no te resulta familiar, refresca el skill correspondiente antes d
 | `@CallMethod` | Método de controller invocado desde una `<action-method>`. | Solo Vía A. |
 | `AllowProperties` | `base/util/AllowProperties.java`: filtra qué campos del JSON llegan al bean; se usa **dentro** de los `@CallMethod`. | Solo en el controller, nunca en el REST genérico. |
 | `ActionRequest` / `ActionResponse` | Datos del cliente en el `@CallMethod` (`getContext()`, DTOs de `AllowProperties`). | Solo Vía A. |
-| `SecurityUtil.getUser()` | Usuario autenticado del servidor, nunca del JSON; **MUST NOT** llamar a `AuthUtils.getUser()` → `CLAUDE.md` §"Usuario autenticado". | Siempre en servidor. |
+| `SecurityUtil.getUser()` | Usuario autenticado del servidor, nunca del JSON; **MUST NOT** llamar a `AuthUtils.getUser()` (la única llamada permitida es la de dentro de `SecurityUtil`, que envuelve la API de Axelor para poder mockearla con `Mockito.mockStatic`) → `CLAUDE.md` §"Usuario autenticado". | Siempre en servidor. |
 | `CentroUsuario` | `subsystem/common/domains/CentroUsuario.xml`: centros del usuario con sus tipos; no existe «centro activo» → `CLAUDE.md` §"La aplicación". | Alcance del filtro multi-centro (§4). |
 | `JPA.all(X.class).filter(...).bind(...)` | API JPQL de Axelor; `:param` + `bind` → §5. | Repositorios y servicios. |
 | `BusinessMessages` | Mensajes de error de negocio de `validate*` (`base/infrastructure/validation`). | Carga útil de una validación que rechaza. |
@@ -271,7 +271,7 @@ JPA.all(Correo.class).filter(jpql).fetch();
 - ❌ INCORRECTO: cifrar en reposo con una utilidad propia en lugar de `encrypted="true"` (duplica lo que ya da AOP y su migración `database encrypt`).
 - **MUST NOT** hardcodear secretos en `.java`, `.xml`, `.properties` commiteados ni en tests.
 - **MUST NOT** devolver secretos en responses JSON; si un endpoint devuelve un `Usuario`, **MUST** verificar que el password hasheado no se serializa.
-- **MUST NOT** dar por protegido un secreto por llevar `encrypted="true"`: se descifra al cargar y el REST automático lo devuelve igual (PENDIENTE del endpoint REST en `CLAUDE.md`).
+- **MUST NOT** dar por protegido un secreto por llevar `encrypted="true"`: se descifra al cargar y el REST automático lo devuelve igual (§1).
 - **MUST NOT** loguear secretos a ningún nivel (§6).
 
 ---

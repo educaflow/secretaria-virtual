@@ -10,7 +10,7 @@ La conformidad la dan los tests genéricos **ya existentes** de `src/test/java/c
 
 - **MUST NOT** generarse ningún test para este artefacto, en ninguna ubicación, ni crearse **ninguna tarea de tests** ni escribirse **ningún** fichero bajo `src/test/...`, **salvo la excepción de §4**.
 - **MUST NOT** editarse, ampliarse, debilitarse, exonerarse ni excluirse ningún test existente: si uno falla, **el fallo está en el trámite generado**.
-- Ni `agent_docs/*-rules.md`, ni skill generador, ni regeneración con `/developer-create-arch-tests`/`/developer-create-view-tests` → `CLAUDE.md` §"Tipos de expediente"; exclusión de las vistas del tipo de `view-rules.md`/`k-vistas` → `implementation.md` §"5. Prohibiciones duras".
+- Ni `agent_docs/*-rules.md`, ni skill generador, ni regeneración con `/developer-create-arch-tests`/`/developer-create-view-tests` → `k-tipo-expediente/tests.md`; exclusión de las vistas del tipo de `view-rules.md`/`k-vistas` → `implementation.md` §"5. Prohibiciones duras".
 - **MUST NOT** proponerse tests unitarios de `PhaseEventManagerImpl`, `StateEventValidatorImpl` ni `InitialEventManagerImpl`: su verificación es el build más el recorrido en runtime.
 
 Sin tareas de test es el caso normal, **no un error ni una omisión**; la excepción de §4 **MUST** cumplir sus condiciones.

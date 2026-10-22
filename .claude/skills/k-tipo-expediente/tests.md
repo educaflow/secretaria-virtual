@@ -2,6 +2,7 @@
 
 Los tests de `src/test/java/com/educaflow/tiposexpedientes` comprueban, **fase a fase**, que lo escrito a mano concuerda con el `TipoExpedienteInstance.xml` y el `domains.xml`.
 El mensaje de fallo dice qué tipo, fase, estado o evento falla y trae el código del método o del form que falta, listo para pegar.
+Estos tests se escriben **a mano**: los `.java` son la fuente de verdad y se editan directamente; **MUST NOT** crearse un `agent_docs/*-rules.md` ni un skill generador para ellos, y este fichero **MUST** mantenerse coherente con ellos.
 
 | Regla | Qué exige |
 |---|---|

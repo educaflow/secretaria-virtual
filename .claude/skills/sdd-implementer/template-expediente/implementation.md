@@ -46,13 +46,13 @@ Placeholders: `README.md` §0.1.
 - **MUST NOT** escribirse a mano el data-init de trámites ni de tipos: lo generan `generateDataInitTramites` y `generateDataInitTiposExpedientes`.
 - **MUST NOT** crearse `documentospdf/originales/` ni añadirse `.pdf` binarios.
 - **MUST NOT** escribirse a mano la `<permission name="<Entidad>.all">` del tipo en ningún `auth-*.xml`: la genera el build.
-  **MUST NOT** taparse añadiéndole aquí una `condition` suelta (→ `CLAUDE.md` §PENDIENTE).
+  **MUST NOT** taparse añadiéndole aquí una `condition` suelta.
 - Nada bajo `src/test/...` → `tests-code.md` §4 (su excepción se materializa con `materializar-java.md`).
 - **MUST NOT** aplicarse a los `views.xml` del tipo las reglas `VAR-` de `agent_docs/view-rules.md` ni `k-vistas`: son vistas **preprocesadas**.
 
 ### 5.1 `GenerateDocs` tras tocar un `.puml`
 
-Al colocar (o cambiar) `<carpeta de versión>/estados.puml`, la tarea **MUST** regenerar su PNG con `GenerateDocs` (→ `CLAUDE.md` §«Script del proyecto»).
+Al colocar (o cambiar) `<carpeta de versión>/estados.puml`, la tarea **MUST** regenerar su PNG con `GenerateDocs` (→ `agent_docs/deploy.md` §«Diagramas PlantUML»).
 
 - Lánzala suelta al terminar la tarea del `.puml`.
 

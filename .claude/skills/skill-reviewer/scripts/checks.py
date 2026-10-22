@@ -438,7 +438,8 @@ def check_evals(root, name):
                 failures["CHK-EV.3"] += 1
                 fail("CHK-EV.3", f"evals/{case}/graders/{g}", f"`type: {fm.get('type', '')}` no es válido", f"usa uno de {sorted(GRADER_TYPES)}")
         fixture = os.path.join(case_dir, "fixture.sh")
-        if os.path.isfile(fixture) and "evals/" in read(fixture):
+        # Crear el evals/ de otro skill de juguete (`.claude/skills/<otro>/evals/`) sí vale: es la entrada de un skill que prueba skills.
+        if os.path.isfile(fixture) and any(m.group(1) in (None, name) for m in re.finditer(r"(?:\.claude/skills/([\w-]+)/)?evals/", read(fixture))):
             failures["CHK-EV.4"] += 1
             fail("CHK-EV.4", f"evals/{case}/fixture.sh", "menciona rutas de `evals/`", "crea los ficheros de partida dentro de la carpeta de trabajo")
         if os.path.isfile(prompt):

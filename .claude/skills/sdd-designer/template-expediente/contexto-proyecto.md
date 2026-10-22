@@ -21,7 +21,7 @@ Los skills son fuente de verdad sobre qué piezas existen y cómo se llaman, no 
 
 ### 4.2 Código existente a explorar
 
-- `CLAUDE.md` del proyecto — convenciones, tipos de usuario y cargos, multicentro, **PENDIENTE** del endpoint REST.
+- `CLAUDE.md` del proyecto — convenciones, tipos de usuario y cargos, multicentro.
 - **CRITICAL — el código real de `src/main/java/com/educaflow/tramites/` SÍ es referencia legítima**: el diseñador **SHOULD** leer uno o varios trámites como referencia de forma (`TipoExpedienteInstance.xml`, reparto de `trigger*`, `views.xml` de fase, `documentospdf/<doc>.xml`).
   **MUST NOT** copiar sus nombres, estados, campos ni documentos: el diseño lo dicta la especificación.
 - **CRITICAL — iniciativa de MODIFICACIÓN** (lo declara la línea «Versión» de la spec, que es un delta): la carpeta de versión es el as-is y **MUST** leerse entera; diseño = as-is + delta → `design-contract.md` §8.

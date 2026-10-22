@@ -288,7 +288,7 @@ Solo si el tipo genera al menos un documento; si no, el fallo es el inverso: que
 | **C-J04** | Dónde se declaran los perfiles | Hay perfiles fuera del `<acl>` de `design/TramiteInstance.xml` o de `design/TipoExpedienteInstance.xml` (otro fichero del diseño, un data-init, o un cambio en `AceProfileGlobal.xml`/`AceProfileTipoUsuarioTramite.xml` de security) | Moverlos al `<acl>` del fichero maestro. Los ficheros de security **MUST NOT** tocarse desde un trámite |
 | **C-J05** | Los duplicados | Un `<ace>` repite un perfil que el mismo actor ya tiene por `AceProfileGlobal.xml` o por `AceProfileTipoUsuarioTramite.xml` para el `tipoUsuario` del trámite | Quitarlo. Severidad **MINOR** |
 | **C-J06** | Los perfiles posteriores | Van en el `<acl>` del tipo sin motivo donde valdría el del trámite | **SHOULD** preferirse el del trámite. Severidad **MINOR** |
-| **C-J07 (CRITICAL)** | El permiso de la entidad | El diseño escribe a mano una `<permission name="<Entidad>.all">`, en `auth-expedientes.xml` o en cualquier otro `auth-*.xml` | Quitarla: la genera el build. El agujero que deja (→ `CLAUDE.md` §PENDIENTE) **MUST NOT** taparse aquí, tampoco con un `ModelService` deny-all de expedientes |
+| **C-J07 (CRITICAL)** | El permiso de la entidad | El diseño escribe a mano una `<permission name="<Entidad>.all">`, en `auth-expedientes.xml` o en cualquier otro `auth-*.xml` | Quitarla: la genera el build. El agujero que deja **MUST NOT** taparse aquí, tampoco con un `ModelService` deny-all de expedientes |
 
 ### Bloque K — Ficheros y pasos
 

@@ -286,7 +286,9 @@ Para desarrollar y revisar `*Service` / `*ServiceImpl`; cada ítem remite a su s
 
 ### Orden de los métodos en la `*Impl`
 
-> Este orden lo verifican los tests de `src/test/java/com/educaflow/ordenmetodos`: si cambias la regla aquí, **MUST** cambiar el test, y viceversa.
+> Este orden lo verifican los tests de `src/test/java/com/educaflow/ordenmetodos` (interfaces, `*ServiceImpl` y controladores): si cambias la regla aquí, **MUST** cambiar el test, y viceversa.
+> Leen el **código fuente** con el compilador del JDK, no bytecode (los headers y el orden de declaración no sobreviven a la compilación), por eso no son reglas ArchUnit.
+> Se escriben **a mano**: **MUST NOT** crearse un `agent_docs/*-rules.md` ni un skill generador para ellos.
 
 - [ ] 5 bloques en orden, 1-3 en el orden de la interfaz, los cuatro headers siempre y de 3 líneas iguales (§"Estructura de la implementación").
 - [ ] Los helpers privados que devuelven `Optional<BusinessMessages>` están en `Métodos de Validación`, no en `Otras funciones`.

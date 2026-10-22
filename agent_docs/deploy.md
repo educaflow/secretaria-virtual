@@ -108,6 +108,28 @@ fi
 - Se arregla añadiendo tests unitarios al método o troceándolo para bajar su CC (con cobertura total `CRAP = CC`, así que si la CC ya supera el umbral los tests no bastan).
   El skill `developer-reduce-crap` automatiza ese trabajo.
 
+### Código duplicado (`cpdCheck`)
+
+- La tarea `./gradlew -q cpdCheck` (CPD de PMD, embebido) detecta el código duplicado en el Java y el Kotlin de `src/main/java`.
+- Va enganchada a `check`, así que **`./run.sh` falla si hay duplicados**: el error lista cada uno como `ruta:líneas` y el detalle con los fragmentos está en `build/reports/cpd/cpd.md`.
+- No cuenta lo repetido entre versiones (`vN`) del mismo trámite, que se copian a propósito.
+- Un duplicado se arregla **extrayendo el código común** en su sitio (lo compartido por trámites va a `tramites/shared`, no al motor → `CLAUDE.md` §«Arquitectura»).
+  Los comentarios `// CPD-OFF` … `// CPD-ON` son solo para una duplicación deliberada (cuándo → `k-code-quality/metodos.md`).
+
+### Diagramas PlantUML (`GenerateDocs`)
+
+- La tarea `./gradlew -q GenerateDocs` recorre `src/` y genera un `<nombre>.png` junto a cada `<nombre>.puml` / `<nombre>.plantuml`.
+- No hace falta invocar el jar de PlantUML a mano: la dependencia `net.sourceforge.plantuml:plantuml` está en el `buildscript` y la tarea la usa embebida.
+- Va enganchada a `build` con `finalizedBy`, así que **`./run.sh` ya la ejecuta**; lánzala suelta solo cuando toques un `.puml` y no quieras compilar entero.
+- Es incremental por fecha: omite el PNG que sea más reciente que su fuente, así que **si editas un `.puml` MUST regenerar el PNG** (queda desincronizado si no).
+
+### Líneas del proyecto (`countLines`)
+
+- La tarea `./gradlew -q countLines` muestra las líneas del proyecto al acabar el build (va enganchada a `build` con `finalizedBy`, así que **`./run.sh` ya la ejecuta**).
+- Da, para `src/main`, `src/test` y el total, las líneas de código (Java, Kotlin y TypeScript de los E2E), de XML y la suma, sin contar blancos ni comentarios.
+- Las cuenta [`cloc`](https://github.com/AlDanial/cloc), que es una devDependency de npm: hace falta `npm install`, y si no está la tarea avisa sin romper el build.
+- También muestra las líneas no en blanco y los ficheros de los skills, los agentes, todos los `CLAUDE.md` y `agent_docs`, y otra tabla con los de cada skill.
+
 ## Base de datos
 
 - PostgreSQL **12.22**. Conexión por defecto (en `src/main/resources/axelor-config.properties`,

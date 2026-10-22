@@ -671,7 +671,7 @@ Catálogo de reglas disponibles y sus argumentos → `k-tipo-expediente/validato
 - **MUST NOT** aparecer en ningún `field(...)` un campo clasificado `servidor` en §6.1, salvo el campo destino de una firma en cliente (§12.4) — ni `codePhase`, `codeState`, `abierto`, `centro`, `usuarioRegistrador`, ni ningún `MetaFile` que genere un `trigger*`, ni ningún resguardo de registro, ni ningún campo calculado.
 - Cada campo editable en la vista de un estado **MUST** aparecer en el `field(...)` del evento que se dispara desde esa vista: si no, **no se copia** y el valor se pierde en silencio.
 - **MUST NOT** confiarse en `readonly`/`showIf`/`hidden` de la vista como defensa.
-- **CRITICAL** — esta puerta **NO** protege el endpoint REST automático `POST /ws/rest/<FQN>`, (`CLAUDE.md`, «PENDIENTE»): son **dos puertas distintas**.
+- **CRITICAL** — esta puerta **NO** protege el endpoint REST automático `POST /ws/rest/<FQN>` (→ `k-secure-coding` §1): son **dos puertas distintas**.
   **MUST NOT** darse por protegida una entidad de expediente porque su tramitación valide por evento, y **MUST NOT** introducirse un `ModelService` deny-all de expedientes como parche puntual.
 - **MUST NOT** ponerse lógica de negocio (transiciones, generación de PDF) en el validador.
 
@@ -735,7 +735,7 @@ Una fila por cada perfil que use algún estado del tipo, **incluidas** las que y
 - **MUST** quedar asignado a alguien, desde un origen de §14.1, **todo** perfil que use algún estado (un perfil sin actor deja el estado inalcanzable). **MUST NOT** contarse con `AceProfileCentro` ni `AceProfileExpediente`: se rellenan en runtime.
 - El diseñador **MUST** leer `src/main/java/com/educaflow/subsystem/security/data-init/input/AceProfileGlobal.xml` y `AceProfileTipoUsuarioTramite.xml` y **MUST NOT** repetir en un `<acl>` un perfil que el mismo actor ya tiene por ahí para el `tipoUsuario` del trámite.
 - **MUST NOT** modificarse esos dos ficheros de security.
-- La `<permission name="<Entidad>.all">` del tipo la genera el build (agujero sin `condition` → `CLAUDE.md`, «PENDIENTE»): el diseño **MUST NOT** escribirla en ningún `auth-*.xml` ni intentar taparlo por su cuenta.
+- La `<permission name="<Entidad>.all">` del tipo la genera el build (agujero sin `condition`): el diseño **MUST NOT** escribirla en ningún `auth-*.xml` ni intentar taparlo por su cuenta.
 
 ### 14.3 Formato del `<ace>`
 

@@ -15,7 +15,7 @@ que necesites para la tarea concreta, **no** todos.
 | Reglas de las vistas Axelor que se verifican con JUnit sobre los XML (nombres, botones, action-groups, modales, grids) | [`view-rules.md`](view-rules.md) |
 | Trabajar con el pipeline SDD (`/sdd-*`): qué hace cada skill, en qué orden y con qué familia de plantillas (sistema / expediente) | [`sdd-workflow.md`](sdd-workflow.md) |
 | Usar los MCP del proyecto (IntelliJ, PostgreSQL, Playwright, IDE)                                         | [`mcp.md`](mcp.md)                               |
-| Compilar, probar tests, arrancar la app, reiniciar/acceder a la BD (`psql`)                               | [`deploy.md`](deploy.md)                         |
+| Compilar, probar tests, arrancar la app, tareas del build (CRAP, CPD, PlantUML, `countLines`), reiniciar/acceder a la BD (`psql`), configuración por entorno | [`deploy.md`](deploy.md)                         |
 
 ## Convención
 

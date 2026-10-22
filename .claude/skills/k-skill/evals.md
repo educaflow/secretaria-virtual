@@ -23,7 +23,7 @@ Un eval responde a dos preguntas distintas:
 
 ## 2. Cómo se evalúa
 
-Lo hace un orquestador (el skill `/skill-test`, pendiente de crear) con cada caso:
+Lo hace el skill `/skill-test` con cada caso:
 
 1. **Preparar.** Crea una carpeta de trabajo limpia y ejecuta `fixture.sh` para dejar los ficheros de partida.
 2. **Ejecutar con el skill.** Lanza un subagente nuevo, sin contexto previo, con el prompt del caso tal cual lo escribiría un usuario. El skill está disponible, pero nadie le dice que lo use.
@@ -94,6 +94,7 @@ pattern: AllowProperties
 type: tool_used
 tool: Skill
 input_match: '"skill"\s*:\s*"k-secure-coding"'
+scored: false
 ---
 ```
 
@@ -111,8 +112,20 @@ El frontmatter de cada grader **MUST** llevar `type` con uno de estos valores:
 | `file_exists` | Se creó un fichero que cumple el patrón | Script |
 | `llm` | El juez vota PASS en al menos dos de tres votos según la rúbrica | Subagente juez |
 
+Campos de cada tipo:
+
+| Tipo | Obligatorios | Opcionales |
+|---|---|---|
+| `regex` | `target`, `pattern` | `min` (1), `max` (`max: 0` = no aparece) |
+| `tool_used` | `tool` | `input_match` (regex sobre el JSON de la entrada), `min` (1), `max` |
+| `tool_order` | `before`, `after`: `{ tool: <herramienta>, input_match: <regex> }` | — |
+| `file_exists` | `pattern` (glob sobre los ficheros creados o modificados) | — |
+| `llm` | `focus` y, en el cuerpo, una condición PASS y otra FAIL | — |
+
+- `target` y `focus`: `{ source: response }` (texto final), `{ source: trace }` (la sesión en stream-json) o `{ source: file, path: <ruta relativa a la raíz del proyecto> }`.
+- `tool_used` y `tool_order` cuentan solo las llamadas del agente principal, no las de sus subagentes.
 - `weight` (por defecto 1) hace que un evaluador cuente más en la nota.
-- `skill-activado` no cuenta para la nota, porque sin el skill siempre suspendería e inflaría Δ: solo indica si el skill se activó.
+- `scored: false` saca un evaluador de la nota; **MUST** llevarlo `skill-activado`, porque sin el skill siempre suspendería e inflaría Δ: solo indica si el skill se activó.
 
 ---
 
@@ -124,7 +137,7 @@ El frontmatter de cada grader **MUST** llevar `type` con uno de estos valores:
 - **Juez distinto del modelo evaluado**, porque un modelo tiende a aprobar lo suyo. Modelo evaluado fijo, para no confundir un cambio de modelo con una regresión.
 - **Casos negativos**: al menos un prompt parecido en el que el skill **no** debe activarse.
 - **Pruebas de presión**: el prompt da una excusa para atajar («es un cambio de una línea», «tengo prisa») sin ordenar saltarse la regla. Si el usuario ordena explícitamente saltársela, es otro caso distinto.
-- **Ficheros de partida mínimos**, creados por `fixture.sh` dentro de la carpeta de trabajo, **MUST NOT** apuntar a rutas de `evals/`.
+- **Ficheros de partida mínimos**, creados por `fixture.sh` dentro de la carpeta de trabajo, **MUST NOT** apuntar a rutas de `evals/` del skill probado (crear el `evals/` de un skill de juguete, como hace `skill-test`, sí vale).
 - `prompt.md` **MUST NOT** nombrar el skill.
 - `results/` **MUST** estar ignorado por git.
 - **Subir la dificultad** cuando un skill saca siempre 100 %: así ya no distingue una versión mejor de una peor.

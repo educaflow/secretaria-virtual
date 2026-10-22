@@ -38,7 +38,7 @@ Cada carpeta aparece únicamente si el skill tiene ese tipo de contenido.
 | `references/` | Documentación de terceros sin adaptar; la regla del proyecto va en la raíz y apunta aquí | Quien necesita el catálogo completo | Bajo demanda |
 | `scripts/` | Operaciones deterministas; el `SKILL.md` da el comando exacto (→ `scripts.md`) | Nadie: se ejecuta | Al ejecutarlo |
 | `assets/` | Recursos que usan los scripts o la salida | Scripts | Bajo demanda |
-| `evals/` | Casos de prueba del skill, una carpeta por caso (→ `evals.md`) | El evaluador de skills | Solo al evaluar el skill |
+| `evals/` | Casos de prueba del skill, una carpeta por caso (→ `evals.md`) | `skill-test` | Solo al evaluar el skill |
 
 ---
 

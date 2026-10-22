@@ -130,6 +130,7 @@ Ejecutan un **proceso multi-fase** (leen artefactos, preguntan, generan ficheros
 
 - `sdd-*` → pasos del pipeline SDD (ver `agent_docs/sdd-workflow.md`).
 - `developer-*` → producen o revisan código real en el árbol del proyecto.
+  La revisión va un skill por artefacto (`developer-code-reviewer`, `developer-view-reviewer`, `developer-model-reviewer`): son wrappers finos cuyo bucle aporta `skill-orquestador-reviewer` y cuyo criterio declara su `review-contract.md`; para cambiar qué revisa uno se edita ese contrato, no su `SKILL.md`.
 - `skill-*` → meta: ayudan a otros skills de forma abstracta, sin conocimiento del dominio (motores de proceso o evaluar/mejorar skills).
 - `git-*` → operaciones sobre el repositorio Git.
 

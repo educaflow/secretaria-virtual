@@ -274,7 +274,7 @@ Tag opcional `<acl>` (hermano de `<fases>`): perfiles que da **este** tipo en to
 
 ### 2.2 Del XML sale la clase `States`
 
-El build genera de cada `TipoExpedienteInstance.xml` la clase `<paquete base>.States` (en `build/`). **MUST NOT** editarla ni versionarla.
+El build (tarea `GenerateStatesTask`) genera de cada `TipoExpedienteInstance.xml` la clase `<paquete base>.States` en `build/src-gen-states/main/java`. **MUST NOT** editarla ni versionarla.
 
 - Un **enum por fase**, con el nombre de la fase en UpperCamelCase: `States.Entrada.ENTRADA_DATOS`.
 - `States.ENTRADA` es otra cosa: el alias de la fase (tipo `Phase`), sin estados.
