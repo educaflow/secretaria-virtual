@@ -1,6 +1,5 @@
 # Actions
 
-Actions are defined in xml and change views or objects, call controllers or do specific tasks.
 Each action needs a globally unique name (VAR-2.6).
 
 ---
@@ -14,39 +13,29 @@ Project rule (events reference an `<action-group>`) → `actions.md` §"Eventos 
 
 ## Context
 
-The context is a map of key-value pair of the current object being edited, plus `__parent__`.
+The context is a map of the current object being edited, plus `__parent__`.
 Values of multi-value fields (O2M/M2M) carry a `selected` flag.
 
-Extra attributes:
-
-- `_viewName` - name of the current view
-- `_viewType` - type of the current view
-- `_views` - all the views defined by current action-view
-- `_source` - name of the action source (field name)
+Extra attributes: `_viewName` (current view name), `_viewType` (current view type), `_views` (all views of the current action-view), `_source` (field name of the action source).
 
 ---
 
 ## Expressions
 
-An expression is either a:
-
-- groovy expression - prefixed with `eval:`
-- select expression - JPQL select queries, prefixed with `select:`
-- action expression - another action, prefixed with `action:`
-- call expression - call a method, prefixed with `call:`
-- constant expression - the expression is considered as constant value
+An expression is: `eval:` (groovy), `select:` (JPQL select), `action:` (another action), `call:` (a method) or, without prefix, a constant.
 
 Groovy and Java EL can be mixed in the same action definition:
 
 - `expr="eval: ..."` - use groovy
 - `expr="select: ..."` - use EL
-- `expr="#{...}"` - use EL
+- `expr="#{...}"` - use EL (no null check needed inside `#{...}`)
 - `expr="..."` - return as it is (constant)
 - `search="..."` - search expression on `action-record` are handled with EL
 - `if="#{...}"` - use EL
 - `if="eval: ..."` - use groovy
 - `if="select: ..."` - use EL
 - `if="..."` - use groovy
+- `call:` and `select:` are handled with EL
 
 ### Helper functions
 
@@ -58,24 +47,19 @@ Available in all supported scripting languages:
 Additionally, in EL:
 
 - `is(Object, Class)` - check whether the given object is instance of the class
-- `as(Object, Class)` - cast the object as the given class (generally, casting is automatic in EL but useful to convert context to a model class)
+- `as(Object, Class)` - cast the object as the given class (useful to convert context to a model class)
 - `str(Object)` - convert object to string (if null, returns empty string "")
 - `imp(String)` - import a class by name
 - `fmt:text(String, Object...)` - string format helper
 
 ```xml
 <action-attrs name="action-test">
-  <attribute ... if="code == 'some'" expr="eval: __self__?.customer?.fullName" /> <!-- 1 -->
-  <attribute ... if="#{code == 'some'}" expr="#{ __self__.customer.fullName }" /> <!-- 2 -->
-  <attribute ... expr="call: com.axelor.contact.SomeController:method" /> <!-- 3 -->
-  <attribute ... expr="select: s.fullName from Contact s where s.code = :code" /> <!-- 4 -->
+  <attribute ... if="code == 'some'" expr="eval: __self__?.customer?.fullName" />
+  <attribute ... if="#{code == 'some'}" expr="#{ __self__.customer.fullName }" />
+  <attribute ... expr="call: com.axelor.contact.SomeController:method" />
+  <attribute ... expr="select: s.fullName from Contact s where s.code = :code" />
 </action-attrs>
 ```
-
-1. standard groovy expressions
-2. Java EL expression needs to be wrapped inside `#{...}`, also no need of null value check
-3. `call:` expressions are handled with JavaEL
-4. `select:` expressions are handled with JavaEL
 
 ---
 
@@ -124,18 +108,12 @@ The `<action-attrs>` changes attributes of view items.
 
 ```xml
 <action-attrs name="order.on-confirm">
-  <attribute for="orderDate" name="readonly" expr="confirmed" /> <!-- 1 -->
-  <attribute for="name" name="hidden" expr="!id" /> <!-- 2 -->
+  <attribute for="orderDate" name="readonly" expr="confirmed" />
+  <attribute for="name" name="hidden" expr="!id" />
 </action-attrs>
 ```
 
-1. make the `orderDate` field readonly if order is `confirmed`
-2. make the `name` field hidden if the order is not saved yet
-
-| Name | Description |
-|---|---|
-| **name** | name of the action |
-
+- `name` (required) - name of the action
 - `<attribute>` - specify the attribute to update
   - `for` - comma-separated list of target field names
   - `name` - the name of the attribute to change
@@ -144,21 +122,17 @@ The `<action-attrs>` changes attributes of view items.
 
 Attributes that can be changed:
 
-- `required` - mark the field as required or not
-- `readonly` - mark the field as readonly or not
-- `hidden` - show/hide the field
-- `domain` - change the domain filter of relational field
-- `title` - change the title of the field
+- `required`, `readonly`, `hidden`, `title`
+- `domain` - domain filter of relational field
 - `value` or `value:set` - the value to set
 - `value:add` - add a new item to the multi-valued relational field
 - `value:del` - remove an item from the multi-valued relational field value
 - `collapse` - collapsed state of a panel
 - `precision` - total number of digits of a decimal value
 - `scale` - number of digits in decimal part of a decimal value
-- `css` - CSS of an element
-- `icon` - icon of an element
+- `css`, `icon` - of an element
 - `refresh` - refresh a dashlet
-- `selection-in` - The filter on the selection
+- `selection-in` - the filter on the selection
 - `focus` - focus the field
 - `active` - open the given panel if included in a panel-tabs
 - `url` or `url:set` - change the iframe url in dashlet
@@ -198,9 +172,7 @@ The `<action-group>` gathers actions.
 </action-group>
 ```
 
-| Name     | Description        |
-|----------|--------------------|
-| **name** | name of the action |
+- `name` (required) - name of the action
 
 - `<action>` - define an action
   - `name` - name of the action
@@ -218,9 +190,7 @@ The `<action-method>` calls a controller method.
 </action-method>
 ```
 
-| Name     | Description        |
-|----------|--------------------|
-| **name** | name of the action |
+- `name` (required) - name of the action
 
 - `<call>` - define a call
   - `class` - fully qualified name of the target class
@@ -262,14 +232,11 @@ The `<action-record>` constructs an object with some values.
 </action-record>
 ```
 
-| Name      | Description                                                                             |
-|-----------|-----------------------------------------------------------------------------------------|
-| **name**  | name of the action                                                                      |
-| **model** | the domain model to construct the object of                                             |
-| search    | search for existing record before creating new                                          |
-| ref       | reference to the existing record from context, gets preference over `search`            |
-| copy      | if record is found, whether to create a copy of it                                      |
-| saveIf    | save if the given expression is true and `id` is `null` or `version` value is provided. |
+- `name`, `model` (required) - name of the action; domain model to construct
+- `search` - search for existing record before creating new
+- `ref` - reference to the existing record from context, gets preference over `search`
+- `copy` - if record is found, whether to create a copy of it
+- `saveIf` - save if the given expression is true and `id` is `null` or `version` value is provided
 
 - `<field>` - define a field to update
   - `name` - name of the field
@@ -290,80 +257,7 @@ The `<action-record>` constructs an object with some values.
 
 ## Script Action
 
-The `<action-script>` is a controller method written in a scripting language.
-
-```xml
-<action-script name="create.invoice" model="com.axelor.sale.db.Order"> <!-- 1 --> <!-- 2 -->
-  <script language="js" transactional="true"> <!-- 3 --> <!-- 4 -->
-  <![CDATA[
-  var req = $request; <!-- 5 -->
-  var res = $response; <!-- 6 -->
-  var so = req.context;
-  var invoice = new Invoice();
-  invoice.date = so.confirmDate;
-  // prepare invoice lines from sale order
-  //TODO: invoice.invoiceLines = listOf(...);
-
-  // if you want to save invoice
-  //invoice.saleOrder = em.find(Order.class, so.id);
-  //return $em.persist(invoice);
-
-  res.setValue('invoice', invoice);
-  res.setReadonly('customer', true);
-  // and so on...
-  ]]>
-  </script>
-</action-script>
-```
-
-1. the name of the action (required)
-2. the name of the context model
-3. scripting language to use (required, currently `js` and `groovy` only)
-4. whether the code is transactional
-5. the `ActionRequest` is available as `$request`
-6. the `ActionResponse` is available as `$response`
-
-Variables available in script execution context:
-
-| Name        | Description                                                       |
-|-------------|-------------------------------------------------------------------|
-| `$request`  | the `ActionRequest`                                               |
-| `$response` | the `ActionResponse`                                              |
-| `$em`       | the `EntityManager` if script is `transactional`                  |
-| `$json`     | instance of `MetaJsonRecordRepository` to work with custom models |
-
-Custom models example:
-
-```xml
-<action-script name="create.hello" model="com.axelor.meta.db.MetaJsonRecord">
-  <script language="js" transactional="true">
-  <![CDATA[
-    var hello = $json.create('hello'); <!-- 1 -->
-    hello.name = "Hello!!!";           <!-- 2 -->
-
-    var world = $json.all('world').by('name', '=', 'World!!!').fetchOne(); <!-- 3 -->
-    if (world == null) {
-        world = $json.create('world');
-        world.name = "World!!!";
-        world = $json.save(world); <!-- 4 -->
-        // now we can't update world, as it's converted to real instance
-    }
-
-    hello.world = world;  <!-- 5 -->
-
-    // return as response values
-    $response.values = hello;
-
-  ]]>
-  </script>
-</action-script>
-```
-
-1. create a new empty context for `MetaJsonRecord` for the `hello` model
-2. the context allows seamless access to custom field values
-3. find a `world` model record by field `name`
-4. record(s) intended for relational field values must be saved manually
-5. set relational value (m2o)
+→ `references/action-script.md` (cárgalo cuando haya que leer o mantener un `<action-script>` existente).
 
 ---
 
@@ -379,31 +273,14 @@ The `<action-validate>` validates a record: it displays a dialog or a brief noti
 </action-validate>
 ```
 
-| Name     | Description        |
-|----------|--------------------|
-| **name** | name of the action |
+- `name` (required) - name of the action
 
-- `<error>` - define an error condition
-  - `if` - a boolean expression against the current context
-  - `message` - the message to show if condition failed
-  - `action` - an action to be executed to make corrective measures
-  - `title` - title of the modal/notification, default to `Error`
-  - `confirm-btn-title` - title of the confirm button, default to `Ok`
-- `<alert>` - define an alert condition
-  - `if` - a boolean expression against the current context
-  - `message` - the message to show if condition failed
-  - `action` - an action to be executed to make corrective measures
-  - `title` - title of the modal/notification, default to `Warning`
-  - `confirm-btn-title` - title of the confirm button, default to `Ok`
-  - `cancel-btn-title` - title of the cancel button, default to `Cancel`
-- `<info>` - define an information condition
-  - `if` - a boolean expression against the current context
-  - `message` - the message to show if condition failed
-  - `title` - title of the modal/notification, default to `Information`
-  - `confirm-btn-title` - title of the confirm button, default to `Ok`
-- `<notify>` - define a notification condition
-  - `if` - a boolean expression against the current context
-  - `message` - the message to show if condition failed
+Children (`if` - boolean expression against the context; `message` - shown if the condition fails; `action` - corrective action; `title` - modal/notification title; `confirm-btn-title`/`cancel-btn-title` - button titles):
+
+- `<error if message action title confirm-btn-title>` - `title` defaults to `Error`, confirm to `Ok`
+- `<alert if message action title confirm-btn-title cancel-btn-title>` - `title` defaults to `Warning`, confirm to `Ok`, cancel to `Cancel`
+- `<info if message title confirm-btn-title>` - `title` defaults to `Information`, confirm to `Ok`
+- `<notify if message>`
 
 Effect on pending actions:
 
@@ -420,12 +297,10 @@ Effect on pending actions:
 
 The `<action-view>` opens object views and defines application menu entries.
 
-| Name     | Description                                |
-|----------|--------------------------------------------|
-| **name** | name of the action                         |
-| title    | override the view title                    |
-| model    | fully qualified name of the model object   |
-| icon     | icon displayed on top-level navigation tab |
+- `name` (required) - name of the action
+- `title` - override the view title
+- `model` - fully qualified name of the model object
+- `icon` - icon displayed on top-level navigation tab
 
 - `<view>` - specify the view to use
   - `type` - the view type
@@ -468,10 +343,7 @@ Project usage (`<view>` order, `view-param`s the project always sets) → `actio
 
 <a id="popup-reload"></a>
 
-> **Note:**
-> When `<view-param>` `popup` is set to `reload` on a dashlet,
-> there is a save confirmation dialog before opening the popup.
-> The parent record is then reloaded if the popup is closed via the OK button or close action.
+With `popup=reload` on a dashlet there is a save confirmation dialog before opening the popup, and the parent record is reloaded if the popup is closed via OK or close.
 
 Special context variable names:
 
@@ -480,24 +352,18 @@ Special context variable names:
 - `__check_version`- `true` to check record version in form view when tab is active
 
 ```xml
-<action-view name="contact.all" title="Contacts" model="com.axelor.contact.db.Contact"> <!-- 1 -->
-  <view type="grid" name="contact-grid"/> <!-- 2 -->
-  <view type="form" name="contact-form"/> <!-- 3 -->
+<action-view name="contact.all" title="Contacts" model="com.axelor.contact.db.Contact">
+  <view type="grid" name="contact-grid"/>
+  <view type="form" name="contact-form"/>
 </action-view>
 
 <action-view name="contact.friends" title="My Friends" model="com.axelor.contact.db.Contact">
   <view type="grid" name="contact-grid"/>
   <view type="form" name="contact-form"/>
-  <domain>self.circle.code = :circleCode</domain> <!-- 4 -->
-  <context name="circleCode" expr="friend"/> <!-- 5 -->
+  <domain>self.circle.code = :circleCode</domain>
+  <context name="circleCode" expr="friend"/>
 </action-view>
 ```
-
-1. define an `action-view` for the given object
-2. use the `contact-grid` view defined for the `grid` view
-3. use the `contact-form` view defined for the `form` view
-4. define a domain filter (jpql where clause)
-5. define a context variable
 
 ### Application Menu
 

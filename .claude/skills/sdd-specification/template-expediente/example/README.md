@@ -15,8 +15,4 @@ El trámite del ejemplo es **«Préstamo de equipo informático al alumnado»**:
 | `pantallas-entrega.md` | Las pantallas de la última fase: la entrega y el estado final. |
 | `documentos.md` | Tres documentos que cubren las **tres formas de firmar**: uno que firma el propio interesado en su equipo, uno que firma el centro con la firma del Director y otro con la del Secretario; dos se registran (uno de entrada, otro de salida) y uno no. |
 
-Fíjate, al leerlo, en tres cosas que se comprueban siempre:
-
-1. **No hay ni una palabra de tecnología**: ni ficheros, ni clases, ni atributos, ni tipos, ni nombres de campo. Sí hay nombres de fase, de estado, de acción y de perfil, porque son vocabulario del negocio del trámite.
-2. **Cada estado tiene su pantalla de solo consulta** para el resto de perfiles, con su botón «Salir», incluidos los estados que cierran el expediente.
-3. **La lista «Datos que el usuario envía» de cada acción cuadra, dato a dato, con el «Qué puede rellenar» de la pantalla** desde la que se lanza — y no lleva ningún dato que rellene el sistema.
+Al leerlo, fíjate en lo que se comprueba siempre: ningún vocabulario técnico (→ `../README.md` §3.2), la pantalla de solo consulta con «Salir» en cada estado, también los que cierran el expediente (→ `../README.md` §6.1), y que los «Datos que el usuario envía» cuadran con el «Qué puede rellenar» (→ `../README.md` §3.5).

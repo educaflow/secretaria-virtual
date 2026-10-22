@@ -80,7 +80,6 @@ El resto de `design/` lo define la plantilla de `/sdd-designer`: este skill **no
 - Conversación: mensaje final con el siguiente paso (`/sdd-close`).
 
 **Contrato fijo (no lo cambia `--template-dir`)**: entrada `design.md` (`type: design`); salida en `implementation/` y en el árbol del proyecto.
-Es lo que el skill usa para localizar y validar el diseño.
 
 **Logs del motor** en `implementation/` (no son contenido de la plantilla; los subagentes los ignoran):
 
@@ -100,9 +99,9 @@ Es lo que el skill usa para localizar y validar el diseño.
         ├── implementation_previa_<n>/           ← ejecución anterior apartada (§5)
         └── implementation/                      ← salida del descomponedor (Fase 2)
             ├── …                                ← tareas e índice (los define <plantilla-activa>/README.md)
-            ├── log_build.txt                    ← log del motor: JSONL de cada verificador-build (§10)
-            ├── log_erratas_diseno.txt           ← log del motor: erratas del diseño corregidas (§9.2)
-            └── error_design.log                 ← log del motor: solo si hay un error de diseño irresoluble (§9.1)
+            ├── log_build.txt                    ← logs del motor (§1.2)
+            ├── log_erratas_diseno.txt
+            └── error_design.log
 
 src/main/…  (y src/test/… si la plantilla lo prevé)   ← código real (lo escriben los implementadores)
 ```
@@ -119,11 +118,11 @@ src/main/…  (y src/test/… si la plantilla lo prevé)   ← código real (lo 
 
 ### 2.2 El README es el contrato único
 
-**Carpeta de plantillas activa.** Hay una `template-<nombre>/` por tipo de artefacto; el skill **no conoce sus nombres** (tipo nuevo = carpeta nueva, sin tocar el skill). Cada una es una arquitectura distinta y **MUST NOT** mezclarse. Se resuelve **antes** de cargar el contrato (Fase 1):
+**Carpeta de plantillas activa.** Hay una `template-<nombre>/` por tipo de artefacto; el skill **no conoce sus nombres** (tipo nuevo = carpeta nueva, sin tocar el skill). **MUST NOT** mezclarse. Se resuelve **antes** de cargar el contrato (Fase 1):
 
-1. `--template-dir=<ruta>` explícito → esa carpeta. **ERROR** si es otra `template-*/` de este skill distinta de la que declara la iniciativa.
+1. `--template-dir=<ruta>` explícito → esa carpeta, que **MUST** contener un `README.md` (si falta → **ERROR** y detente). **ERROR** si es otra `template-*/` de este skill distinta de la que declara la iniciativa.
 2. Sin flag → `template:` del frontmatter del `design.md` → `template-<valor>/`; si falta, el del `specification.md` de la iniciativa; si tampoco → `AskUserQuestion` (una opción por carpeta `template-*/`). Si `template-<valor>/` no existe → **ERROR** indicando las disponibles o que se pase `--template-dir=`.
-3. `template: external` (la iniciativa se especificó con una plantilla externa) → la activa **solo** puede venir de `--template-dir=`. Sin flag → **ERROR** pidiéndolo; **MUST NOT** preguntar la plantilla, **MUST NOT** caer a una carpeta interna, **MUST NOT** buscar `template-external/` (la ruta externa de un skill no designa nada en otro).
+3. `template: external` → la activa **solo** puede venir de `--template-dir=`. Sin flag → **ERROR** pidiéndolo; **MUST NOT** preguntar la plantilla, **MUST NOT** caer a una carpeta interna, **MUST NOT** buscar `template-external/`.
 
 En adelante, `<plantilla-activa>/README.md` denota el `README.md` de la carpeta así resuelta.
 
@@ -131,8 +130,8 @@ Todo lo específico lo define ese README y los ficheros que referencie; los suba
 
 **CRITICAL — `README.md` es el ÚNICO fichero de la plantilla que el motor conoce por nombre.** **MUST NOT** nombrar, leer, resolver ni ejecutar ningún otro:
 
-- Un comando o script de compilación/validación lo ejecuta el **subagente** (verificador-build o implementador), **NUNCA el motor**.
-- **MUST NOT** añadir pasos `Bash` que compilen, copien al árbol o corran herramientas de la implementación. El motor usa `Bash`/`Write` solo para orquestación agnóstica: listar la raíz de drafts, comprobar `design/design.md`, `mv` de `implementation/` (§5) y escribir sus logs (§1.2).
+- Un comando o script de compilación/validación lo ejecuta el **subagente** (verificador-build o implementador), **NUNCA el motor**: **MUST NOT** añadir pasos `Bash` que compilen, copien al árbol o corran herramientas de la implementación.
+- El motor usa `Bash`/`Write` solo para orquestación agnóstica: listar la raíz de drafts, comprobar `design/design.md`, `mv` de `implementation/` (§5) y escribir sus logs (§1.2).
 - Único acoplamiento por nombre: `README.md`, `design.md` (`type: design`) y `specification.md` (solo para resolver `template:` y para que el editor-diseño compruebe el comportamiento, §9.2).
 
 **REQUIRED — el README es para los cuatro roles.** Cualquier `README.md` de plantilla (interna o externa) **MUST** delimitar, por rol, qué tarea hace y qué ficheros le aplican a descomponedor, implementador, verificador-build y corrector-build; uno que solo contemple al descomponedor es **incompleto**.
@@ -140,22 +139,21 @@ Todo lo específico lo define ese README y los ficheros que referencie; los suba
 ### 2.3 Orquestación de subagentes
 
 - Descomponedor: **una vez** (§7). Implementadores: **de uno en uno y en orden** (§9). Verificador-build y corrector-build: de uno en uno dentro del bucle (§10). Editor-diseño: entre el hallazgo de la errata y el relanzamiento (§9.2).
-- **MUST NOT** lanzar subagentes en paralelo: cada tarea depende de las anteriores.
-- **MUST NOT** usar `run_in_background`: el skill necesita cada resultado para continuar.
+- **MUST NOT** lanzar subagentes en paralelo ni usar `run_in_background`: cada paso necesita el resultado del anterior.
 - **MUST NOT** invocar `developer-code-implementer` tú mismo: lo hace el implementador (o el corrector-build) si el contrato se lo indica.
 - Cada rol responde con un **token literal**; el skill compara por literal exacto. Los subagentes **MUST NOT** pegar código en su respuesta (ya está en disco).
-- No define modo subagente propio (desviación deliberada de k-skill §6.10.4): bajo `/sdd`, su ejecutor convierte `AskUserQuestion` y `STOP` en `DECISION-REQUERIDA`.
+- Sin modo subagente propio: bajo `/sdd`, su ejecutor convierte `AskUserQuestion` y `STOP` en `DECISION-REQUERIDA`.
 
 ### 2.4 Erratas del diseño — se corrigen en el diseño, sin volver atrás
 
 Una **errata pequeña** del diseño se corrige en el propio diseño y la implementación sigue; **MUST NOT** detener el skill ni mandar al usuario a `/sdd-designer`.
 
 - **Errata pequeña**: detalle que el stack no admite tal cual, incoherencia de nombres/tipos entre ficheros del diseño, referencia a algo definido con otro nombre, detalle ausente deducible sin ambigüedad. Corrección **local** que **no cambia el comportamiento** que pide la spec.
-- **No es errata** (`DESIGN-ERROR`, §9.1): añadir/quitar piezas con peso (entidades, pantallas, estados, reglas, servicios), cambiar el comportamiento de la spec, rehacer parte del diseño.
+- **No es errata** (`DESIGN-ERROR`, §9.1): añadir/quitar piezas con peso (entidades, pantallas, estados, reglas, servicios), cambiar el comportamiento de la spec, rehacer parte del diseño; o un problema que no se resuelve implementando ni corrigiendo código (XML materializado mal formado o inconsistente, referencia a algo que el diseño no define, reglas contradictorias, información imprescindible ausente).
 - **Prioridad sobre la plantilla**: aunque el contrato clasifique un caso como `DESIGN-ERROR`, el subagente **MUST** comprobar antes si es errata pequeña y, si lo es, devolver `DESIGN-ERRATA`.
 - La proponen implementador (§9) y corrector-build (§10) con `DESIGN-ERRATA`; **MUST NOT** editar el diseño ellos.
 - La aplica solo el **editor-diseño** (§9.2), en `design/` y en las copias de `implementation/`; el motor relanza después al que la encontró.
-- **LIMIT**: 5 erratas aplicadas por ejecución; la 6ª es `DESIGN-ERROR` (ya no son erratas, es un diseño mal hecho).
+- **LIMIT**: 5 erratas aplicadas por ejecución; la 6ª es `DESIGN-ERROR`.
 
 - ✅ CORRECTO: el diseño pide un atributo de vista inexistente en el framework y otro atributo da el mismo efecto → `DESIGN-ERRATA` sobre el fichero de vista del diseño.
 - ❌ INCORRECTO: el implementador edita `design/` y sigue (solo el editor-diseño aplica erratas y deja constancia en `log_erratas_diseno.txt`).
@@ -163,7 +161,7 @@ Una **errata pequeña** del diseño se corrige en el propio diseño y la impleme
 
 ### 2.5 Hacer solo lo que pide la tarea
 
-- Cada subagente **MUST NOT** tocar nada fuera de su tarea: ni refactorizar código vecino, ni arreglar lo ajeno, ni revertir cambios del árbol (puede chocar con trabajo de otros sin commitear).
+- Cada subagente **MUST NOT** tocar nada fuera de su tarea: ni refactorizar código vecino, ni arreglar lo ajeno, ni revertir cambios del árbol.
 - Si cree que falta algo, **MUST** añadir tras su token una línea `SUGERENCIA: <qué y por qué>` por cada cosa, sin hacerla.
 - El motor acumula las `SUGERENCIA:` y las muestra en el cierre (§11); **MUST NOT** aplicarlas ni relanzar a nadie por ellas.
 
@@ -240,7 +238,7 @@ Las únicas paradas son las de **STOP conditions**: a preguntar (confirmación, 
    > ---
    > ```
    > Para generar un diseño, usa `/sdd-designer`.
-2. **REQUIRED — lee con `Read` `<plantilla-activa>/README.md`** (resuelto según §2.2): confirma que existe (si no → **ERROR**) y entiende qué rol pide a cada subagente; no hace falta memorizarlo (los subagentes lo leen de disco).
+2. **REQUIRED — lee con `Read` `<plantilla-activa>/README.md`** (resuelto según §2.2): confirma que existe (si no → **ERROR**) y entiende qué rol pide a cada subagente, sin memorizarlo.
 3. **Resolver las rutas** que se pasarán a los subagentes: la del README y la de `design.md` (y su carpeta `design/`).
 4. **Apartar la ejecución anterior**: si existe `{iniciativa}/implementation/`, `mv` a `{iniciativa}/implementation_previa_<n>/` (`<n>` = primer entero libre desde 1) y díselo al usuario. **MUST NOT** borrar nada.
 
@@ -263,19 +261,7 @@ Lanza **todos** los subagentes con `subagent_type: claude`. Cada prompt de los c
 
 Lanza **un** descomponedor: lee el diseño y escribe las tareas en `{iniciativa}/implementation/` según el contrato. **MUST NOT** implementar nada.
 
-**Prompt del subagente descomponedor**:
-
-> Eres un experto arquitecto en Java y el framework Axelor, que tienes que **descomponer un diseño en una lista de tareas de implementación** siguiendo unas reglas.
->
-> - **Reglas para la descomposición**: lee `{ruta de <plantilla-activa>/README.md}` y **todos los ficheros que referencie** —en particular el contrato de **descomposición** (qué tareas crear, cómo agruparlas, qué skills lleva cada una, qué texto del diseño copiar **verbatim**, la propagación de los ficheros de contrato, las plantillas exactas de cada fichero y el checklist)—. Síguelo al pie de la letra.
-> - **Diseño**: lee la carpeta `{iniciativa}/design` —sobre todo `design.md` y los ficheros que el contrato indique—.
-> - **Salida**: escribe en `{iniciativa}/implementation/` las tareas, su índice y los ficheros propagados, con la estructura exacta del contrato. **MUST NOT** materializar código en `src/...`.
-> - **MUST NOT** usar `AskUserQuestion`: ante una ambigüedad, toma la decisión más razonable y documéntala en la propia tarea.
-> - Aplica el **checklist** del contrato antes de terminar (**LIMIT**: 3 iteraciones de autocorrección).
-> - Responde con este formato **exacto**:
->   - Primera línea: **exactamente** `ESCRITO: implementation/`.
->   - Una línea **exactamente** `=== TAREAS ===` y, debajo, **una línea por tarea** en orden de implementación: `{ruta-relativa-de-la-tarea} | {título} | {ficheros que cubre}` (p.ej. `task_02.md | Servicio Bar | service/BarService.java (+impl, DTO)`).
->   - **MUST NOT** pegar el contenido de las tareas (ya está en disco).
+**Prompt del subagente descomponedor** → `prompts/descomponedor.md` (cárgalo cuando lances el descomponedor: se lo pasas por ruta, tú no lo lees, con los valores de `{ruta de <plantilla-activa>/README.md}` e `{iniciativa}`).
 
 El skill parsea `ESCRITO: implementation/` y la lista tras `=== TAREAS ===`: la primera columna para iterar en Fase 4 (en ese orden), el resto para el resumen de Fase 3.
 Sin token o sin tareas → **reintenta 1 vez**; si falla → **STOP**.
@@ -289,29 +275,15 @@ Sin token o sin tareas → **reintenta 1 vez**; si falla → **STOP**.
 
 1. Muestra el número de tareas y, por cada una, título y ficheros (de `=== TAREAS ===`), más la ruta de `{iniciativa}/implementation/`.
 2. **Continúa automáticamente** a la Fase 4: si hubo `ESCRITO: implementation/`, **MUST NOT** pedir aprobación ni detener el flujo.
-3. **MUST NOT** usar `AskUserQuestion` en esta fase; las interrupciones posteriores son solo las de **STOP conditions**.
+3. **MUST NOT** usar `AskUserQuestion` en esta fase.
 
 ---
 
 ## 9. Fase 4 — Implementar las tareas (un subagente por tarea)
 
-Recorre la lista de `=== TAREAS ===` y, por **cada** tarea **en orden**, lanza **un implementador** (nunca en paralelo ni con `run_in_background`, §2.3).
+Recorre la lista de `=== TAREAS ===` y, por **cada** tarea **en orden**, lanza **un implementador** (§2.3).
 
-**Prompt del subagente implementador** (el mismo para todas salvo la ruta de la tarea):
-
-> Eres un experto arquitecto en Java y el framework Axelor, que tienes que **materializar una tarea de implementación** en el árbol del proyecto siguiendo unas reglas.
->
-> - **Reglas para la implementación**: lee `{ruta de <plantilla-activa>/README.md}` y **todos los ficheros que referencie** —en particular el contrato de **materialización**: cómo colocar los XML ya materializados (contrato fijo: se copian/fusionan **tal cual**, **NO** se regeneran), cómo cargar con `Skill` los skills de la tarea **antes de implementar** y cómo delegar el código en `developer-code-implementer` con el texto de la tarea **verbatim**—. Síguelo al pie de la letra.
-> - **Diseño**: la carpeta `{iniciativa}/design`.
-> - **Tarea a implementar**: `{ruta de la tarea, p.ej. {iniciativa}/implementation/task_03.md}`. Léela entera (skills + texto del diseño verbatim) y materialízala según el contrato.
-> - **MUST NOT** usar `AskUserQuestion`. Ante un bloqueo **MUST NOT** adivinar: repórtalo con el token según su **origen**. Problema del **diseño** (XML materializado mal formado o inconsistente, referencia a entidad/campo/acción que el diseño no define, reglas contradictorias, información imprescindible ausente) → `DESIGN-ERROR`, salvo que sea una **errata pequeña** (§2.4) → `DESIGN-ERRATA`, aunque el contrato de la plantilla lo llame `DESIGN-ERROR`; en ambos **MUST NOT** editar el diseño. Problema del **entorno** (dependencia inexistente, recurso no disponible, instrucción ambigua que no es culpa del diseño) → `BLOCKED`.
-> - Responde con **exactamente uno** de estos tokens en la primera línea, y 1-2 líneas de resumen:
->   - `DONE: {ruta de la tarea}` — tarea materializada.
->   - `CONFLICT: {ruta de la tarea} — {qué fichero o elemento destino ya existe}` — requiere decisión del usuario.
->   - `BLOCKED: {ruta de la tarea} — {motivo}` — bloqueo del entorno.
->   - `DESIGN-ERROR: {ruta de la tarea} — {motivo detallado}` — el diseño está mal (§9.1). Da el **máximo detalle**: qué fichero, qué es inconsistente o falta, y por qué no se resuelve escribiendo código.
->   - `DESIGN-ERRATA: {ruta de la tarea}` — errata pequeña (§2.4). Debajo, una línea por errata con el formato exacto `ERRATA: <fichero-del-diseño> § <ubicación>: dice «…»; debe decir «…». Motivo: <por qué no se puede implementar tal cual>`.
->   - **MUST NOT** pegar el código implementado.
+**Prompt del subagente implementador** → `prompts/implementador.md` (cárgalo cuando lances cada implementador: se lo pasas por ruta, tú no lo lees, con los valores de `{ruta de <plantilla-activa>/README.md}`, `{iniciativa}` y `{ruta de la tarea}`, lo único que cambia entre tareas).
 
 El skill parsea la primera línea:
 
@@ -331,7 +303,7 @@ El skill parsea la primera línea:
 
 ### 9.1 Error de diseño irresoluble (`DESIGN-ERROR` → `error_design.log`)
 
-Un **error de diseño** es un problema de `design/` que **no se resuelve** implementando ni corrigiendo código y **no es errata pequeña** (§2.4): XML materializado mal formado o inconsistente, referencia a algo que el diseño no define, reglas contradictorias, información imprescindible ausente.
+**Error de diseño** = lo que §2.4 define como «No es errata».
 Lo señalan implementador (§9) y corrector-build (§10) con `DESIGN-ERROR: {motivo detallado}` en la primera línea, en vez de `BLOCKED` o de seguir corrigiendo.
 
 Al recibirlo (Fase 4 o 5) el motor **MUST**:
@@ -373,20 +345,7 @@ Ante `DESIGN-ERRATA` de un implementador (§9) o un corrector-build (§10), el m
 
 El editor-diseño **MUST NOT** tocar el árbol del proyecto: el código de tareas anteriores lo arregla el bucle de build (Fase 5).
 
-**Prompt del subagente editor-diseño**:
-
-> Eres el editor de un diseño de software. Al implementarlo se han encontrado erratas y tienes que corregirlas **en el propio diseño**, con el cambio mínimo.
->
-> - **Diseño**: la carpeta `{iniciativa}/design` (sobre todo `design.md`).
-> - **Especificación**: `{iniciativa}/specification.md` y los ficheros que enlace, para comprobar que no cambias el comportamiento que pide.
-> - **Erratas**: `{líneas ERRATA: literales}`.
-> - Por **cada** errata:
->   1. Comprueba que es **pequeña**: corrección local que no cambia el comportamiento de la spec ni añade o quita piezas con peso (entidades, pantallas, estados, reglas, servicios).
->   2. Si lo es: corrige **en sitio** (`Edit`) el fichero indicado, respetando su formato; arrastra el cambio a todo fichero de `design/` que nombre lo mismo; actualiza igual todas las copias del texto en `{iniciativa}/implementation/` (las tareas copian el diseño literal).
->   3. Si no lo es: **MUST NOT** tocar nada.
-> - **CRITICAL — confinamiento de escritura**: solo `{iniciativa}/design/` e `{iniciativa}/implementation/` (salvo sus `log_*.txt` y `error_design.log`). **MUST NOT** tocar `src/**` ni nada del proyecto.
-> - **MUST NOT** usar `AskUserQuestion`.
-> - **Formato de salida (REQUIRED)**: primera línea **exactamente** `APLICADO: <n>`; debajo, una línea por errata aplicada `<fichero-del-diseño> § <ubicación>: <cambio en una frase> (+ <n> copias en implementation/)`; y por cada errata no pequeña, una línea **exactamente** `RECHAZADO: <fichero-del-diseño> § <ubicación> — <por qué no es una errata pequeña>`. **MUST NOT** pegar el diseño.
+**Prompt del subagente editor-diseño** → `prompts/editor-diseno.md` (cárgalo cuando lances el editor-diseño: se lo pasas por ruta, tú no lo lees, con los valores de `{iniciativa}` y `{líneas ERRATA: literales}`).
 
 - ✅ CORRECTO: `APLICADO: 1` + `<fichero-del-diseño> § <ubicación>: el campo pasa a llamarse <nombre B> (+ 2 copias en implementation/)`
 - ✅ CORRECTO (rechazo): `APLICADO: 0` + `RECHAZADO: design.md § <sección> — exige un servicio nuevo: es rediseñar, no una errata`
@@ -420,48 +379,9 @@ Bucle de **LIMIT** 20 iteraciones con contador `{k}` desde 1; guarda el JSONL de
 
    **MUST NOT** dar la implementación por buena.
 
-**Prompt del subagente verificador-build**:
+**Prompt del subagente verificador-build** → `prompts/verificador-build.md` (cárgalo cuando lances el verificador-build: se lo pasas por ruta con los valores de `{ruta de <plantilla-activa>/README.md}` e `{iniciativa}`; léelo tú solo para validar en el paso 3 los campos de su formato JSONL).
 
-> Eres un experto en build de proyectos Java/Gradle sobre el framework Axelor, que tienes que **compilar el proyecto y reportar el resultado**.
->
-> - **Reglas para el build**: lee `{ruta de <plantilla-activa>/README.md}` y **los ficheros que referencie** —en particular el contrato de **build**: con qué comando se compila, qué cuenta como éxito y cómo reportar—. **Ejecuta tú mismo** el comando que la plantilla prescriba.
-> - **Diseño**: lee la carpeta `{iniciativa}/design` (sobre todo `design.md`) y los ficheros que el contrato indique.
-> - **MUST NOT** corregir nada: solo **compilas y reportas**.
-> - **MUST NOT** usar `AskUserQuestion`: si no puedes compilar (comando inexistente, entorno no disponible), token `BLOCKED`. **MUST NOT** inventar un JSONL.
->
-> **Formato de salida (REQUIRED)**:
-> - Si la compilación **pasa**: **exactamente** y solo `OK-COMPILA`.
-> - Si **no puedes compilar**: una sola línea `BLOCKED: {motivo}`.
-> - Si **falla**: **únicamente** líneas **JSONL**, **un error por línea**, sin texto antes ni después ni envoltorio de array. Cada línea **MUST** ser un objeto JSON con **exactamente** estos campos, en este orden:
->   - `id` — correlativo `E-NNN` (`E-001`, `E-002`, …).
->   - `tipo` — **exactamente** uno de los valores que define el contrato de build de la plantilla (p.ej. `COMPILE`).
->   - `fichero` — ruta del fichero afectado, o `null`.
->   - `ubicacion` — línea/método/test; `null` si no aplica.
->   - `tarea` — la tarea de `implementation/` de la que probablemente proviene (p.ej. `task_03.md`), o `null`.
->   - `mensaje` — el mensaje **literal** del compilador o del test.
->   - `correccion` — qué cambiar para resolverlo.
-> - Cada línea **MUST** ser JSON válido en una sola línea (escapa los saltos como `\n`). **MUST NOT** añadir comentarios ni texto fuera de las líneas JSONL.
->
-> Ejemplo de salida con errores:
->
-> ```jsonl
-> {"id":"E-001","tipo":"COMPILE","fichero":"src/main/java/com/educaflow/system/bar/service/BarServiceImpl.java","ubicacion":"línea 42","tarea":"task_03.md","mensaje":"cannot find symbol: method getNombre()","correccion":"Usar getName() según el dominio Bar.xml ya materializado, o añadir el campo nombre."}
-> ```
-
-**Prompt del subagente corrector-build**:
-
-> Eres un experto arquitecto en Java y el framework Axelor, que tienes que **corregir los errores de compilación** reportados, indicando con claridad qué has corregido.
->
-> - **Reglas para el build y la implementación**: lee `{ruta de <plantilla-activa>/README.md}` y los ficheros que referencie (en particular qué puedes y qué **no** puedes tocar al corregir, y si delegas el código Java en `developer-code-implementer` cargando antes los skills aplicables).
-> - **Diseño**: la carpeta `{iniciativa}/design`. Los XML materializados son **contrato fijo**: **MUST NOT** editarlos; corrige el Java para que cuadre con ellos. Si el error **solo** se resuelve cambiando el diseño → primera línea `DESIGN-ERROR: {motivo detallado}` (qué fichero, qué es inconsistente, por qué no se arregla con código) y termina (§9.1); si es una **errata pequeña** (§2.4) → primera línea `DESIGN-ERRATA: corrector-build` y debajo una línea `ERRATA: <fichero-del-diseño> § <ubicación>: dice «…»; debe decir «…». Motivo: <…>` por errata, aunque el contrato lo llame `DESIGN-ERROR`. En ambos casos **MUST NOT** editar el diseño ni adivinar.
-> - **Errores a corregir** (JSONL del verificador-build, un error por línea): `{líneas JSONL literales del verificador-build}`. Resuelve cada línea.
-> - **MUST NOT** usar `AskUserQuestion`: bloqueo del entorno → `BLOCKED`; error del diseño → `DESIGN-ERROR`.
-> - Responde con **exactamente uno** de estos tokens en la primera línea:
->   - `CORREGIDO` — y debajo, una línea por error corregido (`E-NNN: <qué cambiaste>`).
->   - `BLOCKED: {motivo}` — bloqueo del entorno (dependencia inexistente, recurso no disponible); no es culpa del diseño.
->   - `DESIGN-ERROR: {motivo detallado}` — ver arriba.
->   - `DESIGN-ERRATA: corrector-build` — ver arriba.
->   - **MUST NOT** pegar el código corregido.
+**Prompt del subagente corrector-build** → `prompts/corrector-build.md` (cárgalo cuando lances el corrector-build: se lo pasas por ruta, tú no lo lees, con los valores de `{ruta de <plantilla-activa>/README.md}`, `{iniciativa}` y `{líneas JSONL literales del verificador-build}`).
 
 - ✅ CORRECTO (verificador-build): `OK-COMPILA`; o una línea JSONL por error, sin texto alrededor: `{"id":"E-001","tipo":"COMPILE","fichero":"…","ubicacion":"…","tarea":"task_03.md","mensaje":"…","correccion":"…"}`
 - ✅ CORRECTO (corrector-build): `CORREGIDO` + `E-001: BarServiceImpl usa getName() como define Bar.xml`
@@ -472,29 +392,7 @@ Bucle de **LIMIT** 20 iteraciones con contador `{k}` desde 1; guarda el JSONL de
 
 ## 11. Fase 6 — Mensaje de cierre al usuario
 
-```
-Implementación completada en {raíz de drafts}/{carpeta-iniciativa}/
-
-  - implementation/ : tareas e índice (+ ficheros de contrato propagados según la plantilla)
-  - código real escrito en el árbol del proyecto (src/main/... y, si la plantilla lo prevé, src/test/...)
-
-Tareas generadas e implementadas: N.
-Build: {OK-COMPILA tras M iteración(es) | NO limpio tras M iteración(es) — ver implementation/log_build.txt}.
-Erratas del diseño: {ninguna | {E} corregida(s) en design/, ver implementation/log_erratas_diseno.txt}.
-Sugerencias no aplicadas: {ninguna | una línea por cada SUGERENCIA de los subagentes (§2.5)}.
-
-Los artefactos del draft se mantienen en {raíz de drafts}/{carpeta-iniciativa}/ — no se ha archivado nada en .sdd/archive/.
-Si la plantilla propagó tests E2E a implementation/, puedes ejecutarlos contra la aplicación real con /sdd-debug-with-test-e2e-desc.
-
-Para cerrar la iniciativa (archivar el draft verbatim en .sdd/archive/) ejecuta:
-  /sdd-close
-```
-
-Ajusta la lista de ficheros a la estructura real que define la plantilla.
-
-**CRITICAL**: si la Fase 5 acabó sin compilación limpia, **MUST** decirlo explícitamente:
-
-> Atención: el proyecto no compila limpio tras {M} iteración(es). Revisa `implementation/log_build.txt` antes de lanzar `/sdd-close`, o relanza este skill tras corregir el diseño.
+→ `plantillas/cierre.md` (cárgalo al llegar a la Fase 6: mensaje de cierre literal y aviso obligatorio si la Fase 5 acabó sin compilación limpia).
 
 **MUST NOT** lanzar `/sdd-close` tú mismo: el usuario decide cuándo.
 
@@ -514,7 +412,7 @@ Ajusta la lista de ficheros a la estructura real que define la plantilla.
 
 ## Apéndice A — Override de rutas (para testing y versatilidad)
 
-- `--template-dir=<ruta>` — carpeta de plantillas alternativa a la de §2.2. Tiene prioridad salvo la mezcla de plantillas prohibida (§2.2 → **ERROR**); obligatoria con `template: external` (§2.2). **MUST** contener un `README.md`; si falta → **ERROR** y detente. El skill resuelve `README.md` contra esta carpeta y pasa esa ruta a los subagentes; **MUST NOT** resolver ni ejecutar ningún otro fichero de la carpeta (§2.2). Ese `README.md` **MUST** estar redactado para los cuatro roles (§2.2).
+- `--template-dir=<ruta>` — carpeta de plantillas alternativa: prioridad, obligatoriedad con `external`, `README.md` obligatorio para los cuatro roles y sus **ERROR** → §2.2. El skill pasa a los subagentes la ruta de ese `README.md`.
 - `--in=<ruta>` — `design.md` de entrada explícito; desactiva la auto-detección de §4.2. La carpeta de la iniciativa es la que contiene `design/`.
 - `--root=<ruta>` — raíz alternativa a `.sdd/drafts/`; las rutas relativas se resuelven contra ella.
 

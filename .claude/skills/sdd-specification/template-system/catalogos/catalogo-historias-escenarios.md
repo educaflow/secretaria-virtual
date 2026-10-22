@@ -1,8 +1,7 @@
 # Catálogo de cobertura de historias de usuario y escenarios
 
-Catálogo de referencia para comprobar si a la spec le **faltan historias de usuario (`HU-`) o escenarios (`ESC-`)**. No inventa funcionalidad nueva: cada comprobación se deduce de lo que la spec **ya declara** (actores, modelos, acciones, pantallas, seguridad, validaciones, estados) y detecta lo declarado que ningún escenario ejercita.
-
-Es una ayuda **no exhaustiva**: se pueden proponer historias o escenarios que no respondan a ninguna fila si la spec los sugiere.
+Detecta las **historias de usuario (`HU-`) o escenarios (`ESC-`) que faltan**: lo que la spec ya declara (actores, modelos, acciones, pantallas, seguridad, validaciones, estados) y ningún escenario ejercita.
+No inventar funcionalidad ni tratar el catálogo como exhaustivo → `../../prompts/barrido-completitud.md` (prompt común).
 
 ## Cobertura de historias de usuario
 

@@ -1,8 +1,6 @@
 # Catálogo de calidad de los pasos de un escenario
 
-Catálogo de referencia para comprobar, escenario a escenario, que cada `ESC-` cumple las dos propiedades que exige la guía (sección «Historias de usuario»): **granularidad** (cada paso es UNA acción concreta, no un resumen de varias) y **autosuficiencia** (el escenario no depende del estado previo de la base de datos: prepara él mismo todo lo que necesita; el único estado admisible es el de «Recursos y datos iniciales» y los datos de demo).
-
-Es una ayuda **no exhaustiva**: cualquier otro paso que falte para poder reproducir el escenario sin adivinar nada debe proponerse igualmente.
+Comprueba, escenario a escenario, la **granularidad** (un paso = una acción concreta) y la **autosuficiencia** de cada `ESC-` → `../README.md` §"Historias de usuario".
 
 ## Pasos que suelen faltar
 
@@ -26,7 +24,7 @@ Un paso que **agrupa varias acciones consecutivas** debe descomponerse en un pas
   `2. Abre la pantalla de administración de correos y pulsa «Nuevo correo».`
   `3. Rellena el destinatario con el DNI «95591733F», el «para» con «alumno1@mislata.es», el asunto «Aviso» y el cuerpo «texto», y elige el centro «CIPFP Mislata».`
   `4. Pulsa «Guardar».`
-- ❌ INCORRECTO: `1. Prepara los datos necesarios para la prueba.` (no dice qué datos ni cómo; quien lo lea tiene que adivinar)
+- ❌ INCORRECTO: `1. Prepara los datos necesarios para la prueba.` (no dice qué datos ni cómo)
 - ❌ INCORRECTO: `3. Comprueba que todo ha ido bien.` (no dice qué respuesta literal del sistema se espera)
 
 ## Dependencias del estado de la base de datos

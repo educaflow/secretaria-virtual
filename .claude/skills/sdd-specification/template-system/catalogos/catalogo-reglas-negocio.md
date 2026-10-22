@@ -1,10 +1,9 @@
 # Catálogo de tipos de regla de negocio
 
-Catálogo de referencia para identificar, al rellenar las **Reglas de negocio** (`RN-`) de un `entity-*.md`, qué operaciones automáticas ejecuta el sistema como reacción a cada acción o transición de estado. Recorre las tablas acción a acción y transición a transición y comprueba cuáles aplican. La columna "fase típica" orienta el atributo `fase` (`antes_de_commit` / `después_de_commit`); la decisión final es del negocio.
+Se usa al rellenar las **Reglas de negocio** (`RN-`) de un `entity-*.md`: recorre las tablas acción a acción y transición a transición y comprueba cuáles aplican.
+La columna "fase típica" orienta el atributo `fase` (`antes_de_commit` / `después_de_commit`); la decisión final es del negocio.
 
-Es una ayuda **no exhaustiva**: cubre los tipos más habituales, pero si el negocio necesita una regla que no figura aquí, decláralo igualmente.
-
-> Recuerda la frontera: una RN **siempre actúa, nunca bloquea**. Si lo que se busca es impedir la operación, es una validación (`VAL-`); si solo cambia lo que el usuario ve en pantalla, es una regla de UI (`RUI-`); si es un valor que el servidor calcula para un campo, es un campo calculado (`CC-`).
+Frontera (una RN **siempre actúa, nunca bloquea**; bloquear → `VAL-`, solo cambia lo que se ve → `RUI-`, valor calculado de un campo → `CC-`) → `../README.md` «Reglas de UI».
 
 ## Sobre el propio registro
 

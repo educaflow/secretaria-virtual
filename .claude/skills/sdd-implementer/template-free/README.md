@@ -1,10 +1,10 @@
 # Plantilla de implementación de una feature libre («free») — guía e índice
 
-Esta carpeta define todo lo específico de convertir el diseño de una feature libre en código real; el skill `sdd-implementer` aporta solo el flujo y lo lee todo de aquí.
+Esta carpeta define lo específico de convertir el diseño de una feature libre en código real; el skill `sdd-implementer` aporta solo el flujo.
 
-Una feature libre no tiene esquema fijo de piezas: **las piezas, su ubicación y su orden los dicta el `design.md`**; la plantilla fija el rigor: tareas verbatim del diseño, **TDD** (el test de cada pieza se materializa **antes** que la pieza y la pieza se implementa hasta que el test pasa), superficie cerrada y build limpio.
+Las piezas, su ubicación y su orden los dicta el `design.md`; la plantilla fija el rigor: tareas verbatim, TDD (→ `decomposition.md` §2), superficie cerrada y build limpio.
 
-Este `README.md` es el único fichero que el skill conoce por nombre (→ `SKILL.md` §2.2) y **lo leen los cuatro roles** (tabla de §2).
+Este `README.md` es el único fichero que el skill conoce por nombre (→ `SKILL.md` §2.2) y lo leen los cuatro roles (§2).
 
 > **Contrato fijo** (entrada `design/design.md`, salida `implementation/` + árbol) → `SKILL.md` §1. La estructura interna de `implementation/` la define esta plantilla (§3.2).
 
@@ -12,42 +12,48 @@ Este `README.md` es el único fichero que el skill conoce por nombre (→ `SKILL
 
 ## 1. Ficheros de esta carpeta de plantillas
 
-| Fichero | Qué define | Quién lo lee |
-|---|---|---|
-| `README.md` | **Esta guía/índice**: roles, estructura de entrada/salida, contexto. | Los cuatro roles. **MUST NOT** copiarse al output. |
-| `decomposition.md` | **Del diseño a las tareas**: cómo leer la tabla de ficheros y los «Pasos» del `design.md`, cómo agrupar, el **orden TDD** (test antes que pieza), los skills por tarea, las plantillas exactas de `task_NN.md` y `tasks.md`, la propagación de `test-e2e-desc.md` y el checklist. | **Descomponedor**. |
-| `implementation.md` | **Materializar una tarea**: XML del diseño copiados literalmente (si los hay), Java/Kotlin delegado en `developer-code-implementer`, la regla TDD de la pareja test → pieza (ejecutar el test de la pieza con Gradle hasta verde), superficie cerrada, `Crear`/`Modificar`, tokens de bloqueo, marcar `[x]`. | **Implementador**; lo consulta el **corrector-build**. |
-| `tests-code.md` | **Generar el código de los tests unitarios** desde `design/test-unit-desc.md`: ubicación, skills, la plantilla del prompt de una tarea de test y la regla de que el test se escribe **antes** que la pieza (fase red). | **Descomponedor** e **implementador** (este **solo si** su tarea es de tests). |
-| `build.md` | **El build**: comando, criterio de éxito (incluidos los warnings de Error Prone, los tests de arquitectura/vistas/orden de métodos, CPD y CRAP que `./gradlew clean build` ya ejecuta), formato JSONL de errores, qué puede tocar el corrector y el chequeo de conformidad de superficie. | **Verificador-build** y **corrector-build**. |
+Quién lee cada fichero → columna «Lee» de §2.
+
+| Fichero | Qué define |
+|---|---|
+| `README.md` | Esta guía/índice: roles, estructura de entrada/salida, contexto. **MUST NOT** copiarse al output. |
+| `decomposition.md` | Del diseño a las tareas: tabla de ficheros y «Pasos» del `design.md`, agrupación, orden TDD, skills por tarea, plantillas de `task_NN.md` y `tasks.md`, propagación de `test-e2e-desc.md` y checklist. |
+| `implementation.md` | Materializar una tarea: XML del diseño literales, Java/Kotlin delegado en `developer-code-implementer`, superficie cerrada, `Crear`/`Modificar`, tokens de bloqueo, marcar `[x]`. |
+| `tdd-pieza.md` | Cierre de la tarea de pieza con su test en verde (§3 de `implementation.md`). |
+| `tests-code.md` | Código de los tests unitarios desde `design/test-unit-desc.md`: ubicación, skills y test antes que la pieza (fase red). |
+| `plantilla-tarea-test.md` | Plantilla del `<texto del prompt>` de una tarea de test y la marca `(TDD red)`. |
+| `build.md` | El build: comando, criterio de éxito (warnings de Error Prone, tests de arquitectura/vistas/orden de métodos, CPD y CRAP), formato JSONL de errores. |
+| `build-corrector.md` | Qué puede tocar el corrector-build por `tipo` (§4 de `build.md`). |
+| `build-conformidad.md` | Chequeo de conformidad de superficie, con el especial de feature libre (§5 de `build.md`). |
 
 ---
 
 ## 2. Tareas de los cuatro subagentes
 
-Los cuatro reciben este `README.md` y la ruta de `design/`; cada uno recibe además su entrada propia y lee los ficheros que §1 le asigna.
+Los cuatro reciben este `README.md` y la ruta de `design/`, además de su entrada propia, y leen los ficheros de la columna «Lee».
 
 > **Común a los cuatro:** **MUST** leer este `README.md` y seguir desde él a los ficheros que su tarea necesite. **MUST NOT** copiar bloques explicativos de la plantilla al output. `AskUserQuestion` prohibido → `SKILL.md` §6; pegar en la respuesta contenido que ya está en disco, prohibido → `SKILL.md` §2.3.
 
-| Rol | Escenario — qué hace | Entrada propia | Resultado |
-|---|---|---|---|
-| **descomponedor** (§2.1) | **Escribe las tareas** desde el diseño | `{iniciativa}/design` | `implementation/` con `tasks.md`, `task_NN.md` y `test-e2e-desc.md` |
-| **implementador** (§2.2) | **Materializa una tarea** | la ruta de su `task_NN.md` + `design/` | código en el árbol + `DONE`/`CONFLICT`/`BLOCKED`/`DESIGN-ERROR`/`DESIGN-ERRATA` |
-| **verificador-build** (§2.3) | **Compila** y reporta | — | `OK-COMPILA`, `BLOCKED: …` o JSONL de errores |
-| **corrector-build** (§2.4) | **Corrige** los errores reportados | las líneas JSONL | código corregido + `CORREGIDO`/`BLOCKED`/`DESIGN-ERROR`/`DESIGN-ERRATA` |
+| Rol | Qué hace | Entrada propia | Lee | Resultado |
+|---|---|---|---|---|
+| **descomponedor** (§2.1) | Escribe las tareas desde el diseño | `{iniciativa}/design` | `decomposition.md`, `tests-code.md`, `plantilla-tarea-test.md` (al escribir una tarea de test) | `implementation/` con `tasks.md`, `task_NN.md` y `test-e2e-desc.md` |
+| **implementador** (§2.2) | Materializa una tarea | la ruta de su `task_NN.md` + `design/` | `implementation.md`, `tdd-pieza.md` (tarea de pieza con tarea de test previa), `tests-code.md` (solo si su tarea es de tests) | código en el árbol + `DONE`/`CONFLICT`/`BLOCKED`/`DESIGN-ERROR`/`DESIGN-ERRATA` |
+| **verificador-build** (§2.3) | Compila y reporta | — | `build.md`, `build-conformidad.md` (tras `BUILD SUCCESSFUL`) | `OK-COMPILA`, `BLOCKED: …` o JSONL de errores |
+| **corrector-build** (§2.4) | Corrige los errores reportados | las líneas JSONL | `build.md`, `build-corrector.md`; consulta `implementation.md` | código corregido + `CORREGIDO`/`BLOCKED`/`DESIGN-ERROR`/`DESIGN-ERRATA` |
 
 ### 2.1 descomponedor — lee el diseño y escribe las tareas
 
-**Tarea:** leer `design.md` íntegro (y `test-unit-desc.md`, `test-e2e-desc.md`) y escribir `implementation/`: un `task_NN.md` por tarea, el índice `tasks.md` y la copia literal de `test-e2e-desc.md`.
+**Tarea:** leer `design.md` íntegro (y `test-unit-desc.md`, `test-e2e-desc.md`) y escribir `implementation/` → `decomposition.md`.
 
 - **Orden TDD** (pareja test → pieza, consecutiva, por cada pieza de `test-unit-desc.md`) → `decomposition.md` §2.
-- **MUST NOT** materializar nada en `src/`. **MUST NOT** terminar sin pasar el checklist de `decomposition.md` §7.
+- Nada en `src/` → `SKILL.md` §7; terminar pasando el checklist → `decomposition.md` §7.
 
 ### 2.2 implementador — materializa una tarea
 
 **Tarea:** ejecutar **una** `task_NN.md` en el árbol del proyecto según su naturaleza.
 
 - Cargar los skills de la tarea con `Skill` antes de implementar y delegar el Java/Kotlin en `developer-code-implementer` → `implementation.md` §2 y §4.
-- Cierre de una tarea de **pieza** con su test en verde → `implementation.md` §3.
+- Cierre de una tarea de **pieza** con su test en verde → `tdd-pieza.md`.
 - XML del diseño como contrato fijo → `implementation.md` §1; superficie cerrada → `implementation.md` §2.1.
 
 ### 2.3 verificador-build — compila y reporta
@@ -56,7 +62,7 @@ Los cuatro reciben este `README.md` y la ruta de `design/`; cada uno recibe adem
 
 ### 2.4 corrector-build — corrige los errores
 
-**Tarea:** resolver cada línea JSONL del verificador-build tocando solo lo que `build.md` §4 permite; un test en rojo (`tipo: TEST`) también va por `build.md` §4.
+**Tarea:** resolver cada línea JSONL del verificador-build tocando solo lo que `build-corrector.md` permite; un test en rojo (`tipo: TEST`) también va por `build-corrector.md`.
 
 ---
 
@@ -89,7 +95,7 @@ src/main/…  src/test/java/…  src/main/resources/…   ← el código, donde 
 
 ## 4. Contexto del proyecto a cargar
 
-- Los skills los fija **cada tarea** en su `## Skills a usar` (columna `Skill` del diseño más `k-secure-coding` y `k-code-quality` para todo Java/Kotlin → `decomposition.md` §3). Ningún rol carga skills «por defecto».
+- Los skills los fija **cada tarea** en su `## Skills a usar` → `decomposition.md` §3; ningún rol carga skills «por defecto».
 - `CLAUDE.md` del proyecto y los `CLAUDE.md` de las carpetas que la tarea toca (`base/`, `subsystem/tramitador/`, `subsystem/expedientes/`, `tramites/shared/` si aplica).
 - `agent_docs/deploy.md` para los comandos de Gradle (compilar, ejecutar un test concreto).
 - `design.md` de otras iniciativas como referencia, prohibido → `SKILL.md` §2.1.

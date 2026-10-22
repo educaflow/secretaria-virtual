@@ -4,22 +4,22 @@ Especificación de una **feature libre**: funcionalidad que **no encaja en ningu
 
 **CRITICAL — plantilla de último recurso**: aquí el modelo tiene **libertad** para decidir forma, estructura y arquitectura, a cambio de **explicitar y justificar** sus decisiones; la elección se confirma en «Exploración del contexto» paso 1.
 
-Es el único fichero de esta carpeta que el skill `sdd-specification` conoce por nombre (→ `SKILL.md` §1.2): a través de él descubre y usa el resto.
-**MUST NOT** copiarse al output ningún bloque explicativo de esta guía, de los catálogos ni del ejemplo.
+**MUST NOT** copiarse al output ningún bloque explicativo de esta guía, de los catálogos ni del ejemplo (→ `SKILL.md` §6.2).
 
 ## Ficheros de esta carpeta de plantillas
 
 | Fichero | Qué es | Cómo se usa |
 |---|---|---|
-| `README.md` | **Esta guía**: ficheros, apartados, clasificación de los elementos y numeración. | Dirige las preguntas de la Fase 2 y las validaciones de la Fase 3. |
+| `README.md` | **Esta guía**: ficheros, apartados, clasificación de los elementos y numeración. | → `SKILL.md` §6 y §7. |
 | `specification.md` | **La plantilla del índice.** | Se reproduce **literalmente**, sustituyendo los placeholders. Produce **un** fichero índice (el único con frontmatter `type: specification`). |
 | `anexo.md` | **La plantilla de los anexos** (secundarios **opcionales**). | Ver «Ficheros que produce la especificación». |
+| `barridos.md` | **Tabla y reglas de los barridos de completitud.** | La leen el motor del barrido (`SKILL.md` §6.4) y cada subagente de barrido. **MUST NOT** copiarse al output. |
 | `catalogos/` | **Catálogos de referencia**, uno por barrido: `catalogo-historias-escenarios.md` (cobertura de `HU-`/`ESC-`), `catalogo-pasos-escenario.md` (granularidad y autosuficiencia de los pasos), `catalogo-requisitos.md` (requisitos `REQ-` que se olvidan en una feature transversal). | Se consultan al rellenar cada apartado y son la referencia de los **barridos de completitud**. |
 | `example/` | **Un ejemplo completo** de spec instanciada con esta plantilla. | Referencia del aspecto final. |
 
 ## Exploración del contexto
 
-La ejecuta el skill `sdd-specification` en su Fase 1 (no los subagentes), antes de preguntar o revisar:
+Cuándo se ejecuta → `SKILL.md` §5.
 
 1. **Confirma que `free` es la plantilla correcta.** Lee el título y primer párrafo del `README.md` de **cada** otra carpeta `template-*/` del skill.
    Si la petición cabe en alguna, **MUST** decírselo al usuario y proponerle esa plantilla; solo se continúa con `free` si lo confirma.
@@ -31,7 +31,7 @@ La ejecuta el skill `sdd-specification` en su Fase 1 (no los subagentes), antes 
    ```
    Si la petición menciona algo concreto (un sistema, una pantalla, una utilidad), lee esa parte del código antes de preguntar.
 3. **Carga solo los skills de conocimiento que la feature toque** (`k-sistemas` servicios, `k-vistas` vistas, `k-secure-coding` entidades o permisos, `k-i18n` textos, `k-scheduler` tareas programadas).
-   **MUST NOT** cargarlos todos por si acaso: la exploración sirve para preguntar mejor, no para diseñar.
+   **MUST NOT** cargarlos todos por si acaso: la exploración sirve para preguntar, no para diseñar.
 4. **Comprueba si la solicitud es divisible**: si agrupa varias cosas independientes (desplegables por separado), propón specs separadas, cada una con la plantilla que le corresponda (una parte puede ser un subsistema y otra `free`).
 5. **Anota las pistas técnicas** («reutilizad el filtro X», «esto va en `base`», «no toquéis el tramitador») para `design-guidelines.md` → `SKILL.md` §6.3.
 
@@ -45,8 +45,7 @@ La ejecuta el skill `sdd-specification` en su Fase 1 (no los subagentes), antes 
 - La spec libre es, por defecto, **un único fichero**; cero anexos es lo normal.
   **MUST NOT** crearse un anexo que quepa cómodamente en el índice.
 - `<slug>` va en **kebab-case** y describe el apartado que desarrolla (p. ej. `anexo-requisitos-exportacion.md`).
-- Solo `specification.md` lleva frontmatter. Los anexos empiezan directamente por su título `# Anexo: <Nombre>`.
-- El primer párrafo del anexo dice qué apartado del índice desarrolla.
+- Los anexos no llevan frontmatter (→ `SKILL.md` §8): empiezan por su título `# Anexo: <Nombre>` y su primer párrafo dice qué apartado del índice desarrolla.
 - **Correspondencia índice ↔ anexos**: el apartado del índice conserva un **resumen** y un enlace `Ver [anexo-<slug>.md](./anexo-<slug>.md)`; cada anexo **MUST** estar enlazado desde su apartado y cada enlace **MUST** tener su fichero.
 - ✅ CORRECTO: 35 requisitos de una exportación → el índice resume en tres viñetas y enlaza `anexo-requisitos-exportacion.md`, donde están los 35 `REQ-`.
 - ❌ INCORRECTO: un anexo con 4 requisitos (caben en el índice); un anexo que repite lo que ya dice el índice; un anexo que no está enlazado.
@@ -57,7 +56,7 @@ La ejecuta el skill `sdd-specification` en su Fase 1 (no los subagentes), antes 
 
 ### Identificadores numerados
 
-Historias, escenarios y requisitos llevan IDs estables para que el diseño y los tests E2E puedan declarar de qué ID provienen.
+IDs estables para que el diseño y los tests E2E declaren de qué ID provienen.
 
 | Elemento | Formato | Ámbito de numeración | Dónde vive |
 |---|---|---|---|
@@ -66,7 +65,7 @@ Historias, escenarios y requisitos llevan IDs estables para que el diseño y los
 | Requisitos | `REQ-NNN` | Global a la spec | `specification.md` (o su anexo) |
 
 - Numeración desde `001`, **tres dígitos**, sin huecos al crear.
-- **Los IDs no se renumeran nunca.** Al borrar un elemento su número queda como hueco, para no romper la trazabilidad con un diseño ya generado.
+- **Los IDs no se renumeran nunca.** Al borrar un elemento su número queda como hueco.
 - **No hay otra taxonomía.** No se clasifican los requisitos en familias técnicas (restricción, validación, regla de negocio, regla de UI, campo calculado): esa conversión es del diseño.
   Un requisito puede llevar una **etiqueta** libre de negocio opcional (`comportamiento`, `seguridad`, `rendimiento`, `textos`, `compatibilidad`…), pero el ID es siempre `REQ-NNN`.
 - ✅ CORRECTO: `HU-002`, `ESC-007`, `REQ-013`
@@ -76,7 +75,7 @@ Historias, escenarios y requisitos llevan IDs estables para que el diseño y los
 
 Regla de oro del supervisor y prohibiciones → `SKILL.md` §2.1 y §2.3; aplican al índice y a los anexos.
 
-**CRITICAL — en una feature libre la tentación de ser técnico es mayor**, porque la petición suele nacer de un problema técnico («el filtro de centro está duplicado en cuatro sitios»).
+**CRITICAL** — la petición de una feature libre suele nacer de un problema técnico («el filtro de centro está duplicado en cuatro sitios»).
 La spec **MUST** reformularlo como necesidad de negocio («cada usuario ve solo lo de sus centros en todas las pantallas, sin excepciones»); las pistas técnicas van a `design-guidelines.md` (→ `SKILL.md` §6.3).
 Única excepción: ver Requisitos.
 
@@ -85,8 +84,7 @@ La spec **MUST** reformularlo como necesidad de negocio («cada usuario ve solo 
 **CRITICAL — al redactar y al revisar, presta a lo trivial la MISMA atención que a lo sutil**: los requisitos obvios se dan por sobreentendidos y nadie los escribe.
 En una feature transversal los más olvidados son: qué pasa en el **resto de pantallas** que no se tocan, qué ve un usuario **sin permiso**, qué pasa con los **datos que ya existen**, y qué ocurre si la feature **falla** (un servicio externo caído, un fichero ausente).
 
-- **MUST** declarar un requisito aunque sea evidente.
-- **MUST NOT** saltarte una candidata trivial por obvia mientras resuelves con detalle las complejas.
+**MUST** declarar un requisito aunque sea evidente; **MUST NOT** saltarte una candidata trivial por obvia.
 
 ### Especificar una modificación de algo existente
 
@@ -95,7 +93,7 @@ Lo normal en una feature libre es que **modifique** partes ya implementadas; se 
 - **Delta + conservación por defecto.** La spec declara **solo** lo nuevo o cambiado; todo lo no mencionado de las partes afectadas **MUST** conservarse tal cual.
   **MUST NOT** copiar en la spec el comportamiento actual que no cambia: el código es la fuente de verdad del as-is.
 - **IDs locales a la iniciativa.** La numeración empieza en `001` y es **local** a esta spec: **MUST NOT** referenciar IDs de iniciativas archivadas.
-- **Escenarios de no-regresión.** Por cada parte existente que la feature roce, **MUST** haber al menos un `ESC-` que compruebe que lo que ya funcionaba sigue funcionando (ver el barrido `historias-escenarios`).
+- **Escenarios de no-regresión.** Por cada parte existente que la feature roce, **MUST** haber al menos un `ESC-` que compruebe que lo que ya funcionaba sigue funcionando (→ `barridos.md`).
 
 ---
 
@@ -111,7 +109,7 @@ Lo normal en una feature libre es que **modifique** partes ya implementadas; se 
 
 **Qué va:**
 
-- **Por qué es una feature libre**: una o dos frases que expliquen por qué no es un sistema/subsistema ni un tipo de expediente; el diseñador la usa para decidir dónde vive el código.
+- **Por qué es una feature libre**: una o dos frases que expliquen por qué no es un sistema/subsistema ni un tipo de expediente.
 - **Partes de la aplicación afectadas**, en lenguaje de negocio, una por viñeta: qué cambia en cada una (el delta).
   Si una parte **no** cambia pero el usuario podría pensar que sí, dilo aquí explícitamente.
 - **Dependencias funcionales**: de qué funcionalidades existentes depende la feature (en lenguaje de negocio).
@@ -128,13 +126,13 @@ Si la feature afecta a **todos** los usuarios por igual, dilo así en vez de enu
 
 - Cada historia es un encabezado `## HU-NNN — Como [Actor] quiero [feature] para [motivo]` y, **debajo de cada historia, van sus escenarios** `ESC-NNN`; no hay apartado de escenarios aparte.
 - Cada historia tiene **al menos un escenario** y cada escenario pertenece a exactamente una historia.
-- Los escenarios cubren el camino feliz, los alternativos, los errores y la **no-regresión** de lo existente.
+- Los escenarios cubren el camino feliz, los alternativos, los errores y la no-regresión (→ «Especificar una modificación de algo existente»).
 
 **CRITICAL — claridad, especificidad y explicitud.**
 Cada escenario nombra los datos concretos, el valor exacto de cada campo, la acción precisa de cada paso y la respuesta literal del sistema: quien construya el test E2E no adivina nada.
 
 **CRITICAL — formato y autosuficiencia.**
-Cada `ESC-NNN` se convierte en un test E2E contra una aplicación recién arrancada, **sin estado previo**, así que **cada escenario se escribe SIEMPRE como una lista de pasos numerados** (un paso por línea):
+Cada `ESC-NNN` es un test E2E contra una aplicación recién arrancada, **sin estado previo**: **cada escenario se escribe SIEMPRE como una lista de pasos numerados** (un paso por línea):
 
 1. Empieza con el actor **iniciando sesión** en la aplicación.
 2. Sigue con la **preparación**: el actor (u otro que también inicia sesión dentro del escenario) crea todos los datos que la prueba necesita.
@@ -151,7 +149,7 @@ Entre medias puede haber **ramas condicionales** (*«si <condición> el sistema 
 - Única excepción: el administrador global `admin` / `admin`.
 
 **Escenarios no automatizables.**
-Si un escenario exige la intervención de una persona fuera del navegador (firmar con AutoFirma, leer un correo real, un dispositivo físico…), **MUST** marcarse añadiendo al final de su nombre corto ` *(manual: <motivo>)*`; es lo que evita que el pipeline intente automatizarlo.
+Si un escenario exige la intervención de una persona fuera del navegador (firmar con AutoFirma, leer un correo real, un dispositivo físico…), **MUST** marcarse añadiendo al final de su nombre corto ` *(manual: <motivo>)*`.
 **MUST NOT** marcarse así un escenario solo porque sea laborioso.
 
 **Formato:**
@@ -195,13 +193,13 @@ Sustituye a las familias de reglas de las otras plantillas, sin clasificarlas t�
 - `actor`: a qué rol afecta, si no es a todos.
 
 **REQUIRED — identificación:** recorre `catalogos/catalogo-requisitos.md` apartado a apartado.
-Es una ayuda **no exhaustiva**: declara igualmente lo que el negocio necesite aunque no figure.
+Es una ayuda **no exhaustiva** (→ `../prompts/barrido-completitud.md`).
 
 **Reglas de redacción:**
 
 - Cada requisito es **una** condición; si combina varias, sepáralas.
 - El texto es **lo que debe cumplirse**, no cómo se consigue.
-- **MUST** incluir los requisitos de **datos existentes** (qué pasa con lo que ya hay al desplegar la feature) y de **fallo** (qué ve el usuario si algo falla), que son los que más se olvidan.
+- **MUST** incluir los requisitos de **datos existentes** (qué pasa con lo que ya hay al desplegar la feature) y de **fallo** (qué ve el usuario si algo falla).
 - Si la feature decide qué propiedades puede enviar la interfaz en alguna acción, el requisito nombra `AllowProperties` en lenguaje de negocio (única excepción técnica → `SKILL.md` §2.3).
 
 **Ejemplo:**
@@ -224,7 +222,7 @@ Es una ayuda **no exhaustiva**: declara igualmente lo que el negocio necesite au
 
 Quién puede ver/hacer cada cosa, en lenguaje natural:
 
-- **Declarar solo los roles que tienen algún acceso** (tipos de usuario y cargos de `CLAUDE.md`). La seguridad es **deny by default**: un rol no declarado no tiene acceso y **no se lista** como «sin acceso».
+- Solo los roles con algún acceso (tipos de usuario y cargos de `CLAUDE.md`), sin listar los denegados (→ `SKILL.md` §6.1 punto 3).
 - Por cada rol con acceso, **qué puede hacer** y su **alcance por centro** (solo su centro, todos los centros, solo sus propios registros).
 - Si la feature afecta a todos los usuarios por igual (p. ej. algo que ven todos al iniciar sesión), dilo así y declara aparte quién la **administra**.
 
@@ -248,26 +246,4 @@ Cuándo se crea, su nombre, su primer párrafo y su correspondencia con el índi
 
 ## Barridos de completitud (subagentes)
 
-Tras (re)generar el borrador, el skill lanza los **subagentes de barrido** que declara esta tabla, cada uno con su catálogo, buscando **candidatas que falten**.
-
-Los barridos se ejecutan por **etapas en orden**; dentro de una misma etapa, todos en paralelo:
-
-- **Etapa A — cobertura**: primero, porque una HU o un ESC aceptados dan material nuevo al resto.
-- **Etapa B — calidad y requisitos**: sobre la spec ya completada con lo aceptado en A.
-
-| Etapa | Barrido | Una instancia por cada… | Sobre qué piensa (iteración interna del subagente) | Catálogo | Contrato de salida |
-|---|---|---|---|---|---|
-| A | **historias-escenarios** | toda la spec (**instancia única**) | - Cruza Actores, «Contexto y alcance» (cada parte afectada), Requisitos y Seguridad contra las HU/ESC existentes: qué declarado no lo ejercita ningún escenario.<br>- **MUST** proponer al menos un `ESC-` de **no-regresión** por cada parte existente que la feature roce.<br>- Propone la HU o el ESC que falta **con sus pasos redactados** (numerados, concretos, autosuficientes, con usuarios/centros de demo). | `catalogos/catalogo-historias-escenarios.md` | historias-escenarios |
-| B | **pasos-escenarios** | historia de usuario (`HU-NNN`) del índice | ESC a ESC de su historia y, dentro de cada uno, paso a paso:<br>1. **granularidad**;<br>2. **pasos que faltan** (inicio de sesión, preparación, valores concretos, pulsación, respuesta literal);<br>3. **autosuficiencia**.<br>Propone los pasos concretos que sustituyen o se insertan. | `catalogos/catalogo-pasos-escenario.md` | pasos-escenarios |
-| B | **requisitos** | toda la spec (**instancia única**) | - Recorre el catálogo apartado a apartado (seguridad y alcance por centro, datos existentes, fallo y degradación, textos e idiomas, resto de pantallas no tocadas, administración de la feature, límites).<br>- Lo cruza con «Contexto y alcance» y las HU/ESC: qué condición necesaria para que la feature funcione no está escrita. | `catalogos/catalogo-requisitos.md` | reglas |
-
-Reglas de los barridos:
-
-- Cada subagente **propone candidatas, no escribe la spec**: solo entran cuando el usuario las acepta en la conversación.
-- Cada subagente **MUST** leer toda la spec y **MUST NOT** proponer una candidata que duplique algo existente.
-- El catálogo es **solo una guía no exhaustiva**: el subagente **puede y debe** proponer también candidatas fuera de él (indicando `(fuera de catálogo)`).
-- Aplica «Lo obvio pesa tanto como lo complicado»: **MUST** proponer también las candidatas obvias.
-- Toda candidata va en **lenguaje de negocio**.
-- Una candidata **debe deducirse de lo que la spec ya cuenta**: el subagente **MUST NOT** inventar funcionalidad nueva.
-- **Barrido `requisitos` y el contrato `reglas`:** el campo `tipo` del JSONL (`RES`/`VAL`/`RN`/`CC`/`RUI`) es **solo orientativo** sobre el efecto de la candidata (bloquea / actúa / calcula / muestra); al incorporarla, el requisito toma un ID `REQ-NNN` y, si ayuda, el efecto se recoge en su `etiqueta`. **MUST NOT** aparecer en la spec ningún ID con esos prefijos.
-- La columna **«Contrato de salida»** dice cuál de los contratos JSONL del skill usa cada barrido. El motor **MUST** leerla en vez de deducir el contrato del nombre del barrido.
+→ `barridos.md` (cárgalo cuando se ejecute el barrido de completitud de la Fase 2, `SKILL.md` §6.4, o lo lea un subagente de barrido): la tabla de barridos de esta plantilla y sus reglas.

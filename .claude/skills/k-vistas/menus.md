@@ -25,10 +25,10 @@ Para quitar un menú de Axelor **NO se toca AOP**: se redefine en `hide-menus.xm
 Reglas de un menuitem de ocultación (**MUST**, las tres; VAR-10.5):
 - `name` = nombre EXACTO del menú de Axelor, sin sufijo `-menuitem`.
 - `hidden="true"`.
-- `id` que empieza por `secretariaVirtual-`. **CRITICAL**: sin `id` la ocultación NO funciona, porque `ViewLoader.importMenu` solo da prioridad a la redefinición cuando su `xmlId` difiere del de Axelor (nulo).
+- `id` que empieza por `secretariaVirtual-`. **CRITICAL**: sin `id` la ocultación NO funciona.
 - No lleva `order` ni `groups`; el `title` es el de Axelor con `__!!` (para que el generador de i18n no pida traducirlo).
 
-Ocultar un raíz oculta también todo su submenú (`MenuNode` empareja padres por nombre).
+Ocultar un raíz oculta también todo su submenú.
 
 ## Etiqueta `<menuitem>`
 
@@ -43,9 +43,9 @@ Ocultar un raíz oculta también todo su submenú (`MenuNode` empareja padres po
 | `action` | `action-view` que abre | Solo hojas |
 | `icon` | Icono | No |
 | `groups` | **Exactamente** `admins`, `admins,users` o `users`; ni otros roles ni `users,admins` (VAR-10.1) | Sí |
-| `if` | **MUST NOT** escribirse: lo añade el preprocesador (ver «Visibilidad por usuario») | No |
+| `if` | **MUST NOT** escribirse: lo añade el preprocesador (→ `menus-visibilidad.md`) | No |
 | `tag-count` | `true` pinta el número de filas del `<domain>` de su `action-view`; solo en hojas con `action` | No |
-| `tag-count-hide-at-zero` | `true` oculta el contador a 0, `false` lo muestra; solo junto a `tag-count="true"` | Sí, si hay `tag-count="true"` |
+| `tag-count-hide-at-zero` | → §"Contadores (`tag-count`)" | Sí, si hay `tag-count="true"` |
 
 ### Formato del XML
 **MUST** (VAR-10.3): cada `<menuitem>` en una única línea; atributos en el orden `name`, `parent`, `title`, `action`, `tag-count`, `tag-count-hide-at-zero`, `icon`, `groups`, `order` (los que no apliquen se omiten; `order` SIEMPRE al final); separados por un único espacio; indentación 4 espacios por nivel de `parent` (raíz a 0).
@@ -55,21 +55,12 @@ Ocultar un raíz oculta también todo su submenú (`MenuNode` empareja padres po
 
 ## Visibilidad por usuario (`MenuSecurityService`)
 
-`groups` solo distingue `admins` de `users`; la visibilidad fina (cargo, tipo de usuario, perfiles `AceProfile*` del `CentroUsuario`) la decide `MenuSecurityServiceImpl.isVisible(name)` (`subsystem/security/service/impl/`).
-
-- **MUST NOT** escribir `if` en un `<menuitem>` (VAR-10.7): el preprocesador (EducaFlowBuildTools) lo añade a todos como `if="__config__.menuSecurity.isVisible(&quot;<name>&quot;)"` y el build falla si ya está.
-- Para condicionar un menú: un `case "<name>"` en el `switch` de `isVisible`; el `default` devuelve `true`, así que sin `case` solo depende de `groups`.
-- Las preguntas sobre el usuario («¿es tramitador?», «¿es supervisor?») son métodos privados de `MenuSecurityServiceImpl`, debajo del `switch`.
-- Ocultar un raíz o intermedio oculta su submenú; un raíz con hijos solo para `admins` **MUST** ser visible para el administrador (`admin || …` en su `case`).
-- La visibilidad no autoriza nada: la vista la protegen los permisos de Axelor y el tramitador.
-
-✅ `<menuitem name="registro-menuitem" title="Registro" groups="admins,users" order="40"/>` + `case "registro-menuitem" -> admin || atribuciones.isSupervisor(user) …`
-❌ `groups="secretario"`; `if="__config__.menuSecurity.isVisible('registro-menuitem')"` en el fuente.
+→ `menus-visibilidad.md` (cárgalo cuando haya que condicionar un menú por cargo, tipo de usuario o perfil).
 
 ## Contadores (`tag-count`)
 
-- `tag-count="true"` solo en bandejas de **pendientes**; no en históricos (cerrados, finalizados, todos). Axelor ejecuta la `action-view` con su `<domain>`, `<context>` (también los `call:`) y permisos de lectura, y cuenta.
-- `tag-count-hide-at-zero="true"` oculta el contador mientras vale 0 (reaparece sin recargar); si falta o no vale `true`, el 0 se ve. Es del fork de AOP de EducaFlow.
+- `tag-count="true"` solo en bandejas de **pendientes**; no en históricos (cerrados, finalizados, todos).
+- `tag-count-hide-at-zero="true"` oculta el contador mientras vale 0 (reaparece sin recargar); si falta o no vale `true`, el 0 se ve.
 - **MUST** acompañar `tag-count="true"` con `tag-count-hide-at-zero` explícito `true` o `false` (VAR-10.6), para que ocultar el cero sea una decisión y no un olvido.
 
 ✅ `<menuitem name="firmas-pendientes-menuitem" parent="firmas-menuitem" title="Pendientes" action="subsysFirmas.Pendiente@TareaFirma-action" tag-count="true" tag-count-hide-at-zero="true" groups="admins,users" order="1"/>`
@@ -88,13 +79,8 @@ Ocultar un raíz oculta también todo su submenú (`MenuNode` empareja padres po
 | Expedientes             |                                | `expedientes-menuitem`                      |
 | Abiertos                | `expedientes-menuitem`         | `expedientes-abiertos-menuitem`             |
 | Cerrados por el cliente | `expedientes-menuitem`         | `expedientes-cerradosCliente-menuitem` |
-| Registro                |                                | `registro-menuitem`                         |
-| Entrada                 | `registro-menuitem`            | `registro-entrada-menuitem`                 |
 | Firmar documentos       |                                | `firmarDocumentos-menuitem`                 |
-| Todos                   | `firmarDocumentos-menuitem`    | `firmarDocumentos-todos-menuitem`           |
 | Pendientes              | `firmarDocumentos-menuitem`    | `firmarDocumentos-pendientes-menuitem`      |
-| Firmados                | `firmarDocumentos-menuitem`    | `firmarDocumentos-firmados-menuitem`        |
-| Rechazados              | `firmarDocumentos-menuitem`    | `firmarDocumentos-rechazados-menuitem`      |
 
 ## Ejemplos completos
 

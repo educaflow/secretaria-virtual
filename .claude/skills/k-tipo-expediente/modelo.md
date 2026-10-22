@@ -20,9 +20,7 @@ Tipos de campo y relaciones de Axelor: `k-sistemas` (`modelos.md`); aquí solo l
 - **MUST NOT** cambiar el `<module>`: todas las entidades de expediente se generan en `com.educaflow.subsystem.expedientes.db` y el código y los tests las buscan ahí.
 - El `name` de la entidad **MUST** ser exactamente el `code` del tipo (code del trámite + `VN`); si no, el build falla.
 - **MUST** mantener `extends="Expediente"`, o `extends="ExpedienteResoluble"` si el trámite se tramita con **resolución firmada y registro de salida**.
-  `ExpedienteResoluble` (`tramites/shared/expedienteresoluble/domains.xml`) es la entidad base compartida de esos trámites: no es un trámite (sin `TipoExpedienteInstance`).
-  Ejemplos reales: busca `extends="ExpedienteResoluble"` en `tramites/`.
-  Misma unidad de persistencia que `Expediente` (JOINED): mismo `<module>` y clase generada igualmente en `com.educaflow.subsystem.expedientes.db`.
+  `ExpedienteResoluble` (`tramites/shared/expedienteresoluble/domains.xml`) es la entidad base compartida de esos trámites; ejemplos: busca `extends="ExpedienteResoluble"` en `tramites/`.
   - Con `extends="ExpedienteResoluble"` el tipo **hereda y MUST NOT redeclarar** sus 15 campos:
     - 6 `many-to-one` a `MetaFile`: `pdfSolicitud`, `pdfSolicitudFirmada`, `pdfJustificanteRegistroEntrada`, `pdfResolucion`, `pdfResolucionFirmada`, `pdfResolucionFirmadaRegistroSalida`;
     - 6 `<datetime>` `fechaHoraPdf<X>`, uno por cada PDF anterior;
@@ -31,16 +29,16 @@ Tipos de campo y relaciones de Axelor: `k-sistemas` (`modelos.md`); aquí solo l
     - PDF nuevo: la hora actual; si sale de un asiento del registro, su `getFecha()`.
     - PDF que se vacía: `null`.
     - `pdfJustificanteRegistroEntrada`: la fija ya `RegistroEntradaSalidaHelper.registroEntradaSolicitud` (`recetas/presentacion.md` §1.1).
-    - `pdfSolicitudFirmada` / `pdfResolucionFirmada`: la de la **última firma del propio PDF**, que pone `FirmaExpedienteHelper.actualizarFechaHoraPdfSolicitudFirmada` / `...ResolucionFirmada` cuando el documento tiene todas sus firmas; en papel (escaneado sin firma electrónica) es el `getCreatedOn()` del `MetaFile` subido (`recetas/presentacion.md` §5.5).
-    - Los paneles `expedienteresoluble.ver-pdf*`/`descargar-pdf*` (`vistas.md` §9) la pintan junto al PDF.
+    - `pdfSolicitudFirmada` / `pdfResolucionFirmada`: la de la **última firma del propio PDF**, que pone `FirmaExpedienteHelper.actualizarFechaHoraPdfSolicitudFirmada` / `...ResolucionFirmada` cuando el documento tiene todas sus firmas; en papel (escaneado sin firma electrónica) es el `getCreatedOn()` del `MetaFile` subido (`recetas/presentacion-papel.md`).
+    - Los paneles `expedienteresoluble.ver-pdf*`/`descargar-pdf*` (`vistas-visor-pdf.md`) la pintan junto al PDF.
     - ❌ INCORRECTO: `expediente.setPdfResolucion(null);` sin `expediente.setFechaHoraPdfResolucion(null);` (el panel pinta la fecha de un PDF que ya no está)
     - ❌ INCORRECTO: un campo propio `fechaHoraPresentacion` (es `fechaHoraPdfJustificanteRegistroEntrada`, ya heredado)
   - Si el tipo incluye cualquier panel `expedienteresoluble.*` **MUST** declarar `extends="ExpedienteResoluble"` → `vistas.md` §3.
-  - En cualquiera de las dos bases el tipo **MUST** seguir declarando lo que su base no trae —con `Expediente`, también los cinco comunes (§4.1)— y todos sus campos específicos.
-  - Si el trámite **no** termina en resolución firmada con registro de salida, la base es `Expediente`: los `pdf*` del ciclo de resolución que necesite **MUST** declararlos el tipo (§4 y §4.1), con sus propios paneles; **MUST NOT** usar los `expedienteresoluble.*`.
+  - En cualquiera de las dos bases el tipo **MUST** declarar lo que su base no trae (con `Expediente`, también los cinco comunes, §4.1) y sus campos específicos.
+  - Con base `Expediente`, los `pdf*` del ciclo de resolución que necesite **MUST** declararlos el tipo (§4), con sus propios paneles; **MUST NOT** usar los `expedienteresoluble.*`.
 - La entidad del expediente **MUST** ser la **primera** `<entity>` del fichero; las auxiliares (entidades hija) van después, **MUST NOT** por delante.
-  Es la que **MUST** parametrizar el `InitialEventManagerImpl` (`implements InitialEventManager<MiTramiteV1>`) y el `PhaseEventManagerImpl` de cada fase (`extends PhaseEventManager<MiTramiteV1>`): lo comprueba el test M1.
-- **MUST NOT** editar el `<extra-code-model>`: el build lo reescribe en cada compilación con el enum `TipoDocumentoPdf` (una constante por documento de `documentospdf/`) y el método `getDocumentoPdf(...)` (`phaseeventmanager.md` §6.1).
+  Es la que parametriza el `InitialEventManagerImpl` y los `PhaseEventManagerImpl` → `phaseeventmanager.md` §7 (M1).
+- **MUST NOT** editar el `<extra-code-model>`: el build lo reescribe en cada compilación con el enum `TipoDocumentoPdf` (una constante por documento de `documentospdf/`) y el método `getDocumentoPdf(...)` (`acciones-evento.md` §6.1).
 
 ## 2. Campos heredados de `Expediente`
 
@@ -53,7 +51,7 @@ Tipos de campo y relaciones de Axelor: `k-sistemas` (`modelos.md`); aquí solo l
 | `personaSolicitante`, `personaInteresada` | Las dos personas (§2.1) | el motor, al crear; el tipo completa sus datos |
 | `codePhase`/`namePhase`, `codeState`/`nameState`, `perfilEstado`, `fechaUltimoEstado`, `abierto` | El estado actual | el motor, en cada `updateState` |
 | `historialEstados` | El historial | el motor, en cada evento |
-| `claveCertificado` | Clave del certificado al firmar en servidor; `transient`, nunca se guarda (`recetas/firma.md` §1) | el usuario, al firmar |
+| `claveCertificado` | Clave del certificado al firmar en servidor; `transient`, nunca se guarda (`recetas/firma-usuario.md`) | el usuario, al firmar |
 
 ### 2.1 Las personas del expediente
 
@@ -81,10 +79,10 @@ field(model::getPersonaInteresada) {
 }
 ```
 
-- Una `Lambda` dentro de un campo anidado recibe la `Persona`, no el expediente: la función de `<Code>Util` **MUST** tomar una `Persona`.
+- Una `Lambda` en un campo anidado recibe la `Persona` → `validator.md` §3.1.
 - La identificación que el modo no deja teclear —y, si presenta el usuario, el contacto del solicitante— la restaura el motor en cada evento, y rechaza que la petición cambie la `Persona` por otra: no hace falta protegerla en el tipo.
   En el alta **MUST NOT** crearse ni reasignarse → `phaseeventmanager.md` §2.1.
-- Las vistas de las personas: `vistas.md` §3.1.
+- Las vistas de las personas: `vistas-personas.md`.
 
 ## 3. Enums propios
 
@@ -107,14 +105,12 @@ Cada PDF que el expediente guarde es un `many-to-one` a `com.axelor.meta.db.Meta
 <many-to-one name="pdfResolucion" title="Resolución" ref="com.axelor.meta.db.MetaFile" />
 ```
 
-- Firmar un documento exige el **par** original/firmado → `recetas/firma.md` §1.2.
-- Los documentos que devuelven los registros de entrada y salida también necesitan su campo (`pdfJustificanteRegistroEntrada`, `pdfResolucion`).
-- Con `extends="ExpedienteResoluble"` (§1) esos `pdf*` ya están heredados: **MUST NOT** redeclararlos.
+- Firmar un documento exige el **par** original/firmado → `recetas/firma-usuario.md` §1.2.
+- Los documentos que devuelven los registros de entrada y salida también necesitan su campo (`pdfJustificanteRegistroEntrada`, `pdfResolucion`), salvo que se hereden de `ExpedienteResoluble` (§1).
 
 ### 4.1 Los campos comunes de las fases `ENTRADA` y `VERIFICACION`
 
-Todo tipo **MUST** declarar estos cinco campos **con exactamente estos nombres** (`SKILL.md` §1.2), salvo que ya los herede: no están en `Expediente`, pero sí en `ExpedienteResoluble` (§1), así que un tipo que extienda de ella **MUST NOT** redeclararlos.
-Los paneles comunes de los `common-template-views.xml` de `tramites/shared` los nombran igual (`vistas.md` §3.2).
+Todo tipo **MUST** declarar estos cinco campos **con exactamente estos nombres** (`SKILL.md` §1.2), salvo que los herede de `ExpedienteResoluble` (§1): los paneles comunes de los `common-template-views.xml` de `tramites/shared` los nombran igual (`vistas-fases-comunes.md`).
 Los helpers comunes de las dos fases exigen extender de `ExpedienteResoluble` → `recetas/presentacion.md` §1.1.
 
 ```xml
@@ -135,9 +131,9 @@ Los helpers comunes de las dos fases exigen extender de `ExpedienteResoluble` �
   En los dos casos **MUST** tener los ítems `CORRECTO` y `SUBSANAR`: el panel común `verificacion` y los `trigger*` los nombran.
 - El `title` de cada campo sí es libre.
 
-- ❌ INCORRECTO: `pdfSolicitudFirmado`, `solicitudEscaneada` o `motivoSubsanacion` (nombres propios: los paneles comunes pintarían campos vacíos, sin ningún error)
-- ❌ INCORRECTO: un campo aparte para el escaneado del papel (es `pdfSolicitudFirmada`: es la que se registra en los dos modos)
+- ❌ INCORRECTO: `pdfSolicitudFirmado`, `solicitudEscaneada` o `motivoSubsanacion` (los paneles comunes pintarían campos vacíos, sin ningún error)
+- ❌ INCORRECTO: un campo aparte para el escaneado del papel (es `pdfSolicitudFirmada`)
 
 ## 5. Anti-patrones
 
-Resumen de las reglas de arriba: `<module>` y `name` fijos (§1), `<extra-code-model>` intocable (§1), entidad del expediente la primera (§1), enums con sufijo entidad+versión (§3), nada heredado de `Expediente` ni de `ExpedienteResoluble` redeclarado (§1, §2), nombres exactos de los campos comunes (§4.1).
+Checklist: §1 (`<module>`, `name`, `extends`, primera `<entity>`, `<extra-code-model>`), §2 (nada heredado redeclarado), §3 (sufijo entidad+versión), §4.1 (nombres exactos).

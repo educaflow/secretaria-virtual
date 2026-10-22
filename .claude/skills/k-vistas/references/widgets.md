@@ -119,10 +119,10 @@ Default country: from user language, else a matching country in the browser loca
 
 Attributes:
 
-- `x-placeholder-number-type`: country-dependent number type to use for the placeholder: `FIXED_LINE` (default) or `MOBILE`
-- `x-initial-country`: initial country selection by specifying its two-letter country code (defaults to user/browser locale)
-- `x-preferred-countries`: countries to appear at the top of the list (comma-separated list of two-letter country codes) (defaults to user/browser locales)
-- `x-only-countries`: in the country dropdown, only display the specified countries (comma-separated list of two-letter country codes)
+- `x-placeholder-number-type`: number type for the placeholder: `FIXED_LINE` (default) or `MOBILE`
+- `x-initial-country`: initial two-letter country code (default: user/browser locale)
+- `x-preferred-countries`: comma-separated two-letter country codes shown at the top of the list (default: user/browser locales)
+- `x-only-countries`: comma-separated two-letter country codes; the dropdown shows only these
 
 ---
 
@@ -152,7 +152,7 @@ Attributes:
 
 - `min`: lowest bound of the value
 - `max`: upper bound of the value
-- `x-step`: amount to increment or decrement on each step. Accept negative and integer values. Default to `1`.
+- `x-step`: increment per step; accepts negative and integer values. Default to `1`.
 
 ---
 
@@ -167,14 +167,11 @@ For `decimal` fields; works like `Integer`.
 
 ![Decimal widget](widgets/decimal.png)
 
-Attributes:
+Attributes (besides `min`/`max` as in `Integer`):
 
-- `min`: lowest bound of the value
-- `max`: upper bound of the value
-- `x-scale`: scale of the decimal value (total number of digits in decimal part). It accepts an integer
-  for a fix scale, or a field name for a dynamic evaluation.
-- `x-precision`: precision of the decimal value (total number of digits).
-- `x-step`: amount to increment or decrement on each step. Accept negative and decimal/integer values. Default to `1`.
+- `x-scale`: number of digits in the decimal part: an integer (fixed) or a field name (dynamic).
+- `x-precision`: total number of digits.
+- `x-step`: increment per step; accepts negative and decimal/integer values. Default to `1`.
 
 ---
 
@@ -192,8 +189,8 @@ For `integer` and `decimal` fields; selects a value within a range.
 
 Attributes:
 
-- `x-step`: slider's step value. Default to `1` for `integer` fields type and to scale value for `decimal` fields type.
-- `x-slider-show-min-max`: display min and max values below slider. Default to `false`.
+- `x-step`: step value. Default to `1` for `integer` and to the scale for `decimal`.
+- `x-slider-show-min-max`: show min and max below the slider. Default to `false`.
 
 ---
 
@@ -210,8 +207,8 @@ For `string` fields; picks a color in a popper, stored as hex `#RRGGBB` (`#RRGGB
 
 Attributes:
 
-- `x-lite`: change color picker popper to a basic palette. Default to `false`.
-- `x-color-picker-show-alpha`: whether to accept color with alpha (ie, opacity). Not supported with `x-lite` attribute. Default to `true`.
+- `x-lite`: basic palette popper. Default to `false`.
+- `x-color-picker-show-alpha`: accept alpha (opacity). Not supported with `x-lite`. Default to `true`.
 
 ---
 
@@ -234,11 +231,11 @@ Partial rating on decimal fields is display-only (e.g. an average).
 
 Attributes:
 
-- `max`: the number of icon to display. Default to `5`.
-- `x-rating-icon`: [Bootstrap](https://icons.getbootstrap.com/) icon to use. It also supports comma-separated list of icons. Default to `star`.
-- `x-rating-color`: color to use when checked. It also supports comma-separated list of colors.
-- `x-rating-fill`: whether the icon should use fill style when checked. Defaults to `true`.
-- `x-rating-highlight-selected`: whether to highlight only the selected icon. Defaults to `false`.
+- `max`: number of icons. Default to `5`.
+- `x-rating-icon`: [Bootstrap](https://icons.getbootstrap.com/) icon, or comma-separated list of icons. Default to `star`.
+- `x-rating-color`: color when checked, or comma-separated list of colors.
+- `x-rating-fill`: fill style when checked. Defaults to `true`.
+- `x-rating-highlight-selected`: highlight only the selected icon. Defaults to `false`.
 
 ---
 
@@ -334,7 +331,7 @@ For `integer`/`long` fields.
 
 Attributes:
 
-- `x-big`: If expected duration is more than 100 hours. Default to false.
+- `x-big`: expected duration over 100 hours. Default to false.
 - `x-seconds`: Show seconds. Default to false.
 
 ---
@@ -380,11 +377,7 @@ For `boolean` fields; two radio boxes with yes/no text.
 
 ![BooleanRadio widget](widgets/boolean-radio.png)
 
-Attributes:
-
-- `x-true-text`: Change true text. Default to "Yes".
-- `x-false-text`: Change false text. Default to "No".
-- `x-direction`: If value is "vertical", renders the radio list vertically. Default to horizontal.
+Attributes: `x-true-text`/`x-false-text` as in `BooleanSelect`, and `x-direction`: `"vertical"` renders the list vertically. Default to horizontal.
 
 ---
 
@@ -414,9 +407,9 @@ For `boolean` fields; two-state toggle button. Default icons: `square` unchecked
 
 Attributes:
 
-- `x-icon`: specify an icon for unchecked state
-- `x-icon-hover`: specify an icon for hover state
-- `x-icon-active`: specify an icon for checked state
+- `x-icon`: icon for unchecked state
+- `x-icon-hover`: icon for hover state
+- `x-icon-active`: icon for checked state
 
 ---
 
@@ -444,7 +437,7 @@ For multiline or large `string` fields.
 
 Attributes:
 
-- `height`: specify the visible height of the text area, in lines. Default to 5.
+- `height`: visible height in lines. Default to 5.
 
 ---
 
@@ -481,9 +474,7 @@ Some help text goes here....
 
 Attributes:
 
-- `variant`: Style variant. Supported values are `info`, `success`, `warning` and `danger`. Default to `info`.
-
-> **⚠️ Warning:** "variant" is replacing "css" attribute, making it deprecated since 7.3.
+- `variant`: `info` (default), `success`, `warning` or `danger`. Replaces `css`, deprecated since 7.3.
 
 ---
 
@@ -615,9 +606,7 @@ For `one-to-many` and `many-to-many` fields; shows a form view below the grid fo
 
 Attributes:
 
-- `summary-view`: (optional) used to define the form view shown below the grid view. If not specified, the view specified by `form-view` attribute is used instead.
-
-> **Note:** If grid is editable, summary form view stays readonly.
+- `summary-view`: (optional) form view shown below the grid; default: the `form-view`. Readonly if the grid is editable.
 
 ---
 
@@ -638,8 +627,8 @@ For `one-to-many` fields and top-level grids; shows an expandable form view belo
 
 Attributes:
 
-- `summary-view`: (optional) used to define the expandable form view. If not specified, the view specified by `form-view` attribute is used instead.
-- `x-expand-all`: (optional) to enable expand all feature, you have to specify a comma-separated list of nested expandable collection fields, if any. Supported on form field only, not on top-level grid.
+- `summary-view`: (optional) expandable form view; default: the `form-view`.
+- `x-expand-all`: (optional) enables expand all: comma-separated list of the nested expandable collection fields, if any. Form field only, not on a top-level grid.
 
 ---
 
@@ -659,13 +648,13 @@ For `one-to-many` fields; tree-like structure in a grid. With `editable="true"`,
 
 Attributes:
 
-- `x-tree-field`: (optional) used to define the nested o2m field, defaults to panel-related/field name.
-- `x-tree-limit`: (optional) used to specify limit to support nested tree structure.
-- `x-tree-field-title`: (optional) title used for add subitem button, defaults to "Add subitem" (button is shown only when item contains no subitems).
-- `x-expand-all`: (optional) it's enabled by default with tree-grid, it uses `x-tree-field` value as `x-expand-all` value. To disable it, we can set it to `"false"`.
-- `summary-view`: (optional) used to define the extended form view, which will be displayed along with sub-lines view.
+- `x-tree-field`: (optional) nested o2m field; default: the panel-related/field name.
+- `x-tree-limit`: (optional) nesting depth limit.
+- `x-tree-field-title`: (optional) title of the add subitem button (shown only when the item has no subitems); default "Add subitem".
+- `x-expand-all`: (optional) enabled by default with the `x-tree-field` value; `"false"` disables it.
+- `summary-view`: (optional) extended form view shown along with the sub-lines.
 
-> **Note:** Only `onChange` action on root collection is performed. Actions defined on sub-items are not supported.
+Only the `onChange` of the root collection runs; actions on sub-items are not supported.
 
 ---
 
@@ -726,10 +715,10 @@ Free drawing on a pop-up canvas; for `binary` fields storing image data or `many
 
 Attributes:
 
-- `x-stroke-width`: The stroke width. Default to 0.5.
-- `x-stroke-color`: The stroke color. Can be any color name. Default to black.
-- `x-drawing-height`: The drawing height in px. Default to 200.
-- `x-drawing-width`: The drawing width in px. Default to 500.
+- `x-stroke-width`: Default to 0.5.
+- `x-stroke-color`: any color name. Default to black.
+- `x-drawing-height`: px. Default to 200.
+- `x-drawing-width`: px. Default to 500.
 
 ---
 
@@ -749,12 +738,12 @@ For `string` fields; displayed as a barcode in readonly mode.
 
 Attributes:
 
-- `height`: The barcode height in px. Default to `100`.
-- `x-barcode-width`: The bar width in px. Default to `2`.
-- `x-barcode-line-color`: The html color of the bars and the text. Default to `#000000`.
-- `x-barcode-background-color`: The html background color. Default to `#ffffff`.
-- `x-barcode-display-value`: Whether to display the value under the barcode. Default to `true`.
-- `x-barcode-format`: The barcode format. Accepted formats are: `CODE128`, `EAN13`, `EAN8`, `UPC`, `CODE39`, `ITF14`, `Codabar`. Default to `CODE128`.
+- `height`: px. Default to `100`.
+- `x-barcode-width`: bar width in px. Default to `2`.
+- `x-barcode-line-color`: color of bars and text. Default to `#000000`.
+- `x-barcode-background-color`: Default to `#ffffff`.
+- `x-barcode-display-value`: show the value under the barcode. Default to `true`.
+- `x-barcode-format`: `CODE128` (default), `EAN13`, `EAN8`, `UPC`, `CODE39`, `ITF14` or `Codabar`.
 
 ---
 
@@ -770,7 +759,7 @@ For `string` fields; displayed as a QR Code in readonly mode.
 
 Attributes:
 
-- `height`: The QR Code height in px. Default to 140.
+- `height`: px. Default to 140.
 
 ---
 
@@ -788,12 +777,11 @@ Clickable button on a form.
 
 Attributes:
 
-- `onClick`: action to execute on click event
-- `prompt`: confirmation message before performing client action
-- `link`: If specified then the button is rendered as a link.
-  Use empty value if you only need a link effect and perform actual action with onClick.
-- `icon`: button icon (an image or an icon)
-- `iconHover`: button icon on mouse hover (an image or an icon)
+- `onClick`: action to execute on click
+- `prompt`: confirmation message before the action
+- `link`: renders the button as a link; empty for only the link look, with the action in `onClick`
+- `icon`: image or icon
+- `iconHover`: image or icon on mouse hover
 
 ---
 
@@ -809,16 +797,9 @@ Progress bar.
 
 Attributes:
 
-- `min`: number value to specify minimum range for progress (default to `0`)
-- `max`: number value to specify maximum range for progress (default to `100`)
-- `x-colors`: color options to configure the bar color (default to `r:24,y:49,b:74,g:100`)
-
-`x-colors` takes four colors; with `r:24,y:49,b:74,g:100` the bar color by percentage is:
-
-- red (r) - if percentage value in range [0, 24]
-- yellow (y) - if percentage value in range [25, 49]
-- blue (b) - if percentage value in range [50, 74]
-- green (g) - if percentage value in range [75, 100]
+- `min`: default to `0`
+- `max`: default to `100`
+- `x-colors`: four colors with the upper bound of each percentage range; default `r:24,y:49,b:74,g:100` = red [0, 24], yellow [25, 49], blue [50, 74], green [75, 100]
 
 ---
 
@@ -867,9 +848,9 @@ For `selection`, `enum` and `many-to-one` fields; indicates progress through a m
 
 Attributes:
 
-- `x-stepper-show-description`: If true, display description below label. Not supported on reference fields. Default to `false`.
-- `x-stepper-type`: If value is "icon", display icon instead of numeric indicator. Not supported on reference fields. Default to `numeric`.
-- `x-stepper-completed`: If true, the current step indicator is fully colored instead of having a simple border. Default to `true`.
+- `x-stepper-show-description`: description below the label. Not on reference fields. Default to `false`.
+- `x-stepper-type`: `"icon"` shows an icon instead of the number. Not on reference fields. Default to `numeric`.
+- `x-stepper-completed`: current step indicator fully colored instead of a border. Default to `true`.
 
 ---
 
@@ -885,7 +866,7 @@ For selection fields; radio selection list.
 
 Attributes:
 
-- `x-direction`: If value is "vertical", renders the radio list vertically. Default to horizontal.
+- `x-direction`: `"vertical"` renders the list vertically. Default to horizontal.
 
 ---
 
@@ -998,8 +979,8 @@ For `many-to-one`/`one-to-one` fields; a single record displayed as a tag. Also 
 
 Attributes:
 
-- `x-color-field`: specify the tag color field that should either use selection `color.name.selection` or a hexadecimal value.
-- `x-image-field`: specify the image field to use.
+- `x-color-field`: tag color field: a `color.name.selection` value or a hexadecimal value.
+- `x-image-field`: image field to use.
 
 ---
 
@@ -1014,14 +995,9 @@ For `many-to-many` fields; multiple values displayed as tags.
 
 ![Tags widget](widgets/tags.png)
 
-Attributes:
+Attributes: `x-color-field` (hexadecimal since 7.2.1) and `x-image-field` as in `Tag`.
 
-- `x-color-field`: specify the tag color field that should either use selection `color.name.selection`. From version _7.2.1_, it also accepts a hexadecimal value.
-- `x-image-field`: specify the image field to use.
-
-Also supported in grid views, where `x-color-field` is not supported.
-
-> **⚠️ Caution:** Excessive use of `Tags` in grids views can cause performance issue during rendering due to dynamic calculation of items depending on the available column width.
+Also supported in grid views, without `x-color-field`; excessive use in grids hurts rendering performance.
 
 Available tag color values for `MultiSelect`, `SingleSelect`, `Tags` and `Tag`:
 
@@ -1085,9 +1061,9 @@ Requires two fields in the entity and a selection of types:
 
 Attributes:
 
-- `x-related`: specify related field. Default to fieldName + "Id" concatenated (reference => referenceId).
+- `x-related`: related field. Default to fieldName + "Id" (reference => referenceId).
 
-> **Note:** Use `data-grid` or `data-form` attributes to specify different views.
+`data-grid`/`data-form` on the option select other views.
 
 ---
 
@@ -1103,9 +1079,7 @@ Example from `TeamTask`:
 <field name="relatedModel" title="Link" widget="RefLink" selection="team.task.links" x-related="relatedId" />
 ```
 
-Attributes:
-
-- `x-related`: specify related field. Default to fieldName + "Id" concatenated (reference => referenceId).
+Attributes: `x-related` as in `RefSelect`.
 
 ---
 
@@ -1179,10 +1153,7 @@ Code editor for `string` fields.
 Attributes:
 
 - `x-code-syntax`: syntax highlighting
-- `x-code-theme`: theme to style the editor. If not defined, use the default theme.
-
-> **⚠️ Warning:** As part of the new v7 front-end built on top of React, `x-code-theme` is no more supported. It will be
-> re-added in a future version.
+- `x-code-theme`: not supported in the v7 front-end.
 
 ---
 
@@ -1200,7 +1171,7 @@ Html editor for `string` fields.
 
 Attributes:
 
-- `x-lite`: Show a lighter version of the widget. Default to false.
+- `x-lite`: lighter version. Default to false.
 
 ---
 
@@ -1228,9 +1199,9 @@ Besides the common properties, depending on the widget/type:
 |---|---|---|
 | `x-bind` | expression to bind to the field value | |
 | `x-dirty` | whether the field contributes to the record dirty check | `true` |
-| `x-create` | the names of required fields to be used for quick record creation from `select` widget | |
-| `x-icon` | specify an icon | |
-| `x-icon-hover` | specify an icon for hover state | |
+| `x-create` | required fields for quick record creation from the `select` widget | |
+| `x-icon` | icon | |
+| `x-icon-hover` | icon for hover state | |
 | `x-exclusive` | whether the boolean field used inside the o2m repeat editor should be exclusive | `false` |
 | `x-show-icons` | comma-separated list of names of icons to show, or `false` to hide them all. Editor: `edit`, `view`, `select`, `clear`. Multirelational field: `select`, `new`, `edit`, `view`, `remove` | |
 | `x-reset-state` | whether to reset dummy field value on form save | `false` |
@@ -1239,14 +1210,14 @@ Besides the common properties, depending on the widget/type:
 | `onDelete` | action to call when deleting record in o2m/m2m grid | |
 | `x-direction` | layout direction (horizontal, vertical) of some widgets (e.g. `radio-select`) | `horizontal` |
 | `x-code-syntax` | syntax highlighting for the code editor widget | |
-| `x-order` | specify the order of suggest box list | |
-| `x-limit` | specify the maximum number of items in suggest box list | `10` |
-| `x-search-limit` | specify the default page limit of search popup | `40` |
-| `x-precision` | precision of the decimal value (total number of digits) | |
-| `x-scale` | scale of the decimal value (total number of digits in decimal part). It accepts an integer for a fix scale, or a field name for a dynamic evaluation. | `2` |
+| `x-order` | order of the suggest box list | |
+| `x-limit` | max items in the suggest box list | `10` |
+| `x-search-limit` | page limit of the search popup | `40` |
+| `x-precision` | → [Decimal](#decimal) | |
+| `x-scale` | → [Decimal](#decimal) | `2` |
 | `x-accept` | specify the file types the file input should accept: a filename extension or a MIME type (see [MDN doc](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input/file#unique_file_type_specifiers)) | |
-| `x-image-field` | specify the image field to use with `m2o` and `tags`/`tag` widget | |
-| `x-popup-maximized` | specify whether to open the `editor`, `selector`, or `all` popups as maximized | |
+| `x-image-field` | image field for `m2o` and `tags`/`tag` | |
+| `x-popup-maximized` | open the `editor`, `selector` or `all` popups maximized | |
 
 ---
 

@@ -37,7 +37,7 @@ En ambos casos, el núcleo de tu trabajo es lo que XPath no puede ver:
 
 ## Pasos obligatorios del revisor
 
-**MUST** aplicar a cada `<form>` la «Dirección de auditoría: reconstruir el ASCII Layout de un XML existente» de `k-vistas/forms.md`:
+**MUST** aplicar a cada `<form>` la «Dirección de auditoría: reconstruir el ASCII Layout de un XML existente» de `k-vistas/auditoria-ascii-layout.md`:
 
 1. Por cada `<panel>`, `<panel-related>` y `buttons-panel`, reconstruir el ASCII Layout desde los `colSpan`/`colOffset` **reales** del XML, con la notación de ese fichero.
 2. Si hay elementos con `showIf`, dibujar **un ASCII Layout por estado**, con los paneles condicionales en bloques separados.

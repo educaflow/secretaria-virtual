@@ -33,7 +33,7 @@ Correcto: `// Sin auto-flush: la consulta toca la misma tabla y persistiría dat
 
 No explican nada: **estructuran**, así que no pueden quedarse desalineados con el código y **MUST NOT** quitarse.
 
-- **MUST** conservarse los que trae el esqueleto que genera el build (los del `*ServiceImpl` → `k-sistemas` `servicios.md` §"Estructura de la implementación").
+- **MUST** conservarse los que trae el esqueleto que genera el build (los del `*ServiceImpl` → `k-sistemas` `plantillas/service-impl.md`).
 - **MUST** mantenerse el rótulo de cada zona de un fichero largo: el bloque de métodos de un servicio, el grupo de campos de un dominio, la sección de paneles o de acciones de una vista, el estado al que pertenece un grupo de forms.
 - **MUST** ser un rótulo, no una frase: nombra la zona y nada más. En cuanto un separador empieza a explicar, es un comentario y le aplican las dos secciones anteriores.
 

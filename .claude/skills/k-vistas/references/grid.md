@@ -1,7 +1,6 @@
 # Grid View
 
-The grid view shows data in a list with several columns.
-As it fetches many records, show only important information.
+The grid fetches many records: show only important columns.
 
 ```xml
 <grid name="contact-grid" title="Contacts" model="com.axelor.contact.db.Contact">
@@ -40,28 +39,22 @@ Attributes of `<grid>`:
 
 - With `canMove`, sequencing is done on the single integer field given by `orderBy`; on a top-level grid `orderBy` is required with `canMove`.
 - With `editable="true"`, `Enter` commits the current row; on the last row it also adds a new one.
-- `widget="expandable"` / `widget="tree-grid"`: see `widgets.md` §"Expandable" and §"TreeGrid". On a top-level grid `x-expand-all` is not supported.
+- `widget="expandable"` / `widget="tree-grid"` (and `x-expand-all`): → `widgets.md` §"Expandable" and §"TreeGrid".
 - TreeGrid limitations: first-level rows are added at the bottom only; `Ctrl+Enter` to add a subitem is not supported on first-level rows; grid `onSave` is not supported on subitems.
 
-Child items, in this order: `help` (first child), `field`, `button`, `toolbar`, `menubar`, `hilite`, `summary-bar` (after all `field`/`button`).
+Child items, in this order: `help` (first child), `field`, `button`, `toolbar`, `menubar`, `hilite`, `summary-bar`.
 
 ---
 
 ## Help
 
-`help` is a **child element** (the `help` attribute exists only on fields/widgets) and MUST be the **first** child of `<grid>` (VAR-8.3). → `grids.md` §"Mensaje de ayuda (`<help>`)".
+→ `grids.md` §"Mensaje de ayuda (`<help>`)".
 
 ---
 
 ## Field
 
-A `<field>` defines a column bound to a field of the domain model. → `grids.md` §"Field".
-
-| Attribute | Description |
-|---|---|
-| **`name`** | name of the field |
-| `title` | title to be shown as column header, calculated if not provided |
-
+A `<field>` is a column; `name` is required (`title`: → `grids.md` §"Field").
 Fields also accept the attributes of form view fields; they are used by the inline editors.
 
 ---
@@ -217,7 +210,7 @@ A summary value returned by the `<call>` action.
 
 ## Advanced search
 
-`<search-filters>` customizes the advanced search (nested fields, o2m/m2m fields).
+`<search-filters>` customizes the advanced search (nested fields, o2m/m2m).
 
 ```xml
 <search-filters name="filter-sales" title="Filter Sale Orders" model="com.axelor.sale.db.Order">

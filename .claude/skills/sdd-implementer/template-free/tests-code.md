@@ -4,7 +4,7 @@ Lo leen el **descomponedor** y el **implementador** (quién lee qué → `README
 Convierte `design/test-unit-desc.md` en código real de tests JUnit 5 + Mockito en `src/test/java/...`, **antes** de que exista la pieza de producción.
 
 **CRITICAL — TDD de verdad:** el test se escribe contra las firmas de «Piezas» del `design.md`, no contra código existente; que no compile o falle es lo esperado (fase **red**).
-Orden test → pieza: → `decomposition.md` §2.
+Orden test → pieza → `decomposition.md` §2.
 
 > Sin `test-unit-desc.md` no se crea ninguna tarea de test (sin error): el diseño lo justificó en su «Estrategia de verificación».
 
@@ -24,32 +24,7 @@ El paquete del test **MUST** reflejar el de la clase que prueba.
 
 **Una tarea por `## Clase:`** de `test-unit-desc.md`; su posición → `decomposition.md` §2.
 
-Plantilla del `<texto del prompt>` de una tarea de test:
-
-```
-Genera el código de los tests unitarios descritos en `design/test-unit-desc.md`
-para la clase <FQN> (sección «## Clase: <FQN>»).
-
-- Es la fase RED de TDD: la clase <FQN> AÚN NO EXISTE (la crea la tarea siguiente). Escribe el test
-  contra las FIRMAS que declara `design.md` en su sección «Piezas» para esa clase (pegadas abajo),
-  no contra código existente. Es normal que el test no compile o falle ahora.
-- La descripción es el contrato: implementa EXACTAMENTE los tests que describe (nombre, tipo, mocks,
-  acción, aserción con el mensaje exacto, y el REQ- que verifica). **MUST NOT** inventar tests
-  ni omitir ninguno. **MUST NOT** ajustar un test a lo que «probablemente hará» la implementación:
-  los valores esperados salen de la spec (los trae la descripción).
-- Ubicación de salida: `<Fichero de test de la sección>`.
-- Stack: JUnit 5/Jupiter + Mockito (`MockitoExtension`, `mockStatic` para SecurityUtil/Beans/I18n/AppSettings),
-  siguiendo el estilo de los tests existentes en `src/test/java/com/educaflow/...` (incluido `JUnitHelper`).
-- Un test comprueba COMPORTAMIENTO (k-code-quality/tests.md): nada de copiar el valor del código ni
-  aserciones triviales.
-- Si la descripción cita un método o firma que NO está en las firmas del diseño pegadas abajo,
-  **detente y reporta** (`DESIGN-ERRATA` si es una errata pequeña; si no, `BLOCKED`), no lo inventes.
-
-Firmas de la pieza según design.md:
-<bloque de firmas de la subsección «Piezas» de esa clase, verbatim>
-```
-
-**MUST** añadir a la tarea los skills de §1 y, en su fila de `=== TAREAS ===`, la marca `(TDD red)`.
+Plantilla del `<texto del prompt>` de una tarea de test y su marca `(TDD red)` → `plantilla-tarea-test.md` (cárgalo cuando, como descomponedor, escribas una tarea de test).
 
 ---
 
@@ -59,8 +34,6 @@ Firmas de la pieza según design.md:
 2. Al terminar, **MUST** comprobar que el test compila sintácticamente en lo que depende de sí mismo (imports de JUnit/Mockito, estructura), aceptando que falle o no compile por la ausencia de la clase bajo test; **MUST NOT** crear la clase de producción «para que compile»: eso es la tarea siguiente.
 3. No ejecutes `./gradlew test` (la clase no existe).
 4. Devuelve `DONE` con el resumen «fase red: N tests escritos contra las firmas del diseño; la clase <FQN> la crea `task_MM.md`».
-
-**MUST NOT**:
 
 - **MUST NOT** adaptar el test a una superficie distinta de la del diseño.
 - **MUST NOT** convertir en tests unitarios lo que la «Estrategia de verificación» del diseño asignó solo a E2E.

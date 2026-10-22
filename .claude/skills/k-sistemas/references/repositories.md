@@ -1,12 +1,5 @@
 # Repositories
 
-## Table of Contents
-
-- [Finders](#finders)
-- [Extra Code](#extra-code)
-
----
-
 Atributo `repository` de `<entity>`:
 
 - `default` - genera la clase repositorio (valor por defecto)
@@ -43,8 +36,6 @@ En el proyecto: cuándo es obligatorio `repository="abstract"` y dónde vive la 
 
 Si todos los parámetros son nombres de campo y no hay `filter`, se genera un filtro AND sobre ellos.
 
-examples:
-
 ```xml
 <finder-method name="findByName" using="fullName" />
 <finder-method name="findByNameOrEmail" using="fullName,email" />
@@ -61,10 +52,7 @@ examples:
 
 ## Extra Code
 
-`<extra-imports>` y `<extra-code>` añaden código a la clase repositorio generada.
-No abusar: preferir `repository="abstract"` + implementación concreta.
-
-example:
+`<extra-imports>` y `<extra-code>` añaden código a la clase repositorio generada; no abusar (preferir `abstract`, ver arriba).
 
 ```xml
 <extra-imports>

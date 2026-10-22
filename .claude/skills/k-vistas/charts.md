@@ -13,7 +13,6 @@ Referencia completa de atributos (`<config>`, `<actions>`): `references/charts.m
     <view type="chart" name="{prefijo}.{Nombre}@{Entidad}-chart"/>
 </action-view>
 
-<!-- Patrón por defecto: dataset type="rpc" → action-method → servicio -->
 <chart name="{prefijo}.{Nombre}@{Entidad}-chart" title="Título de la gráfica">
     <dataset type="rpc">action-{entidad}-{nombre}</dataset>
     <category key="_eje_x" type="text" title="Etiqueta eje X"/>
@@ -40,7 +39,7 @@ El método Java completo del servicio está en §*Dataset* → *type="rpc"*.
 
 ## Dataset: SQL, JPQL y RPC
 
-El `<dataset>` admite tres tipos (`object-views.xsd`): `sql` y `jpql` (consulta declarativa) y `rpc` (una acción Java devuelve los datos; permite validar los `search-fields` o ejecutar lógica antes de pintar).
+El `<dataset>` admite tres tipos: `sql` y `jpql` (consulta declarativa) y `rpc` (una acción Java devuelve los datos).
 
 **REQUIRED — patrón por defecto del proyecto** (`VAR-11.1`): toda gráfica sigue `chart → <action-method> → servicio` salvo indicación expresa en contrario.
 
@@ -48,78 +47,18 @@ El `<dataset>` admite tres tipos (`object-views.xsd`): `sql` y `jpql` (consulta 
 - El `<action-method>` **MUST** limitarse a delegar en un método de servicio, que es quien obtiene y devuelve los datos.
 - **MUST NOT** usar `type="sql"` ni `type="jpql"` salvo que el usuario lo pida de forma expresa.
 
-### type="sql" — consulta directa a la base de datos
-
-Nombres reales de tablas y columnas PostgreSQL; joins complejos, agregaciones avanzadas, mejor rendimiento en grandes volúmenes.
-
-```xml
-<dataset type="sql">
-    <![CDATA[
-        SELECT
-            SUM(self.amount)   AS amount,
-            status.name        AS _sale_stage
-        FROM
-            crm_opportunity self
-        INNER JOIN
-            crm_opportunity_status AS status ON status.id = self.opportunity_status
-        JOIN
-            auth_user AS _user ON _user.id = :__user__
-        GROUP BY
-            status.name, status.sequence
-        ORDER BY
-            status.sequence
-    ]]>
-</dataset>
-```
-
-### type="jpql" — consulta orientada a objetos
-
-Nombres de entidades y campos JPA; navega relaciones con notación de punto.
-
-```xml
-<dataset type="jpql">
-    <![CDATA[
-        SELECT
-            SUM(self.totalAmount) AS amount,
-            MONTH(self.orderDate) AS month
-        FROM
-            Order self
-        WHERE
-            YEAR(self.orderDate) = YEAR(current_date)
-            AND self.orderDate > :fromDateTime
-        GROUP BY
-            MONTH(self.orderDate)
-        ORDER BY
-            month
-    ]]>
-</dataset>
-```
+→ `ejemplos/chart-sql-jpql.md` (cárgalo cuando el usuario pida expresamente una gráfica con SQL o JPQL).
 
 ### type="rpc" — datos calculados por una acción Java
 
 El contenido del `<dataset>` **es el nombre de una acción Axelor** (típicamente un `<action-method>`), **no** una consulta ni un `FQN.Clase:metodo`.
-`MetaService.getChart(...)` (`axelor-core/src/main/java/com/axelor/meta/service/MetaService.java`, ~línea 483) la ejecuta vía `ActionExecutor`, pasa los `search-fields` en `request.getData().get("context")` y pinta `response.setData(...)`:
-
-```java
-if ("rpc".equals(chart.getDataSet().getType())) {
-    ActionRequest req = new ActionRequest();
-    ActionResponse res = new ActionResponse();
-    Map<String, Object> reqData = new HashMap<>();
-    reqData.put("context", context);     // search-fields van aquí
-    req.setModel(ScriptBindings.class.getName());
-    req.setData(reqData);
-    req.setAction(string);               // texto del <dataset>
-    res = actionExecutor.execute(req);
-    data.put("dataset", res.getData());  // el chart pinta esto
-}
-```
+Los `search-fields` llegan en `request.getData().get("context")` y el chart pinta lo que la acción pone en `response.setData(...)`.
 
 Reglas del método:
 
 - Devuelve una `List<Map<String,Object>>` cuyas claves coinciden **exactamente** con los `key` de `<category>`/`<series>` (guion bajo incluido): un alias mal escrito hace que la serie salga vacía sin error.
-- El contexto incluye además `__user__`, `__userId__`, `__userCode__` (los añade `MetaService`).
+- El contexto incluye además `__user__`, `__userId__`, `__userCode__`.
 - Para abortar el render y mostrar un diálogo de error: `response.setError(mensaje)` y `return`.
-- Si el método pertenece a un servicio Guice, el `<action-method>` lo instancia con inyección estándar.
 
 **1. Vista del chart** — el `<dataset>` apunta a la acción por su nombre:
 
@@ -271,7 +210,7 @@ Inputs con los que el usuario filtra la gráfica; sus valores son los parámetro
 | Atributo    | Obligatorio | Descripción |
 |-------------|-------------|-------------|
 | `key`       | sí          | Alias del campo en el SELECT que contiene el valor numérico |
-| `type`      | sí          | Tipo de gráfica: `area`, `bar`, `donut`, `funnel`, `gauge`, `hbar`, `line`, `pie`, `radar`, `scatter`, `text` (lista real de axelor-front) |
+| `type`      | sí          | Tipo de gráfica (→ §*Tipos de gráfica disponibles*) |
 | `groupBy`   | no          | Alias del campo por el que agrupar series (una serie por valor distinto) |
 | `title`     | no          | Etiqueta del eje Y o de la serie en la leyenda |
 | `side`      | no          | Lado del eje Y: `left` (default) o `right` |
@@ -340,41 +279,3 @@ Misma convención general del proyecto (→ `SKILL.md` §"Nombre de las vistas y
 - **Action-view:** `{prefijo}.{Nombre}@{Entidad}-action`
 - Dashlet sin entidad clara: puede usarse solo el prefijo (`subsysNotificaciones@EstadisticasCorreos-chart`)
 
----
-
-## Ejemplo completo: barras de correos enviados por día
-
-> Ilustra la variante `type="sql"`; el patrón por defecto es `type="rpc"` (§*Dataset*), SQL solo si se pide explícitamente.
-
-```xml
-<action-view name="subsysNotificaciones.EnviadosPorDia@Correo-action" title="Correos enviados por día">
-    <view type="chart" name="subsysNotificaciones.EnviadosPorDia@Correo-chart"/>
-</action-view>
-
-<chart name="subsysNotificaciones.EnviadosPorDia@Correo-chart" title="Correos enviados por día">
-    <search-fields>
-        <field type="date" name="fromDate" title="Desde"/>
-        <field type="date" name="toDate"   title="Hasta"/>
-    </search-fields>
-    <dataset type="sql">
-        <![CDATA[
-            SELECT
-                DATE(self.fecha_envio)   AS _dia,
-                COUNT(*)                  AS _total
-            FROM
-                subsys_notificaciones_correo self
-            JOIN
-                auth_user AS _user ON _user.id = :__user__
-            WHERE
-                (:fromDate IS NULL OR self.fecha_envio >= :fromDate)
-                AND (:toDate IS NULL OR self.fecha_envio <= :toDate)
-            GROUP BY
-                DATE(self.fecha_envio)
-            ORDER BY
-                _dia
-        ]]>
-    </dataset>
-    <category key="_dia"   type="date" title="Día"/>
-    <series   key="_total" type="bar"  title="Correos enviados"/>
-</chart>
-```

@@ -237,7 +237,7 @@ npx playwright test src/test/e2e --project=chromium --reporter=line
 
 - Una versión nueva (`<vN+1>`) vive en su propia carpeta de código y de tests, así que no invalida los tests de la anterior; su `design.md` **no** lleva subsección de supersedidos.
 - Una **modificación in situ** (el `design.md` trae la fila «Modificación de» en «Identidad del trámite y del tipo») cambia la versión bajo sus tests existentes y puede invalidar alguno **a propósito**.
-  Esos —y solo esos— los declara su `design.md` en la subsección `### Tests E2E supersedidos` de `## 13. Tests` (`sdd-designer/template-expediente/design-contract.md` §15.3), cada línea con la ruta del `.spec.ts`, el ID de spec que lo invalida y el motivo.
+  Esos —y solo esos— los declara su `design.md` en la subsección `### Tests E2E supersedidos` de `## 13. Tests` (`sdd-designer/template-expediente/tests-supersedidos.md`), cada línea con la ruta del `.spec.ts`, el ID de spec que lo invalida y el motivo.
 
 Por cada test **de otra iniciativa** que salga rojo:
 

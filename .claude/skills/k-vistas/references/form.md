@@ -1,22 +1,5 @@
 # Form View
 
-## Table of Contents
-
-- [Panels](#panels)
-  - [Panel](#panel)
-  - [Panel Tabs](#panel-tabs)
-  - [Panel Stack](#panel-stack)
-  - [Panel Related](#panel-related)
-  - [Panel Include](#panel-include)
-  - [Panel Dashlet](#panel-dashlet)
-- [Panel Widgets](#panel-widgets)
-- [Dummy fields](#dummy-fields)
-- [Field editor](#field-editor)
-- [Field viewer](#field-viewer)
-- [Field tooltip](#field-tooltip)
-
----
-
 The form view shows a single record. Modes: `readonly` (field values as html text) and `editable` (field editors).
 
 ```xml
@@ -65,13 +48,13 @@ The form view shows a single record. Modes: `readonly` (field values as html tex
 </form>
 ```
 
-1. form view for the given domain model
-2. panel to group relevant fields
-3. an input field bound to the given model
-4. an editor can be used to define custom editor for the field
-5. a viewer can be used to define custom template to display field value
-6. a panel-related can be used to show o2m/m2m fields
-7. a panel to show in the right sidebar
+1. form of the domain model
+2. panel grouping fields
+3. field bound to the model
+4. custom editor of the field
+5. custom template to display the value
+6. panel-related for o2m/m2m fields
+7. panel in the right sidebar
 
 Form attributes:
 
@@ -103,12 +86,12 @@ Responsive layout of 12 columns: the first 8 hold the main panels and the last 4
 
 ## Panels
 
-- `panel` - panel with 12 columns, generally used to put simple fields
-- `panel-tabs` - contains other panels which are shown as notebook tabs
-- `panel-stack` - contains other panels which are attached
-- `panel-related` - a panel to put o2m/m2m fields
-- `panel-include` - include another panel form
-- `panel-dashlet` - dashlet panel can be used to embed other views
+- `panel` - 12 columns, for simple fields
+- `panel-tabs` - child panels as notebook tabs
+- `panel-stack` - attached child panels
+- `panel-related` - o2m/m2m fields
+- `panel-include` - includes another panel form
+- `panel-dashlet` - embeds other views
 
 ### Panel
 
@@ -236,19 +219,16 @@ Embeds other views (chart, portlet, iframe…).
 
 ## Panel Widgets
 
-- `menu` - define a custom menu for the panel
-- `field` - binds a model field, automatically selects appropriate widget
-- `spacer` - can be used to skip a cell
-- `separator` - can be used to define a boundary
-- `label` - can be used to set a static label (prefer `static`)
-- `static` - can be used to show static text (preferred over `label`)
-- `help` - can be used to show static help information
-- `button` - a button widget that executes some action
+- `menu` - custom menu for the panel
+- `field` - binds a model field, picks the widget automatically
+- `spacer` - skips a cell
+- `separator` - boundary
+- `label` - static label (prefer `static`)
+- `static` - static text
+- `help` - static help information
+- `button` - executes an action
 - `button-group` - group of buttons
-- `panel` - an embedded panel
-- `panel-dashlet` - an embedded panel-dashlet
-- `panel-include` - an embedded panel-include
-- `panel-related` - an embedded panel-related
+- `panel`, `panel-dashlet`, `panel-include`, `panel-related` - embedded panels
 
 Most common field properties: `name`, `hidden`, `readonly`, `required`.
 
@@ -276,8 +256,6 @@ Legacy way: `$` prefix on the field name (deprecated, scheduled to be removed). 
 - client side: always access it with the `$` prefix.
 
 ```xml
-<!-- avoid dirty flag, using `x-dirty="false"` attribute
-or prefix the field name with `$` -->
 <field name="some" x-dirty="false"/>
 <field name="$another" type="integer"/>
 ```
@@ -320,17 +298,17 @@ Custom editor with an `<editor>` child element on a field.
 
 `editor` properties:
 
-- `layout` - alternative layout (`panel` (default) or `table`)
-- `onNew` - an action to call when creating new record (only for one-to-many editors)
-- `x-viewer` - can be used to consider editor as viewer
-- `x-show-titles` - whether to show titles on editor fields
-- `x-show-on-new` - whether to show the editor when creating new record
+- `layout` - `panel` (default) or `table`
+- `onNew` - action on creating a new record (one-to-many editors only)
+- `x-viewer` - treat the editor as viewer
+- `x-show-titles` - show titles on editor fields
+- `x-show-on-new` - show the editor when creating a new record
 
 `toggle` widget (boolean flags in one-to-many editors):
 
-- `x-icon` - the icon to show when field value is not set or `false`
-- `x-icon-active` - the icon to show when field value is `true`
-- `x-exclusive` - if `true` than the field of only this line of o2m list can be `true`
+- `x-icon` - icon when the value is unset or `false`
+- `x-icon-active` - icon when the value is `true`
+- `x-exclusive` - if `true`, only one line of the o2m list can be `true`
 
 Widgets allowed in an `editor`: `field`, `button`, `spacer`, `separator`, `label`, `panel`.
 
@@ -373,11 +351,11 @@ Fields used by the viewer but not in the form view MUST be listed, comma separat
 
 Template helpers:
 
-- `$get(name)` - get the nested value
-- `$moment(date)` - covert date value to `moment.js` instance
-- `$number(value)` - convert text value to number
-- `$image(fieldName)` - get image url for the given image field
-- `$fmt(fieldName)` - get formated value of the given field
+- `$get(name)` - nested value
+- `$moment(date)` - date as `moment.js` instance
+- `$number(value)` - text as number
+- `$image(fieldName)` - image url of the image field
+- `$fmt(fieldName)` - formatted value of the field
 
 ---
 

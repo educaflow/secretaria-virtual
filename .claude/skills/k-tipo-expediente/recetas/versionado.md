@@ -5,12 +5,11 @@ Receta para crear `v(N+1)` a partir de `vN`: la versión nueva nace idéntica y 
 **CRITICAL**: la carpeta de versión es la que contiene un `TipoExpedienteInstance.xml`, a **cualquier profundidad** bajo el trámite, con **nombre** único bajo él (`/k-tramite` §4, test T1).
 `v(N+1)` **no** tiene por qué ser hermana de `vN` ni compartir segmento intermedio: `mi_tramite/v1` → `mi_tramite/v2` y `agrupacion/mi_tramite/actual/v1` → `agrupacion/mi_tramite/futuro/v2` valen igual.
 Por eso la receta parametriza **rutas completas** de origen y destino, nunca `v1`/`v2` sueltos: **MUST** mirar dónde está de verdad la carpeta de `vN` antes de copiarla.
-`sed` no da error cuando un patrón no casa: un `cp` corregido a mano más el `sed` original deja la copia con los paquetes de la versión anterior **y compila**; lo caza el `grep` de §2.4.
 
 ## 1. Por qué copiar la carpeta sin más NO funciona
 
-El sufijo de versión vive en tres espacios globales: el *entity name* JPA (nombre simple de la clase, una tabla por versión), los enums del paquete `db` (→ `modelo.md` §"3. Enums propios") y los nombres de vista `exp-<Code>-...`.
-Consecuencia: la copia exige la sustitución **mecánica** del sufijo de §2.2, 100 % determinista.
+El sufijo de versión vive en tres espacios globales (entity name JPA, enums del paquete `db` → `modelo.md` §"3. Enums propios", nombres de vista `exp-<Code>-...`): la copia exige la sustitución **mecánica** del sufijo de §2.2.
+Cuándo basta con modificar `vN` en su sitio → §4.
 
 ## 2. Receta
 
@@ -33,12 +32,11 @@ find "$DESTINO" -name 'i18n_*.csv' -delete   # también los de las carpetas de f
 rm -f "$DESTINO/estados.png"
 ```
 
-- ✅ Hermanas: `ORIGEN=mi_tramite/v1`, `DESTINO=mi_tramite/v2`.
-- ✅ Subcarpetas distintas: `ORIGEN=agrupacion/mi_tramite/actual/v1`, `DESTINO=agrupacion/mi_tramite/futuro/v2`.
-- ❌ `cd <tramite> && cp -r v1 v2`: da por hecho que la versión cuelga del trámite y que la nueva es hermana; si no lo es, el `cp` copia otra cosa o falla.
+- ✅ `ORIGEN=mi_tramite/v1`, `DESTINO=mi_tramite/v2` (hermanas), o las subcarpetas distintas del script.
+- ❌ `cd <tramite> && cp -r v1 v2`: da por hecho que la versión cuelga del trámite y que la nueva es hermana.
 
-**MUST NOT** dejar copiados: `i18n_es.csv`/`i18n_ca.csv` (los regenera el build en cada carpeta nueva, **incluidas las de fase**; nunca a mano → `SKILL.md` §"1.3 Contenido de la carpeta del tipo"), `estados.png` (lo renderiza el build del `.puml`), locks (`.~lock.*#`) ni cualquier otro resto temporal.
-`States.java` no está en la carpeta: es generado y vive en `build/src-gen-states/`.
+**MUST NOT** dejar copiados `i18n_es.csv`/`i18n_ca.csv` (**incluidas las de fase**; → `SKILL.md` §"1.3 Contenido de la carpeta del tipo"), `estados.png`, locks (`.~lock.*#`) ni otro resto temporal.
+`States` es generada (→ `SKILL.md`): no está en la carpeta.
 
 ### 2.2 Sustituciones (en los ficheros copiados)
 
@@ -54,33 +52,22 @@ sed -i -e "s/<Code>V1/<Code>V2/g" \
 
 | Sustitución | Dónde aparece |
 |---|---|
-| `<Code>V1` → `<Code>V2` | `domains.xml` (entity + **todos los enums** y sus `ref`), el `InitialEventManagerImpl.java` de la raíz (entidad, en el `implements InitialEventManager<…>` y en el parámetro), el `PhaseEventManagerImpl.java` **de cada fase** (entidad, repositorio, imports de enums), el `StateEventValidatorImpl.kt` **de cada fase** (imports), el `views.xml` de la raíz (form plantilla, `model`, grids/forms de hijos) y los de cada fase (`action-method` y su referencia en el botón), `documentospdf/*.xml` (**expresiones Groovy con FQCN de enum: `nombreCampo`, inline y `visible`**) |
+| `<Code>V1` → `<Code>V2` | `domains.xml` (entity + **todos los enums** y sus `ref`), el `InitialEventManagerImpl.java` de la raíz (entidad, en el `implements InitialEventManager<…>` y en el parámetro), el `PhaseEventManagerImpl.java` **de cada fase** (entidad, repositorio, imports de enums), el `StateEventValidatorImpl.kt` **de cada fase** (imports), el `views.xml` de la raíz (form plantilla, `model`, grids/forms de hijos) y los de cada fase (`action-method` y su referencia en el botón), `documentospdf/*.xml` (**expresiones Groovy con FQCN de enum: `nombreCampo`, inline y `visible`**; **CRITICAL** también dentro de los fragmentos `_*.xml`) |
 | paquete `$PKG_ORIGEN` → `$PKG_DESTINO` | línea `package` de cada `.java` y `.kt` (incluido el `InitialEventManagerImpl.java` de la raíz), y el **`import <…>.States`** de cada `PhaseEventManagerImpl` |
-| ruta `/$ORIGEN/` → `/$DESTINO/` | `<extra-code-model>` de `domains.xml` (se regeneraría igualmente, pero así queda coherente) |
+| ruta `/$ORIGEN/` → `/$DESTINO/` | `<extra-code-model>` de `domains.xml` |
 
-`TipoExpedienteInstance.xml` y `estados.puml` se copian tal cual: los nombres de **fase** y de **estado** no cambian entre versiones; lo que versiona el nombre de la vista es el `<Code>`.
+`TipoExpedienteInstance.xml` y `estados.puml` se copian tal cual: los nombres de **fase** y de **estado** no cambian entre versiones.
 
-**MUST NOT** dejar el `import <…>.v1.States` sin actualizar en un `PhaseEventManagerImpl` de la versión nueva: **compila** (las dos versiones tienen una clase `States`) pero `updateState` revienta en runtime con "no es del tipo de expediente …" (barrera de `ExpedienteUtil.updateState`); lo caza el `grep` de §2.4.
+**MUST NOT** dejar el `import <…>.v1.States` sin actualizar en un `PhaseEventManagerImpl` de la versión nueva: **compila** pero `updateState` revienta en runtime con "no es del tipo de expediente …".
 
 ### 2.2.b Copiar una fase suelta a otro tipo de expediente
 
-La subcarpeta de una fase es autocontenida salvo por dos cosas, que hay que llevarse a mano al destino:
-
-1. Los **paneles** que sus `<include-panels>` referencian (form plantilla del `views.xml` de la raíz).
-2. Los **campos** del `domains.xml` que usan sus validaciones y sus vistas.
-
-Después: añadir la `<fase>` con sus `<state>` al `TipoExpedienteInstance.xml` del destino, y sustituir el `<Code>` y el paquete igual que en §2.2.
-
-Es lo que hace **todo tipo nuevo** con las dos fases comunes `ENTRADA` y `VERIFICACION` (`SKILL.md` §1.2): copia de un tipo existente las carpetas `entrada/` y `verificacion/`. En ese caso:
-
-- Los paneles comunes **no** hay que llevárselos: ya están en los `common-template-views.xml` de `tramites/shared` (`vistas.md` §3.2). Sí los propios del tipo origen que los forms incluyan (sus datos, su anexo), que se sustituyen por los del destino.
-- Los campos son los cinco comunes, heredados de `ExpedienteResoluble`, de la que el destino **MUST** extender para usar el código común (`modelo.md` §4.1, `recetas/presentacion.md` §1.1).
-- De cada `trigger*` y de cada `rules { }` se queda lo común y se cambia lo propio del tipo origen (sus campos de datos, sus guardas, sus anexos, el destino de `VERIFICAR`).
+→ `recetas/copiar-fase.md` (cárgalo cuando copies una fase a otro tipo o crees las fases comunes de un tipo nuevo, no al versionar).
 
 ### 2.3 Ficheros EXTERNOS a la carpeta — fáciles de olvidar
 
-1. **`TareaFirma` pendientes**: sus filas guardan el **FQCN** del notifier (`fqcnFirmaNotifier`), que apunta a una clase de la carpeta y **no** se autocorrige. Crear una versión nueva no rompe nada (la clase vieja sigue existiendo); **mover o renombrar** la carpeta de una versión con firmas en marcha sí: compruébalo antes → `recetas/firma.md` §"3.4 El callback y los eventos de sistema".
-2. **`archunit_store`** (`src/test/resources/archunit_store/`): si el código copiado tiene violaciones congeladas (buscar el paquete `.v1` en el store), la copia las repite con el paquete `.v2`: añade la línea homóloga (mismo número de línea si la copia es línea a línea) o, mejor, elimina el código problemático en ambas versiones.
+1. **`TareaFirma` pendientes** guardan el FQCN del notifier (`fqcnFirmaNotifier`): crear una versión nueva no rompe nada; **mover o renombrar** la carpeta de una versión con firmas en marcha sí: compruébalo antes → `recetas/firma-tarea-firma.md` §"3.4 El callback y los eventos de sistema".
+2. **`archunit_store`** (`src/test/resources/archunit_store/`): si el código copiado tiene violaciones congeladas (buscar el paquete `.v1`), añade la línea homóloga con `.v2` (mismo número de línea si la copia es línea a línea) o, mejor, elimina el código problemático en ambas versiones.
 
 ### 2.4 Verificar y compilar
 
@@ -89,31 +76,28 @@ grep -rn "V1\|\.v1\|/v1/" "$DESTINO"   # MUST devolver 0 resultados
 ./gradlew clean build                   # o ./run.sh
 ```
 
-**MUST** conservarse `V1` en el patrón del `grep`: caza el `<Code>` sin actualizar, que generaría las vistas de la versión nueva con el nombre de las viejas y las **pisaría** (espacio global).
-El build solo lo detecta si alguna fase tiene formularios de estado (→ `vistas.md` §"10. Comprobaciones del build y trampas"); el `grep` cubre también los tipos que no los tienen.
+**MUST** conservarse `V1` en el patrón del `grep`: caza el `<Code>` sin actualizar, que **pisaría** las vistas de la versión vieja.
+El build solo lo detecta si alguna fase tiene formularios de estado (→ `vistas.md` §"10. Comprobaciones del build y trampas"); el `grep` cubre también los demás.
 
-El build regenera para las carpetas nuevas (la raíz y **cada fase**): `i18n_*.csv` (mismas traducciones automáticas; las correcciones manuales de la columna `message` de `vN` NO se propagan: cópialas a mano si las había), `estados.png`, `<extra-code-model>`, el XML resuelto de los documentos y los data-init del tipo.
-El tipo nuevo aparece como "<name del trámite> V2".
+El build regenera (raíz y **cada fase**) `i18n_*.csv`, `estados.png`, `<extra-code-model>`, el XML resuelto de los documentos y los data-init del tipo; las correcciones manuales de la columna `message` de `vN` NO se propagan: cópialas a mano.
 
 ### 2.5 Activar la versión nueva (cuando toque)
 
 `<defaultTipoExpediente>v2</defaultTipoExpediente>` en el `TramiteInstance.xml` del trámite y recompilar.
-Hasta entonces la app sigue usando `vN` y `v(N+1)` existe inactiva.
-Los expedientes ya creados siguen siendo de su versión original.
+Hasta entonces `v(N+1)` existe inactiva; los expedientes ya creados siguen siendo de su versión original.
 
 ## 3. Checklist
 
-- [ ] ¿`ORIGEN` y `DESTINO` con la ruta completa, sin dar por hecho que son hermanas (§intro)?
-- [ ] ¿Copiados solo los fuentes: sin `i18n_*.csv` (tampoco en las fases), `estados.png` ni locks (§2.1)?
+- [ ] ¿`ORIGEN`/`DESTINO` con ruta completa (§intro)?
+- [ ] ¿Sin `i18n_*.csv`, `estados.png` ni locks (§2.1)?
 - [ ] ¿Está la subcarpeta de **todas** las fases, con sus tres ficheros?
-- [ ] ¿`grep` de `V1`/`.v1`/`/v1/` en la carpeta nueva devuelve 0 resultados (§2.4)?
-- [ ] ¿Revisado `archunit_store` si el código copiado tenía violaciones congeladas (§2.3)?
-- [ ] ¿`./gradlew clean build` en verde?
+- [ ] ¿`grep` de §2.4 a 0 y `./gradlew clean build` en verde?
+- [ ] ¿Revisado `archunit_store` (§2.3)?
 - [ ] ¿`defaultTipoExpediente`: decidido conscientemente si se activa ya o no (§2.5)?
 
 ## 4. Anti-patrones
 
 - **MUST NOT** "reutilizar" el sufijo: la versión nueva **MUST** tener carpeta y sufijo propios.
-  Cambiar `vN` en su sitio **no** es hacer una versión nueva, y es legítimo **solo** si el cambio es **compatible con los expedientes ya abiertos** de esa versión: no elimina ni renombra fases, estados ni datos por los que un expediente pueda estar pasando, y no reinterpreta datos ya guardados.
-  Si no lo es, romperá esos expedientes y **MUST** crearse `v(N+1)` con esta receta.
+  Cambiar `vN` en su sitio es legítimo **solo** si es **compatible con los expedientes ya abiertos** de esa versión: no elimina ni renombra fases, estados ni datos por los que un expediente pueda estar pasando, y no reinterpreta datos ya guardados.
+  Si no lo es, **MUST** crearse `v(N+1)` con esta receta.
 - **MUST NOT** borrar la versión anterior mientras existan expedientes suyos en BD.

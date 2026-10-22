@@ -4,7 +4,7 @@ Catálogo de las **convenciones verificables de las vistas Axelor** del proyecto
 Este fichero **NO contiene código**: describe **qué** debe verificarse; el código lo escriben a mano los tests JUnit 5 planos de `src/test/java/com/educaflow/views` (una clase por categoría), que leen cada XML con JAXP (DOM + XPath) y comprueban cada regla.
 Es el equivalente para vistas de [`architecture-rules.md`](architecture-rules.md), que hace lo propio para el código Java con ArchUnit — con una diferencia técnica: **ArchUnit analiza bytecode y no sirve para XML**, así que las vistas se verifican con tests JUnit normales, no con `@ArchTest`.
 
-> **Mantener coherencia con los skills `k-vistas`.** Este fichero **cataloga como reglas verificables** las convenciones que los skills `k-vistas` (`SKILL.md`, `forms.md`, `grids.md`, `actions.md`, `menus.md`) y el verificador de `/sdd-designer` (`sdd-designer/template-system/{design-contract,vistas,validacion}.md`) describen en prosa.
+> **Mantener coherencia con los skills `k-vistas`.** Este fichero **cataloga como reglas verificables** las convenciones que los skills `k-vistas` (`SKILL.md`, `forms.md`, `grids.md`, `actions.md`, `menus.md`) y el verificador de `/sdd-designer` (`sdd-designer/template-system/{design-contract,vistas,vistas-verificacion,checklist-diseno,validacion}.md`) describen en prosa.
 > La familia `template-expediente/` de ese mismo skill queda **fuera**: las vistas de `expedientes`/`tramites` están exentas del sujeto de estas reglas (ver «Ámbito de análisis»), y su contrato de vistas no debe alinearse con este fichero. Si cambias una regla aquí, **MUST** comprobar si hay que actualizar los skills, y viceversa. No deben divergir.
 
 ## Fuente de verdad
@@ -1006,7 +1006,7 @@ Quedan **exentos de `VAR-10.1`, `VAR-10.2` y `VAR-10.4`**, que son las reglas de
   Para que cada menú tenga identificador, texto visible y posición explícita (sin depender del orden de aparición),
   y esté siempre restringido explícitamente a un público (administradores, usuarios o ambos) sin quedar visible para cualquiera por olvido;
   los valores de `groups` se fijan a una forma canónica única para poder testearlos y compararlos.
-  La visibilidad por cargo o tipo de usuario **no** se expresa en `groups`: se decide en `MenuSecurityServiceImpl.isVisible(name)`, que el preprocesador de vistas enlaza añadiendo el atributo `if` a cada `<menuitem>` (que por eso no se escribe a mano; ver `k-vistas/menus.md` → «Visibilidad por usuario»); un contador de pendientes se declara con `tag-count="true"` en una hoja con `action`.
+  La visibilidad por cargo o tipo de usuario **no** se expresa en `groups`: se decide en `MenuSecurityServiceImpl.isVisible(name)`, que el preprocesador de vistas enlaza añadiendo el atributo `if` a cada `<menuitem>` (que por eso no se escribe a mano; ver `k-vistas/menus-visibilidad.md`); un contador de pendientes se declara con `tag-count="true"` en una hoja con `action`.
 **Verificación.**
   Sujeto: cada `<menuitem>`.
   Condición:

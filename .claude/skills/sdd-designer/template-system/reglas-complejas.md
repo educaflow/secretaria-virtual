@@ -4,13 +4,11 @@ Por cada regla `R-<Entidad>-NNN` que cumpla algún criterio de §1, **el diseña
 
 **Cuándo se incluye:** solo si **alguna** regla `R-` cumple al menos un criterio de §1; si ninguna, **no se crea** `design_<n>/rules/` ni referencias a ella.
 
-**Quién más lo usa** (`README.md` §2): el **verificador** comprueba que cada `R-` compleja tiene su `rules/R-*.md` con este formato y sin cuerpos Java (`validacion.md` §2.g); el **corrector** solo lo consulta si un fallo reportado afecta a un `rules/R-*.md`.
-
 ---
 
 ## 1. Criterios para considerar una regla "compleja"
 
-Una regla `R-<Entidad>-NNN` es compleja —y necesita su `rules/R-<Entidad>-NNN.md`— si su implementación cumple **al menos uno**:
+Una regla `R-<Entidad>-NNN` es compleja si su implementación cumple **al menos uno**:
 
 - **Clases auxiliares** propias (helpers, builders, calculadoras, parsers, generadores) que no encajan en el `*ServiceImpl` ni son utilidades genéricas de `base/infrastructure/`.
 - **Tipos propios** (DTOs, value objects, records, sealed types) que no son entidades JPA y no existen ya.
@@ -85,7 +83,7 @@ fireActionRule_<x>
 ```
 ````
 
-En `design.md`, el comentario del `fireActionRule_*` referencia el fichero (`Diseño detallado en design/rules/R-<Entidad>-NNN.md`) y la matriz de trazabilidad marca la regla con un puntero a él, p.ej.:
+En `design.md`, el comentario del `fireActionRule_*` referencia el fichero (`Diseño detallado en design/rules/R-<Entidad>-NNN.md`) y la matriz de trazabilidad marca la regla con un puntero a él:
 
 ```
 | R-Bar-003 | RN-Bar-008 | BarServiceImpl.fireActionRule_publicar (Después de repository.save) | Detalle: design/rules/R-Bar-003.md |

@@ -1,53 +1,15 @@
 # Guía de modelos de dominio en EducaFlow
 
 Reglas del proyecto sobre el modelo de dominio XML de Axelor.
-La sintaxis completa del XML está en [references/models.md](references/models.md) y la de los repositorios en [references/repositories.md](references/repositories.md).
+La sintaxis completa del XML (incluido el `package` del `<module>`, que define el paquete de la entidad) está en [references/models.md](references/models.md) y la de los repositorios en [references/repositories.md](references/repositories.md).
 
 `../axelor-open-platform/axelor-core/src/main/resources/domain-models.xsd` — **schema XSD oficial de Axelor 8.1**: fuente de verdad sobre qué atributos y etiquetas son válidos en cualquier elemento de dominio y sobre si un fichero XML está bien formado.
 Consultarlo ante cualquier duda sobre si un atributo existe o cuáles son sus valores permitidos.
 
-Ejemplo de modelo (`TareaFirma.xml`):
-
-```
-<domain-models xmlns="http://axelor.com/xml/ns/domain-models"
-               xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-               xsi:schemaLocation="http://axelor.com/xml/ns/domain-models https://axelor.com/xml/ns/domain-models/domain-models_8.1.xsd">
-
-    <module name="firma" package="com.educaflow.subsystem.firma.db"/>
-    <entity name="TareaFirma" >
-        <many-to-one name="firmante" ref="com.axelor.auth.db.User" required="true" />
-        <one-to-many name="documentosFirma" ref="DocumentoFirma" mappedBy="tareaFirma"  />
-        <datetime name="fechaSolicitud" title="Fecha de la solicitud" required="true" />
-        <datetime name="fechaResolucion" title="Fecha de la resolución" />
-        <boolean name="firmaRapida" title="Firma rápida" help="La firma se permite que se haga inmediatamente sin intervención del usuario si existe su certificado" />
-        <enum name="estadoTareaFirma" ref="EstadoTareaFirma" title="Estado" required="true" />
-        <string name="motivoFirma" required="true" />
-        <string name="motivoRechazo" large="true" multiline="true" title="Motivo del rechazo de la firma de los documentos" />
-        <string name="fqcnFirmaNotifier" title="FQCN donde notificar" />
-        <string name="fqcnCallBackData" title="FQCN del datos de vuelta"  />
-        <string name="callBackData" large="true" multiline="true" title="Datos de vuelta" />
-        <decimal name="x" precision="8" scale="2" required="true"/>
-        <decimal name="y" precision="8" scale="2" required="true"/>
-        <decimal name="width" precision="8" scale="2" title="Ancho" required="true"/>
-        <decimal name="height" precision="8" scale="2" title="Alto" required="true"/>
-        <integer name="page" title="Página" required="true"/>
-    </entity>
-
-
-    <enum name="EstadoTareaFirma">
-        <item name="PENDIENTE" title="Pendiente de firmar" description="Está pendiente la firma de los documentos"/>
-        <item name="FIRMADO" title="Firmado" description="Están firmados los documentos"/>
-        <item name="RECHAZADO" title="Rechazada la firma" description="Se ha rechazado la firma de los documentos"/>
-    </enum>
-
-
-
-</domain-models>
-```
+Ejemplo completo de dominio de un subsistema → `examples/TareaFirma.xml` (cárgalo cuando necesites un ejemplo completo de fichero de dominio de un subsistema).
 
 - Cada entidad va en su propio fichero XML, en la carpeta `domains` del sistema/subsistema, con sus atributos (tipo, título, ayuda, validaciones), relaciones (`many-to-one`, `one-to-many`) y enumerados (`<enum>` con `<item>`: nombre, título y descripción).
   Excepciones: el `domains.xml` de la raíz de versión de un tipo de expediente (→ `k-tipo-expediente`) y los modelos de vista de `views-models/`.
-- El paquete de la entidad lo define el atributo `package` del `<module>` (aquí `com.educaflow.subsystem.firma.db`).
 - Los nombres de campo siguen camelCase, sin espacios ni caracteres especiales (son propiedades Java del bean JPA generado).
 - `extends` en `<entity>` indica herencia: `<entity name="MiExpedienteconcreto" extends="com.educaflow.base.db.Expediente">`; si la clase padre está en el mismo paquete se omite el package: `extends="Expediente"`.
 - Si los campos vienen de un PDF: analizar el PDF para extraer campos, tipos, títulos, ayudas y validaciones.
@@ -58,13 +20,7 @@ Ejemplo de modelo (`TareaFirma.xml`):
 
 Los campos que rellena el sistema en `service.insert(...)` / `service.update(...)` (estados, fechas de creación/actualización, contadores, motivos automáticos, usuario auditado…) **NUNCA** llevan `required="true"`, aunque al final del flujo nunca queden a null.
 
-Motivo — orden real de `com.axelor.rpc.Resource.save`:
-
-1. `JPA.manage(bean)` → `persist` + `flush`: aquí corre Bean Validation (`@NotNull` del `required`) y la INSERT.
-2. `modelService.insert(bean)` → aquí nuestro código rellena los campos del sistema.
-3. `repository.save(bean)` → `merge` que vuelca esos campos con un UPDATE.
-
-Con `required="true"` el paso 1 falla con `ConstraintViolationException` antes de que `insert` rellene nada.
+Motivo: Bean Validation corre en `JPA.manage` antes de que `insert` rellene los campos (`ConstraintViolationException`).
 
 `required="true"` solo en campos **introducidos por el usuario** cuya ausencia es un error funcional (asunto, DNI del destinatario, fichero a importar…).
 
@@ -103,8 +59,7 @@ Antipatrones:
 
 - ❌ Suplir la inicialización con un `<action-record>` desde `onNew` en la vista: depende de que la creación pase por esa vista; la inicialización vive en el servicio.
 - ❌ `if (entidad.getId() == null) { ... }` dentro de `insert`: `JPA.manage` ya hizo `persist`, así que el id **nunca** es null ahí y la inicialización queda muerta; quita el `if`.
-- ❌ **CRÍTICO de seguridad**: `if (entidad.getCampo() == null) { entidad.setCampo(valor); }`: por `/ws/rest/<FQN>` el cliente envía el campo relleno y el `if` lo respeta.
-  **MUST** asignar incondicionalmente (`[[k-secure-coding]]` §3).
+- ❌ **CRÍTICO de seguridad**: `if (entidad.getCampo() == null) { entidad.setCampo(valor); }` → **MUST** asignar incondicionalmente (`[[k-secure-coding]]` §3).
 
 ### Checklist al añadir un campo nuevo a un dominio
 
@@ -115,8 +70,6 @@ Antipatrones:
 - [ ] Si es `<string large="true">`, ¿es de verdad un texto largo (§Tamaño de un `<string>`)?
 
 ## REGLA — El tipo del campo corresponde a la naturaleza del dato
-
-Un tipo incorrecto no da error: da comparaciones alfabéticas (`"10" < "9"`), filtros que no filtran por rango y validación nula.
 
 **MUST** elegir el tipo por lo que el dato **es**, no por cómo se teclea:
 
@@ -161,10 +114,9 @@ Cómo decidir — **CRITICAL**: estima el **contenido real esperado**, no el má
 Anti-patrones:
 
 - **MUST NOT** calcular el tamaño a partir del límite de un estándar o formato.
-  Caso real: `Correo` llevó `max="2000"` por «RFC 5321: 254 caracteres × ~8 destinatarios»; nadie había fijado el máximo de destinatarios y las direcciones reales medían 26 caracteres.
   Si te ves multiplicando para justificar un número, para: aplica el caso 1.
 - **MUST NOT** justificar `large="true"` con «sin él la BD truncaría antes de que la `VAL-` diera su mensaje».
-  Es falso: en el `<action-group>` de guardar `remote-validationSave-action` (`validateInsert`/`validateUpdate`) va **antes** de `save`, así que el `BusinessMessage` llega al usuario sin que la entidad toque la BD.
+  Es falso: `remote-validationSave-action` (`validateInsert`/`validateUpdate`) va **antes** de `save` en el `<action-group>` de guardar.
   Si un dominio tiene ese comentario, el `large` sobra: quitarlo y dejar el default.
   Sobre una entidad ya desplegada es **un cambio destructivo de esquema** (ver `[[k-secure-coding]]` y el contrato de `/developer-model-reviewer`): lo decide el usuario, no el corrector.
 
@@ -180,64 +132,23 @@ El `name` del `<module>` **siempre** es idéntico al último segmento del `packa
 
 Checklist del `<module>`:
 
-- [ ] El `package` acaba en `.db`.
-- [ ] El segmento anterior al `.db` coincide **exacto** con el `name` (mismo singular/plural, sin guiones bajos extra).
+- [ ] El `package` acaba en `.{name}.db`, con el segmento **exacto** (mismo singular/plural, sin guiones bajos extra).
 - [ ] Ambos coinciden con el nombre de la carpeta del sistema/subsistema (`subsystem/<nombre>/` o `system/<nombre>/`).
 
 # Repositorios
 
-- El build genera `Abstract<NombreEntidad>Repository` a partir del XML; el repositorio personalizado `<NombreEntidad>Repository` lo crea el desarrollador extendiéndola y añade los métodos de consulta propios.
-- Se ubica en `<sistema>/db/repo/` (paquete `.db.repo`) y exige `repository="abstract"` en la `<entity>` → `SKILL.md` §"`db/`"; cómo lo llama el servicio → `servicios.md` (cast `((MiEntidadRepository) repository)`).
+- Repositorio personalizado (`<NombreEntidad>Repository` que extiende el `Abstract<NombreEntidad>Repository` generado, en `db/repo/`, con `repository="abstract"`) → `SKILL.md` §"`db/`"; cómo lo llama el servicio → `servicios.md`.
 
 ## Funciones de búsqueda personalizadas en repositorios
 
-`<finder-method>` dentro de `<entity>` genera un método de consulta en el repositorio; ejemplo para `Factura`:
-
-```xml
-<finder-method name="findByEmailAndPais" using="email,String:pais"
-  filter="self.email = :email and self.pais.code = :pais"
-  all="true" />
-```
-
-Genera `findByEmailAndPais(email, pais)` con la consulta del `filter`.
+`<finder-method>` → [references/repositories.md](references/repositories.md).
 
 ## Extra code en repositorios
 
-`<extra-code>` dentro de `<entity>` añade código a la clase `Abstract<NombreEntidad>Repository` generada:
-
-```xml
-<entity name="DNI">
-  <extra-code>
-  <![CDATA[
-public char getLetra(String dni) {
-    if (dni == null || dni.length() != 9) {
-        throw new IllegalArgumentException("DNI debe tener 9 caracteres");
-    }
-    return dni.charAt(8);
-}
-  ]]>
-  </extra-code>
-</entity>
-```
+`<extra-code>` (código en `Abstract<NombreEntidad>Repository`) → [references/repositories.md](references/repositories.md).
 
 # Extra code en dominio
 
 `<extra-imports-model>` y `<extra-code-model>` dentro de `<entity>` añaden código a la clase de dominio generada: solo helpers simples de la entidad, sin lógica de negocio.
 
-```xml
-<entity name="Factura">
-  <extra-imports-model>
-  <![CDATA[
-  import java.util.Locale;
-  ]]>
-  </extra-imports-model>
-
-  <extra-code-model>
-  <![CDATA[
-  public String getCodigoNormalizado() {
-    return this.codigo == null ? null : this.codigo.trim().toUpperCase(Locale.ROOT);
-  }
-  ]]>
-  </extra-code-model>
-</entity>
-```
+Sintaxis y ejemplo → [references/models.md](references/models.md).

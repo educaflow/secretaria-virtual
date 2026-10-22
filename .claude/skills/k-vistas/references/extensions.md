@@ -85,10 +85,6 @@ Insert elements at a position relative to the target element.
 </insert>
 ```
 
-| Attribute | Description |
-|---|---|
-| `position` | position where to insert these elements, relative to the target element: `before`, `after`, or `inside` |
-
 ### replace
 
 Replace the target element by the specified elements; with no elements, the target element is removed.
@@ -108,11 +104,6 @@ Move a source element to a position relative to the target element.
 <move position="before|after|inside" source="<XPath expression>"/>
 ```
 
-| Attribute | Description |
-|---|---|
-| `position` | position where to move this source element, relative to the target element: `before`, `after`, or `inside` |
-| `source` | [XPath expression](https://www.w3.org/TR/1999/REC-xpath-19991116/) to select the source element of the `move` operation |
-
 ### attribute
 
 Change an attribute on the target element; an empty value removes the attribute.
@@ -120,11 +111,6 @@ Change an attribute on the target element; an empty value removes the attribute.
 ```xml
 <attribute name="<attribute name>" value="<attribute value>"/>
 ```
-
-| Attribute | Description |
-|---|---|
-| `name` | name of the attribute to change |
-| `value` | new value of the attribute |
 
 ## Positioning
 

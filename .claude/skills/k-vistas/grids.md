@@ -15,19 +15,20 @@ Vista tabular (`<grid>`) que lista registros de un modelo; cada columna es un `<
 - En `<grid>` MUST estar todos los atributos de la plantilla con los valores indicados (`VAR-5.1`).
   Excepciones:
   - Se pueden crear entidades desde el grid → `canNew="true" newButtonTitle="…"`; si no → `canNew="false"` sin `newButtonTitle` (`VAR-8.2`).
-  - `newButtonTitle` es una modificación nuestra de AOP: cambia el «+» por un botón `primary` con ese texto; vale también en la cabecera de un `<panel-dashlet>` que muestra ese grid, donde el texto se toma del `newButtonTitle` del **grid**.
+  - `newButtonTitle` cambia el «+» por un botón `primary` con ese texto; vale también en la cabecera de un `<panel-dashlet>` que muestra ese grid, con el texto del `newButtonTitle` del **grid**.
   - Se pueden editar desde el grid → `canEditOnClick="true"` sin `canViewOnClick`; solo ver → `canViewOnClick="true"` sin `canEditOnClick`; con `action` → ninguno de los dos (`VAR-8.1`, ver «Clic sobre la fila»).
-  - `allowSearchFields` normalmente `true`; puede ponerse `false`.
+  - `allowSearchFields` normalmente `true`; puede ser `false`.
   - `orderBy` normalmente `name`; puede ser otro campo relevante (p.ej. una fecha).
 
 ## Clic sobre la fila: `action` y `actionSignal`
 
-Extensión del fork de AOP: con `action`, un **clic simple** sobre una fila ejecuta esa acción con el **registro en el contexto**; `handleCellClick` consulta `action` **antes** que `canViewOnClick`/`canEditOnClick`, así que un grid con `action` **MUST NOT** declarar ninguno de los dos (serían declaraciones muertas; exención en `VAR-8.1`).
+Con `action`, un **clic simple** sobre una fila ejecuta esa acción con el **registro en el contexto**.
+Un grid con `action` **MUST NOT** declarar `canViewOnClick` ni `canEditOnClick`: serían declaraciones muertas (exención en `VAR-8.1`).
 
 | Atributo | Para qué sirve |
 |---|---|
-| `action` | Acción a ejecutar al hacer clic en la fila. Recibe el registro en el contexto. Resuelve a cualquier acción declarada (`VAR-4.1`) |
-| `actionSignal` | Valor de `_signal` que se envía en el contexto de esa acción. Si se omite, es el `name` del grid |
+| `action` | Acción del clic en la fila. Resuelve a cualquier acción declarada (`VAR-4.1`) |
+| `actionSignal` | Valor de `_signal` en el contexto de esa acción. Si se omite, es el `name` del grid |
 
 ```xml
 <grid name="sysVentanilla.Main@Tramite-grid" model="com.educaflow.subsystem.expedientes.db.Tramite" title="" orderBy="name" allowSearchFields="true" action="sysVentanilla.Main@Tramite-seleccionar-action" canAdvanceSearch="false" canRefresh="false" canNew="false" editable="false" edit-icon="false" x-selector="none" canEdit="false" canDelete="false" canSave="false">
@@ -70,10 +71,9 @@ Marcador de módulo, separadores y obligatoriedad de la convención → `SKILL.m
 
 ## Field
 
-Atributos de `<field>` en el grid:
-- `name`: atributo del modelo que se muestra. Obligatorio.
-- `width`: ancho fijo de la columna, en cualquier unidad CSS (`px`, `em`, `%`). Opcional pero recomendable para la legibilidad; sin `width` la columna se ajusta al contenido, lo normal en textos largos como el nombre de una entidad.
-- `title`: título de la cabecera. Opcional; por defecto, el título del atributo del modelo.
+- `name`: atributo del modelo. Obligatorio.
+- `width`: cualquier unidad CSS (`px`, `em`, `%`). Opcional pero recomendable; sin `width` la columna se ajusta al contenido, lo normal en textos largos (p.ej. el nombre).
+- `title`: opcional; por defecto, el título del atributo del modelo.
 
 ## Referencia
 

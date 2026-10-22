@@ -1,10 +1,6 @@
 # Catálogo de calidad de los pasos de un escenario
 
-Catálogo de referencia para comprobar, escenario a escenario, que cada `ESC-` cumple las dos propiedades que exige la guía: **granularidad** (cada paso es UNA acción concreta, no un resumen de varias) y **autosuficiencia** (el escenario no depende del estado previo de la base de datos: él mismo crea el expediente y lo lleva hasta el estado que quiere probar).
-
-El único estado previo admisible es el del apartado «Datos iniciales» del índice y los usuarios y centros de los datos de demo.
-
-Es una ayuda **no exhaustiva**: cualquier otro paso que falte para poder reproducir el escenario sin adivinar nada debe proponerse igualmente.
+Comprueba, escenario a escenario, la **granularidad** (cada paso es UNA acción concreta) y la **autosuficiencia** (el escenario crea el expediente y lo lleva al estado que prueba) de cada `ESC-`: reglas y único estado previo admisible → `../README.md` §4.1.
 
 ## Pasos que suelen faltar
 

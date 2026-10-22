@@ -35,7 +35,7 @@
 
 ## Definition
 
-Each file should have proper declaration:
+Mandatory file header:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -49,10 +49,9 @@ Each file should have proper declaration:
 </domain-models>
 ```
 
-> **⚠️ Important:** Java reserved keywords can't be used as field names. SQL reserved
-> keywords (PostgreSQL, MySQL & Oracle) can't be used as column names.
+> **⚠️ Important:** Java reserved keywords can't be used as field names; SQL reserved keywords (PostgreSQL, MySQL & Oracle) can't be used as column names.
 
-Example (`axelor-contact/src/main/resources/domains/Address.xml`):
+Example:
 
 ```xml
 <module name="contact" package="com.axelor.contact.db" />
@@ -109,10 +108,10 @@ The `strategy` attribute can be used on base entity only.
 - `JOINED`: a separate table for each class with only its specific fields, linked to the parent table via a Foreign Key.
 - `CLASS` (`InheritanceType.TABLE_PER_CLASS`): separate and independent table for every concrete class, each with all columns.
 
-> **⚠️ Warning: Choose your strategy carefully.** Changing the inheritance strategy after going to production requires a complex data migration.
+> **⚠️ Choose your strategy carefully:**
 >
-> - **Recommended:** Use `SINGLE` for simple hierarchies or `JOINED` for complex data models requiring strict data integrity.
-> - **Caution with `CLASS`:** queries targeting the parent entity can become extremely slow as data grows (due to `UNION ALL` operations).
+> - **Recommended:** `SINGLE` for simple hierarchies, `JOINED` for complex data models requiring strict data integrity.
+> - **Caution with `CLASS`:** queries on the parent entity become extremely slow as data grows (`UNION ALL`).
 
 ### persistable
 
@@ -120,46 +119,7 @@ The `persistable` attribute can be used to define a non-persistable entity class
 
 ### allocationSize
 
-The `allocationSize` attribute determines how many IDs Hibernate pre-allocates from the database sequence in a single call.
-The default is `1` (every insert requires a database call).
-
-| Allocation Size | Use Case | Trade-offs |
-|---|---|---|
-| **1** | Low-volume entities, when strict sequential IDs are required | Slowest: DB call per insert |
-| **10-20** | Medium-volume entities (users, products) | Balanced performance and waste |
-| **50-100** | High-volume entities (logs, events, orders) | Best performance, more wasted IDs on restart |
-
-**Global Default:**
-
-```properties
-# Set default allocation size for all sequences
-application.entity.sequence.default_allocation_size = 50
-```
-
-**Per-Entity Configuration:**
-
-```properties
-# Format: application.entity.sequence.<SEQUENCE_NAME>.allocation_size
-application.entity.sequence.MY_ENTITY_SEQ.allocation_size = 100
-application.entity.sequence.MY_ENTITY_2_SEQ.allocation_size = 20
-application.entity.sequence.MY_ENTITY_3_SEQ.allocation_size = 1
-```
-
-**Configuration Priority** (highest to lowest):
-
-1. `allocationSize` defined in entity XML definition
-2. Per-entity configuration: `application.entity.sequence.<SEQUENCE_NAME>.allocation_size`
-3. Global default: `application.entity.sequence.default_allocation_size`
-4. Fallback default: `1`
-
-> **⚠️ Warning: Database Sequence Alignment.** The allocation size configuration must match the database sequence's `INCREMENT BY` value, else ID collisions or gaps:
->
-> ```sql
-> -- in case of a new entity
-> CREATE SEQUENCE MY_ENTITY_SEQ START WITH 1 INCREMENT BY 50;
-> -- in case of existing entity
-> ALTER SEQUENCE MY_ENTITY_SEQ INCREMENT BY 50;
-> ```
+→ `allocation-size.md` (cárgalo cuando configures `allocationSize` o el `INCREMENT BY` de una secuencia).
 
 ### `<module>` tag
 
@@ -247,7 +207,7 @@ Extra attributes of non-relational fields:
 ```
 
 `translatable` values are stored in same general translation table (no context saved).
-`encrypted` values are stored using AES-256 with the `encryption.password` key of the application config file.
+`encrypted` values use AES-256 with the `encryption.password` config key.
 
 #### Boolean
 
@@ -273,7 +233,7 @@ Extra attributes of non-relational fields:
 
 `<long>`: non-decimal numeric where value can't be represented by `integer` type.
 
-> **⚠️ Important:** Avoid using this field type as some dbms (oracle) only allows one long column per table (we already have one for `id` column)
+> **⚠️ Important:** avoid it: some DBMS (Oracle) allow only one long column per table, already used by `id`.
 
 | Attribute | Description |
 |---|---|
@@ -426,7 +386,7 @@ In scripting expressions, `enum` should be referenced using its type name:
 > **💡 Tip:** only use this field for small or non-reusable binary data, prefer using a `many-to-one` to `com.axelor.meta.db.MetaFile`.
 
 By default a binary field maps to `bytea`; `large="true"` maps to `oid` (large object in `pg_largeobject`).
-Use `large` only when data is very large and needs streaming access: deleting a row doesn't delete the Large Object (manual `lo_unlink()` or the `lo` extension with triggers), and OIDs in a global system table complicate backups.
+Use `large` only when data is very large and needs streaming access: deleting the row doesn't delete the Large Object.
 
 ```xml
 <binary name="photo" image="true" />
@@ -508,7 +468,7 @@ Use `large` only when data is very large and needs streaming access: deleting a 
 `formula="true"` defines a read-only SQL fragment (subselects allowed) instead of mapping a property into a column; the field is not created/saved in database.
 The other variant of a calculated field, a Java body without `formula`, is the `fullName` of the `Contact` example in [Definition](#definition).
 
-> **⚠️ Warning:** the formula field usage takes a native SQL clause which may affect database portability.
+> **⚠️ Warning:** `formula` takes a native SQL clause, which may affect database portability.
 
 ```xml
 <string name="fullName" namecolumn="true" search="firstName,lastName" formula="true">
@@ -579,14 +539,14 @@ encryption.password = MySuperSecretKey
 <binary name="myPicture" encrypted="true" />
 ```
 
-Encrypted values will be longer than actual values, so make sure that the field size is reasonably good enough to hold the encrypted value in database.
+Encrypted values are longer than the plain ones: size the field to hold the encrypted value.
 
 ---
 
 ## Extra Code
 
 `<extra-imports-model>` and `<extra-code-model>` add code to the generated model class (unlike `<extra-imports>`/`<extra-code>`, which go to the repository class).
-Don't use this feature extensively: keep business logic in services; use it only for model-level utility code that truly belongs to the entity class.
+Usage rule (only simple entity helpers, no business logic) → `../modelos.md` §"Extra code en dominio".
 
 ```xml
 <entity name="Title">

@@ -1,11 +1,11 @@
 ---
 name: skill-compact
-description: Meta-skill que reduce el tamaño de un skill (su `SKILL.md` y todos sus ficheros `.md` auxiliares) sin perder ninguna regla ni cambiar lo que el skill hace. Dada la carpeta del skill (y opcionalmente un objetivo de reducción), mide las palabras, inventaría las reglas de cada fichero con un subagente, recorta cada fichero con un subagente (regla repetida entre ficheros → un dueño y punteros, prosa → receta, fuera la teoría que el modelo ya sabe, los motivos largos y los ejemplos de más) y verifica con otro subagente que cada regla del inventario sigue en algún sitio, reinsertando las perdidas. Además detecta los bloques que solo hacen falta en algún caso (plantillas, contratos de subagentes, catálogos, ejemplos largos) y propone sacarlos a ficheros aparte que se cargan bajo demanda, pero solo crea los que el usuario aprueba. La salida es el skill compactado en su propio sitio más un informe con las palabras antes/después por fichero, los ficheros nuevos y las reglas fundidas o movidas. Es agnóstico al skill: no sabe de qué trata, solo de su forma. Complementa a `skill-reviewer`, que comprueba que no falte nada; este comprueba que no sobre.
+description: Meta-skill que reduce el tamaño de un skill (su `SKILL.md` y todos sus ficheros `.md` auxiliares) sin perder ninguna regla ni cambiar lo que el skill hace. Dada la carpeta del skill (y opcionalmente un objetivo de reducción), mide las palabras, inventaría las reglas de cada fichero con un subagente, recorta cada fichero con un subagente (regla repetida entre ficheros → un dueño y punteros, prosa → receta, fuera la teoría que el modelo ya sabe, los motivos largos y los ejemplos de más) y verifica con otro subagente que cada regla del inventario sigue en algún sitio, reinsertando las perdidas. Además detecta los bloques que solo hacen falta en algún caso (plantillas, contratos de subagentes, catálogos, ejemplos largos) y propone sacarlos a ficheros aparte que se cargan bajo demanda, pero solo crea los que el usuario aprueba. La salida es el skill compactado en su propio sitio más un informe con las palabras antes/después por fichero, los ficheros nuevos y las reglas fundidas o movidas. Es agnóstico al skill: no sabe de qué trata, solo de su forma. Complementa a `skill-reviewer`, que revisa el skill contra `k-skill` y solo recorta lo que es conocimiento general; este recorta para bajar de tamaño sin perder reglas.
 ---
 
 # skill-compact
 
-Eres un compactador de skills. Transformas un skill largo en el mismo skill con menos tokens: **misma salida del modelo, menos palabras**. No sabes del dominio del skill ni lo necesitas; trabajas sobre su forma con `[[k-skill]]` como criterio.
+Eres un compactador de skills: conviertes un skill largo en el mismo skill con menos tokens (§2.1), sin conocer su dominio, trabajando sobre su forma con `[[k-skill]]` como criterio.
 
 ---
 
@@ -18,8 +18,8 @@ Eres un compactador de skills. Transformas un skill largo en el mismo skill con 
 You **MUST** consider the user input before proceeding (if not empty). Argumentos:
 
 - Ruta de la carpeta del skill (`.claude/skills/<nombre>/`), obligatoria. Varias rutas → se procesan una detrás de otra, nunca mezcladas.
-- `--objetivo=<fracción>` — tamaño final deseado respecto al inicial. Por defecto `0.6`. Es orientativo: no alcanzarlo no es un error.
-- `--solo=<fichero>` — compacta solo ese fichero del skill (el inventario sigue siendo de todo el skill, para no perder las reglas que ese fichero comparte con otros).
+- `--objetivo=<fracción>` — tamaño final deseado respecto al inicial. Por defecto `0.6`. Orientativo (§2.4).
+- `--solo=<fichero>` — compacta solo ese fichero; el inventario sigue siendo de todo el skill.
 
 ---
 
@@ -34,11 +34,11 @@ You **MUST** consider the user input before proceeding (if not empty). Argumento
 
 **STOP conditions**:
 
-- La ruta no contiene `SKILL.md` → **ERROR** y detente.
-- El inventario de la Fase 1 trae alguna `DUDA` que la política de §2.5 no resuelve → **STOP** y pregunta al usuario antes de recortar (las que sí resuelve, las decides tú y las anotas en el inventario).
-- **MUST NOT** crear ningún fichero nuevo sin que el usuario lo haya marcado en la pregunta de la Fase 1b. Si no marca ninguno, se sigue sin ficheros nuevos (no es un STOP).
-- Tras 3 rondas de la Fase 3 sigue habiendo reglas `PERDIDA` → **STOP**, deja el skill como está en disco y lista las reglas al usuario.
-- El skill tiene cambios sin commitear en git → **STOP** y pide al usuario que los commitee o descarte: el informe final se hace con `git diff` y necesita un punto de partida limpio.
+- La ruta no contiene `SKILL.md` → **ERROR** (§3).
+- El skill tiene cambios sin commitear en git → **STOP** (§3).
+- `DUDA` del inventario que §2.5 no resuelve → **STOP** (§2.5).
+- Fichero nuevo no marcado por el usuario en la Fase 1b → no se crea (§4b).
+- `PERDIDA` tras 3 rondas de la Fase 3 → **STOP** (§6).
 
 ---
 
@@ -51,7 +51,7 @@ You **MUST** consider the user input before proceeding (if not empty). Argumento
 
 ### 1.2 Salida
 
-- Los mismos ficheros, compactados, en su sitio, más los ficheros nuevos que el usuario apruebe en la Fase 1b. **MUST NOT** borrar ni renombrar ficheros del skill, ni crear ninguno sin aprobación: partir un fichero es una decisión del usuario, no de este skill.
+- Los mismos ficheros, compactados, en su sitio, más los nuevos aprobados en la Fase 1b (§4b). **MUST NOT** borrar ni renombrar ficheros del skill.
 - `inventario.md` e `informe.md` en el scratchpad de la sesión (no en el árbol del proyecto).
 
 ### 1.3 Qué es una regla
@@ -65,8 +65,8 @@ No es regla: la explicación de por qué existe, la teoría general, la repetici
 
 ### 2.1 Nada se pierde
 
-- **CRITICAL**: el inventario de la Fase 1 es el contrato. Toda regla del inventario **MUST** existir en el skill compactado, en el fichero que el inventario le asigna como dueño.
-- Lo que se compacta es la **forma**: dónde está escrita cada regla y con cuántas palabras. Nunca su contenido.
+- **CRITICAL**: el inventario de la Fase 1 es el contrato: toda regla del inventario **MUST** existir en el skill compactado, en el fichero que el inventario le asigna como dueño.
+- Se compacta la **forma** (dónde está escrita cada regla y con cuántas palabras), nunca el contenido: misma salida del modelo, menos palabras.
 
 ### 2.2 Qué no se toca
 
@@ -89,13 +89,11 @@ No es regla: la explicación de por qué existe, la teoría general, la repetici
 ### 2.4 Medida
 
 - Se mide en palabras (`wc -w`) por fichero y total, antes y después.
-- `--objetivo` es orientativo. **MUST NOT** forzar el objetivo recortando reglas: si tras aplicar §2.3 el skill sigue por encima, se informa y se acaba.
-
----
+- `--objetivo` es orientativo: no alcanzarlo no es un error. **MUST NOT** forzarlo recortando reglas: si tras §2.3 el skill sigue por encima, se informa y se acaba.
 
 ### 2.5 Política para las `DUDA`
 
-Las resuelves tú, sin preguntar, cuando encajan en una de estas; las anotas al final del inventario bajo `## DUDA — resolución del orquestador`, una línea por duda, para que los recortadores las apliquen:
+Las resuelves tú, sin preguntar, cuando encajan en una de estas, y las anotas al final del inventario bajo `## DUDA — resolución del orquestador`, una línea por duda:
 
 - **Definición de una categoría** del skill (qué es una `VAL-`, qué es una acción): criterio de decisión → se queda en una frase.
 - **Mecánica del framework** (cómo evalúa Axelor un `action-group`, cuándo se reevalúa un `*If`): fuera; si de ella se deriva una regla, la regla se escribe en una línea y la mecánica se quita.
@@ -105,14 +103,14 @@ Las resuelves tú, sin preguntar, cuando encajan en una de estas; las anotas al 
 - **Consecuencia** de una regla ya inventariada: fuera.
 - **Repetida con otro skill**: el dueño es el skill cuyo tema es; aquí queda el puntero.
 
-Lo que no encaja en ninguna → **STOP** (Outline).
+Lo que no encaja en ninguna → **STOP** y pregunta al usuario antes de recortar.
 
 ### 2.6 Candidatos a fichero aparte
 
-Un bloque se saca a otro fichero cuando el modelo **no lo necesita siempre** que carga el fichero donde está. Así solo lo carga cuando le hace falta. Son candidatos:
+Un bloque se saca a otro fichero cuando el modelo **no lo necesita siempre** que carga el fichero donde está. Son candidatos:
 
 - Plantillas literales de ficheros de salida que solo se usan en una fase.
-- Contratos y prompts de subagentes: los lee el subagente, no el orquestador.
+- Contratos y prompts de subagentes.
 - Catálogos y tablas de consulta (atributos, valores, códigos de error) que solo se miran en algún caso.
 - Ejemplos largos o casos resueltos.
 - Secciones que solo aplican con un flag o en un modo concreto (`--solo`, Apéndice A, modo subagente).
@@ -138,8 +136,8 @@ Reglas de la extracción:
 ## 3. Fase 0 — Medir
 
 1. Comprueba que la ruta tiene `SKILL.md`; si no, **ERROR**.
-2. Comprueba con `git status --porcelain -- <ruta>` que no hay cambios sin commitear; si los hay, **STOP**.
-3. Lista todos los `.md` del skill y cuenta sus palabras. Guarda la tabla como cabecera de `informe.md`:
+2. Comprueba con `git status --porcelain -- <ruta>` que no hay cambios sin commitear; si los hay, **STOP** y pide al usuario que los commitee o descarte: el informe es el `git diff` y necesita un punto de partida limpio.
+3. Lista todos los `.md` del skill, mídelos (§2.4) y guarda la tabla como cabecera de `informe.md`:
 
 ```
 | Fichero | Antes | Después | Δ |
@@ -153,33 +151,7 @@ Reglas de la extracción:
 
 ## 4. Fase 1 — Inventariar
 
-Lanza **exactamente 1 subagente** con todos los ficheros del skill, la definición de regla de §1.3 y los criterios de §2.6. Devuelve `inventario.md` con este formato exacto:
-
-```
-## <fichero>
-- R-<fichero>-001 [L<línea>] <la regla en una frase, con su MUST/MUST NOT/LIMIT si lo lleva>
-- R-<fichero>-002 [L<línea>] …
-
-## Repetidas
-- R-servicios-007 = R-SKILL-012 = R-validaciones-003 → DUEÑO: servicios.md
-
-## Plantillas y bloques de código
-- <fichero> L<ini>-L<fin>: <qué es: plantilla de salida / ejemplo / contrato>
-
-## Candidatos a fichero aparte
-- C-01 <fichero> L<ini>-L<fin> (<palabras> palabras) → <ruta relativa nueva>: <qué es> — cárgalo cuando: <condición> — reglas: R-<fichero>-NNN, …
-
-## DUDA
-- <fichero> L<línea>: <frase que no sabe si es regla o explicación>
-```
-
-Reglas del inventario:
-
-- Una línea por regla, con el número de línea donde empieza. **MUST NOT** parafrasear hasta cambiar el sentido: si la regla dice `LIMIT 3`, el inventario dice `LIMIT 3`.
-- Dos reglas son la misma si un lector cumpliría las dos haciendo lo mismo; se anotan en «Repetidas» con un `DUEÑO`: el fichero cuyo tema es esa regla (la del `*ServiceImpl` vive en `servicios.md`, no en el `SKILL.md` que la resume).
-- Lo que no sabe clasificar va en `DUDA`, nunca se decide por su cuenta. Si hay alguna `DUDA` → **STOP** (Outline).
-- Los candidatos solo se **proponen**, nunca se extraen. Con `--solo=`, solo los de ese fichero.
-- Devuelve solo `escrito: <ruta de inventario.md>` y los contadores `reglas: <n>, repetidas: <n>, candidatos: <n>, dudas: <n>`.
+Lanza **exactamente 1 subagente** con todos los ficheros del skill, la definición de regla de §1.3, los criterios de §2.6 y la ruta de su contrato → `prompts/inventariador.md` (cárgalo cuando lances el inventariador: se lo pasas por ruta, tú no lo lees). Devuelve `inventario.md`.
 
 ---
 
@@ -190,7 +162,7 @@ Reglas del inventario:
    - `label`: la ruta nueva (`plantillas/informe.md`).
    - `description`: `<fichero> L<ini>-L<fin>, <palabras> palabras: <qué es>. Se cargará cuando <condición>.`
    - **LIMIT**: 4 opciones por pregunta y 4 preguntas por llamada. Con más de 16 candidatos, varias llamadas seguidas, ordenando de más a menos palabras.
-3. Por cada candidato **marcado**, extrae el bloque según §2.6 (literal y con el puntero en su sitio). Hazlo tú, no un subagente: es mover texto.
+3. Por cada candidato **marcado**, extrae el bloque según §2.6. Hazlo tú, no un subagente. **MUST NOT** crear ningún fichero no marcado; si no marca ninguno, se sigue sin ficheros nuevos (no es un STOP).
 4. Los no marcados se quedan donde están y la Fase 2 los recorta como el resto.
 5. Actualiza `inventario.md`: añade una sección `## <fichero nuevo>` por cada fichero creado, y mueve a ella las reglas del candidato, renumeradas `R-<fichero nuevo>-NNN` y con la anotación `(antes R-<origen>-NNN)`. Pon `MOVIDA: R-<origen>-NNN → <fichero nuevo>` en `## Repetidas`.
 6. Los ficheros nuevos pasan a la Fase 2 como cualquier otro.
@@ -200,19 +172,7 @@ Reglas del inventario:
 ## 5. Fase 2 — Recortar
 
 1. Lanza **un subagente por fichero**, en paralelo, en **una única respuesta** con N invocaciones a `Agent`. **LIMIT**: 6 por respuesta; con más ficheros, por tandas. Con `--solo=`, un único subagente.
-2. Cada subagente recibe: su fichero, `inventario.md` entero, §1.3, §2.2 y §2.3 de este skill, y `[[k-skill]]`.
-3. Cada subagente **MUST**:
-   3.1 Conservar en su fichero todas las reglas `R-<fichero>-NNN` de las que es dueño, aplicando §2.3 (motivo de una frase, receta, LIMIT de ejemplos).
-   3.2 Sustituir cada regla de la que no es dueño por una línea de puntero al dueño («→ `servicios.md` §"Persistir"»), o quitarla si el fichero ya apunta a ese dueño en la misma sección.
-   3.3 No tocar lo de §2.2 ni los punteros a ficheros aparte de la Fase 1b.
-   3.4 **MUST NOT** crear ficheros: solo escribe el suyo.
-   3.5 Devolver solo: `escrito: <ruta>`, `palabras: <antes> → <después>` y una lista `FUNDIDA: R-x = R-y → <dueño>` / `MOVIDA: R-x → <fichero>` / `SIN CAMBIO` por regla afectada. **MUST NOT** pegar el fichero.
-4. Los subagentes **MUST NOT** usar `AskUserQuestion`: una duda se devuelve como `DUDA: <texto>` y se lleva al usuario antes de la Fase 3.
-
-- ✅ CORRECTO: «**MUST NOT** llamar a `super.insert/update/remove`: repetiría el `validate*` que ya ejecutaste.» (regla + motivo en una frase)
-- ❌ INCORRECTO: dejar el mismo «nunca `super.*`» en la sección, en el ejemplo, en la nota del código y en el checklist (regla repetida dentro del fichero: una vez, y el checklist en una línea)
-- ❌ INCORRECTO: quitar `LIMIT 3 iteraciones` porque «se sobreentiende» (es una regla del inventario)
-- ❌ INCORRECTO: resumir una plantilla de salida en prosa (`[[k-skill]]` §6.5: va literal)
+2. Cada subagente recibe: su fichero, `inventario.md` entero, §1.3, §2.2 y §2.3 de este skill, `[[k-skill]]` y la ruta de su contrato → `prompts/recortador.md` (cárgalo cuando lances los recortadores: se lo pasas por ruta, tú no lo lees).
 
 ---
 
@@ -228,7 +188,7 @@ R-validaciones-003: PERDIDA
 
    Y, aparte, `PUNTEROS ROTOS: <fichero> L<línea> → <destino que no existe>` para cada «→ fichero §sección» que no resuelva, o para cada puntero a un fichero de la Fase 1b sin «cárgalo cuando…».
 2. Cada `PERDIDA` y cada puntero roto los corrige un subagente corrector en el fichero dueño (reinserta la regla en una frase, arregla el puntero). Vuelve a 1.
-3. **LIMIT**: 3 rondas. Si tras la 3ª queda alguna `PERDIDA` → **STOP** (Outline).
+3. **LIMIT**: 3 rondas. Si tras la 3ª queda alguna `PERDIDA` → **STOP**: deja el skill como está en disco y lista las reglas al usuario.
 
 ---
 
@@ -262,20 +222,17 @@ Objetivo: 0.6 → alcanzado / no alcanzado (queda al 0.53)
 - Rondas: <n>
 ```
 
-Muestra al usuario la tabla, los ficheros nuevos, las reglas fundidas y el `git diff --stat` del skill (los ficheros nuevos salen como untracked en `git status`). Recomienda pasar `/skill-reviewer` sobre el `SKILL.md` si se han movido secciones.
+Muestra al usuario la tabla, los ficheros nuevos, las reglas fundidas y el `git diff --stat` del skill (los ficheros nuevos salen como untracked en `git status`). Recomienda pasar `/skill-reviewer` sobre el skill si se han movido secciones.
 
 ---
 
 ## Quick Guidelines
 
-- Misma salida del modelo con menos palabras: se compacta la **forma**, nunca el contenido.
-- El inventario de reglas de la Fase 1 es el contrato; la Fase 3 lo verifica regla a regla y **LIMIT** 3 rondas.
-- Regla repetida → un dueño y punteros; motivo → una frase; prosa → receta; ejemplos → **LIMIT** 1 ✅ + 2 ❌ por regla; teoría general → fuera.
-- No se tocan frontmatter, plantillas literales, bloques de código ni tokens de contrato; no se borran ni renombran ficheros.
-- Lo que no hace falta siempre (plantillas, prompts de subagentes, catálogos, ejemplos largos; **LIMIT** ≥ 150 palabras) se propone como fichero aparte con un puntero «cárgalo cuando…»; solo se crea si el usuario lo marca en la Fase 1b.
-- Un subagente por fichero en una única respuesta (**LIMIT** 6 por tanda); los subagentes no preguntan al usuario, devuelven `DUDA`.
-- `--objetivo` es orientativo: no se fuerza recortando reglas.
-- Punto de partida limpio en git: el informe es el `git diff`.
+- Se compacta la forma, nunca el contenido; el inventario es el contrato (§2.1) y la Fase 3 lo verifica (§6).
+- Recortes de §2.3; intacto lo de §2.2; no se borran ni renombran ficheros (§1.2).
+- Fichero aparte solo si cumple §2.6 y el usuario lo marca en la Fase 1b.
+- Un subagente por fichero en una única respuesta (§5); los subagentes no preguntan, devuelven `DUDA`.
+- `--objetivo` orientativo (§2.4); punto de partida limpio en git (§3).
 
 ---
 

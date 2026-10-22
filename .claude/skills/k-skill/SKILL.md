@@ -70,7 +70,7 @@ Un skill se carga en contexto cada vez que se invoca: cada línea **cuesta token
 - Lo que quepa como ejemplo va como ✅/❌ (§6.3), y lo enumerable en formato receta (§6.1), no como párrafo.
 - Prueba de duda: ¿esta línea cambiaría la salida del modelo si la quito? Si **no**, sobra.
 - **LIMIT**: 2.500 palabras por fichero (`SKILL.md` o auxiliar `.md`).
-  Si lo supera: pásalo por `/skill-compact`, o pártelo por tema si de verdad tiene más de un tema (cómo lo marca la revisión → `/skill-reviewer`).
+  Si lo supera: pásalo por `/skill-compact`, o pártelo por tema si de verdad tiene más de un tema (`/skill-reviewer` no lo corrige: lo mide y lo deja en su informe).
 - Una regla vive en **un solo fichero** del skill; los demás la citan con un puntero de una línea («→ `servicios.md` §"Persistir"»), nunca la repiten.
 
 ---

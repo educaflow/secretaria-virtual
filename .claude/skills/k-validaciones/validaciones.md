@@ -96,7 +96,7 @@ Lo declarable va en atributos del campo (`required`, `requiredIf`, `readonlyIf`,
 </action-group>
 ```
 
-Detalle → `k-vistas/actions.md` §"Patrón: `Local-validateXXX-action` directo o como `<action-group>`".
+Detalle → `k-vistas/validacion-local.md`.
 
 ---
 

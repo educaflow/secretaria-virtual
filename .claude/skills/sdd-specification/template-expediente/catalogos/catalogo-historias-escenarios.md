@@ -1,8 +1,6 @@
 # Catálogo de cobertura de historias de usuario y escenarios
 
-Catálogo de referencia para comprobar si a la spec le faltan **historias de usuario (`HU-`) o escenarios (`ESC-`)** desde el punto de vista de las personas que usan el trámite. Complementa a `catalogo-cobertura-estados.md`, que mira el ciclo de vida; este mira a los actores, al trámite como servicio y a lo que ocurre alrededor del expediente.
-
-No inventa funcionalidad: cada comprobación se deduce de lo que la spec **ya declara**. Es una ayuda **no exhaustiva**.
+Busca las **historias (`HU-`) y escenarios (`ESC-`)** que faltan desde el punto de vista de las personas (actores, el trámite como servicio, lo que rodea al expediente); el ciclo de vida lo mira `catalogo-cobertura-estados.md`.
 
 ## Cobertura de historias de usuario
 

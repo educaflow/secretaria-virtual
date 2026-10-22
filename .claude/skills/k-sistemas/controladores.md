@@ -1,9 +1,9 @@
 # Guia para desarrollar Controladores en Axelor
 
-Un controlador es un fichero Java que expone métodos públicos con `@CallMethod` (de `com.axelor.meta.CallMethod`) para ser llamados desde las vistas Axelor desde un `<action-method>` en XML; recibe un `ActionRequest` y un `ActionResponse`, llama a los servicios y maneja cualquier error de negocio lanzado por los servicios para mostrarlo correctamente en la vista.
-Los ejemplos son de sistemas, pero todo aplica igual a cualquier subsistema.
+Un controlador expone métodos públicos `@CallMethod` (`com.axelor.meta.CallMethod`) que las vistas llaman con `<action-method>`; recibe `ActionRequest`/`ActionResponse`, llama a los servicios y muestra en la vista los errores de negocio.
+Aplica igual a sistemas y subsistemas.
 
-**El controlador no ejecuta lógica de negocio, solo es el punto de entrada desde las vistas y el encargado de llamar a los servicios. Toda la lógica de negocio (validaciones, cálculos, persistencia, etc.) debe estar en los servicios.**
+**El controlador no ejecuta lógica de negocio (validaciones, cálculos, persistencia…): toda va en los servicios.**
 
 Referencias: [ActionRequest](references/ActionRequest.md), [ActionResponse](references/ActionResponse.md), [ActionMethod](references/action-method.md) (llamar al controlador desde las vistas), [Controller](references/controller.md).
 
@@ -15,16 +15,16 @@ Referencias: [ActionRequest](references/ActionRequest.md), [ActionResponse](refe
 
 ## Regla fundamental: NO exponer insert/update/remove desde el controlador
 
-- **MUST NOT** crear `@CallMethod` para `insert`, `update` o `remove`: ya los expone el endpoint REST `/ws/rest/<FQN>`, que entra directamente en `DefaultModelService.insert/update/remove` aplicando `validate*` y `allowProperties*`; un `@CallMethod` propio sería un segundo camino paralelo y divergente.
+- **MUST NOT** crear `@CallMethod` para `insert`, `update` o `remove`: ya los expone `/ws/rest/<FQN>` (con `validate*` y `allowProperties*`) y uno propio sería un segundo camino divergente.
 - **MUST NOT** crear `@CallMethod` de validación `validateSave`/`validateDelete` (ni disfrazado como `validarAntesDeGuardar`/`validarAntesDeBorrar`): son las acciones globales `remote-validationSave-action`/`remote-validationDelete-action` de `DefaultModelController` (ver `k-validaciones/validaciones.md` §5).
 - **MUST NOT** llamar manualmente a `validateInsert/Update/Remove` del servicio antes de `insert/update/remove`: lo hace Axelor automáticamente.
-- El controlador propio **solo** expone `@CallMethod` para acciones de negocio **propias del subsistema** (las que tienen `validateXxx`/`allowPropertiesXxx` declarados en el interface del servicio).
+- El controlador propio **solo** expone `@CallMethod` para acciones de negocio **propias del subsistema** (con `validateXxx`/`allowPropertiesXxx` en la interfaz del servicio).
 - Desde las vistas, guardar y borrar se hacen siempre con las acciones predefinidas de Axelor: `save`/`delete` en el form principal y `save-modal`/`delete-modal` en el form modal de un `<panel-related>`; **MUST NOT** sustituirlas por un `<action-method>` (`Remote-…-action`) a un controlador propio.
-  Por `save-modal` el detalle lo persiste el `save` del maestro bajo el `ModelService` y la whitelist del maestro: corren los `validate*` del detalle, no sus `insert`/`update` ni `fireActionRule_*` (detalle en `k-vistas/actions.md` §"Acciones predefinidas del framework de Axelor").
+  Qué corre y qué no con `save-modal` → `k-vistas/actions.md` §"Acciones predefinidas del framework de Axelor".
 
 ## Anti-patrones prohibidos en el controlador
 
-Cada uno es un fallo de arquitectura o de seguridad: se arregla moviendo la lógica al lugar correcto.
+Cada uno se arregla moviendo la lógica a su sitio.
 
 ### MUST NOT — comprobaciones de autorización por rol en el controlador
 
@@ -41,8 +41,8 @@ public void btnReenviar(ActionRequest actionRequest, ActionResponse actionRespon
 }
 ```
 
-Motivo: la autorización es lógica de negocio y el endpoint REST automático `/ws/rest/<FQN>` (o cualquier otro entry point al servicio) se la salta.
-En su lugar: la comprobación va dentro del método del servicio (`reenviar`, `validateInsert`, etc.) usando `SecurityUtil.getUser()`. Ver `[[k-secure-coding]]` §4.
+Motivo: `/ws/rest/<FQN>` y cualquier otra entrada al servicio se la saltan.
+En su lugar: dentro del método del servicio (`reenviar`, `validateInsert`…) con `SecurityUtil.getUser()` (→ `[[k-secure-coding]]` §4).
 
 ### MUST NOT — enforcement de inmutabilidad de campos `servidor` con `if` en el controlador
 
@@ -55,13 +55,13 @@ if (correo.getHistorialEstadoExpediente() != null) {
 }
 ```
 
-Motivo: un `if` en el controlador no se aplica cuando el cliente entra por `/ws/rest/<FQN>` directamente.
-En su lugar: **no** incluir el campo `servidor` en `allowPropertiesInsert()`/`allowPropertiesUpdate()` del servicio, y sobrescribir su valor de forma incondicional dentro de `*ServiceImpl.insert/update`. Ver `[[k-secure-coding]]` §3.
+Motivo: no se aplica cuando el cliente entra por `/ws/rest/<FQN>`.
+En su lugar → `[[k-secure-coding]]` §3 (campo fuera de `allowPropertiesInsert/Update` y asignación incondicional en `*ServiceImpl.insert/update`).
 
 ### MUST NOT — lógica de negocio, I/O o acceso a BD en el controlador
 
 ```java
-// ❌ MAL — el controlador hace I/O, llama a JpaRepository, sanea nombres de fichero…
+// ❌ MAL
 @CallMethod
 public void descargarAdjunto(ActionRequest actionRequest, ActionResponse actionResponse) {
     Long id = actionRequestHelper.getId();
@@ -73,19 +73,19 @@ public void descargarAdjunto(ActionRequest actionRequest, ActionResponse actionR
 }
 ```
 
-Motivo: cargar la entidad, decidir el nombre y escribir el fichero pertenecen al servicio, y leer entidades con `JpaRepository.of(X.class).find(id)` desde el controlador se salta el servicio y por tanto su autorización.
-En su lugar: método en el servicio (p.ej. `AdjuntoCorreoService.prepararDescarga(Long id) → DescargaAdjunto(rutaFichero, nombre)`); el controlador solo invoca al servicio y monta la respuesta (`setExportFile`, `setValue`, `setSignal`, …).
+Motivo: `JpaRepository.of(X.class).find(id)` en el controlador se salta el servicio y su autorización.
+En su lugar: método en el servicio (p.ej. `AdjuntoCorreoService.prepararDescarga(Long id) → DescargaAdjunto(rutaFichero, nombre)`); el controlador solo monta la respuesta (`setExportFile`, `setValue`, `setSignal`…).
 
 ### MUST NOT — helpers privados que duplican utilidades de `base.util`
 
 ```java
-// ❌ MAL — métodos privados que ya existen en base.util
+// ❌ MAL
 private String sanitizeFileName(String name) { return name.replaceAll("[^A-Za-z0-9._-]", "_"); }
 private LocalDate toLocalDate(Object value) { /* parsing inline */ }
 ```
 
-Motivo: duplica código, diverge de la versión canónica y suele ser menos seguro (`TextUtil.sanitizeFileName` quita acentos, caracteres peligrosos, reservados de Windows y trunca a 255; el inline no).
-En su lugar: las utilidades del `src/main/java/com/educaflow/base/util/CLAUDE.md` §"Clases disponibles" — `TextUtil.sanitizeFileName`, `Convert.objectToLong`/`coerceToInt`, `JsonUtil`, `CryptoUtil`, `MetaFileUtil`, etc.
+Motivo: diverge de la versión canónica y suele ser menos segura.
+En su lugar: las de `src/main/java/com/educaflow/base/util/CLAUDE.md` §"Clases disponibles" (`TextUtil.sanitizeFileName`, `Convert.objectToLong`/`coerceToInt`, `JsonUtil`, `CryptoUtil`, `MetaFileUtil`…).
 
 ### MUST NOT — obtener servicios con `Beans.get(...)` cuando hay inyección
 
@@ -94,8 +94,8 @@ En su lugar: las utilidades del `src/main/java/com/educaflow/base/util/CLAUDE.md
 RegistroService registroService = com.axelor.inject.Beans.get(RegistroService.class);
 ```
 
-Motivo: Service Locator oculta dependencias y dificulta los tests.
-En su lugar: si el servicio hereda de `ModelService`, `modelServiceFactory.resolve(Entidad.class)` (§"Obtener el servicio con ModelServiceFactory"); si no, `@Inject` en el campo del controlador.
+Motivo: oculta dependencias y dificulta los tests.
+En su lugar: `ModelService` → §"Obtener el servicio con ModelServiceFactory"; otra clase → `@Inject` en el campo (→ `servicios.md` §"Obtener otro servicio desde un servicio").
 
 ### MUST NOT — acceder a `actionRequest.getData().get("context")` con casts
 
@@ -106,19 +106,19 @@ if (context == null) return;
 Object dniObj = context.get("dniDestinatario");
 ```
 
-Motivo: cast inseguro y frágil habiendo API tipada.
-En su lugar: `ActionRequestHelper` — `getModel(allowProperties)`, `getOriginalModel()`, `getId()`, accesores tipados al contexto.
+Motivo: cast frágil habiendo API tipada.
+En su lugar: `ActionRequestHelper` (`getModel(allowProperties)`, `getOriginalModel()`, `getId()`, accesores tipados).
 
 ### MUST NOT — usar `actionResponse.setError(String)` para errores de negocio
 
 ```java
-// ❌ MAL — mensaje de validación de negocio como string crudo
+// ❌ MAL
 actionResponse.setError(I18n.get("La fecha final no puede ser anterior a la fecha inicial."));
 ```
 
-Motivo: se salta `BusinessMessages`/`BusinessException` (localización, agrupación) y el contrato `validateXxx → Optional<BusinessMessages>` del servicio (ver `servicios.md`).
-En su lugar: el servicio devuelve `Optional<BusinessMessages>` (o lanza `BusinessException` solo cuando es excepcional); el controlador lo entrega con `actionResponseHelper.doResponseBusinessMessagesAsError(...)` o `doResponseBusinessMessages(...)`. `actionResponse.setError` solo para errores **técnicos** no recuperables.
-Lo mismo vale para validar inline con `throw new BusinessException` o `actionResponse.addError(...)` reglas que pertenecen al servicio.
+Motivo: se salta `BusinessMessages`/`BusinessException` y el contrato del servicio.
+En su lugar: lo que devuelve el servicio (→ `servicios.md` §"Patrón validate + throw") se entrega con `actionResponseHelper.doResponseBusinessMessagesAsError(...)` o `doResponseBusinessMessages(...)`; `actionResponse.setError` solo para errores **técnicos** no recuperables.
+Tampoco se valida inline con `throw new BusinessException` ni `actionResponse.addError(...)`.
 
 ### MUST NOT — capturar `BusinessException` del servicio en el controlador para extraer los mensajes
 
@@ -132,15 +132,15 @@ try {
 }
 ```
 
-Motivo: es síntoma de que falta el `validateXxx` previo; `BusinessException` se reserva para errores realmente excepcionales.
-En su lugar: exponer `validateReenviar(...)` en el servicio y llamarlo desde el controlador antes de `reenviar(...)`. Ver `servicios.md` §"Patrón validate + throw".
+Motivo: es síntoma de que falta el `validateXxx` previo.
+En su lugar: exponer `validateReenviar(...)` en el servicio y llamarlo antes de `reenviar(...)` (→ `servicios.md` §"Patrón validate + throw").
 
 ## Lista de tareas al desarrollar un controlador
 
 1. Crear la clase Java del controlador con nombre `<NombreEntidad>Controller`.
-2. Crear los métodos del controlador, eligiendo su tipo (§"Estructura del controlador") y los servicios a los que llaman.
-3. Implementar las llamadas al controlador con `<action-method>` desde las vistas Axelor (XML).
-4. Crear casos de prueba para el controlador, incluyendo casos de éxito y casos de error.
+2. Crear los métodos, eligiendo su tipo (§"Estructura del controlador") y los servicios a los que llaman.
+3. Enlazarlos con `<action-method>` desde las vistas.
+4. Crear casos de prueba de éxito y de error.
 
 ## Estructura del controlador
 
@@ -168,32 +168,31 @@ public class HelloController {
   
 }
 ```
- * **type1**: `ActionRequest` y `ActionResponse`. El más común: para acceder al contexto del formulario o a los datos del cliente, o configurar una respuesta compleja (cerrar el formulario, mostrar mensajes, actualizar campos…).
- * **type2**: parámetros "normales" de Java y retorna un `Response`: sin contexto del formulario, pero con mensajes de error o éxito en la vista.
- * **type3**: parámetros "normales" de Java y retorna un valor concreto (`String`, `boolean`…): para actualizar un campo en la vista sin recargar toda la entidad.
+- **type1**: `ActionRequest` y `ActionResponse`; el más común: contexto del formulario o respuesta compleja (cerrar, mensajes, actualizar campos…).
+- **type2**: parámetros Java → `Response`: sin contexto, con mensajes en la vista.
+- **type3**: parámetros Java → valor concreto (`String`, `boolean`…) para actualizar un campo sin recargar la entidad.
 
 > **REGLA DE NAMING — parámetros de los métodos type1:**
-> Cuando un método del controlador recibe `ActionRequest` y/o `ActionResponse`, los parámetros se nombran **siempre** `actionRequest` y `actionResponse` (camelCase, completo, sin abreviar). Prohibido abreviar como `req`/`resp`/`request`/`response`.
-> Razón: `request`/`response` colisionan con los nombres genéricos de HTTP/Servlet y el nombre completo casa con `actionRequestHelper`/`actionResponseHelper`.
-> Aplica también a las firmas que aparezcan en diseños (`/sdd-designer`) y a los ejemplos de cualquier skill.
+> Se nombran **siempre** `actionRequest` y `actionResponse`; prohibido `req`/`resp`/`request`/`response`.
+> Razón: `request`/`response` colisionan con los nombres de HTTP/Servlet.
+> Aplica también a las firmas de los diseños (`/sdd-designer`) y a los ejemplos de cualquier skill.
 
 ## Obtener el servicio con ModelServiceFactory
 
-Los servicios que heredan de `ModelService` **no se inyectan** con `@Inject`; lo único que se inyecta es `ModelServiceFactory`:
+Un `ModelService` no se inyecta (→ `servicios.md` §"Obtener otro servicio desde un servicio"); se inyecta solo `ModelServiceFactory`:
 
 ```java
 @Inject
 private ModelServiceFactory modelServiceFactory;
 ```
 
-Dentro de cada método, se resuelve el servicio justo antes de usarlo (el cast es necesario porque `resolve` devuelve `ModelService`):
+Dentro de cada método se resuelve justo antes de usarlo, con cast:
 
 ```java
-// Forma correcta — siempre usar esta
 final MiEntidadService miEntidadService = (MiEntidadService) modelServiceFactory.resolve(MiEntidad.class);
 ```
 
-**NUNCA** crear un `Repository` explícito para pasárselo a `resolve`: **el controlador no construye repositorios**; `DefaultModelService` ya recibe el suyo por inyección en su constructor.
+**NUNCA** crear un `Repository` explícito para pasárselo a `resolve`: `DefaultModelService` ya recibe el suyo por inyección.
 
 ```java
 // MAL — no crear el Repository explícitamente
@@ -276,15 +275,15 @@ public class MiEntidadController {
 ```
 
 > **REGLA DE NAMING — método de validación de una operación custom:**
-> El `@CallMethod` que valida una operación custom `<operacion>` **MUST** llamarse `validate<Operacion>` (mismo nombre que el `validate<Operacion>` del servicio en el que delega), porque el nombre de la acción de la vista es `…-Remote-{nombreFuncionJava}-action` (ver `k-vistas/actions.md` §"Convenciones de nombres para las acciones") y la acción se llama `…-Remote-validate<Operacion>-action`.
-> Lo invoca esa acción **antes** de la acción que llama a `<operacion>` (ver `k-validaciones/validaciones.md` §4-§5).
+> El `@CallMethod` que valida `<operacion>` **MUST** llamarse `validate<Operacion>` (como el del servicio en el que delega), porque la acción de la vista es `…-Remote-{nombreFuncionJava}-action` (→ `k-vistas/actions.md` §"Convenciones de nombres para las acciones"), es decir `…-Remote-validate<Operacion>-action`.
+> Esa acción va **antes** de la que llama a `<operacion>` (→ `k-validaciones/validaciones.md` §4-§5).
 >
 > - ✅ CORRECTO: acción `subsysCorreos.Main@Correo-Remote-validateReenviar-action` → `CorreoController.validateReenviar` → delega en `CorreoService.validateReenviar`.
 > - ❌ INCORRECTO: acción `…-Remote-validateReenviar-action` → `CorreoController.validarAntesDeReenviar` (el nombre del método no coincide con el `{nombreFuncionJava}` embebido en el nombre de la acción).
 
 ### Orden de los métodos
 
-> Este orden lo verifican los tests de `src/test/java/com/educaflow/ordenmetodos`: si cambias la regla aquí, **MUST** cambiar el test, y viceversa.
+> Lo verifican los tests de `ordenmetodos` → `servicios.md` §"Orden de los métodos en la `*Impl`".
 
 El controlador **MUST** ordenar sus métodos en estos tres bloques, en este orden:
 
@@ -294,10 +293,10 @@ El controlador **MUST** ordenar sus métodos en estos tres bloques, en este orde
 
 Reglas:
 
-- Dentro del bloque 1, las acciones van **en el mismo orden que los métodos del servicio a los que llaman** (el orden en que los declara la interfaz `*Service`).
-- Dentro del bloque 2, cada `validate<Operacion>` va en el mismo orden que su `<operacion>` en el bloque 1.
-- Los headers son tres líneas `/************...************/` con **exactamente el mismo número de caracteres** (misma regla y mismo `awk` de comprobación que en `servicios.md`).
-- Los dos headers se ponen **siempre**, aunque su bloque no tenga métodos: así el fichero ya sirve de plantilla.
+- Bloque 1: **en el orden de los métodos del servicio a los que llaman** (el de la interfaz `*Service`).
+- Bloque 2: cada `validate<Operacion>` en el orden de su `<operacion>`.
+- Headers de tres líneas de igual longitud → `servicios.md` §"Estructura de la implementación".
+- Los dos headers **siempre**, aunque su bloque esté vacío.
 
 ```java
 public class MiEntidadController {
@@ -334,22 +333,22 @@ public class MiEntidadController {
 
 - `@CallMethod` — obligatorio en cada método público que llame una vista.
 - `@Transactional` — obligatorio en métodos que escriben en base de datos; los de solo lectura, no.
-- `ActionRequestHelper.getOriginalModel()` — obtiene el estado original de la entidad antes de las modificaciones del usuario.
-- `ActionRequestHelper.getModel(allowProperties)` — obtiene la entidad con solo los campos permitidos copiados desde la request. **Nunca** usar `getModel()` sin `AllowProperties` (ni `createAllowAllProperties()` directamente) en métodos que guardan datos.
-- `miEntidadService.allowPropertiesMiAccion()` — fuente canónica del `AllowProperties` de la acción: la whitelist pertenece a la acción y vive en el servicio (ver `servicios.md` §"Estructura de la implementación", bloque AllowProperties; reglas de elección en `[[k-secure-coding]]` §2-§3: ningún campo `servidor`). **MUST NOT** construirla inline en el controlador con `AllowProperties.createAllowProperties(Map.of(...))`: controlador y servicio divergirían sobre qué campos acepta cada acción.
-  El `validate<Operacion>` usa la **misma** whitelist que la operación; si una acción puntual necesitara otra (caso raro, normalmente síntoma de mal diseño), exponer un `allowPropertiesXxx()` específico en el servicio y llamarlo desde el controlador.
-- `actionResponseHelper.doResponseBusinessMessagesAsError(businessMessages)` — muestra los errores de negocio como diálogo de error modal en la vista.
-- `actionResponseHelper.doResponseBusinessMessages(businessMessages)` — almacena los mensajes de negocio en la respuesta para mostrarlos inline en el formulario.
-- `actionResponse.setSignal("force-back", null)` — cierra el formulario y vuelve al grid tras persistir con éxito. **MUST** ser `force-back` y **MUST NOT** ser `back`: `back` pregunta «Current changes will be lost» si el form está *dirty*, y tras una operación custom sigue *dirty* aunque el servidor ya haya guardado (mismo criterio que `save` → `force-back` del `btnSave`, ver `k-vistas/forms.md`).
-  - Excepción, coherente con `VAR-7.2`: en un form abierto por código en popup sin `grid` (`agent_docs/view-rules.md` `VAR-7.2`, glosario «Maestro abierto por código») `force-back` no hace nada y lo que cierra es `close`, también tras guardar (`save` → `remote-refreshTab-action` → `close`); el popup se abre con `popup="true"`; el listado de debajo lo refresca `remote-refreshTab-action` (`refresh-tab`), no el cierre del popup.
-- Otras señales (`refresh-tab` recarga la pestaña, etc.) con `actionResponse.setSignal("{señal}", null)`; para configurar la respuesta, los métodos adecuados de `actionResponse` (`setValue` para campos, `setFlash` para mensajes…).
-- Errores no esperados se relanzán como `RuntimeException` — Axelor los mostrará como error genérico.
+- `ActionRequestHelper.getOriginalModel()` — estado original de la entidad antes de los cambios del usuario.
+- `ActionRequestHelper.getModel(allowProperties)` — entidad con solo los campos permitidos. **Nunca** `getModel()` sin `AllowProperties` (ni con `createAllowAllProperties()`) en métodos que guardan.
+- `miEntidadService.allowPropertiesMiAccion()` — fuente canónica de la whitelist de la acción, que vive en el servicio (→ `servicios.md` §"Estructura de la implementación"; elección en `[[k-secure-coding]]` §2-§3). **MUST NOT** construirla inline con `AllowProperties.createAllowProperties(Map.of(...))`: controlador y servicio divergirían.
+  El `validate<Operacion>` usa la **misma** whitelist que la operación; si hiciera falta otra (caso raro), un `allowPropertiesXxx()` específico en el servicio.
+- `actionResponseHelper.doResponseBusinessMessagesAsError(businessMessages)` — diálogo de error modal.
+- `actionResponseHelper.doResponseBusinessMessages(businessMessages)` — mensajes inline en el formulario.
+- `actionResponse.setSignal("force-back", null)` — cierra el form y vuelve al grid tras persistir. **MUST** ser `force-back`, **MUST NOT** `back`: tras una operación custom el form sigue *dirty* y `back` pregunta «Current changes will be lost» (mismo criterio que el `btnSave`, → `k-vistas/forms.md`).
+  - Excepción `VAR-7.2` (`agent_docs/view-rules.md`, «Maestro abierto por código»): en un form abierto por código en popup sin `grid` cierra `close`, también tras guardar (`save` → `remote-refreshTab-action` → `close`); el popup se abre con `popup="true"` y el listado lo refresca `remote-refreshTab-action` (`refresh-tab`).
+- Otras señales (`refresh-tab`…) con `actionResponse.setSignal("{señal}", null)`; `setValue` para campos, `setFlash` para mensajes.
+- Errores no esperados se relanzan como `RuntimeException` (Axelor los muestra como error genérico).
 - Ningún `@CallMethod` con el cuerpo vacío o totalmente comentado (acción muerta expuesta a la UI).
 - Sin imports de `AllowProperties` ni de `java.util.Map` si el controlador ya no los usa; sin rutas legacy de los helpers.
 
 ### Retorno de valores
 
-Para devolver un valor a la vista (p.ej. actualizar un campo calculado sin recargar toda la entidad), `actionResponse.setValue("nombreCampo", valor)`:
+Para devolver un valor a la vista sin recargar la entidad, `actionResponse.setValue("nombreCampo", valor)`:
 
 ```java
 @CallMethod
@@ -364,13 +363,13 @@ public void prepararAlgo(ActionRequest actionRequest, ActionResponse actionRespo
 
 ## Checklist de controladores
 
-Checklist única para desarrollar y revisar `*Controller`.
+Para desarrollar y revisar `*Controller`.
 
 ### Estructura básica
 
 - [ ] Nombre `<NombreEntidad>Controller` y solo métodos de esa entidad.
 - [ ] Cada método público lleva `@CallMethod`; los que escriben en BD, `@Transactional`.
-- [ ] Inyecta `ModelServiceFactory` (no el `ModelService` con `@Inject`) y resuelve el servicio con `modelServiceFactory.resolve(MiEntidad.class)` en cada método que lo usa, sin construir `Repository` para pasarlo a `resolve`.
+- [ ] Inyecta `ModelServiceFactory` y resuelve el servicio en cada método, sin construir `Repository` para `resolve`.
 - [ ] Imports de `com.educaflow.base.infrastructure.axelorhelper.*` y sin imports sobrantes (`AllowProperties`, `java.util.Map`).
 
 ### Orden de los métodos
@@ -382,18 +381,18 @@ Checklist única para desarrollar y revisar `*Controller`.
 ### Acciones expuestas y delegación al servicio
 
 - [ ] Sin `@CallMethod` para `insert`/`update`/`remove` ni `validateSave`/`validateDelete`; sin llamadas manuales a `validateInsert/Update/Remove`.
-- [ ] Sin lógica de negocio, I/O, `JpaRepository.of(X.class).find(id)` ni queries JPA: el servicio prepara los datos y el controlador monta la respuesta.
-- [ ] Sin validación inline (`throw new BusinessException`, `actionResponse.addError(...)`, `actionResponse.setError(String)` de negocio): se delega a `validate<Operacion>(...)` del servicio.
+- [ ] Sin lógica de negocio, I/O, `JpaRepository.of(X.class).find(id)` ni queries JPA.
+- [ ] Sin validación inline (`throw new BusinessException`, `addError`, `setError(String)` de negocio).
 - [ ] El `@CallMethod` de validación de cada operación custom se llama `validate<Operacion>`.
-- [ ] Sin autorización por rol ni `if (entidad.getCampoServidor() != null) setError(...)`: van al servicio / a `allowPropertiesXxx()` + asignación incondicional.
+- [ ] Sin autorización por rol ni `if (entidad.getCampoServidor() != null) setError(...)`.
 - [ ] Sin `catch (BusinessException)` para extraer mensajes; los errores inesperados se relanzan como `RuntimeException`.
 - [ ] Ningún `@CallMethod` vacío o comentado.
 
 ### Parámetros, `AllowProperties` y respuesta
 
 - [ ] Parámetros `actionRequest` y `actionResponse` exactamente.
-- [ ] `ActionRequestHelper.getOriginalModel()` / `getModel(miEntidadService.allowPropertiesMiAccion())`: la whitelist la da el servicio, nunca inline.
-- [ ] Errores de negocio con `actionResponseHelper.doResponseBusinessMessagesAsError(...)` o `doResponseBusinessMessages(...)`.
+- [ ] `getOriginalModel()` / `getModel(miEntidadService.allowPropertiesMiAccion())`: whitelist del servicio, nunca inline.
+- [ ] Errores de negocio con `doResponseBusinessMessagesAsError(...)` o `doResponseBusinessMessages(...)`.
 - [ ] Sin casts crudos a `actionRequest.getData().get("context")`.
 - [ ] Sin `Beans.get(...)`; sin helpers privados que dupliquen `base.util`.
 - [ ] Cierre tras persistir con `force-back` (nunca `back`); `setValue`/`setFlash`/otras señales según la respuesta.

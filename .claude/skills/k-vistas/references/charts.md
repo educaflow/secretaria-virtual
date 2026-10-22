@@ -40,14 +40,11 @@ The chart view shows data as 2D graphs and is powered by [Apache ECharts](https:
 4. category axis
 5. series
 
-The chart view is not bound to any object: it depends on the dataset (JPQL/SQL query or rpc method call).
-The optional `<search-fields>` provide query parameter values or context for the rpc calls.
+The chart view is not bound to any object: it depends on the dataset; the optional `<search-fields>` also give context to rpc calls.
 
 ## Chart types
 
 Supported `type` values and the attributes of `<chart>`, `<category>` and `<series>` → `charts.md` §"Tipos de gráfica disponibles", §"Atributos del elemento `<chart>`", §"`<category>` — eje X" and §"`<series>` — eje Y / datos".
-
-Specific to this reference:
 
 - `<series>` - for the moment only one series is allowed
 - `<config>` - custom configuration data: `name` (configuration item) and `value`
@@ -55,7 +52,7 @@ Specific to this reference:
 
 ## Config
 
-Config values may not apply to all chart types. Most important:
+Not all config values apply to every chart type:
 
 - `width` / `height` - size of the chart
 - `xFormat` - custom x-axis format, like `MM-YYYY` or `DD/MM/YYYY`
@@ -95,7 +92,7 @@ Config values may not apply to all chart types. Most important:
 
 ## Actions
 
-Actions on the chart menu (gear icon on the top right):
+Actions on the chart menu (gear icon):
 
 ```xml
 <chart ...>

@@ -1,10 +1,9 @@
 # Catálogo de reglas de negocio de una acción
 
-Catálogo de referencia para identificar lo que el sistema **hace automáticamente** (`RN-`) al ejecutarse una acción, una vez superadas sus comprobaciones. Una regla de negocio **nunca bloquea**: si la acción no debe poder ejecutarse, eso es una comprobación (`VAL-`). Si solo cambia lo que el usuario ve en pantalla, es una regla de pantalla (`RUI-`).
+Catálogo de lo que el sistema **hace automáticamente** (`RN-`) al ejecutarse una acción, una vez superadas sus comprobaciones.
+Frontera con `VAL-`/`CC-`/`RUI-` → `../barridos.md` §"9. Barridos de completitud".
 
-Recórrelo **acción a acción** de `estados.md` y, dentro de cada una, en el **orden** en que las cosas deben ocurrir: el orden de la lista es normativo.
-
-Es una ayuda **no exhaustiva**: si el negocio necesita un efecto que no figura aquí, decláralo igualmente.
+Recórrelo **acción a acción** de `estados.md`, en el orden en que deben ocurrir (orden normativo → `../README.md` §5.4).
 
 ## Documentos
 

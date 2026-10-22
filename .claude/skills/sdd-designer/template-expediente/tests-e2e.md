@@ -1,12 +1,12 @@
 # Parte del diseño — los tests E2E
 
-Contrato de **`design/test-e2e-desc.md`**: cómo se materializan los `ESC-NNN` de la especificación en tests Given/When/Then, la cobertura obligatoria, los datos de demo, la plantilla, la trazabilidad y el checklist.
+Contrato de **`design/test-e2e-desc.md`**: los `ESC-NNN` de la especificación como tests Given/When/Then, cobertura, datos de demo, plantilla, trazabilidad y checklist.
 
-Lo escribe el **diseñador**, **siempre** (un tipo de expediente siempre tiene una máquina de estados que recorrer); lo lee el **verificador** (`validacion.md` §2 bloque L) y el **corrector** solo si un fallo afecta a este fichero.
+Lo escribe el **diseñador**, **siempre**; lo lee el **verificador** (`validacion.md` §2 bloque L) y el **corrector** solo si un fallo afecta a este fichero.
 
 **CRITICAL — contrato fijo hacia abajo.**
-`/sdd-implementer` lo propaga a `implementation/`, `/sdd-debug-with-test-e2e-desc` lo descompone en un `t-NNN-<slug>.desc.md` autocontenido por test y lo ejecuta contra la aplicación real, y `/sdd-create-tests-e2e` persiste como regresión los que pasan.
-Por eso su forma —numeración `T-NNN`, bloque de cabecera de cada test, actores con credenciales— **MUST** respetarse al pie de la letra: cambiarla rompe los skills de aguas abajo.
+`/sdd-implementer` lo propaga a `implementation/`, `/sdd-debug-with-test-e2e-desc` lo descompone en un `t-NNN-<slug>.desc.md` por test y lo ejecuta contra la aplicación real, y `/sdd-create-tests-e2e` persiste los que pasan.
+Su forma —numeración `T-NNN`, cabecera de cada test, actores con credenciales— **MUST** respetarse al pie de la letra.
 
 Regla de generalidad (placeholders de `design-contract.md` §0.1; ejemplos en bloque `> **Ejemplo** (ilustrativo, NO normativo):`; el fichero producido sí es concreto) → `README.md` §0.
 
@@ -14,11 +14,11 @@ Regla de generalidad (placeholders de `design-contract.md` §0.1; ejemplos en bl
 
 ## 1. Qué es y qué no es
 
-- Es una descripción en **lenguaje de negocio**: lo que una persona hace en la aplicación y lo que la aplicación responde.
-- **MUST NOT** contener código Playwright, comandos `playwright-cli`, selectores CSS, XPath ni nombres de vista generados (`exp-<Entidad>-<FASE>-<ESTADO>-form`): la traducción a navegador la hace `/sdd-debug-with-test-e2e-desc`.
+- Es **lenguaje de negocio**: lo que una persona hace en la aplicación y lo que esta responde.
+- **MUST NOT** contener código Playwright, comandos `playwright-cli`, selectores CSS, XPath ni nombres de vista generados (`exp-<Entidad>-<FASE>-<ESTADO>-form`).
 - **MUST NOT** contener código Java ni referencias a clases, métodos o reglas del DSL.
-  Un test nombra **lo que el usuario ve**: título del botón, del panel, nombre del campo tal como aparece en el formulario, texto de la cabecera.
-- Única nomenclatura técnica admitida, y **REQUIRED**: la de la máquina de estados —`<FASE>`, `<ESTADO>`, `<EVENTO>`, `<PERFIL>`—, porque es lo que hace verificable el test.
+  Un test nombra **lo que el usuario ve**: título del botón, del panel, nombre del campo como aparece en el formulario, texto de la cabecera.
+- Única nomenclatura técnica admitida, y **REQUIRED**: la de la máquina de estados —`<FASE>`, `<ESTADO>`, `<EVENTO>`, `<PERFIL>`—, que es lo que hace verificable el test.
 
 - ✅ CORRECTO: `**When** pulsa el botón «<título del botón>» (evento <EVENTO>).`
 - ❌ INCORRECTO: `await page.getByRole('button', {name: '...'}).click()`; `se invoca trigger<Evento>()`; `la vista exp-<Entidad>-<FASE>-<ESTADO>-CREADOR-form muestra…`
@@ -27,13 +27,10 @@ Regla de generalidad (placeholders de `design-contract.md` §0.1; ejemplos en bl
 
 ## 2. Actores y datos de demo
 
-Los tests corren contra la aplicación real con datos de demo.
 El diseñador **MUST** leer `src/main/resources/data-demo/input/usuarios-demo.xml` y `centros-demo.xml` y **usar los que ya existen**, y **MUST** cuadrarlos con los perfiles de `design-contract.md` §14: los `<acl>` de los ficheros maestros que él escribe más los de security (`AceProfileGlobal.xml`, `AceProfileTipoUsuarioTramite.xml`); la demo no asigna perfiles por su cuenta.
 
-Reglas:
-
 - **REQUIRED — tabla de actores.** El fichero **MUST** empezar con una tabla de **todos** los actores que algún test usa para iniciar sesión: `login`, `contraseña`, tipo de usuario o cargo, centro, `<PERFIL>` y **de dónde sale** (`<acl>` del trámite, `<acl>` del tipo, o security `AceProfileGlobal`/`AceProfileTipoUsuarioTramite`).
-  `/sdd-debug-with-test-e2e-desc` hace login real con esas credenciales: un actor que inicia sesión sin fila es un **fallo de cobertura**.
+  Un actor que inicia sesión sin fila es un **fallo de cobertura** (aguas abajo se hace login real con esas credenciales).
 - **MUST** usarse logins y contraseñas que existan en `usuarios-demo.xml`; **MUST NOT** inventarse un usuario.
   Si ninguno encaja con un perfil del tipo, el diseño **MUST** declararlo en «Notas y supuestos» y **MUST** incluir la fila `Modificar` sobre el fichero de demo en la tabla de ficheros del `design.md`.
 - **MUST** usarse un solo **centro** de demo, salvo que la especificación exija probar el aislamiento multicentro: entonces un actor de otro centro y un test que compruebe que **no** ve el expediente.
@@ -56,7 +53,7 @@ Los `T-NNN` son de **tres dígitos**, **globales al fichero** y **sin huecos**; 
 - **Carpeta con tests persistidos** (iniciativa de **MODIFICACIÓN**, §3): empiezan en el **primer `T-NNN` libre** de esa carpeta.
 
 **CRITICAL — aquí es el único punto del pipeline donde se puede evitar el choque; no vale renumerar después.**
-Motivo: los `T-NNN` viajan intactos al nombre de fichero de los tests persistidos (`t-NNN-<slug>.desc.md` / `.spec.ts`), que varias iniciativas comparten sobre la misma versión, y ni `/sdd-debug-with-test-e2e-desc` (copia verbatim) ni `/sdd-create-tests-e2e` (tiene prohibido renumerar) pueden reasignarlos.
+Motivo: los `T-NNN` viajan intactos al nombre de los tests persistidos (`t-NNN-<slug>.desc.md` / `.spec.ts`) y aguas abajo nadie los reasigna.
 
 La carpeta de tests de la versión es su **espejo**: la ruta de la fila `Carpeta de la versión` del `design.md` con el prefijo `src/main/java/com/educaflow/` sustituido por `src/test/e2e/`.
 El diseñador **MUST** listarla (nunca escribirla) antes de numerar:
@@ -77,11 +74,11 @@ Primer libre = el siguiente al mayor `NNN` que aparezca; si no hay ninguno, `001
 
 Se mide contra **dos** fuentes, ambas obligatorias: la especificación (los `ESC-NNN`) y el propio diseño (tabla de transiciones y tablas de estados).
 
-**CRITICAL — iniciativa de MODIFICACIÓN** (el `design.md` lleva la fila «Modificación de» en «Identidad del trámite y del tipo»; README §4.2 y §5): §3.1, §3.2 y §3.3 se miden **solo sobre el delta**, no sobre la máquina de estados entera.
+**CRITICAL — iniciativa de MODIFICACIÓN** (el `design.md` lleva la fila «Modificación de» en «Identidad del trámite y del tipo»; `contexto-proyecto.md` §4.2 y `partes-diseno.md`, cárgalos cuando la iniciativa sea de MODIFICACIÓN): §3.1, §3.2 y §3.3 se miden **solo sobre el delta**, no sobre la máquina de estados entera.
 
 - **Universo a cubrir**: transiciones, estados, perfiles y parejas (estado, evento) que el delta **añade o cambia**, más lo que el delta **rompería si estuviera mal** (estados de origen y destino de cada transición tocada y las pantallas modificadas).
 - Si «Máquina de estados» del `design.md` dice `*(sin cambios)*`, la tabla de transiciones de referencia es la del **as-is** (el `TipoExpedienteInstance.xml` real de la versión modificada) y de ella **solo** se cubre lo que el delta toca.
-- **MUST NOT** describirse tests de transiciones, estados o validaciones que el delta no toca: re-probar lo intacto es re-especificarlo, y la spec ya lo excluyó.
+- **MUST NOT** describirse tests de transiciones, estados o validaciones que el delta no toca.
 - **REQUIRED — no-regresión.** **MUST** haber al menos un test por cada **camino existente que el delta atraviesa** (el flujo principal que pasa por un estado o pantalla modificados, ejercitado como antes del cambio).
 - §3.4 se aplica **igual**: la spec de una modificación ya es un delta, así que cubrir sus escenarios es cubrir el delta.
 
@@ -89,7 +86,7 @@ Se mide contra **dos** fuentes, ambas obligatorias: la especificación (los `ESC
 
 - **MUST** haber al menos un test por **cada fila de la tabla de transiciones** de «Máquina de estados» del `design.md`, **incluidas** la del arranque (`[*] → estado inicial`) y las de `DELETE` (`<ESTADO> → [*]`).
 - Un evento que **ramifica** produce **un test por rama**: una fila de la tabla por guarda, un test por fila.
-- **CRITICAL — y por perfil.** Si una misma transición la puede disparar **más de un perfil** (el estado tiene botón para ese evento en los forms de varios `<PERFIL>`), **MUST** haber **un test por cada perfil**: son dos caminos de autorización distintos.
+- **CRITICAL — y por perfil.** Si una misma transición la puede disparar **más de un perfil** (el estado tiene botón para ese evento en los forms de varios `<PERFIL>`), **MUST** haber **un test por cada perfil**.
 - Cada test **MUST** nombrar: el `<PERFIL>` con el que actúa el usuario y su login, la `<FASE>` y el `<ESTADO>` de partida, el `<EVENTO>` **y el título del botón que lo dispara**, los datos que introduce, y la `<FASE>`/`<ESTADO>` de llegada.
 - Un evento que **no cambia de estado** también necesita test: el Then comprueba que el expediente **sigue** en el mismo estado y qué ha cambiado (un PDF generado, un campo asignado).
 
@@ -98,7 +95,7 @@ Se mide contra **dos** fuentes, ambas obligatorias: la especificación (los `ESC
 - **MUST** mencionarse **todos** los estados del tipo: un estado al que no llega ninguna transición probada es un estado sin cobertura.
 - Cada estado `closed` **MUST** tener su test de llegada **y** la comprobación de que su **vista genérica** se abre en **solo lectura**, con el único botón de salida y sin ningún evento disponible.
 - **MUST** haber al menos un test de la **vista genérica de solo lectura** de los estados **abiertos** con `profile`: se entra por una **bandeja cuyo perfil no es el del estado** (no hay form para ese perfil), se ve todo en solo lectura, solo el botón de salir, y el expediente no cambia de estado (red de seguridad `X1`, `vistas.md` §4).
-  **CRITICAL — se describe por BANDEJA, no por usuario**: la vista la elige el perfil que fija el `action-view` de la bandeja de entrada, no los perfiles de quien mira (el perfil real se comprueba después, al disparar el evento), así que el `Given` **MUST** decir **por qué bandeja se entra**.
+  **CRITICAL — se describe por BANDEJA, no por usuario** (la vista la elige el perfil del `action-view` de la bandeja, no los de quien mira): el `Given` **MUST** decir **por qué bandeja se entra**.
   - ❌ INCORRECTO: «un usuario sin el perfil abre el expediente»: ese mismo usuario, entrando por la bandeja del perfil del estado, vería la vista completa **con** sus botones.
 
 ### 3.3 Validaciones fallidas
@@ -189,19 +186,16 @@ Reglas de forma:
 
 ### 4.1 El campo `Manual` — tests que necesitan una persona
 
-Declara si el test se puede ejecutar **entero** sin intervención humana; decide qué pasa con el test aguas abajo, así que **MUST** escribirse siempre y con criterio.
+Declara si el test se puede ejecutar **entero** sin intervención humana; **MUST** escribirse siempre y con criterio.
 
 - `Manual: no` — caso normal: todo el test es pilotable en el navegador.
 - `Manual: sí — <motivo>` — algún paso exige **algo que no vive en el navegador**: hoy, la **firma en cliente con AutoFirma** (aplicación de escritorio + certificado en la máquina de quien firma).
-
-Reglas:
-
-- **MUST NOT** marcarse `sí` porque el test sea largo, tenga muchos tramos o su locator sea difícil: eso es trabajo del ejecutor; la marca es para lo que **ninguna** automatización puede hacer.
-- El `<motivo>` **MUST** ser concreto y nombrar el paso: es la instrucción para quien ejecute el test a mano.
+- **MUST NOT** marcarse `sí` porque el test sea largo, tenga muchos tramos o su locator sea difícil: la marca es para lo que **ninguna** automatización puede hacer.
+- El `<motivo>` **MUST** ser concreto y nombrar el paso (es la instrucción para quien lo ejecute a mano).
 - Un test manual **cuenta igual** para la cobertura de §3: su `Then` comprueba la fase y el estado de llegada.
 - **MUST** acotarse el alcance: si la transición **anterior** a la firma se puede probar sin firmar, va en su propio test `Manual: no`, y el manual cubre solo el tramo que necesita el certificado.
 
-Aguas abajo (el diseñador no lo gestiona, pero lo declara): `/sdd-debug-with-test-e2e-desc` escribe esos tests como `- [-]` en su índice y los salta; `/sdd-create-tests-e2e` los persiste como `.spec.ts` con el tag `@manual`, que la suite **excluye por defecto** (también en CI/CD).
+Aguas abajo (no lo gestiona el diseñador): `/sdd-debug-with-test-e2e-desc` los marca `- [-]` y los salta; `/sdd-create-tests-e2e` los persiste con el tag `@manual`, excluido por defecto de la suite.
 
 > **Ejemplo** (ilustrativo, NO normativo): `**Manual:** sí — el paso «Firmar» abre AutoFirma__!! y exige el certificado del interesado en su máquina.`
 
@@ -220,10 +214,9 @@ El diseñador lo aplica antes de dar el diseño por terminado; el verificador lo
 
 **Cobertura** (§3)
 
-- [ ] **MODIFICACIÓN:** ¿los ítems siguientes hasta validación fallida se han medido **solo sobre el delta**, con un test de **no-regresión** por cada camino existente que el delta atraviesa?
+- [ ] **MODIFICACIÓN:** ¿los ítems siguientes hasta validación fallida medidos **solo sobre el delta**, con un test de **no-regresión** por cada camino existente que atraviesa?
 - [ ] ¿Un test por **cada fila** de la tabla de transiciones, arranque y `DELETE` incluidos?
-- [ ] ¿Un test por cada rama de un evento ramificado, con su guarda?
-- [ ] ¿Un test **por perfil** en cada transición que disparan **varios perfiles**?
+- [ ] ¿Un test por cada rama de un evento ramificado (con su guarda) y **por perfil** en cada transición que disparan **varios perfiles**?
 - [ ] ¿Se mencionan **todos** los estados, incluidos los `closed` y los sin eventos?
 - [ ] ¿Cada `closed` tiene su test de vista genérica en solo lectura, con el único botón de salir?
 - [ ] ¿Al menos un test de vista genérica de solo lectura de un estado abierto con `profile`, cuyo `Given` dice **por qué bandeja** se entra (§3.2)?

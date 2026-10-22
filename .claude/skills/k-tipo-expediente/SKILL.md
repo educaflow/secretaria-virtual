@@ -8,7 +8,6 @@ description: Cómo crear o modificar un tipo de expediente (una versión `v1`/`v
 Un tipo de expediente es la implementación **versionada** de un trámite: la carpeta `tramites/<tramite>/<vN>/` con su máquina de estados, entidad, vistas, validaciones y documentos.
 El trámite en sí (el `TramiteInstance.xml` padre) es de `k-tramite`.
 
-Este skill contiene solo lo que hace falta para escribir un tipo de expediente.
 **MUST NOT** tocar el motor (`subsystem/tramitador`) desde una tarea de un trámite (`subsystem/tramitador/CLAUDE.md`).
 
 **Convención de los ejemplos**: trámite **inventado** —code `MiTramite`, carpeta `tramites/mi_tramite/`, versión `v1/`, entidad `MiTramiteV1`— con las dos fases comunes `ENTRADA` y `VERIFICACION` (§1.2) y una tercera propia, `RESOLUCION`.
@@ -19,15 +18,32 @@ Sustituye `MiTramite` y `mi_tramite/v1` por los reales; la versión **no** tiene
 | Fichero | Cuándo leerlo |
 |---------|-----------|
 | `modelo.md` | El `domains.xml` del tipo (uno para todas las fases): `extends="Expediente"` o `extends="ExpedienteResoluble"` (base de `tramites/shared/expedienteresoluble/`, para trámites con resolución firmada), campos heredados y comunes, personas, enums versionados, campos `MetaFile` |
-| `phaseeventmanager.md` | El `InitialEventManagerImpl` (alta) y el `PhaseEventManagerImpl` de cada fase: `trigger*`/`onEnter*`, API de `EventContext`, cómo se dispara un **evento de sistema** y el **catálogo de acciones** (PDF, registros de entrada/salida, firmas, correos…) |
-| `validator.md` | El `StateEventValidatorImpl` de cada fase (Kotlin): DSL de reglas por (estado, evento), whitelist de campos y catálogo de reglas (incluidas las comunes de `ENTRADA` y `VERIFICACION`) |
-| `vistas.md` | Vistas en formato **preprocesado** (NO sigue `k-vistas`): form plantilla, `<form state=...>`, `include-panels` (3 escalones), `footer`, paneles comunes de `tramites/shared`, visores de PDF |
+| `phaseeventmanager.md` | El `InitialEventManagerImpl` (alta) y el `PhaseEventManagerImpl` de cada fase: `trigger*`/`onEnter*`, API de `EventContext` |
+| `eventos-sistema.md` | Cómo se dispara un **evento de sistema** desde el servidor (`requestData`, perfil, `uidEstado`): cuando el tipo declare `systemEvents` o haya que disparar un evento desde un callback |
+| `acciones-evento.md` | El **catálogo de acciones** de un evento (PDF, registros de entrada/salida, firmas, correos, otros subsistemas): cuando un `trigger*` deba hacer una de ellas |
+| `validator.md` | El `StateEventValidatorImpl` de cada fase (Kotlin): DSL de reglas por (estado, evento), whitelist de campos y catálogo de reglas |
+| `validator-fases-comunes.md` | Las reglas del validador de las fases comunes `ENTRADA` y `VERIFICACION` |
+| `vistas.md` | Vistas en formato **preprocesado** (NO sigue `k-vistas`): form plantilla, `<form state=...>`, `include-panels` (3 escalones), `footer` |
+| `vistas-personas.md` | Los paneles comunes de la persona solicitante e interesada y el `<editor>` sobre `personaInteresada` |
+| `vistas-fases-comunes.md` | Los paneles comunes de las fases `ENTRADA` y `VERIFICACION` (papel, verificación, firma) |
+| `vistas-visor-pdf.md` | Los paneles comunes de los PDF de `ExpedienteResoluble` y el visor de un PDF propio |
 | `documentos.md` | `documentospdf/`: los **dos tipos** de documento, lo común (fragmentos, valenciano, Groovy, `visible`/`siOculto`, `campoFirma`, idioma) y el formato **FORMULARIO** (rejilla de 12 columnas) |
+| `documentos/fragmentos.md` | Los fragmentos `_*.xml` + `<include>`: cuando el tipo tenga más de un documento o se use o cree un fragmento |
+| `documentos/campo-firma.md` | El hueco de la firma (`campoFirma`) de un documento |
+| `documentos/test-p1.md` | El test P1 de las expresiones Groovy de `documentospdf/` |
 | `documentotexto.md` | El formato **TEXTO** (`<documentoTexto>`): prosa en un solo idioma |
+| `ejemplos/documentotexto-certificado.md` | Un `<documentoTexto>` completo de ejemplo (certificado de horario) |
 | `perfiles.md` | `CREADOR`, `TRAMITADOR` y `presentadoEnPapel`: cómo se presenta un expediente y qué implica para el estado inicial y las vistas |
 | `recetas/presentacion.md` | Receta: las fases comunes `ENTRADA` y `VERIFICACION` — presentar (telemático o en papel) hasta el **registro de entrada** y verificar |
+| `recetas/presentacion-papel.md` | Receta: el camino en papel de la fase `ENTRADA` (`PENDIENTE_DOCUMENTO_ESCANEADO`, form `TRAMITADOR`, `CONTINUAR`) |
 | `recetas/firma.md` | Receta: las tres formas de firmar (el usuario al presentar, el certificado del centro, poner a firmar a otro con `TareaFirma` y eventos de sistema) |
+| `recetas/firma-usuario.md` | Receta: el usuario firma al presentar (en servidor o con AutoFirma) |
+| `recetas/firma-tarea-firma.md` | Receta: poner un documento a firmar a otro usuario (`TareaFirma`, eventos de sistema) |
 | `recetas/versionado.md` | Receta: duplicar un tipo para crear la versión siguiente, y cuándo basta con modificar la actual |
+| `recetas/copiar-fase.md` | Receta: copiar una fase suelta a otro tipo (incluidas las fases comunes de un tipo nuevo) |
+| `recetas/tipo-nuevo.md` | Checklist para crear un tipo de expediente nuevo |
+| `estados-puml.md` | Las reglas y el ejemplo del `estados.puml` de una versión |
+| `tests.md` | El catálogo de los tests de `src/test/java/com/educaflow/tiposexpedientes`: qué exige cada uno |
 
 ---
 
@@ -59,7 +75,7 @@ Una fase es una agrupación de estados y de sus ficheros, copiable entera a otro
 - Son **obligatorias**: todo tipo tiene al menos una y todo estado pertenece a exactamente una.
 - Cada fase tiene su subcarpeta `<vN>/<fase en minúsculas>/`.
 - Las transiciones pueden cruzar fases sin ningún tratamiento especial.
-- El `title` de la fase es texto de interfaz (cabecera de los forms, listados, historial); sin él se muestra el `name` humanizado (`SUBSANACION_DOCUMENTOS` → `Subsanacion documentos`).
+- El `title` de la fase es texto de interfaz; sin él se muestra el `name` humanizado (`SUBSANACION_DOCUMENTOS` → `Subsanacion documentos`).
 - **CRITICAL**: mover un estado de fase le cambia el `codePhase`: los expedientes ya guardados en ese estado quedan huérfanos.
 
 #### Las dos primeras fases son comunes a todos los tipos
@@ -67,18 +83,18 @@ Una fase es una agrupación de estados y de sus ficheros, copiable entera a otro
 **MUST**: todo tipo empieza por las mismas dos fases, `ENTRADA` («Entrada») y `VERIFICACION` («Verificación»), con los mismos estados y eventos; solo es distinto a partir de la tercera fase.
 La única excepción es `tramites/prueba` (`RECEPCION`/`TRAMITACION`): **MUST NOT** tomarlo como modelo.
 
-- Estados, eventos y destinos de las dos fases: el XML de §2, el diagrama de §2.3 y, pieza a pieza, `recetas/presentacion.md`.
+- Estados, eventos y destinos de las dos fases: el XML de §2, el diagrama de `estados-puml.md` y, pieza a pieza, `recetas/presentacion.md`.
 - Estado inicial según `presentadoEnPapel` → `perfiles.md` §3.
 - `VERIFICAR` no acepta ni rechaza, y subsanar crea otro asiento de entrada → `recetas/presentacion.md` §5.4 y §6.
 - Campos comunes con nombres exactos (`pdfSolicitud`, `pdfSolicitudFirmada`, `pdfJustificanteRegistroEntrada`, `resultadoVerificacion`, `textoSubsanacion`) → `modelo.md` §4.1.
 
 **Qué es común y qué repite cada tipo.**
 
-- La lógica de `ENTRADA`/`VERIFICACION` (`RegistroEntradaSalidaHelper`, `FirmaExpedienteHelper`, `NotificacionesExpedienteHelper.notificarSubsanacion`) está en `tramites/shared/` y exige extender de `ExpedienteResoluble` → `recetas/presentacion.md` §1.1; sus reglas de validación van en el validador de cada tipo → `validator.md` §3.2.
-- Los paneles de las dos fases están en los `common-template-views.xml` de `tramites/shared` → `vistas.md` §3.2.
-- Se queda en cada tipo, porque no hay herencia ni includes entre tipos: las dos `<fase>` del XML, la declaración de los campos, los `trigger*` (finos: delegan en lo común y hacen su `updateState`, porque cada tipo solo puede nombrar su propio `States`), los `getForState…InEvent…`, y los `<form state>` con sus botones y sus acciones `exp-<Code>-…`.
+- Lógica común (en `tramites/shared/`, exige `ExpedienteResoluble`) → `recetas/presentacion.md` §1.1; sus reglas de validación, en el validador de cada tipo → `validator-fases-comunes.md`.
+- Paneles comunes → `vistas-fases-comunes.md`.
+- Se queda en cada tipo (no hay herencia ni includes entre tipos): las dos `<fase>` del XML, la declaración de los campos, los `trigger*` (finos: delegan en lo común y hacen su `updateState`, porque cada tipo solo puede nombrar su propio `States`), los `getForState…InEvent…`, y los `<form state>` con sus botones y sus acciones `exp-<Code>-…`.
 - **MUST NOT** copiar a un tipo la lógica que ya está en `tramites/shared/expedienteresoluble`: CPD rompe el build si dos trámites repiten código.
-- Un tipo nuevo copia de un tipo existente `entrada/` y `verificacion/` → `recetas/versionado.md` §2.2.b.
+- Un tipo nuevo copia `entrada/` y `verificacion/` de uno existente → `recetas/copiar-fase.md`.
 
 ### 1.3 Contenido de la carpeta del tipo
 
@@ -87,7 +103,7 @@ En la **raíz de la versión**:
 | Fichero | Quién lo escribe | Detalle en |
 |---|---|---|
 | `TipoExpedienteInstance.xml` | tú | §2 |
-| `estados.puml` / `estados.png` | tú / el build | §2.3 |
+| `estados.puml` / `estados.png` | tú / el build | `estados-puml.md` |
 | `domains.xml` | tú (esqueleto generado, §3.1) | `modelo.md` |
 | `views.xml` (solo el form plantilla `exp-<Code>-Templates` y forms/grids auxiliares) | tú (esqueleto generado) | `vistas.md` |
 | `InitialEventManagerImpl.java` | tú (esqueleto generado) | `phaseeventmanager.md` §2.1 |
@@ -95,7 +111,7 @@ En la **raíz de la versión**:
 | `documentospdf/` | tú | `documentos.md` |
 | `i18n_es.csv` / `i18n_ca.csv` | el build — **MUST NOT** crearlos a mano | `CLAUDE.md` (i18n) |
 
-En **cada subcarpeta de fase** (`<vN>/<fase en minúsculas>/`), los tres obligatorios en la práctica (sin ellos fallan los tests de §3.3 o el estado revienta al abrirse):
+En **cada subcarpeta de fase** (`<vN>/<fase en minúsculas>/`), los tres obligatorios en la práctica (sin ellos fallan los tests de `tests.md` o el estado revienta al abrirse):
 
 | Fichero | Detalle en |
 |---|---|
@@ -110,7 +126,7 @@ En **cada subcarpeta de fase** (`<vN>/<fase en minúsculas>/`), los tres obligat
 - Estados: los suyos; el `onEnter<Estado>` vive en el `PhaseEventManagerImpl` de su fase → `phaseeventmanager.md` §7.
 - Eventos: la unión, sin repetir, de los de sus estados; un evento presente en dos fases lleva un `trigger<Evento>` en cada una → `phaseeventmanager.md` §5.
 - Parejas (estado, evento): las de sus estados, en su `StateEventValidatorImpl` → `validator.md` §1.
-- El evento inicial no es de ninguna fase: lo atiende el único `InitialEventManagerImpl` de la raíz; un `PhaseEventManagerImpl` **MUST NOT** declarar `triggerInitialEvent` → `phaseeventmanager.md` §2.1.
+- El evento inicial no es de ninguna fase: lo atiende el único `InitialEventManagerImpl` de la raíz → `phaseeventmanager.md` §2.1.
 
 ### 1.5 La identidad de un estado: la pareja (fase, estado)
 
@@ -123,7 +139,7 @@ Un estado se identifica por **dos** códigos, dos columnas del expediente (`code
 
 ### 1.6 Qué hace el motor por ti
 
-- **Al crear**: comprueba el permiso sobre el trámite y el centro (`k-tramite` §6), instancia la entidad y rellena tipo, centro, `usuarioRegistrador`, `presentadoEnPapel`, `presentadoEnRepresentacion`, personas (`modelo.md` §2.1), `name` y `numeroExpediente`; llama a `triggerInitialEvent`, que **MUST** fijar el estado inicial; añade el historial, llama al `onEnter` inicial y guarda.
+- **Al crear**: comprueba el permiso sobre el trámite y el centro (`k-tramite` §6), instancia la entidad y rellena tipo, centro, `usuarioRegistrador`, `presentadoEnPapel`, `presentadoEnRepresentacion`, personas (`modelo.md` §2.1), `name` y `numeroExpediente`; llama a `triggerInitialEvent`, que fija el estado inicial (`phaseeventmanager.md` §2.1); añade el historial, llama al `onEnter` inicial y guarda.
 - **Al disparar un evento** (botón del footer o, si es de sistema, el servidor: §2.1), en este orden: exige el `profile` del estado (el administrador tiene todos: si un evento no debe dispararlo ni él, el `trigger*` lo comprueba con una guarda de `<Code>Util`, §1.7); exige que el evento esté en `events` o `systemEvents`; copia del formulario solo los campos con reglas en el validador de esa pareja (whitelist → `validator.md` §1) y restaura las personas y `presentadoEnPapel`/`presentadoEnRepresentacion`; valida (si falla, mensajes en el footer y no guarda); llama a `trigger<Evento>(expediente, original, eventContext)`, donde `original` es el expediente antes de copiar los datos y el `trigger*` decide el destino con `eventContext.updateState(...)`; añade el historial, llama al `onEnter<Estado>` del destino (en la clase de **su** fase) y guarda; muestra la vista del nuevo estado (`vistas.md` §2).
 
 Consecuencias:
@@ -161,7 +177,7 @@ Reglas:
 
 ### 1.8 Lo compartido entre tipos: `tramites/shared`
 
-`tramites/shared` guarda lo que usan varios tipos; no es un trámite ni un tipo: no tiene `TramiteInstance.xml` ni `TipoExpedienteInstance.xml`.
+`tramites/shared` guarda lo que usan varios tipos; no tiene `TramiteInstance.xml` ni `TipoExpedienteInstance.xml`.
 
 - En la raíz:
   - `system-template-views.xml`: paneles globales del subsistema (`subsysExpedientes-*`: cabecera, footer, notas, historial); los pone el preprocesador solo (`vistas.md` §3–§4).
@@ -170,7 +186,7 @@ Reglas:
   - un `common-template-views.xml` con paneles, incluidos con nombre punteado `<carpeta>.<panel>` (`vistas.md` §3);
   - un `domains.xml` con una **entidad base** de la que heredan los tipos (mismo `<module>` que `Expediente`, `modelo.md` §1);
   - el código Java/Kotlin común que trabaja con esos paneles y esa entidad (qué puede entrar: `tramites/shared/CLAUDE.md`).
-- Si los paneles de una subcarpeta usan campos de una entidad base, el tipo que los incluya **MUST** heredar de ella; `expedienteresoluble.*` solo con `extends="ExpedienteResoluble"`, `firma/` para cualquier tipo → `vistas.md` §3 y §3.2.
+- Incluir paneles que usan campos de una entidad base exige heredar de ella (`firma/` vale para cualquier tipo) → `vistas.md` §3 y §3.2.
 - Las subcarpetas actuales se ven listando `tramites/shared`.
 
 ---
@@ -205,7 +221,7 @@ Fichero mínimo real (todo lo demás se deriva, §1.1):
 - Tags opcionales antes de `<fases>`: `name`, `code` y `tramite` (sobrescriben los defaults de §1.1).
 - **MUST NOT** usar `ambitoCreador`/`ambitoResponsable`/`ambitoAuditor`: el XML los acepta pero no hacen nada.
 - **MUST NOT** usar un `<states>` suelto en la raíz: es el formato anterior a las fases y el build aborta.
-- JAXB ignora en silencio los tags y atributos desconocidos: un typo en un tag opcional no da error, aplica el default; revisa el XML.
+- JAXB ignora en silencio los tags y atributos desconocidos (un typo aplica el default): revisa el XML.
 
 Tag opcional `<acl>` (hermano de `<fases>`): perfiles que da **este** tipo en todos los centros, mismo formato que el `<acl>` de `TramiteInstance.xml` (`k-tramite` §3).
 
@@ -228,15 +244,16 @@ Tag opcional `<acl>` (hermano de `<fases>`): perfiles que da **este** tipo en to
 
 `<state>`:
 
-- `events` **MUST** escribirse siempre, aunque esté vacío (`events=""`): omitirlo equivale en silencio a vacío. Son los eventos que dispara el **usuario** con un botón.
-- `systemEvents` es opcional: los **eventos de sistema** del estado, los que dispara el propio servidor (p. ej. el aviso de que alguien ha firmado en su bandeja, `recetas/firma.md` §3).
+- `events` **MUST** escribirse siempre, aunque esté vacío (`events=""`): omitirlo equivale en silencio a vacío.
+  Son los eventos que dispara el **usuario** con un botón.
+- `systemEvents` es opcional: los **eventos de sistema**, los que dispara el propio servidor (p. ej. el aviso de firma, `recetas/firma-tarea-firma.md`).
   - Para todo lo demás son eventos normales: están en `States`, el test E1 exige su `trigger<Evento>` y el V1 su método del validador, que declara los campos que le pasa quien lo dispara (`rules { }` vacío si no le pasa ninguno).
   - Solo cambian los botones: el test Y2 **no** les exige botón y el Y1 se lo **prohíbe**; el X2 no exige el form del perfil a un estado que solo tiene eventos de sistema.
   - Un evento **MUST NOT** estar a la vez en `events` y en `systemEvents`: el build aborta.
-  - No se pueden disparar con una petición (`TramitadorController` los rechaza); solo los dispara código del servidor, que hace de controlador y manda los datos en el `requestData` → `phaseeventmanager.md` §5.1; esas claves se declaran `Required` en el validador → `validator.md` §1.
+  - Solo los dispara código del servidor, nunca una petición → `eventos-sistema.md`; las claves de su `requestData` → `validator.md` §1.
 - `profile` es opcional (estado sin dueño) y **MUST** ser una constante del enum `Profile` (`subsystem/expedientes/domains/Profile.xml`). Solo `CREADOR` y `TRAMITADOR` tienen significado especial (`perfiles.md`); los demás solo dan el turno en el estado y eligen vista.
   - El `profile` es el de quien dispara los `events` (los botones). Los `systemEvents` **no** aportan perfil.
-  - Un estado con `events=""` **MUST** llevar `profile=""`, tenga o no `systemEvents`: estados que solo esperan al servidor (`recetas/firma.md` §3.1) y terminales (`closed="true"`).
+  - Un estado con `events=""` **MUST** llevar `profile=""`, tenga o no `systemEvents`: estados que solo esperan al servidor (`recetas/firma-tarea-firma.md` §3.1) y terminales (`closed="true"`).
 - No existe el atributo `initial` (JAXB lo ignora): **MUST NOT** marcar ningún estado como inicial; lo fija el `InitialEventManagerImpl` → `phaseeventmanager.md` §2.1.
 - `closed="true"` marca los estados terminales: el expediente queda cerrado, no borrado.
 - El `name` solo tiene que ser único **dentro de su fase**; si se repite en otra fase, dale `title` distinto o en los listados se verán iguales.
@@ -262,54 +279,12 @@ El build genera de cada `TipoExpedienteInstance.xml` la clase `<paquete base>.St
 - Un **enum por fase**, con el nombre de la fase en UpperCamelCase: `States.Entrada.ENTRADA_DATOS`.
 - `States.ENTRADA` es otra cosa: el alias de la fase (tipo `Phase`), sin estados.
 - `States.INSTANCE.getState(codePhase, codeState)` resuelve el estado de un expediente (`phaseeventmanager.md` §5).
-- La máquina de estados vive **solo** ahí, no en BD: cambiar el XML se propaga solo y los métodos que faltan o sobran te los dicen los tests (§3.3).
+- La máquina de estados vive **solo** ahí, no en BD: cambiar el XML se propaga solo y los métodos que faltan o sobran te los dicen los tests (`tests.md`).
 - Los eventos son **strings**, no un enum: la unión de `events` y `systemEvents` de cada estado.
 
 ### 2.3 `estados.puml`
 
-Dibuja la máquina antes de escribir el XML. **MUST** existir en la raíz de la versión (test D1): es el único sitio donde se ve la máquina entera, porque el destino de cada evento está en el código. El build renderiza el `.png`.
-
-- Los estados de cada fase van **anidados en un estado compuesto** que representa la fase.
-- **MUST** declarar cada estado con el alias `<FASE>_<ESTADO>` y usar el alias en las transiciones: en PlantUML el identificador es global y dos estados con el mismo nombre en fases distintas se fundirían.
-- Inicial: `[*] --> <FASE>_<INICIAL>`, uno por cada estado en que pueda nacer el expediente, con guarda si depende de algo (`: [presentadoEnPapel=true]`).
-- Transición: `A --> B : EVENTO`, con guarda si es condicional (`RESOLVER[tipoResolucion=ACEPTAR]`). Los eventos de sistema se dibujan igual; di en una `note` que los dispara el servidor.
-- **MUST NOT** marcar los terminales con `--> [*]`: se anotan `<alias> : closed`. `[*]` como destino significa borrado (`DELETE`).
-- Los estados que nombra el diagrama **MUST** ser exactamente los del XML (tests D2/D3).
-
-```plantuml
-state ENTRADA {
-    state "PENDIENTE_DOCUMENTO_ESCANEADO" as ENTRADA_PENDIENTE_DOCUMENTO_ESCANEADO
-    state "ENTRADA_DATOS" as ENTRADA_ENTRADA_DATOS
-    state "PENDIENTE_PRESENTACION" as ENTRADA_PENDIENTE_PRESENTACION
-}
-state VERIFICACION {
-    state "PENDIENTE_VERIFICACION" as VERIFICACION_PENDIENTE_VERIFICACION
-}
-state RESOLUCION {
-    state "PENDIENTE_RESOLUCION" as RESOLUCION_PENDIENTE_RESOLUCION
-    state "ACEPTADO" as RESOLUCION_ACEPTADO
-}
-' Las dos fases comunes: este bloque es igual en todos los tipos
-[*] --> ENTRADA_ENTRADA_DATOS : [presentadoEnPapel=false]
-[*] --> ENTRADA_PENDIENTE_DOCUMENTO_ESCANEADO : [presentadoEnPapel=true]
-ENTRADA_PENDIENTE_DOCUMENTO_ESCANEADO -> [*] : DELETE
-ENTRADA_PENDIENTE_DOCUMENTO_ESCANEADO --> ENTRADA_ENTRADA_DATOS : CONTINUAR
-ENTRADA_ENTRADA_DATOS -> [*] : DELETE
-ENTRADA_ENTRADA_DATOS --> ENTRADA_PENDIENTE_DOCUMENTO_ESCANEADO : BACK[presentadoEnPapel=true]
-ENTRADA_ENTRADA_DATOS --> ENTRADA_PENDIENTE_PRESENTACION : GUARDAR_DATOS[presentadoEnPapel=false]
-ENTRADA_ENTRADA_DATOS --> VERIFICACION_PENDIENTE_VERIFICACION : GUARDAR_DATOS[presentadoEnPapel=true]
-ENTRADA_PENDIENTE_PRESENTACION --> ENTRADA_ENTRADA_DATOS : BACK
-ENTRADA_PENDIENTE_PRESENTACION --> VERIFICACION_PENDIENTE_VERIFICACION : PRESENTAR
-VERIFICACION_PENDIENTE_VERIFICACION --> RESOLUCION_PENDIENTE_RESOLUCION : VERIFICAR[resultadoVerificacion=CORRECTO]
-VERIFICACION_PENDIENTE_VERIFICACION --> ENTRADA_ENTRADA_DATOS : VERIFICAR[resultadoVerificacion=SUBSANAR, presentadoEnPapel=false]
-VERIFICACION_PENDIENTE_VERIFICACION --> ENTRADA_PENDIENTE_DOCUMENTO_ESCANEADO : VERIFICAR[resultadoVerificacion=SUBSANAR, presentadoEnPapel=true]
-' Lo propio del tipo
-RESOLUCION_PENDIENTE_RESOLUCION --> RESOLUCION_ACEPTADO : RESOLVER[tipoResolucion=ACEPTAR]
-RESOLUCION_ACEPTADO : closed
-```
-
-- ❌ INCORRECTO: `state ENTRADA_DATOS` y `[*] --> ENTRADA_DATOS` (sin alias: colisiona con el mismo estado de otra fase)
-- ❌ INCORRECTO: `RESOLUCION_ACEPTADO --> [*]` (un terminal no es un borrado; se anota `: closed`)
+→ `estados-puml.md` (cárgalo cuando escribas o modifiques el `estados.puml` de una versión).
 
 ---
 
@@ -321,53 +296,32 @@ RESOLUCION_ACEPTADO : closed
 ./gradlew -q CreateFilesTask -Ptipo=src/main/java/com/educaflow/tramites/<tramite>/<vN>
 ```
 
-- Crea lo que falte: en la raíz `domains.xml`, `views.xml` e `InitialEventManagerImpl.java`; en cada fase `PhaseEventManagerImpl.java`, `StateEventValidatorImpl.kt` y `views.xml`, con los métodos y forms requeridos vacíos. Imprime `CREADO <ruta>` por fichero.
+- Crea lo que falte: en la raíz `domains.xml`, `views.xml` e `InitialEventManagerImpl.java`; en cada fase `PhaseEventManagerImpl.java`, `StateEventValidatorImpl.kt` y `views.xml`, con los métodos y forms requeridos vacíos.
+  Imprime `CREADO <ruta>` por fichero.
 - Es idempotente: nunca pisa lo ya escrito. Para **añadir una fase** basta con relanzarla.
 - `-Pfase=<FASE>` acota a una fase (sin los ficheros de la raíz) y **MUST** ir junto con `-Ptipo`.
 - **CRITICAL**: compilar **no** genera los esqueletos; sin lanzarla, el build falla con `No se encontró el fichero en el directorio: …/<vN>/domains.xml`.
-- Los esqueletos generan dos forms idénticos por estado; tienes que rellenarlos tú (`vistas.md` §2).
+- Los forms de los esqueletos hay que rellenarlos → `vistas.md` §2.
 
 ### 3.2 Lo que hace fallar el build
 
 - `TipoExpedienteInstance.xml` mal formado o que incumple §2.1 (nombres, perfiles inexistentes, `<states>` antiguo…).
 - `domains.xml` sin `<entity name="<code>">` (`modelo.md` §1).
 - Vistas (`vistas.md` §10): un panel de `<include-panels>` que no existe, un form de estado en una carpeta que no es de una fase o con un estado de otra fase, sin form plantilla `exp-<Code>-Templates` (o con el `<Code>` de otro tipo), un `profile` que no usa ningún estado del tipo.
-- i18n: un texto nuevo que apertium no traduce de forma fiable (se arregla con `__!!` o escribiendo el valenciano a mano).
+- i18n: un texto nuevo que apertium no traduce de forma fiable (se arregla con `__!!` o escribiendo el valenciano a mano) → `k-i18n`.
 - Documentos de `documentospdf/` que no validan contra su XSD (`documentos.md`).
 
 ### 3.3 Lo que hace fallar los tests (`./gradlew test`, y por tanto `./run.sh`)
 
-Los tests de `src/test/java/com/educaflow/tiposexpedientes` comprueban, **fase a fase**, que lo escrito a mano concuerda con el `TipoExpedienteInstance.xml` y el `domains.xml`.
-El mensaje de fallo dice qué tipo, fase, estado o evento falla y trae el código del método o del form que falta, listo para pegar.
-
-| Regla | Qué exige |
-|---|---|
-| E0–E5 | Por fase: existe `PhaseEventManagerImpl`, con **exactamente un** `trigger<Evento>` por evento de la fase (de usuario o de sistema) y **un** `onEnter<Estado>` por estado de la fase; ninguno de más; ningún `triggerInitialEvent` (`phaseeventmanager.md` §7) |
-| I1–I2 | Por tipo: existe `InitialEventManagerImpl` en la raíz con su `triggerInitialEvent` |
-| V0–V2 | Por fase: existe `StateEventValidatorImpl`, con **un** `getForState<Estado>InEvent<Evento>` por cada pareja de la fase (eventos de sistema incluidos) salvo las de `DELETE`; ninguno de más (`validator.md` §5) |
-| M1 | El `InitialEventManagerImpl` y todos los `PhaseEventManagerImpl` usan como entidad la **primera** `<entity>` del `domains.xml` |
-| M2 | La entidad no declara campos que se llamen como los de `Persona` (`modelo.md` §2.1) |
-| S1–S4 | La clase `States` concuerda con el XML |
-| A1 | Ningún nombre de estado o evento genera un método que pise uno de la clase base |
-| R1 | Ninguna clase usa el `States` de **otro** tipo (típico al duplicar una versión: compila, pero falla en runtime) |
-| H1 | No queda un `PhaseEventManagerImpl`/`StateEventValidatorImpl` en una carpeta que ya no es de ninguna fase |
-| X1–X3 | Cada estado tiene su form genérico (X1) y, si tiene `profile` y **eventos de usuario**, el de su perfil (X2: los de `systemEvents` no cuentan); no hay dos forms con el mismo `(state, profile)` (X3) (`vistas.md` §2) |
-| Y1–Y4 | Cada botón del footer es un evento **de usuario** del estado (`events`) o uno común: un evento de `systemEvents` **MUST NOT** tener botón (Y1); cada evento de `events` tiene botón, y a los de `systemEvents` no se les exige (Y2); todos usan `subsysTramitador-event-action` (Y3); todos llevan `colSpan="3"` (Y4, `vistas.md` §4) |
-| W1–W3 | Los `<field>` de tipo enumerado editables (sin `readonly="true"` propio ni de un ancestro, y cuyo panel se incluye alguna vez sin `-`) de los forms llevan `widget="RadioSelect"` (W2) y todo `RadioSelect` de un enumerado va con `x-direction` `horizontal` hasta 4 valores y `vertical` con 5 o más (W3) (`vistas.md` §6.3) |
-| D1–D3 | Existe `estados.puml` y dibuja exactamente los estados del XML (§2.3) |
-| P1 | Toda expresión Groovy de `documentospdf/` compila contra la entidad (`documentos.md` §2.8) |
-
-- Solo cuentan los métodos **declarados en la propia clase** de la fase: **MUST NOT** heredarlos de una superclase común.
-- Al añadir, quitar o renombrar estados o eventos en el XML, ejecuta los tests y aplica lo que digan.
+→ `tests.md` (cárgalo cuando falle un test de `src/test/java/com/educaflow/tiposexpedientes` o haya que saber qué exige uno).
 
 ### 3.4 Lo que NO comprueba nada (falla en runtime)
 
-- Que el `triggerInitialEvent` fije el estado inicial: si no, el alta revienta al crear el primer expediente.
-- Que el `triggerInitialEvent` rellene los campos propios del tipo: el fallo aparece después, donde se usan.
-- Que el validador pida los datos del interesado cuando el trámite admite representación o papel: si no, el registro de entrada sale sin interesado (`modelo.md` §2.1).
-- Lo que en una expresión Groovy de un documento depende de los **datos** (una relación nula en mitad de una cadena): aborta el evento (`documentos.md` §2.8).
-- Que el nombre de campo de firma que usan el `trigger*` y la `<action-method>` de AutoFirma sea un `campoFirma` del documento que se firma: si no existe, firmar aborta el evento (`documentos.md` §2.10).
-- Que el tipo empiece por las dos fases comunes con sus estados y eventos (§1.2), y que declare los campos comunes con sus nombres exactos: un panel común sobre un campo que el tipo no declara pinta campos vacíos.
+- Que el `triggerInitialEvent` fije el estado inicial (`phaseeventmanager.md` §2.1) y rellene los campos propios del tipo (el fallo aparece donde se usan).
+- Que el validador pida los datos del interesado cuando el trámite admite representación o papel → `modelo.md` §2.1.
+- Lo que en una expresión Groovy depende de los **datos** → `documentos/test-p1.md`.
+- Que el nombre de campo de firma del `trigger*` y de la `<action-method>` de AutoFirma sea un `campoFirma` del documento → `documentos/campo-firma.md`.
+- Que el tipo empiece por las dos fases comunes (§1.2) y declare los campos comunes con sus nombres exactos: un panel común sobre un campo no declarado pinta vacío.
 - Que las claves del `requestData` de un evento de sistema sean campos de la entidad con reglas en su validador (§2.1): la que no lo es se ignora en silencio.
 - Que lo que pinta cada form tenga sentido: hay que navegar por todos los estados con los usuarios de cada perfil.
 
@@ -375,18 +329,7 @@ El mensaje de fallo dice qué tipo, fase, estado o evento falla y trae el códig
 
 ## 4. Checklist: crear un tipo de expediente nuevo
 
-1. **Trámite**: asegúrate de que existe `tramites/<tramite>/TramiteInstance.xml` (`k-tramite`); si es la primera versión, sin `<defaultTipoExpediente>` aún.
-2. **Carpeta**: crea `tramites/<tramite>/v1/` con `estados.puml` (§2.3) y `TipoExpedienteInstance.xml` (§2), los dos con las fases comunes `ENTRADA` y `VERIFICACION` tal cual (§1.2) y, detrás, las fases propias del tipo.
-3. **Fases comunes**: copia de un tipo existente las carpetas `entrada/` y `verificacion/` y sustituye el `<Code>` y el paquete (`recetas/versionado.md` §2.2.b). Después adapta lo que es del tipo (`recetas/presentacion.md`).
-4. **Esqueletos**: `./gradlew -q CreateFilesTask -Ptipo=src/main/java/com/educaflow/tramites/<tramite>/v1` (§3.1). No pisa las fases copiadas: genera la raíz y las fases propias.
-5. **Modelo**: añade los campos a `domains.xml`, sin los cinco comunes, que hereda de `ExpedienteResoluble` (§1.2) → `modelo.md`.
-6. **Documentos**: crea `documentospdf/` → `documentos.md` (y `documentotexto.md` si es en prosa). Con más de un documento, **MUST** extraer cada sección idéntica a un fragmento `_<contenido>.xml`.
-7. **Evento inicial y fases**: rellena el `triggerInitialEvent` y, en cada fase, sus `trigger<Evento>` y `onEnter<Estado>` → `phaseeventmanager.md`. Lo compartido, en `<Code>Util` (§1.7).
-8. **Validadores**: rellena las `rules { }` de cada pareja (estado, evento) → `validator.md`.
-9. **Vistas**: paneles en el form plantilla de la raíz (los de las fases comunes ya están en los `common-template-views.xml` de `tramites/shared`, `vistas.md` §3.2) y un `<form state=...>` por estado y perfil en el `views.xml` de su fase → `vistas.md`.
-10. **Permisos**: el perfil de cada estado (`CREADOR`, `TRAMITADOR`…) **MUST** estar asignado a alguien (`k-tramite` §6).
-11. **Activa** la versión en el `TramiteInstance.xml` (`<defaultTipoExpediente>v1</defaultTipoExpediente>`) y compila y arranca con `./run.sh`.
-12. **Prueba** navegando por **todos** los estados con usuarios de cada perfil (menú Expedientes → Trámites) (§3.4).
+→ `recetas/tipo-nuevo.md` (cárgalo cuando crees un tipo de expediente nuevo, no al modificar uno existente).
 
 Para **modificar** un tipo que ya existe, primero decide si el cambio es compatible con los expedientes abiertos o si hace falta una versión nueva (`recetas/versionado.md` §1).
 
@@ -402,5 +345,5 @@ Para **añadir una fase** a un tipo que ya existe: añade su `<fase>` al XML mov
 - `events` obligatorio aunque vacío; `systemEvents` sin botón; sin `initial` (§2.1).
 - Las `BusinessException` de un `trigger*` van al principio (§1.6).
 - Funciones propias en una única `<Code>Util` (§1.7).
-- Flujo: XML + `estados.puml` → copiar las fases comunes → `CreateFilesTask` → modelo, documentos, fases, validadores y vistas → tests → activar versión → probar todos los estados (§4).
+- Flujo: XML + `estados.puml` → copiar las fases comunes → `CreateFilesTask` → modelo, documentos, fases, validadores y vistas → tests → activar versión → probar todos los estados (`recetas/tipo-nuevo.md`).
 - **MUST NOT** crear `i18n_*.csv` a mano ni editar `States`, `estados.png` ni el `<extra-code-model>` (`modelo.md` §1).

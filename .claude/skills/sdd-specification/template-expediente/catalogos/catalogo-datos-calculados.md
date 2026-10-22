@@ -1,10 +1,8 @@
 # Catálogo de datos que rellena el sistema
 
-Catálogo de referencia para identificar los datos (`CC-`) que **nunca aporta el usuario** sino que los pone el sistema. Sirve para dos cosas: no olvidar ninguno, y —sobre todo— **sacarlos de la lista de datos que el usuario envía** en cada acción. Un dato que el sistema calcula pero que además figura en esa lista queda a merced de quien use el expediente: podría enviar el valor que quisiera.
-
+Catálogo para identificar los datos (`CC-`) que **nunca aporta el usuario** sino que pone el sistema: para no olvidar ninguno y, sobre todo, sacarlos de la lista de datos que el usuario envía en cada acción (→ `../README.md` §3.5).
 Recórrelo **dato a dato**, cruzando lo que aparece en las pantallas y en los documentos con lo que el usuario realmente teclea.
-
-Es una ayuda **no exhaustiva**: si el negocio necesita un dato calculado que no figura aquí, decláralo igualmente.
+No es exhaustivo → `../../prompts/barrido-completitud.md`.
 
 | Comprobación | De dónde se deduce | Ejemplo de hueco |
 |---|---|---|

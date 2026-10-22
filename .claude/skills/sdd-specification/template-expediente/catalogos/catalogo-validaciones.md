@@ -1,12 +1,12 @@
 # Catálogo de comprobaciones por pareja (estado, acción)
 
-Catálogo de referencia para identificar las **comprobaciones** (`VAL-`) que faltan en `estados.md`. En un expediente **toda** comprobación se ancla a una pareja (estado, acción): no existen invariantes que valgan para todo el ciclo de vida, porque el expediente vive en la base de datos desde que nace, con casi todos sus datos vacíos, y se van exigiendo a medida que avanza. Por eso este catálogo se recorre **acción a acción** y, dentro de cada una, **dato a dato**.
+Catálogo para identificar las **comprobaciones** (`VAL-`) que faltan en `estados.md`.
+Toda comprobación se ancla a una pareja (estado, acción), sin invariantes de todo el ciclo de vida: el expediente nace en la base de datos casi vacío y sus datos se exigen a medida que avanza.
+Recórrelo **acción a acción** y, dentro de cada una, **dato a dato**.
 
-Es una ayuda **no exhaustiva**: si el negocio necesita una comprobación que no figura aquí, decláralo igualmente.
-
-> **REQUIRED — empieza por la obligatoriedad.** Antes de bajar a los tipos concretos, recorre **uno a uno** los datos de la lista «Datos que el usuario envía al lanzarla» de cada acción y pregúntate: *«¿puede quedar vacío?»*. Es la comprobación más trivial y por eso la más olvidada. Solo después pasa al resto.
+> **REQUIRED — empieza por la obligatoriedad**: recorre **uno a uno** los datos de «Datos que el usuario envía al lanzarla» de cada acción preguntando *«¿puede quedar vacío?»*; solo después pasa al resto.
 >
-> Redacta el `mensaje` en lenguaje de negocio, diciendo **cómo debe ser** el dato, no cómo no debe ser, y sin jerga técnica.
+> El `mensaje` va en lenguaje de negocio, dice **cómo debe ser** el dato, no cómo no debe ser, y sin jerga técnica.
 
 ## Obligatoriedad
 

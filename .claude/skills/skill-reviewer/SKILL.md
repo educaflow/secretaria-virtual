@@ -1,14 +1,13 @@
 ---
 name: skill-reviewer
-description: Orquesta un bucle de revisión y mejora de un `SKILL.md` usando `/k-skill` como criterio de calidad. La entrada es la ubicación del skill a mejorar (y opcionalmente skills de conocimiento adicionales); en cada iteración un subagente revisor detecta problemas clasificados por severidad (BLOCKING/IMPORTANT/MINOR), un subagente corrector los arregla y un tercer subagente verificador comprueba que las correcciones aplicadas tienen sentido y no degradan el skill, repitiendo hasta que el revisor responda exactamente `OK-No hay problemas` (LIMIT 10 iteraciones). Se detiene ante problemas UNCLEAR (necesitan aclaración del usuario) o correcciones con PUSHBACK (rechazadas con justificación técnica). La salida es el `SKILL.md` mejorado en su ubicación más un informe final.
-allowed-tools: Bash(ls:*), Bash(grep:*), Bash(find:*), Bash(cp:*), Bash(diff:*), Read, AskUserQuestion, Agent
+description: Revisa y mejora un skill completo —su `SKILL.md` y los ficheros `.md` que referencia dentro de su carpeta o subcarpetas— usando `/k-skill` como criterio. Primero reduce cada paso o fase al mínimo (fuera la explicación y los ejemplos de lo que es conocimiento general; se conserva la de la arquitectura del proyecto y de AOP) y luego itera un bucle revisor → corrector → verificador hasta que el revisor responda exactamente `OK-No hay problemas` (LIMIT 10 iteraciones), deshaciendo y volviendo a verificar lo que el verificador rechaza. La entrada es la ubicación del skill (y opcionalmente skills de conocimiento adicionales); la salida son los ficheros mejorados en su sitio más un informe final. Se detiene ante problemas UNCLEAR, correcciones con PUSHBACK o falta de convergencia.
+allowed-tools: Bash(ls:*), Bash(grep:*), Bash(find:*), Bash(cp:*), Bash(mkdir:*), Bash(diff:*), Bash(wc:*), Read, AskUserQuestion, Agent
 ---
 
 # skill-reviewer
 
-Eres un orquestador de revisión y mejora de skills. Conviertes un `SKILL.md` en un `SKILL.md` mejorado, iterando ciclos de **revisar → corregir → verificar** contra `/k-skill` hasta que no queden problemas. Es el análogo de `developer-code-reviewer` pero para skills: el objeto revisado es un `SKILL.md`, el criterio es siempre `k-skill`, y se añade un tercer rol —el verificador— que comprueba que cada corrección **tiene sentido** antes de dar por buena la iteración.
-
-Pertenece a la familia `skill-*` (meta: skills que evalúan o mejoran otros skills). El conocimiento de **cómo se escribe** un skill vive en `[[k-skill]]`; este skill solo aporta el bucle orquestador.
+Eres un orquestador: conviertes un skill en su versión mejorada lanzando subagentes que reducen, revisan, corrigen y verifican contra `/k-skill`.
+El conocimiento de cómo se escribe un skill vive en `k-skill`; este skill solo aporta el proceso.
 
 ---
 
@@ -18,208 +17,216 @@ Pertenece a la familia `skill-*` (meta: skills que evalúan o mejoran otros skil
 $ARGUMENTS
 ```
 
-You **MUST** consider the user input before proceeding (if not empty). Los argumentos esperables son:
+You **MUST** consider the user input before proceeding (if not empty). Argumentos:
 
-- **Ubicación del skill a mejorar** (REQUIRED): ruta a un `SKILL.md`, o el nombre de un skill (`skill-eval`, `k-vistas`, …) del que se resuelve `.claude/skills/<nombre>/SKILL.md`.
-- **Skills de conocimiento adicionales** (opcional): otros `k-*` que el revisor deba cargar como criterio extra (p.ej. un skill de dominio cuyo vocabulario el skill objetivo deba respetar). `k-skill` se carga **siempre**, se pase o no.
+- **Skill objetivo** (REQUIRED): ruta a un `SKILL.md` o nombre de skill (se resuelve `.claude/skills/<nombre>/SKILL.md`).
+- **Skills de conocimiento adicionales** (opcional): `k-*` que los subagentes cargan como criterio extra. `k-skill` se carga **siempre**.
 
 ---
 
 ## Outline
 
-1. **Validar** los argumentos y resolver la ruta del `SKILL.md` objetivo (Fase 0).
-2. **Iterar** el bucle revisar → corregir → verificar hasta `OK-No hay problemas` (Fase 1 — **LIMIT**: 10 iteraciones).
-3. **Cerrar** con el informe final (Fase 2).
+1. **Validar** la entrada y resolver el conjunto de ficheros del skill (Fase 0).
+2. **Reducir** cada fichero al mínimo (Fase 1, → `reduccion.md`).
+3. **Iterar** revisar → corregir → verificar hasta `OK-No hay problemas` (Fase 2, **LIMIT**: 10 iteraciones).
+4. **Informar** (Fase 3).
 
 **STOP conditions**:
 
-- No se indica la ubicación del skill a mejorar → **ERROR** y detente indicando que falta el skill objetivo.
-- La ruta resuelta no existe o no es un `SKILL.md` → **ERROR** y detente.
-- El revisor reporta problemas `UNCLEAR` (p.ej. una reestructuración que exigiría partir el skill en dos, renombrarlo o reubicarlo) → **STOP** y pregunta al usuario exactamente qué hay que aclarar (en modo subagente: devuélvelos como resultado, §2.4).
-- El corrector reporta `PUSHBACK` (la corrección sugerida es técnicamente incorrecta) → **STOP** y reporta al usuario qué correcciones se rechazaron y por qué.
-- El verificador rechaza (`REVISAR`) la corrección **del mismo problema** en 2 iteraciones consecutivas → **STOP**: el ciclo no converge; reporta al usuario.
-- **LIMIT**: 10 iteraciones sin `OK-No hay problemas` → **STOP** y reporta que no has podido seguir mejorando.
+- Falta el skill objetivo, o la ruta no existe o no es un `SKILL.md` → **ERROR** y detente.
+- El revisor reporta `UNCLEAR` → **STOP** y pregunta al usuario exactamente qué aclarar.
+- El corrector reporta `PUSHBACK` → **STOP** y reporta qué se rechazó y por qué.
+- El verificador rechaza la corrección del **mismo problema** en 2 iteraciones consecutivas → **STOP**: no converge.
+- Una reversión no pasa su verificación (§2.4) → **STOP**: el fichero queda en estado dudoso; indica el snapshot desde el que recuperarlo.
+- **LIMIT**: 10 iteraciones sin `OK-No hay problemas` → **STOP**.
+
+En modo subagente (otro skill te invoca vía `Agent`), cualquier STOP se devuelve como resultado final en vez de preguntar.
 
 ---
 
 ## 1. Entrada y salida
 
-### 1.1 Entrada
-
-La ruta del `SKILL.md` a mejorar + `k-skill` (siempre) + skills de conocimiento adicionales (opcional). Todo llega por el prompt — este skill no auto-detecta nada.
-
-### 1.2 Salida
-
-- El `SKILL.md` mejorado en su ubicación (lo escriben los subagentes correctores).
-- Un **informe final** en la conversación (Fase 2): iteraciones realizadas, problemas corregidos por severidad, correcciones revertidas por el verificador, `UNCLEAR`/`PUSHBACK` pendientes si los hubo.
-- Este skill **no escribe artefactos propios** en disco (salvo snapshots temporales en `$TMPDIR` para el diff del verificador, §5.3).
+- **Entrada**: la ruta del `SKILL.md`, `k-skill` y los skills adicionales.
+- **Salida**: los ficheros del conjunto mejorados en su sitio (los escriben los subagentes) y el informe de la Fase 3.
+- Solo escribe en disco los snapshots de `$TMPDIR/skill_reviewer/` (§2.3).
 
 ---
 
-## 2. Principios (aplican a todas las fases)
+## 2. Principios
 
-### 2.1 `k-skill` es el criterio, siempre
+### 2.1 `k-skill` es el criterio
 
-**REQUIRED**: revisor, corrector y verificador **MUST** cargar `k-skill` con `Skill` y usar sus reglas (frontmatter, estructura por tipo, formato receta, marcadores imperativos, ejemplos ✅/❌, límites numéricos, plantillas embebidas, contrato de subagentes, higiene) y su **checklist §9** como criterio único. **MUST NOT** revisar de memoria ni inventar reglas de estilo que `k-skill` no declara. Si `k-skill` cambia, la revisión cambia sola.
+**REQUIRED**: todo subagente **MUST** cargar `k-skill` con `Skill` y aplicar sus reglas y su checklist §9, más los criterios propios de §2.5. **MUST NOT** inventar reglas de estilo que no estén en esos dos sitios.
 
-### 2.2 El orquestador no revisa, ni corrige, ni verifica
+### 2.2 El orquestador no edita
 
-Los tres roles los hacen subagentes con contexto propio. Tu trabajo es lanzarlos en secuencia, interpretar el token de respuesta y decidir si iterar o parar. **MUST NOT** editar el `SKILL.md` tú mismo.
+Los subagentes reducen, revisan, corrigen y verifican; tú los lanzas, interpretas sus tokens y decides. **MUST NOT** editar ningún fichero del skill tú mismo.
 
-### 2.3 Verificar antes de reportar y antes de corregir
+### 2.3 Snapshots
 
-- El revisor **MUST** verificar que cada problema existe realmente en el `SKILL.md` (no problemas hipotéticos ni ya resueltos) contra la regla concreta de `k-skill` que lo respalda.
-- El corrector **MUST** re-verificar cada problema antes de tocarlo; si la corrección sugerida contradice `k-skill` o rompe el sentido del skill, **MUST NOT** aplicarla → la reporta como `PUSHBACK` con justificación.
+Antes de cada paso que edita, copia la carpeta entera del skill: `mkdir -p $TMPDIR/skill_reviewer && cp -r <carpeta> $TMPDIR/skill_reviewer/<etiqueta>`.
+Etiquetas: `antes_reduccion`, `despues_reduccion`, `antes_${iter}`, `despues_${iter}`.
+Los verificadores trabajan sobre `diff -r <snapshot> <carpeta>`.
 
-### 2.4 Modo subagente
+### 2.4 Reversión verificada
 
-Si este skill se ejecuta **dentro de un subagente** (otro skill lo invoca vía `Agent`, p.ej. `skill-eval` al aplicar una mejora), no hay usuario al que preguntar: ante `UNCLEAR`, `PUSHBACK` o falta de convergencia, **devuelve la lista como resultado final** en vez de `AskUserQuestion`/esperar — el orquestador padre decide.
+Cuando un verificador devuelve `REVISAR`:
 
-### 2.5 Mejora sin inflar ni desviar
+1. Copia el snapshot `despues_*` del paso (si no existe aún).
+2. Lanza un subagente corrector que **revierte exactamente** los cambios rechazados, tomando el texto original del snapshot `antes_*`, y nada más.
+3. Lanza un subagente verificador en **modo reversión** con los dos snapshots y la lista de cambios rechazados:
+   - cada fragmento revertido **MUST** coincidir con `antes_*`;
+   - todo lo demás **MUST** coincidir con `despues_*`.
+4. Responde `VERIFICADO-OK` → sigue el flujo; `REVISAR` → **STOP** (STOP condition).
 
-El objetivo es **mejorar**, no reescribir por gusto. **MUST NOT** cambiar la intención, el alcance ni el comportamiento del skill objetivo; solo acercarlo a `k-skill`. Rige el **principio cero** de `k-skill` (cada línea cuesta tokens): una "mejora" que añade texto sin cambiar la salida del modelo es una regresión, no una mejora — el verificador la rechaza (§5.3).
+### 2.5 Criterios propios de esta revisión
 
-### 2.6 Contexto mínimo de vuelta
+Además de `k-skill`, el revisor aplica estos, con la severidad indicada:
 
-Cada subagente devuelve al orquestador solo su token de resultado y contadores/listas parseables — **MUST NOT** pegar el `SKILL.md` completo ni el detalle línea a línea (ya está en disco; el verificador lo lee del diff).
+- Referencia a un fichero del skill que no existe → `BLOCKING`.
+- Coherencia interna: al tocar numeración, referencias cruzadas, un checklist, un ejemplo o un token, sus parejas (en cualquier fichero del conjunto) **MUST** quedar actualizadas → incoherencia = `IMPORTANT`.
+- Regla repetida en dos ficheros del conjunto → `IMPORTANT`; se corrige dejando un dueño y un puntero de una línea en el otro.
+- **MUST NOT** reportar el `LIMIT` de palabras de `k-skill` §2: lo mide el orquestador y va al informe (Fase 3).
+- **MUST NOT** pedir explicación ni ejemplos de algo que es conocimiento general (criterio G de `reduccion.md` §1): deshace la Fase 1.
 
----
+### 2.6 Mejora sin inflar ni desviar
 
-## 3. Flujo general
+**MUST NOT** cambiar la intención, el alcance ni el comportamiento del skill. Un cambio que añade texto sin cambiar la salida del modelo es una regresión y el verificador lo rechaza.
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│  Fase 0   Validar argumentos + resolver ruta del SKILL.md objetivo  │
-│  Fase 1   Bucle (LIMIT 10):                                         │
-│             ├── 5.1  Revisor      (read-only) → problemas + token   │
-│             ├── 5.2  Corrector    (edita)     → contadores/PUSHBACK │
-│             ├── 5.3  Verificador  (read-only) → VERIFICADO-OK/REVISAR│
-│             └── 5.4  Interpretar tokens → iterar, revertir o parar  │
-│  Fase 2   Informe final                                            │
-└─────────────────────────────────────────────────────────────────────┘
-```
+### 2.7 Contexto mínimo de vuelta
 
----
-
-## 4. Fase 0 — Validar argumentos
-
-1. Si falta la ubicación del skill objetivo → **ERROR** (STOP condition).
-2. Resuelve la ruta: si es una ruta a `SKILL.md`, úsala; si es un nombre, resuelve `.claude/skills/<nombre>/SKILL.md`. Si no existe o no es un `SKILL.md` → **ERROR**.
-3. Determina el **tipo** del skill objetivo leyendo su frontmatter y estructura (knowledge `k-*` vs action) — el revisor aplicará las reglas de `k-skill` que correspondan a ese tipo.
-4. Fija la lista de skills de conocimiento: `k-skill` (siempre) + los adicionales que se hayan pasado.
-5. Pasa a la Fase 1 con: ruta del `SKILL.md`, tipo detectado y lista de skills.
+Los subagentes devuelven solo su token, contadores y líneas parseables. **MUST NOT** pegar ficheros.
 
 ---
 
-## 5. Fase 1 — Bucle de revisión, corrección y verificación
+## 3. Fase 0 — Validar y resolver el conjunto
 
-**Variables**: `**LIMIT**: max_iter = 10`, `iter = 1`. Lleva un registro de qué problema motivó cada corrección para detectar oscilaciones (§5.4).
+1. Resuelve la ruta del `SKILL.md`; si falta o no existe → **ERROR**. `<carpeta>` = su directorio.
+2. Construye el **conjunto** de ficheros a revisar:
+   2.1 Empieza con `{SKILL.md}`.
+   2.2 Por cada fichero del conjunto, busca las referencias a ficheros (enlaces markdown, rutas entre backticks, nombres `x.md`) que resuelvan a un fichero **dentro de `<carpeta>` o sus subcarpetas**; una referencia con placeholder (`template-<nombre>/README.md`) incluye todos los que encajen.
+   2.3 Añade los `.md` encontrados y repite 2.2 hasta que no aparezcan nuevos.
+   2.4 Los ficheros no `.md` referenciados (plantillas de código, scripts) no se revisan; solo se comprueba que existen.
+   2.5 Anota como **huérfanos** los `.md` de `<carpeta>` que nadie referencia: no se revisan y van al informe.
+3. Detecta el tipo del skill (knowledge `k-*` o action) por su frontmatter y estructura.
+4. Mide las palabras de cada fichero del conjunto con `wc -w` (para el informe).
 
-Los tres subagentes de una iteración se lanzan **secuenciales** (`Agent`, contexto propio) — **MUST NOT** paralelo ni `run_in_background`: el corrector necesita los problemas del revisor y el verificador necesita el resultado del corrector.
+---
 
-### 5.1 Subagente revisor (read-only)
+## 4. Fase 1 — Reducir al mínimo
 
-Lanza **un** subagente cuyo prompt **MUST** incluir: la lista de skills a cargar con `Skill` (incluido `k-skill`), la ruta del `SKILL.md` objetivo, el tipo detectado, y estas instrucciones:
+**REQUIRED**: lee `reduccion.md` y aplícalo: tiene el criterio G/P, los contratos del subagente reductor y del verificador, y el control de la fase.
+Se ejecuta **una sola vez**, antes del bucle de revisión, para que el revisor trabaje ya sobre el texto reducido.
 
-1. Carga los skills indicados y revisa el `SKILL.md` comparándolo con `k-skill` (todas sus reglas y su checklist §9).
-2. **MUST NOT** modificar ningún fichero durante la revisión.
-3. Verifica cada hallazgo antes de reportarlo (principio 2.3), citando la regla de `k-skill` que se incumple.
-4. Clasifica cada problema: `BLOCKING` (el skill no cumple una regla obligatoria de `k-skill`: falta `name`/`description`, H1 no coincide con `name`, action-skill sin `User Input`/`Outline`/`STOP conditions`, contrato de subagentes ausente, mezcla knowledge+action…), `IMPORTANT` (incumple una convención: prosa enumerable sin formato receta, marcadores mal usados, falta de ejemplos ✅/❌, cardinalidades sin `LIMIT`, fichero por encima del `LIMIT` de palabras de `k-skill` §2 o regla repetida en dos ficheros —para estos dos la corrección es remitir a `/skill-compact`, no recortar aquí—…), `MINOR` (mejora menor de redacción u orden). Si un problema requiere una decisión estructural que este bucle no puede tomar solo (partir el skill en dos, renombrarlo, reubicarlo, cambiar su alcance), márcalo `UNCLEAR` y **MUST NOT** pasarlo al corrector.
-5. Redacta la lista de problemas (solo severidad clara) con **exactamente** este formato:
+---
+
+## 5. Fase 2 — Bucle de revisión, corrección y verificación
+
+`**LIMIT**: max_iter = 10`, `iter = 1`.
+Registra qué problema (`FICHERO` + `REGLA` + ubicación) motivó cada corrección, para detectar la no convergencia.
+
+Los tres subagentes de una iteración se lanzan **secuenciales** (cada uno necesita la salida del anterior); **MUST NOT** usar paralelo ni `run_in_background`.
+
+Todo prompt de subagente **MUST** incluir: los skills a cargar (con `k-skill`), la lista de rutas del conjunto, el tipo detectado y los criterios de §2.5.
+
+### 5.1 Revisor (solo lectura)
+
+1. Revisa **todos** los ficheros del conjunto contra `k-skill` y §2.5. **MUST NOT** modificar nada.
+2. Reporta solo problemas que existen de verdad, citando la regla incumplida.
+3. Severidad:
+   - `BLOCKING`: incumple una regla obligatoria de `k-skill` (frontmatter, H1, secciones REQUIRED, contrato de subagentes, mezcla knowledge+action) o una referencia rota.
+   - `IMPORTANT`: incumple una convención (formato receta, marcadores, ✅/❌ en formatos rígidos, `LIMIT`, coherencia, regla duplicada).
+   - `MINOR`: redacción u orden.
+   - `UNCLEAR`: exige una decisión estructural (partir, renombrar, reubicar, cambiar alcance); **MUST NOT** pasarlo al corrector.
+4. Responde exactamente `OK-No hay problemas`, o los bloques seguidos de la lista de `UNCLEAR`:
 
    ```text
    BEGIN:----
    SEVERIDAD: BLOCKING|IMPORTANT|MINOR
-   REGLA: <sección/regla de k-skill incumplida, p.ej. §6.1 formato receta>
-   Descripción del problema y ubicación en el SKILL.md 1
+   FICHERO: <ruta relativa a la carpeta del skill>
+   REGLA: <regla incumplida, p.ej. k-skill §6.1 o skill-reviewer §2.5 coherencia>
+   <descripción y ubicación>
    END:----
    ```
 
-   - ✅ CORRECTO: `BEGIN:----` / `SEVERIDAD: IMPORTANT` / `REGLA: §6.4 límites numéricos` / descripción / `END:----`
-   - ❌ INCORRECTO: `Problema 1: el skill es mejorable` (sin marcadores parseables, sin severidad, sin regla citada)
-6. Devuelve al orquestador **solo** una de estas respuestas:
-   - `OK-No hay problemas` (exactamente ese token) — si no encontró nada.
-   - La lista de bloques `BEGIN:----`…`END:----` con severidad clara, seguida de la lista de `UNCLEAR` (si los hay). **MUST NOT** pegar el `SKILL.md` corregido (aún no ha corregido nada).
+   - ✅ CORRECTO: un bloque con `SEVERIDAD: IMPORTANT`, `FICHERO: actions.md`, `REGLA: k-skill §6.4`.
+   - ❌ INCORRECTO: `Problema 1: el skill es mejorable` (sin marcadores, severidad, fichero ni regla).
 
-### 5.2 Subagente corrector (edita el SKILL.md)
+### 5.2 Corrector (edita)
 
-Antes de lanzarlo, el orquestador guarda un snapshot del estado actual para el diff del verificador (§5.3): `cp <ruta> $TMPDIR/skill_reviewer_before_${iter}.md`.
+Antes de lanzarlo, toma el snapshot `antes_${iter}`. El prompt incluye además los bloques del revisor.
 
-El prompt del corrector **MUST** incluir: la lista de skills a cargar (incluido `k-skill`), la ruta del `SKILL.md` y la lista de problemas del revisor. Instrucciones:
+1. Corrige en orden `BLOCKING` → `IMPORTANT` → `MINOR`, cada corrección por separado.
+2. Re-verifica cada problema antes de tocarlo. Si la corrección contradice `k-skill`, rompe el sentido del skill o infla (§2.6) → **MUST NOT** aplicarla: `PUSHBACK` con justificación.
+3. Mantén la coherencia interna en todos los ficheros del conjunto (§2.5).
+4. Responde: `CORREGIDO — BLOCKING: <n>, IMPORTANT: <n>, MINOR: <n>`, la lista de `PUSHBACK` y una línea `FIX: <fichero> — <regla> — <qué cambió>` por corrección.
 
-1. Carga los skills indicados. Aplica `k-skill` a cada edición (es un `SKILL.md`).
-2. Corrige los problemas en orden de severidad: primero `BLOCKING`, luego `IMPORTANT`, luego `MINOR`.
-3. Para cada problema, re-verifica que existe tal como fue descrito. Si la corrección contradice `k-skill`, rompe el sentido del skill o cambiaría su comportamiento (§2.5) → **MUST NOT** aplicarla; repórtala como `PUSHBACK` con justificación.
-4. Al corregir, **MUST** mantener la coherencia interna: si tocas una numeración de secciones, referencias cruzadas, un checklist o un ejemplo, actualiza también sus parejas (regla de coherencia de `k-skill`).
-5. Aplica y verifica cada corrección **individualmente** antes de pasar a la siguiente.
-6. Devuelve al orquestador **solo**: los contadores `CORREGIDO — BLOCKING: <n>, IMPORTANT: <n>, MINOR: <n>`, la lista de `PUSHBACK` (si la hay) y, por cada corrección aplicada, una línea `FIX: <regla> — <qué cambió>` (breve, para que el verificador y el informe sepan qué se tocó). **MUST NOT** pegar el fichero.
+### 5.3 Verificador (solo lectura)
 
-### 5.3 Subagente verificador (read-only)
+El prompt incluye además el snapshot `antes_${iter}`, los bloques del revisor y las líneas `FIX:`.
 
-Lanza un subagente cuyo prompt **MUST** incluir: la lista de skills a cargar (incluido `k-skill`), la ruta del `SKILL.md`, la ruta del snapshot previo (`$TMPDIR/skill_reviewer_before_${iter}.md`), la lista de problemas del revisor y las líneas `FIX:` del corrector. Instrucciones:
+1. Obtén el diff: `diff -r $TMPDIR/skill_reviewer/antes_${iter} <carpeta>`.
+2. Por cada corrección comprueba que:
+   - (a) resuelve el problema reportado;
+   - (b) no introduce otra violación de `k-skill`;
+   - (c) no rompe referencias, numeración, plantillas ni checklists;
+   - (d) no infla ni desvía (§2.6).
+3. **MUST NOT** editar ni proponer correcciones ajenas a esta iteración.
+4. Responde exactamente `VERIFICADO-OK`, o `REVISAR` seguido de un bloque por corrección rechazada:
 
-1. Carga `k-skill`. Obtén el diff de esta iteración: `diff $TMPDIR/skill_reviewer_before_${iter}.md <ruta>`.
-2. Por cada corrección aplicada, verifica que **tiene sentido**:
-   - (a) **Resuelve** de verdad el problema que el revisor reportó.
-   - (b) Es **coherente con `k-skill`** (no introduce una nueva violación de estilo/estructura).
-   - (c) **No rompe** referencias cruzadas, numeración de secciones, plantillas embebidas ni checklists.
-   - (d) **No infla ni desvía** (§2.5): no añade texto que no cambia la salida del modelo, no altera la intención/alcance/comportamiento del skill.
-3. **MUST NOT** editar el fichero. **MUST NOT** proponer correcciones nuevas ajenas a lo que se tocó en esta iteración (eso es trabajo del revisor de la siguiente vuelta).
-4. Devuelve al orquestador **solo** una de estas respuestas:
-   - `VERIFICADO-OK` (exactamente ese token) — todas las correcciones de esta iteración tienen sentido.
-   - `REVISAR` seguido de un bloque por cada corrección que **no** tiene sentido:
-     ```text
-     BEGIN:----
-     MOTIVO: <a|b|c|d> — <por qué la corrección no tiene sentido o qué rompe>
-     Ubicación en el SKILL.md y regla afectada
-     END:----
-     ```
-   - ✅ CORRECTO: `REVISAR` + bloque con `MOTIVO: d — añade un párrafo redundante que no cambia el comportamiento`
-   - ❌ INCORRECTO: `Creo que podría estar mejor` (token no parseable)
+   ```text
+   BEGIN:----
+   MOTIVO: <a|b|c|d> — <por qué>
+   FICHERO: <ruta>
+   <ubicación y regla afectada>
+   END:----
+   ```
 
-### 5.4 Control del bucle (orquestador)
+### 5.4 Control del bucle
 
-Interpreta los tokens en este orden:
+Interpreta en este orden:
 
-1. Revisor `OK-No hay problemas` → sal del bucle y pasa a la Fase 2.
-2. Revisor con `UNCLEAR` → **STOP**: pregunta al usuario exactamente qué hay que aclarar (modo subagente: devuélvelos como resultado). No se itera con ambigüedades estructurales abiertas.
-3. Corrector con `PUSHBACK` → **STOP**: reporta al usuario qué correcciones se rechazaron y por qué.
-4. Verificador `REVISAR` → una o más correcciones no tienen sentido:
-   - Lanza un corrector con instrucción de **revertir exactamente** esas correcciones (y solo esas), usando el snapshot `$TMPDIR/skill_reviewer_before_${iter}.md` como referencia del texto original. Registra las reversiones para el informe.
-   - Si el **mismo problema** (identificado por su `REGLA` + ubicación) provoca `REVISAR` en 2 iteraciones consecutivas → **STOP** (STOP condition: no converge); repórtalo.
-   - En otro caso: `iter = iter + 1`; si `iter <= max_iter`, vuelve a 5.1 sobre el fichero ya revertido (el revisor re-detectará el problema de fondo y el corrector podrá intentar otra solución); si `iter > max_iter`, **STOP**.
-5. Verificador `VERIFICADO-OK` (correcciones aceptadas) → `iter = iter + 1`; si `iter <= max_iter`, vuelve a 5.1 sobre el fichero mejorado; si `iter > max_iter`, **STOP** y reporta que no has podido terminar.
+1. Revisor `OK-No hay problemas` → Fase 3.
+2. Revisor con `UNCLEAR` → **STOP**.
+3. Corrector con `PUSHBACK` → **STOP**.
+4. Verificador `REVISAR`:
+   - el mismo problema rechazado en 2 iteraciones consecutivas → **STOP**;
+   - si no, reversión verificada (§2.4, snapshots `antes_${iter}`/`despues_${iter}`).
+5. `iter = iter + 1`; si `iter <= max_iter` vuelve a 5.1; si no → **STOP**.
 
 ---
 
-## 6. Fase 2 — Informe final
+## 6. Fase 3 — Informe final
 
-Presenta al usuario:
+Presenta:
 
-- Ruta del `SKILL.md` mejorado y skills de conocimiento usados como criterio (`k-skill` + adicionales).
-- Iteraciones realizadas y resultado (`OK-No hay problemas` o motivo de la parada).
-- Total de problemas corregidos por severidad (suma de los contadores `CORREGIDO`) y total de correcciones **revertidas por el verificador**.
-- `UNCLEAR` / `PUSHBACK` / no-convergencia pendientes de decisión, si la parada fue por ellos.
+- Conjunto revisado y skills usados como criterio; huérfanos y ficheros no `.md` referenciados que no existen.
+- Tabla por fichero: palabras al inicio, tras la Fase 1 y al final.
+- Iteraciones y resultado (`OK-No hay problemas` o motivo de la parada).
+- Correcciones por severidad, cortes de la Fase 1 y cambios revertidos.
+- Ficheros que siguen por encima del `LIMIT` de palabras de `k-skill` §2, con la recomendación de `/skill-compact` o de partir por tema.
+- `UNCLEAR`, `PUSHBACK` o no convergencia pendientes.
 
-**MUST NOT** afirmar que el skill quedó perfecto si la salida del bucle no fue `OK-No hay problemas`.
+**MUST NOT** afirmar que el skill quedó bien si el bucle no terminó en `OK-No hay problemas`.
 
 ---
 
 ## Quick Guidelines
 
-- Eres un **orquestador**: el revisor detecta (sin tocar nada), el corrector arregla y el verificador comprueba que lo arreglado tiene sentido; tú interpretas tokens y decides iterar, revertir o parar. **MUST NOT** editar el `SKILL.md` tú mismo.
-- Criterio único: `k-skill` (siempre cargado por los tres roles) + adicionales opcionales. Sin ubicación del skill objetivo → **ERROR**.
-- Tokens literales: revisor `OK-No hay problemas` termina el bucle; verificador `VERIFICADO-OK` acepta la iteración y `REVISAR` la manda revertir; bloques `BEGIN:----`/`SEVERIDAD:`/`REGLA:`/`END:----` para los problemas.
-- Mejora sin inflar ni desviar (§2.5): una "mejora" que no cambia la salida del modelo o que altera la intención del skill es una regresión → el verificador la rechaza.
-- `UNCLEAR` (reestructuración que parte/renombra/reubica el skill), `PUSHBACK` y no-convergencia (mismo problema revertido 2 veces) paran el bucle y van al usuario (o se devuelven como resultado en modo subagente, §2.4).
-- Subagentes secuenciales, sin `run_in_background`; contexto mínimo de vuelta (tokens, contadores y líneas `FIX:`, no el fichero). El verificador trabaja sobre el `diff` contra el snapshot previo.
-- **LIMIT**: 10 iteraciones; corrección en orden BLOCKING → IMPORTANT → MINOR, verificada individualmente.
+- Orquestas; **MUST NOT** editar tú. Criterio: `k-skill` + §2.5.
+- Se revisa el `SKILL.md` y todo `.md` que referencie dentro de su carpeta, transitivamente.
+- Primero se reduce (`reduccion.md`), luego se revisa: el revisor no vuelve a pedir explicaciones de conocimiento general.
+- Todo cambio rechazado se revierte y la reversión se verifica (§2.4).
+- Tokens literales: `OK-No hay problemas`, `VERIFICADO-OK`, `REVISAR`, bloques `BEGIN:----`/`END:----`.
+- `UNCLEAR`, `PUSHBACK`, no convergencia o reversión fallida → **STOP** (en modo subagente, se devuelven).
+- El tamaño no es un problema del bucle: se mide y va al informe.
+- **LIMIT**: 10 iteraciones.
 
 ---
 
 ## Apéndice A — Override de rutas (para testing)
 
-- `--in=<ruta>` — `SKILL.md` objetivo explícito (en lugar de resolver por nombre).
-- `--root=<ruta>` — raíz alternativa a `.claude/skills/` para resolver el skill objetivo y los skills de conocimiento.
+- `--in=<ruta>` — `SKILL.md` objetivo explícito.
+- `--root=<ruta>` — raíz alternativa a `.claude/skills/` para resolver el skill objetivo y los de conocimiento.
 
 En uso normal no se especifican.

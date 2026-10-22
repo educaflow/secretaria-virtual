@@ -1,7 +1,6 @@
 # Reglas de verificación del diseño de un sistema
 
-Define **qué cuenta como fallo en un diseño**: la validación XML mecánica (§1) y las comprobaciones de cobertura, coherencia y seguridad (§2); las de vistas, incluida la **auditoría de layout**, viven en `vistas.md` §3 (invocado desde §2.f).
-Lo aplica el **verificador** sobre `design/`; el **corrector** lo usa para saber qué arreglar.
+Define **qué cuenta como fallo en un diseño**: la validación XML mecánica (§1) y las comprobaciones de cobertura, coherencia y seguridad (§2); las de vistas, incluida la **auditoría de layout**, viven en `vistas-verificacion.md` (invocado desde §2.f).
 
 **Contrato de salida del verificador:** cualquier fallo se reporta claro (qué falla, en qué fichero, por qué); sin nada que corregir, responde **exactamente** `OK-CORRECTO`.
 
@@ -9,8 +8,8 @@ Lo aplica el **verificador** sobre `design/`; el **corrector** lo usa para saber
 
 ## 1. Validación mecánica de los artefactos XML (xmllint)
 
-- Cada XML del diseño **MUST** validar contra su XSD; uno que no valida es **fallo bloqueante**.
-- La ejecuta **el verificador** corriendo con `Bash` el script `validate.sh` de esta plantilla (fuente de verdad, junto a este fichero): **MUST** ejecutarlo; **MUST NOT** sustituirlo por una inspección manual.
+- Cada XML del diseño **MUST** validar contra su XSD.
+- El verificador **MUST** ejecutar con `Bash` el script `validate.sh` de esta plantilla (fuente de verdad, junto a este fichero); **MUST NOT** sustituirlo por una inspección manual.
   - **Dominios** (`design/domains/*.xml`) → `../axelor-open-platform/axelor-core/src/main/resources/domain-models.xsd`
   - **Vistas y menús** (`design/views/*.xml`, `design/menus.xml`) → `../axelor-open-platform/axelor-core/src/main/resources/object-views.xsd`
 
@@ -21,7 +20,7 @@ bash {ruta-de-esta-plantilla}/validate.sh .sdd/drafts/{iniciativa}/design
 # y como última línea "VALIDACION-XML: OK" (código 0) o "VALIDACION-XML: FAIL" (código ≠0).
 ```
 
-- Cada línea `FAIL: <fichero>` (o código de salida `≠0`) es **fallo bloqueante** que el verificador **MUST** reportar con el error de `xmllint` y el fichero afectado.
+- Cada `FAIL: <fichero>` (o código `≠0`) es **fallo bloqueante**: **MUST** reportarse con el error de `xmllint` y el fichero.
 
 ---
 
@@ -33,7 +32,7 @@ Cada punto incumplido es un **fallo** a reportar con su ubicación; las referenc
   `design.md` con frontmatter `type: design` (más `template:` copiada de la spec) y las secciones canónicas (cabecera + metadatos, `## Ficheros a crear o modificar`, `## Pasos` en el orden obligatorio, la matriz de trazabilidad — `design-contract.md` §7, §8, §10).
   Un `domains/<Entidad>.xml` por entidad del spec; un `views/<Fichero>.xml` por `<action-view>`; `menus.xml`.
   Cada `rules/R-*.md` referenciado desde `design.md` y viceversa.
-- **b) XML válido** (§1). **MUST** ejecutar `validate.sh`; cualquier `FAIL: <fichero>` o código `≠0` es fallo bloqueante.
+- **b) XML válido** → §1.
 - **c) Cobertura spec → V/R/U → ubicación** (`design-contract.md` §2, §4). Cada `RES-`/`VAL-`/`RN-`/`RUI-`/`CC-` del spec aparece como `Origen spec` de al menos una V/R/U en la matriz (o, para `CC-` de lectura, en un campo del modelo), **o** está en "Reglas del spec descartadas" con justificación; cada ubicación de la matriz existe en un fichero real del diseño.
   Reportar: reglas sin cubrir y entradas con referencia rota.
 - **d) Frontera de confianza — AllowProperties y campos `servidor`** (`design-contract.md` §3, §8.2, §8.3 + `[[k-secure-coding]]` §3). Con acciones invocadas desde `@CallMethod`, la sección **MUST** existir; columnas `Origen` coherentes con las líneas `Input AllowProperties` y los `CC-` del spec; cualquier incumplimiento de `[[k-secure-coding]]` §3 es vulnerabilidad de mass-assignment.
@@ -43,7 +42,7 @@ Cada punto incumplido es un **fallo** a reportar con su ubicación; las referenc
   ```
   Cualquier coincidencia sobre un campo `servidor` es fallo (corrección: eliminar el `if`).
 - **e) Reglas arquitectónicas** (`design-contract.md` §6; capas en §5; sin cuerpos Java, §1.1). FQN coherentes (`com.educaflow.subsystem.X.…` / `com.educaflow.system.X.…`); cada V/R/U en su capa; ningún módulo Guice para `ModelService`; ningún listener JPA para lógica de negocio; parámetros del controlador `actionRequest`/`actionResponse`.
-- **f) Vistas** (`vistas.md` §3). Aplica **todas** sus comprobaciones y detectores sobre `views/*.xml`, `menus.xml` y los resúmenes estructurales del `design.md`, incluida la **auditoría de layout (ASCII Layout)** de cada `<form>`; los de `buttons-panel` son **bloqueantes**.
+- **f) Vistas** (`vistas-verificacion.md`). Aplica **todas** sus comprobaciones y detectores sobre `views/*.xml`, `menus.xml` y los resúmenes estructurales del `design.md`, incluida la **auditoría de layout (ASCII Layout)** de cada `<form>`; los de `buttons-panel` son **bloqueantes**.
 - **g) Reglas R complejas** (`reglas-complejas.md`). Cada `R-` que cumple los criterios tiene su `rules/R-<Entidad>-NNN.md` (y viceversa); ningún `rules/R-*.md` con cuerpos Java.
 - **h) Prohibiciones en `design.md`** → `design-contract.md` §1.1: sin cuerpos de método Java, sin JPQL real, sin acoplamiento a `expedientes`/`tramites`.
 - **i) Tests E2E** (`design/test-e2e-desc.md`, `tests-e2e.md`). Con escenarios en el spec, `test-e2e-desc.md` **MUST** existir y cada escenario aparece como `Origen ESC` en al menos un test; cada `Verifica` y `Pantalla principal` referencia algo existente.

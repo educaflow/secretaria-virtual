@@ -36,7 +36,7 @@ public void miAccion(ActionRequest actionRequest, ActionResponse actionResponse)
 
 ### `setReload(boolean reload)`
 
-Recarga la vista actual; úsalo cuando un cambio en BD exige refrescar toda la pantalla.
+Úsalo cuando un cambio en BD exige refrescar toda la pantalla.
 
 ```java
 actionResponse.setReload(true);
@@ -45,7 +45,7 @@ actionResponse.setNotify(I18n.get("Multi-factor authentication has been enabled.
 
 ### `setCanClose(boolean canClose)`
 
-Indica si la vista actual (normalmente un popup) puede cerrarse; en una acción dentro de un popup, `true` lo cierra y suele combinarse con `setView`.
+En una acción dentro de un popup, `true` lo cierra; suele combinarse con `setView`.
 
 ```java
 actionResponse.setCanClose(true);
@@ -65,7 +65,7 @@ En el proyecto los errores de negocio no se entregan con `setError`/`setInfo` si
 
 ### `setInfo(String message)` / `setInfo(message, title)` / `setInfo(message, title, confirmBtnTitle)`
 
-Diálogo informativo modal para una confirmación que el usuario debe leer; bloquea hasta cerrarlo (más intrusivo que `setNotify`).
+Diálogo informativo modal: bloquea hasta cerrarlo.
 
 ```java
 actionResponse.setInfo("Hello World!!!", "My title");
@@ -73,7 +73,7 @@ actionResponse.setInfo("Hello World!!!", "My title");
 
 ### `setNotify(String message)` / `setNotify(message, title)`
 
-Notificación no modal (toast) para confirmar una operación sin interrumpir al usuario.
+Notificación no modal (toast).
 
 ```java
 actionResponse.setNotify(I18n.get("Job has been updated."));
@@ -81,7 +81,7 @@ actionResponse.setNotify(I18n.get("Job has been updated."));
 
 ### `setAlert(String message)` / `setAlert(message, title)` / `setAlert(message, title, confirmBtnTitle, cancelBtnTitle, action)`
 
-Diálogo de alerta con confirmar/cancelar para advertir antes de continuar o pedir confirmación; `action` se ejecuta al cancelar o cerrar.
+Alerta con confirmar/cancelar; `action` se ejecuta al cancelar o cerrar.
 
 ```java
 actionResponse.setAlert(
@@ -92,7 +92,7 @@ actionResponse.setAlert(
 
 ### `setError(String message)` / `setError(message, title)` / `setError(message, title, confirmBtnTitle, action)`
 
-Diálogo de error modal cuando la operación ha fallado; `action` se ejecuta al cerrarlo (medidas correctivas).
+Diálogo de error modal; `action` se ejecuta al cerrarlo.
 
 ```java
 actionResponse.setError(I18n.get("Invalid cron :") + " " + cronExpression);
@@ -111,8 +111,6 @@ actionResponse.setPending("save,reload");
 
 ## Exportación de archivos
 
-Todas las variantes copian el fichero a un área temporal, generan un token y el cliente inicia la descarga automáticamente.
-
 - `setExportFile(String path)`: nombre de descarga = nombre real del fichero.
 - `setExportFile(String path, String fileName)`: fuerza el nombre de descarga.
 - `setExportFile(Path path)` / `setExportFile(Path path, String fileName)`: igual con `java.nio.file.Path`.
@@ -130,7 +128,7 @@ try (InputStream stream = zipDirectory(outputDir)) {
 
 ### `setValues(Object context)`
 
-Actualiza varios campos del form sin recargar; admite `Map`, `Context` o proxy de `Model` (`Context.asType()`); ideal para campos calculados o auxiliares (prefijo `_`).
+Admite `Map`, `Context` o proxy de `Model` (`Context.asType()`); útil para campos calculados o auxiliares (prefijo `_`).
 
 ```java
 actionResponse.setValues(
@@ -142,7 +140,7 @@ actionResponse.setValues(
 
 ### `setValue(String fieldName, Object value)`
 
-Actualiza un campo concreto; las llamadas se acumulan en el mismo mapa y se encadenan.
+Las llamadas se acumulan en el mismo mapa y se encadenan.
 Regla de uso en el proyecto → `controladores.md` §"Retorno de valores".
 
 ```java
@@ -159,7 +157,7 @@ actionResponse.setValue("lang", user.getLanguage());
 
 ### `setView(Map<String, Object> view)`
 
-Abre la vista descrita por el mapa, construido con el builder `ActionView`; para navegar o abrir un popup desde un botón.
+El mapa se construye con el builder `ActionView`.
 
 ```java
 actionResponse.setView(
@@ -192,8 +190,8 @@ actionResponse.setView(
 
 ### `setSignal(String signal, Object data)`
 
-Envía una señal arbitraria al cliente; las señales disponibles dependen del cliente (catálogo → `controller.md`).
-`back` es API de Axelor, pero en el proyecto **MUST NOT** usarse: el cierre tras persistir es `force-back` → `controladores.md` §"Reglas del controlador".
+Catálogo de señales → `controller.md`.
+`back` **MUST NOT** usarse: cierre tras persistir con `force-back` → `controladores.md` §"Reglas del controlador".
 
 ```java
 actionResponse.setSignal("back", true);
@@ -206,11 +204,11 @@ actionResponse.setSignal("refresh-tab", tabIndex);
 
 ### `setAttrs(Map<String, Map<String, Object>> attrs)`
 
-Reemplaza el conjunto completo de atributos de varios campos; estructura `{ "campo": { "atributo": valor } }`.
+Reemplaza los atributos de varios campos; estructura `{ "campo": { "atributo": valor } }`.
 
 ### `setAttr(String fieldName, String attr, Object value)`
 
-Agrega o actualiza un atributo puntual de un campo (`domain`, `readonly`, `required`, `hidden`…).
+Atributo puntual de un campo (`domain`, `readonly`, `required`, `hidden`…).
 
 ```java
 actionResponse.setAttr("user", "domain", getDomain(actionRequest, DMSPermission::getUser));

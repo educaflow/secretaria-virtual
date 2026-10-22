@@ -1,8 +1,8 @@
 # Catálogo de cobertura del ciclo de vida
 
-Catálogo de referencia para comprobar si a la spec le faltan **escenarios que recorran el ciclo de vida**: estados a los que ningún escenario llega, acciones que ningún escenario lanza, ramas que nadie ejercita. No inventa funcionalidad: cada comprobación se deduce de lo que `estados.md` y los `pantallas-<fase>.md` **ya declaran**.
-
-Es una ayuda **no exhaustiva**: propón también escenarios que no respondan a ninguna fila si el ciclo de vida declarado los sugiere.
+Catálogo para detectar **escenarios que faltan para recorrer el ciclo de vida**: estados a los que ningún escenario llega, acciones que ninguno lanza, ramas que nadie ejercita.
+No inventa funcionalidad: cada comprobación se deduce de lo que `estados.md` y los `pantallas-<fase>.md` **ya declaran**.
+No es exhaustivo → `../../prompts/barrido-completitud.md`.
 
 > Toda candidata de este catálogo es una **historia de usuario o un escenario** (`HU-`/`ESC-`), redactado con sus pasos numerados, sus valores concretos y cuentas reales de los datos de demo.
 

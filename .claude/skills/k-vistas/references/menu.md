@@ -2,24 +2,24 @@
 
 ## Atributos
 
-| Nombre            | Descripción                                                                 |
-|-------------------|-----------------------------------------------------------------------------|
-| **name**          | Nombre único del menuitem                                                   |
-| parent            | Nombre del menuitem padre                                                   |
-| **title**         | Texto visible en el menú                                                    |
-| icon              | Nombre del icono a mostrar                                                  |
-| icon-background   | Color de fondo del icono (predefinido o código hex HTML)                    |
-| action            | Acción a ejecutar al hacer clic (debe ser una `action-view`)                |
-| order             | Número de orden de aparición en el menú                                     |
-| groups            | Lista separada por comas de grupos de usuarios que pueden ver el menuitem   |
-| top               | Si se muestra en la barra superior                                          |
-| left              | Si se muestra en el panel izquierdo                                         |
-| hidden            | Si se oculta el menuitem                                                    |
-| tag               | Etiqueta estática a mostrar sobre el menuitem                               |
-| tag-count         | Si se usa el conteo de registros de la acción como etiqueta                 |
+| Nombre | Descripción |
+|---|---|
+| **name** | Nombre único del menuitem |
+| parent | Nombre del menuitem padre |
+| **title** | Texto visible en el menú |
+| icon | Nombre del icono |
+| icon-background | Color de fondo del icono (predefinido o hex HTML) |
+| action | Acción al hacer clic (debe ser una `action-view`) |
+| order | Orden de aparición en el menú |
+| groups | Grupos de usuarios, separados por comas, que pueden verlo |
+| top | Si se muestra en la barra superior |
+| left | Si se muestra en el panel izquierdo |
+| hidden | Si se oculta |
+| tag | Etiqueta estática sobre el menuitem |
+| tag-count | Usa como etiqueta el conteo de registros de la acción |
 | tag-count-hide-at-zero | Oculta la etiqueta cuando vale 0 (fork de AOP de EducaFlow) → `menus.md` §"Contadores (`tag-count`)" |
-| tag-get           | Método a llamar para obtener el valor de la etiqueta                        |
-| tag-style         | Estilo visual de la etiqueta: `default`, `important`, `success`, `warning`, `inverse`, `info` |
+| tag-get | Método que devuelve el valor de la etiqueta |
+| tag-style | Estilo de la etiqueta: `default`, `important`, `success`, `warning`, `inverse`, `info` |
 
 ## Reglas de visibilidad
 

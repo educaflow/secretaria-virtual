@@ -5,13 +5,12 @@ El subagente `test-unitarios` escribe `design/test-unit-desc.md`: la **descripci
 
 **CRITICAL — todavía no hay código.** Las piezas se enumeran **desde el diseño** (`design.md`: tabla de ficheros, «Piezas» y, sobre todo, la tabla 6.1 de la «Estrategia de verificación»), no del árbol de fuentes; solo para piezas que el diseño **modifica** se puede leer el fichero real.
 
-Quién lo usa (`README.md` §2): lo produce `test-unitarios` (§2.6); lo verifica `verificador-test-unitarios` (§7) y lo corrige `corrector-test-unitarios`.
-
 ---
 
 ## 1. Qué piezas describir (y cuáles no)
 
-- Fuente: la **tabla 6.1 «Tests unitarios (TDD)»** del `design.md`. **MUST** describir tests para **cada pieza** con `Test unitario` distinto de `—`; **MUST NOT** describirlos para las que el diseño excluyó con justificación: van en «Cobertura → Excluidas» con la justificación copiada.
+- Fuente: la **tabla 6.1 «Tests unitarios (TDD)»** del `design.md`.
+  **MUST** describir tests, en su sección, para **cada pieza** con `Test unitario` distinto de `—`; **MUST NOT** para las excluidas: van en «Cobertura → Excluidas» con la justificación copiada.
 - Qué justificación de exclusión vale y cuál no → `design-contract.md` §3 «## 6».
 - Si una exclusión parece **injustificada** (la pieza tiene lógica y sí se puede mockear), **no inventa el test**: lo anota en «Cobertura → Observaciones».
 - Pieza que el diseño **modifica**: **solo** los tests del comportamiento nuevo o cambiado.
@@ -22,7 +21,7 @@ Quién lo usa (`README.md` §2): lo produce `test-unitarios` (§2.6); lo verific
 - **MUST NOT** escribir código Java: ni `@Test`, ni imports, ni cuerpos. **Solo descripción.**
 - Cada test: **Nombre** (`metodo_condicion_resultadoEsperado`), **Tipo** (`happy` | `error` | `borde`), **Verifica** (los `REQ-NNN` que ejerce, o `—`), **Arrange** (entrada, colaboradores mockeados y qué devuelve cada stub), **Act**, **Assert** (retorno, **excepción + mensaje exacto** de la spec, o `verify(...)`).
 - **MUST** cubrir por método con lógica: camino feliz, **una rama por cada requisito/condición** que aplica, y bordes (nulos, vacíos, límites como «500 caracteres»).
-- **CRITICAL — un test comprueba comportamiento, no repite el valor del código** (`k-code-quality/tests.md`): el valor esperado (mensaje, límite, orden) sale de la **spec**, no de «lo que devolverá el método».
+- **CRITICAL**: el valor esperado (mensaje, límite, orden) sale de la **spec**, no de «lo que devolverá el método» → `k-code-quality/tests.md`.
 
 - ✅ CORRECTO: `insert_textoVacio_lanzaExcepcion` — error — Verifica `REQ-003`; Arrange: aviso con texto `""`; mock `SecurityUtil.getUser()` → admin; Act: `insert(aviso)`; Assert: lanza `ValidationException` con «El texto del aviso es obligatorio».
 - ❌ INCORRECTO: pegar `@Test void x(){…}`, o un test sin `Assert` con el mensaje exacto.
@@ -40,7 +39,6 @@ Quién lo usa (`README.md` §2): lo produce `test-unitarios` (§2.6); lo verific
 
 ## 4. Trazabilidad y cobertura
 
-- Cada pieza testeable de la tabla 6.1 tiene su sección y cada excluida está en «Cobertura → Excluidas» con su justificación → §1.
 - **MUST**: cada `REQ-NNN` que la trazabilidad del `design.md` asigna a una pieza testeable está cubierto por ≥1 test (rama de fallo y, donde aplique, rama OK).
 - Los `REQ-` que solo se verifican por E2E (reglas de UI, textos en pantalla) se listan como «solo E2E».
 
@@ -97,21 +95,4 @@ Descripción de los tests unitarios (JUnit 5 + Mockito) por pieza y método. **S
 
 ## 7. Verificación de coherencia con el diseño (post-generación)
 
-La **fuente de verdad** es `design.md`: si un test no cuadra, se corrige el **test**.
-
-### 7.1 Comprobaciones del `verificador-test-unitarios`
-
-- **Pieza existe y es testeable:** cada `## Clase:` es una pieza marcada testeable en la tabla 6.1. No definida en el diseño → `BLOCKING`; excluida con justificación → `IMPORTANT` (se mueve a Excluidas).
-- **Método existe:** cada `### Método:` existe en la pieza según «Piezas» del `design.md`; si no → `BLOCKING`.
-- **Requisito existe:** cada `Verifica: REQ-…` existe en la spec y el `design.md` lo asigna a esa pieza; si no → `IMPORTANT`.
-- **Cobertura cuadra:** testeadas + excluidas = todas las piezas Java/Kotlin de producción de la tabla de ficheros, y las exclusiones llevan la justificación del diseño; discrepancia → `IMPORTANT`.
-- **Sin invención:** nada que no esté en el diseño → `BLOCKING`.
-- **Fichero de test** en el paquete espejo de la clase; si no → `MINOR`.
-- **Estructura y forma** (§5, sin código) → `MINOR`/`IMPORTANT`.
-
-### 7.2 Tarea del `corrector-test-unitarios`
-
-- Aplica en sitio cada incoherencia sobre `design/test-unit-desc.md`, ajustándose a §5.
-- **MUST NOT** modificar `design.md` ni ningún otro fichero del diseño. **MUST NOT** añadir clases/métodos/requisitos que no estén en el diseño.
-
-El contrato de salida (`OK-CORRECTO` o JSONL `P-NNN`) y el bucle (LIMIT 10) los fija el skill.
+→ `tests-unitarios-coherencia.md` (cárgalo cuando seas verificador-test-unitarios o corrector-test-unitarios): comprobaciones (§7.1) y tarea del corrector (§7.2).

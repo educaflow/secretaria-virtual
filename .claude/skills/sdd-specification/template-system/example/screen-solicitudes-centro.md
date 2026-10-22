@@ -36,8 +36,6 @@ Listado de solicitudes del centro
 
 *(sin botones)*
 
-(Sin reglas de UI propias: el filtrado por centro es alcance de rol y vive en Seguridad.)
-
 ---
 
 ## Vista: Formulario de resolución
@@ -55,8 +53,6 @@ Listado de solicitudes del centro
 
 - **Solicitud** (normal) — alumno solicitante, tipo de certificado, fecha de solicitud, estado
 - **Resolución** (normal) — motivo de rechazo, fecha de resolución, documento emitido
-
-(«alumno solicitante» y «tipo de certificado» son selectores de otras entidades: **campos** del panel, no vistas de esta pantalla.)
 
 ### Botones
 

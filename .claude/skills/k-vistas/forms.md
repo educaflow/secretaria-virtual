@@ -30,20 +30,17 @@ Reglas del form principal:
 - `<form>` lleva todos los atributos de la plantilla (`width`, `canAttach`, `canBack`, `canDelete`, `canNew`, `canSave`, `canMore`, `canBackOnSave`) con esos valores, y `<panel-related>` los suyos (`newButtonTitle`, `colSpan`, `showFooter`, `canEdit`, `canRemove`, `forceEdit`) (`VAR-5.1`, `agent_docs/view-rules.md`).
   `canBackOnSave="true"` solo en el form principal; el modal no lo lleva y sí lleva `onNew` (§"Form modal").
 - `btnDelete` lleva `showIf="(id!=null) || (cid!=null)"` (`VAR-5.1`): `id` es el registro ya guardado y `cid` el id temporal de uno nuevo.
-- `btnSave` = [`Local-validateSave-action`] → `remote-validationSave-action` → `save` → `force-back`; `btnDelete` = `remote-validationDelete-action` → `delete` (`VAR-7.2`; detalle de las predefinidas y las globales en `actions.md` §"Acciones predefinidas del framework de Axelor" y `k-validaciones/validaciones.md` §4-§5).
-  Motivo del cierre explícito: si no hubo cambios `save` es un no-op y `canBackOnSave` no cierra.
-  Motivo de `force-back` y no `back`: tras `save` el form sigue *dirty* y `back` preguntaría por cambios perdidos sobre un registro ya guardado; `back` se reserva para `btnCancel`.
-- **MUST NOT** llamar a un `<action-method>` propio (`Remote-…-action`) para validar, persistir o borrar en save/delete (`VAR-2.5`/`VAR-7.3`): el REST `/ws/rest/<FQN>` ya aplica `validate*` con `AllowProperties` → `k-sistemas/controladores.md`, `k-secure-coding`.
+- Secuencias de `btnSave`/`btnDelete` (`VAR-7.2`) y prohibición de un `<action-method>` propio para validar, persistir o borrar (`VAR-2.5`/`VAR-7.3`) → `actions.md` §"`<action-group>` — secuencia de acciones principales" y §"Acciones predefinidas del framework de Axelor"; globales en `k-validaciones/validaciones.md` §4-§5.
+  Motivo de cerrar con `force-back` tras `save`: sin cambios `save` es no-op y `canBackOnSave` no cierra, y tras `save` el form sigue *dirty*, así que `back` preguntaría por cambios perdidos; `back` se reserva para `btnCancel`.
 - **CRITICAL** — `back`/`force-back` son SOLO del form principal; en el modal `btnSave` cierra con `save-modal` y `btnCancel` con `close` (§"Form modal"). Antes de elegir el cierre mira de qué form se trata.
-  - ✅ CORRECTO (principal): `btnSave` = `remote-validationSave-action` → `save` → `force-back`; `btnCancel` = `back`, o `close` **solo** si el form no lleva `btnSave` **y** su `action-view` no declara ninguna `<view type="grid">` (`VAR-7.2`)
+  - ✅ CORRECTO (principal): `btnSave` termina en `save` → `force-back`; `btnCancel` = `back`, o `close` **solo** si el form no lleva `btnSave` **y** su `action-view` no declara ninguna `<view type="grid">` (`VAR-7.2`)
   - ✅ CORRECTO (modal): `btnSave` = [`Local-validateSave-action`] → `save-modal`; `btnCancel` = `close`
-  - ❌ INCORRECTO (principal): `save` → `back` (diálogo de cambios perdidos sobre un registro ya guardado)
-  - ❌ INCORRECTO (principal): `btnCancel` = `force-back` (pierde los cambios sin avisar)
+  - ❌ INCORRECTO (principal): `save` → `back`; `btnCancel` = `force-back` (pierde los cambios sin avisar)
   - ❌ INCORRECTO (modal): `save` → `force-back` (`save` persiste el maestro, que puede no existir aún en BD)
-- `onClick` de los botones: `{marcadorMódulo}.Main@{EntidadJerárquica}-{btnXxx}-action` (`VAR-7.1`), con la jerarquía separada por punto (`…Main@Ciclo.Curso-btnDelete-action`) → `SKILL.md` §"Jerarquía de modelos".
+- `onClick` de los botones: `{marcadorMódulo}.Main@{EntidadJerárquica}-{btnXxx}-action` (`VAR-7.1`); jerarquía → `SKILL.md` §"Jerarquía de modelos".
 - **Botones gemelos** (`VAR-7.1`): dos botones con `showIf` excluyentes pueden compartir `action-group`; el `name` de cada uno **MUST** empezar por el `{btnXxx}` del `onClick` (`btnCancelAlta`/`btnCancelSalir` → `…-btnCancel-action`).
 - Los paneles se llaman como la entidad (`name="Ciclo"`), no `nombrePanel1` (`VAR-6.5`).
-- Campos relacionales: `form-view` → `Ref@…-form`, `grid-view` → `Ref@…-grid` (`VAR-6.3`).
+- Campos relacionales (`grid-view`/`form-view` → `Ref@…`, `VAR-6.3`) → `SKILL.md` §"Vistas de referencia".
 
 ## Form modal (entidad hija en `panel-related`)
 
@@ -70,14 +67,13 @@ Botones (`VAR-7.2`): `btnSave` = [`Local-validateSave-action`, solo si hay valid
 `save-modal`/`delete-modal` no llaman al servidor y el detalle se valida al guardar el maestro → `actions.md` §"Acciones predefinidas del framework de Axelor".
 
 **CRITICAL — en el modal la validación cliente es la ÚNICA antes de cerrar, y por eso MUST ser lo más completa posible:**
-- **MUST NOT** incluir `remote-validationSave-action`/`remote-validationDelete-action` en sus action-groups: el maestro puede no existir aún en BD y la validación fallaría espuriamente.
-- El `Local-validateSave-action` del modal **MUST** duplicar **todas** las validaciones del detalle evaluables en cliente (obligatorios, formatos, comparaciones entre campos y con el padre vía `__parent__`), aunque repitan las del servidor: es la única forma de avisar antes de cerrar la ventana.
+- **MUST NOT** incluir `remote-validationSave-action`/`remote-validationDelete-action` en sus action-groups: el maestro puede no existir aún en BD.
+- El `Local-validateSave-action` del modal **MUST** duplicar **todas** las validaciones del detalle evaluables en cliente (obligatorios, formatos, comparaciones entre campos y con el padre vía `__parent__`), aunque repitan las del servidor.
   Patrones P1–P6 en `k-validaciones/examples/ejemplos-validaciones.md` (P4 para comparar con el padre).
 
 ## Form maestro en popup (abierto desde un `panel-dashlet`)
 
-Un form maestro cuyo `<action-view>` declara `<view-param name="popup" value="true"/>` (p.ej. `subsysCommon.Main@CentroUsuario-form` desde `Main@Centro-form`) se abre en el editor popup de Axelor: `back`/`force-back` no hacen nada y `canBackOnSave` no cierra.
-Guarda como maestro y cierra como detalle:
+Un form maestro cuyo `<action-view>` declara `<view-param name="popup" value="true"/>` (p.ej. `subsysCommon.Main@CentroUsuario-form` desde `Main@Centro-form`) se abre en popup, donde `back`/`force-back`/`canBackOnSave` no cierran: guarda como maestro y cierra como detalle.
 - `<action-view>`: **MUST** declarar `<view-param name="popup.show-footer" value="false"/>` (§CRITICAL del pie, abajo).
 - `<form>`: sin `canBackOnSave`.
 - Guardar: [`Local-validateSave-action`] → `remote-validationSave-action` → `save-modal` (sin colección en memoria del padre, `save-modal` persiste, refresca el grid del dashlet y cierra).
@@ -106,7 +102,7 @@ Reglas verificables: `VAR-5.1` y `VAR-7.2` (subtipo «maestro en popup»).
 
 **CRITICAL — ningún modal muestra el pie «Cerrar»/«Aceptar» de Axelor**: todo popup se cierra con los botones de nuestro `buttons-panel`, así que **MUST** ocultarse el pie según cómo se abra:
 - desde un `<panel-related>` → `showFooter="false"` en el `<panel-related>`;
-- desde un `<action-view>` con `popup=true` → `<view-param name="popup.show-footer" value="false"/>` (modificación nuestra de AOP, `use-editor.tsx`);
+- desde un `<action-view>` con `popup=true` → `<view-param name="popup.show-footer" value="false"/>`;
 - desde un controlador → `ActionResponseHelper.doResponseViewFormEnPopup`, que ya lo pasa (**MUST NOT** montar el `ActionView` a mano).
 
 Todo form que se abra en modal **MUST** tener un `buttons-panel` con al menos el botón que lo cierra (Salir/Cancelar con `close`).
@@ -119,44 +115,7 @@ Todo form que se abra en modal **MUST** tener un `buttons-panel` con al menos el
 
 ## Botones condicionales por estado (showIf en botones)
 
-Un `<button>` oculto con `showIf` reserva sus columnas igual que un campo (§huecos en el grid): dos gemelos con `colOffset` en un panel plano nunca renderizan bien.
-
-- **MUST** (`VAR-7.5`): si el `buttons-panel` tiene botones con `showIf` (salvo la excepción), agrupa los botones de cada estado en un **panel anidado por estado**, con el `showIf` en el panel y los botones sin `showIf`.
-- Los `showIf` de los paneles de estado **MUST** ser mutuamente excluyentes y cubrir entre todos los estados del form; si dos son verdaderos a la vez, salen dos filas de botones.
-  - ✅ CORRECTO: `(id == null) && (cid == null)` / `(id != null) || (cid != null)` (negación exacta); también `((id != null) || (cid != null)) && (estado == 'FAIL')` / `… && (estado != 'FAIL')` (partición por el mismo campo)
-  - ❌ INCORRECTO: `id == null` / `estado == 'FAIL'` (un registro nuevo en FAIL cumple ambas)
-- Cada panel de estado cumple por sí solo §Botones principales y secundarios (secundarios a la izquierda, `colOffset + colSpan = 12`).
-- **Excepción**: un botón condicional al principio del panel y sin `colOffset` (el `btnDelete` canónico, un `btnReenviar` en primera posición) no necesita panel: su hueco queda al borde izquierdo.
-- `btnDelete*` conserva siempre su `showIf="(id!=null) || (cid!=null)"` aunque viva en un panel de estado (`VAR-5.1`).
-- Si el mismo botón lógico aparece en varios paneles, cada `name` **MUST** ser único y empezar por el `{btnXxx}` del `onClick` (`btnSaveAlta`/`btnSaveEdicion`, `btnDelete`/`btnDeleteFail`) (`VAR-7.1`).
-
-- ✅ CORRECTO (form modal de detalle con dos estados):
-  ```xml
-  <panel name="buttons-panel" title="" colSpan="12" showFrame="false">
-      <panel name="buttonsAlta" title="" colSpan="12" showFrame="false" showIf="(id == null) &amp;&amp; (cid == null)">
-          <button name="btnCancelAlta" title="Cancelar" onClick="…-btnCancel-action" colSpan="2" colOffset="8" outline="true"/>
-          <button name="btnSaveAlta" title="Guardar" onClick="…-btnSave-action" colSpan="2"/>
-      </panel>
-      <panel name="buttonsEdicion" title="" colSpan="12" showFrame="false" showIf="(id != null) || (cid != null)">
-          <button name="btnDelete" title="Borrar" onClick="…-btnDelete-action" css="btn-danger" colSpan="2" outline="true" showIf="(id!=null) || (cid!=null)"/>
-          <button name="btnCancelSalir" title="Salir" onClick="…-btnCancel-action" colSpan="2" colOffset="6" outline="true"/>
-          <button name="btnSaveEdicion" title="Guardar" onClick="…-btnSave-action" colSpan="2"/>
-      </panel>
-  </panel>
-  ```
-  ASCII Layout por estado:
-  ```
-  Alta:    ........ccgg   ← Cancelar(2, offset8) + Guardar(2)
-  Edición: bb......ssgg   ← Borrar(2) + offset(6) + Salir(2) + Guardar(2)
-  ```
-- ❌ INCORRECTO (gemelos con offset en panel plano: el oculto reserva offset+span y empuja a `btnSave` a una segunda fila):
-  ```xml
-  <panel name="buttons-panel" title="" colSpan="12" showFrame="false">
-      <button name="btnCancelAlta"  title="Cancelar" colSpan="2" colOffset="6" showIf="id == null"/>
-      <button name="btnCancelSalir" title="Salir"    colSpan="2" colOffset="6" showIf="id != null"/>
-      <button name="btnSave"        title="Guardar"  colSpan="2" showIf="id == null"/>
-  </panel>
-  ```
+→ `botones-por-estado.md` (cárgalo cuando el `buttons-panel` tenga botones con `showIf`).
 
 ## Nombre de los formularios
 `{marcadorMódulo}.[Main|Ref|otra variante]@{Entidad}[.{EntidadHija}]*-form` — regla general, marcador de módulo, excepciones (`exp-` del framework de expedientes, nombres propios de Axelor como `user-preferences-form`) y obligatoriedad → `SKILL.md` §"Nombre de las vistas y acciones".
@@ -178,11 +137,11 @@ Un `<button>` oculto con `showIf` reserva sus columnas igual que un campo (§hue
 - Condicionales `showIf`/`hideIf`/`requiredIf`/`readonlyIf` sobre campos y paneles; ayuda con `<help variant="info|warning|…">`.
 - Los botones van en un panel al final del form con `onClick`.
 
-> **CRITICAL — `readonly`/`showIf`/`hideIf`/`hidden`/`required` NO son defensas de seguridad.** Solo afectan al cliente; cualquiera puede enviar cualquier campo a `POST /ws/rest/<FQN>`. La defensa vive en el servidor (`AllowProperties` + asignación incondicional de campos `servidor` en `*ServiceImpl.insert/update` + `validateInsert`/`validateUpdate`): para impedir que un campo se envíe **MUST** consultar `[[k-secure-coding]]` §1-§2.
+> **CRITICAL — `readonly`/`showIf`/`hideIf`/`hidden`/`required` NO son defensas de seguridad**: solo afectan al cliente y la defensa vive en el servidor; para impedir que un campo se envíe **MUST** consultar `[[k-secure-coding]]` §1-§2.
 
 ## CRÍTICO: Campos condicionales y el problema de los huecos en el grid
 
-Los elementos ocultos con `showIf` —campos **y** botones— siguen ocupando sus columnas en el grid CSS: dejan huecos y, si lo que viene detrás ya no cabe, lo desplazan a la fila siguiente (botones: §Botones condicionales por estado).
+Los elementos ocultos con `showIf` —campos **y** botones— siguen ocupando sus columnas en el grid CSS: dejan huecos y, si lo que viene detrás ya no cabe, lo desplazan a la fila siguiente (botones: → `botones-por-estado.md`).
 
 ```xml
 <!-- MAL: con campoA oculto, campoB aparece desplazado, con columnas vacías a su izquierda -->
@@ -204,7 +163,7 @@ Solución: paneles anidados con el `showIf` en el panel; un panel oculto no ocup
 </panel>
 ```
 
-Cuándo hace falta el panel y cuándo no (el daño de un oculto es desplazar lo que viene detrás en su misma fila):
+Cuándo hace falta el panel:
 - **MUST** panel anidado con el `showIf` en el panel cuando detrás del condicional viene otro elemento en la misma fila, o cuando varios campos se muestran de forma exclusiva según otro campo (un panel por estado).
 - **MUST NOT** panel anidado cuando el condicional es el último de su fila o el primero sin `colOffset`: el `showIf` (y el `requiredIf`) va directo en el campo. Es el caso normal de un solo campo opcional: se coloca al final de la fila de sus relacionados.
 - Un `<panel>` anidado abre siempre fila nueva: envolver un solo campo en un panel para «alinearlo bajo» otro con `colOffset` deja un campo solo a mitad de pantalla y la fila anterior sin completar; es un fallo del checklist.
@@ -232,7 +191,7 @@ Cuándo hace falta el panel y cuándo no (el daño de un oculto es desplazar lo 
   ......sss...   ← campo solo a mitad de pantalla, en fila propia
   ```
 
-El mismo campo puede aparecer en varios paneles mutuamente excluyentes (`campoB` arriba): Axelor solo ve uno activo y el binding funciona.
+El mismo campo puede aparecer en varios paneles mutuamente excluyentes (`campoB` arriba).
 
 ## Maquetación de un formulario: dibuja el ASCII Layout ANTES del XML (OBLIGATORIO)
 
@@ -248,7 +207,7 @@ Por cada panel, en este orden:
    El **dibujo** de cada fila ocupa siempre las 12 columnas (las vacías con `.`); los **campos** de una fila no tienen que sumar 12 ni se rellenan a la fuerza: cada uno lleva el `colSpan` que su label y su dato necesitan (§Proporcionalidad, §señal de alerta).
 4. Alinea el inicio de los campos entre filas (§Alineación vertical).
 5. Coloca los botones en su `buttons-panel` (§Botones principales y secundarios, §Representar `colOffset`).
-6. Con elementos `showIf` (campos o botones), un ASCII Layout **por estado**, nunca uno solo mezclando estados; dónde va cada condicional → §huecos en el grid y §Botones condicionales por estado.
+6. Con elementos `showIf` (campos o botones), un ASCII Layout **por estado**, nunca uno solo mezclando estados; dónde va cada condicional → §huecos en el grid y `botones-por-estado.md`.
 7. Pasa el checklist. Solo cuando lo cumple todo, tradúcelo a `<field colSpan="…" colOffset="…">`.
 
 **REQUIRED — muestra el ASCII Layout** (en el chat, o en el diseño si estás en el pipeline SDD) antes de que exista el XML.
@@ -295,19 +254,20 @@ El **orden dentro del grupo** también es parte de la regla, por prioridad:
 La alineación se mide por dónde **empiezan** los campos, no por dónde acaban: los bordes derechos no tienen que coincidir.
 Siempre que se pueda, las filas siguientes —en especial los paneles anidados condicionales— repiten el split de la primera (4+8 → 4+8); no es rígida, a veces el contenido justifica otro split.
 Si cambias el split de la primera fila, revisa los paneles condicionales.
-Es para paneles anidados **con varios campos**: **MUST NOT** usarse para justificar un panel de un solo campo con `colOffset` «para que caiga debajo de» otro (§huecos en el grid).
+Es para paneles anidados **con varios campos**: no justifica un panel de un solo campo con `colOffset` (§huecos en el grid).
 
 ```
 aaaabbbbbbbb   ← campoCorto(4) + selector(8)  [fila 1]
 ccccdddddddd   ← campoCorto(4) + contenido(8) [panel modo1: empieza en col 5]
 cccceeeeeeee   ← campoCorto(4) + contenido(8) [panel modo2: empieza en col 5]
 ```
-- ✅ CORRECTO: `aabbbbbbbbbb` sobre `aaccccccccc.` (el segundo campo empieza en la col 3 en las dos filas aunque acabe en sitios distintos); `4/3/5` sobre `4/3/5`
+- ✅ CORRECTO: `aabbbbbbbbbb` sobre `aaccccccccc.` (el segundo campo empieza en la col 3 en las dos filas aunque acabe en sitios distintos)
 - ❌ INCORRECTO: `aaaabbbbbbbb` sobre `ccccccdddddd` (el segundo campo empieza en col 5 y luego en col 7); `4/2/6` sobre `2/6/4` (ningún campo empieza donde el de arriba)
 
 ### Representar `colOffset` en el ASCII Layout
 
 Notación única: cada campo es **una letra repetida tantas veces como su `colSpan`** (el cambio de letra marca el borde) y `.` es una **columna vacía**, tanto la de un `colOffset` como la que queda libre al final de la fila.
+`colSpan` = columnas que ocupa el campo (`colSpan="6"` es media anchura; centrar = `colOffset="3" colSpan="6"`).
 El `colOffset` son columnas vacías **antes** del campo que fluyen como cualquier celda desde la posición actual. Tiene tres usos:
 
 **1. Hueco a la izquierda del campo (misma fila).** Si `colOffset` + `colSpan` caben en las columnas libres, el campo se queda en la fila:
@@ -315,7 +275,6 @@ El `colOffset` son columnas vacías **antes** del campo que fluyen como cualquie
 aaa...bbbbbb   ← code(3) + colOffset(3) + name(6)                              [3+3+6 = 12]
 aa......bbcc   ← btnBorrar(2) + colOffset(6) + btnCancelar(2) + btnGuardar(2)  [2+6+2+2 = 12]
 ```
-El segundo es el panel de botones: el `colOffset` empuja Cancelar+Guardar a la derecha.
 
 **2. Saltar a la fila siguiente.** Si las celdas del `colOffset` completan la fila, el campo cae al **principio** de la siguiente:
 ```
@@ -358,7 +317,7 @@ El `colSpan` refleja el espacio del **título y del valor típico** del campo, n
 | Widget compacto (binary-link)    | "Fichero"                         | [botón subir]            | **3–4**             |
 | Campo de texto libre / multiline | "Motivo", "Observaciones"         | texto largo              | **12**              |
 
-Regla clave: no asignar 12 columnas porque «puede ser largo»; pensar en el valor típico real (un nombre corto rara vez pasa de 20 caracteres → 6-8; una ruta de 40 → 9-10; un enum hace scroll interno; un número muy corto → 2).
+No asignar 12 columnas porque «puede ser largo»: pensar en el valor típico real (un enum hace scroll interno).
 En la misma fila no se reparte el espacio a partes iguales: más columnas al campo cuyo valor ocupa más.
 - ✅ CORRECTO: `centro(6) + numeroRegistro(3) + fecha(3)`
 - ❌ INCORRECTO: `centro(4) + numeroRegistro(4) + fecha(4)` (centro estrecho; los otros dos con espacio de sobra)
@@ -368,7 +327,7 @@ Si un campo queda solo con mucho espacio a su derecha, probablemente:
 1. deba agruparse con un relacionado en la misma fila, o
 2. su `colSpan` sea demasiado pequeño para el dato, o
 3. haya un campo oculto creando hueco (paneles anidados), o
-4. sea un condicional envuelto en un panel anidado propio (quitar el panel; al final de la fila de sus relacionados con el `showIf` en el campo — §huecos en el grid).
+4. sea un condicional envuelto en un panel anidado propio (→ §huecos en el grid).
 
 Un campo corto (slot, PIN) solo en una fila con 9 columnas vacías **es correcto** si no hay ningún relacionado con el que agruparlo; no se rellena a la fuerza.
 Si sí lo hay (un `subtipo` bajo su `tipo`), van en la misma fila.
@@ -378,19 +337,13 @@ Para colecciones `<one-to-many>`: rejilla hija dentro del form padre, con `grid-
 
 ## Campos (`field`) y widgets clave en este proyecto
 
-`<field>` vincula un atributo del modelo al formulario y concentra la UX en sus atributos y widgets.
-Un campo siempre va dentro de un panel (`VAR-6.2`).
-
 ### Atributos
 - `domain`: restringe los valores de un campo relacional con una expresión sobre `self.`: `domain="(self.code='D' OR self.code='E')"`.
 - `showIf`: muestra el campo si se cumple la condición, referenciando el campo del form sin `self.`: `showIf="grado.code=='D'"`.
 - `widget="binary-link"`: `MetaFile` con carga/descarga; `widget="binary"`: descarga directa del `content`; `x-accept`: restringe tipos (PDF, imagen).
-- `widget="RadioSelect"` + `x-direction`: obligatorio en todo enumerado editable (§"Campos de tipo enumerado").
 - `widget="Text"`: textos largos (motivos de rechazo).
 - `widget="SuggestBox"`: selección asistida en relacionales con `domain`.
 - `readonly="true"`: solo lectura.
-- `colSpan`/`colOffset`: §Layout de los campos.
-- `selection-in`: subsección siguiente.
 
 ### Filtrar las opciones de una `selection`: `selection-in`
 
@@ -405,8 +358,8 @@ Un campo siempre va dentro de un panel (`VAR-6.2`).
   List<Integer> valoresPermitidos = miEntidadService.getValoresPermitidos(...);
   actionResponse.setAttr("miCampo", "selection-in", valoresPermitidos);
   ```
-- Cliente: si la expresión no empieza por `[` se añaden corchetes; se reevalúa al cambiar el registro; lista vacía o no lista → no filtra; el valor actual se muestra siempre; compara como texto (vale para enteros).
-- **MUST NOT** tomarlo como defensa: el servidor no lo comprueba; si una opción no puede elegirse, se valida en el servicio (`k-secure-coding`).
+- Admite valores enteros; una lista vacía no filtra.
+- **MUST NOT** tomarlo como defensa: si una opción no puede elegirse, se valida en el servicio (`k-secure-coding`).
 
 ### Campos de tipo enumerado: `RadioSelect`
 
@@ -436,33 +389,24 @@ Para mostrar un campo de forma personalizada (un PDF incrustado) se usa `<viewer
 ``` 
 
 ### Layout de los campos: colSpan/colOffset
-- `colSpan` = columnas que ocupa el campo; `colOffset` = hueco a su izquierda; rejilla de 12 columnas (`colSpan="6"` es media anchura; centrar = `colOffset="3" colSpan="6"`).
-- Qué va en la misma línea, cuántas columnas y cuándo una fila no suma 12 → §Maquetación (paso 3) y §Principios de diseño visual.
+Definición y notación → §Representar `colOffset`; qué va en la misma fila y cuántas columnas → §Maquetación y §Principios de diseño visual.
 
 ## Herramienta: análisis del ASCII Layout — obligatorio antes de escribir el XML
 
-Antes de escribir o revisar el XML de un form, siempre en tres pasos:
+Antes de escribir **o revisar** el XML de un form, siempre en tres pasos:
 
 ### Paso 1: dibujar el ASCII Layout
-Con la notación de §Representar `colOffset` (una letra por campo repetida `colSpan` veces, `.` por columna vacía, paneles condicionales en bloques separados).
+→ §Representar `colOffset`.
 
 ### Paso 2: analizar si tiene sentido
-Con el dibujo delante, razonar cada decisión: ¿el tamaño refleja dato y título (§Proporcionalidad)? ¿el inicio de columnas es coherente entre filas (§Alineación vertical)? ¿hay huecos excesivos o campos ridículamente estrechos (§señal de alerta)? ¿el resultado visual es agradable? Imaginarlo renderizado: si algo no encaja en el ASCII Layout, tampoco encajará en la UI.
+Con el dibujo delante, razonar cada decisión: ¿el tamaño refleja dato y título (§Proporcionalidad)? ¿el inicio es coherente entre filas (§Alineación vertical)? ¿hay huecos excesivos o campos ridículamente estrechos (§señal de alerta)? Imaginarlo renderizado: si algo no encaja en el ASCII Layout, tampoco encajará en la UI.
 
 ### Paso 3: si el análisis no convence → ajustar y redibujar
-No pasar al XML hasta que el ASCII Layout y el razonamiento tengan sentido; iterar en texto es más rápido que en XML.
+No pasar al XML hasta que el ASCII Layout y el razonamiento tengan sentido.
 
 ### Dirección de auditoría: reconstruir el ASCII Layout de un XML existente
 
-Para auditar un `<form>` ya escrito (revisión de código, verificación de un diseño SDD, auditoría de vistas existentes), el procedimiento inverso:
-
-1. Por cada `<panel>`, `<panel-related>` y `buttons-panel`, **reconstruye el ASCII Layout** desde los `colSpan`/`colOffset` reales del XML, con la notación de §Representar `colOffset` (recordando que el flujo de celdas puede hacer saltar un campo de fila). Con `showIf`, un ASCII Layout **por estado**, con los paneles condicionales en bloques separados.
-2. Pasa sobre el dibujo reconstruido el «Checklist de maquetación».
-3. **Imagina el render** de cada estado (§Paso 2). Un campo solo a mitad de pantalla, una fila en 9 con un relacionado en la siguiente, o un panel anidado con **un solo campo** son fallos aunque el dibujo declarado coincida con el XML: **coincidir no es cumplir**.
-4. Una nota en prosa que «explique» un hueco, una fila corta o un campo solo (*«las tres últimas columnas quedan libres»*) **no exime**: el dibujo manda.
-5. Reporta cada incumplimiento **citando la regla del checklist** e incluyendo el **ASCII Layout reconstruido** como evidencia.
-
-**MUST NOT** auditar un layout «a ojo» leyendo los `colSpan` sueltos: sin reconstruir el dibujo no se ven los huecos ni los inicios desalineados.
+→ `auditoria-ascii-layout.md` (cárgalo cuando audites o revises un `<form>` ya escrito).
 
 ## Referencias
 - `references/form.md`

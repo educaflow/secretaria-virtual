@@ -8,10 +8,10 @@ Lo lee el **descomponedor** (README §2.1): convierte el diseño en tareas atóm
 
 ## 1. Leer el `design.md` íntegro
 
-1. Lee **todo** el `design.md`: la tabla dice **qué** ficheros hay; «Piezas», «Estrategia de verificación» y «Pasos» dicen **cómo** y **en qué orden**.
+1. Lee **todo** el `design.md`: la tabla dice **qué** ficheros; «Piezas», «Estrategia de verificación» y «Pasos», **cómo** y **en qué orden**.
 2. Cabecera `**Ubicación del código:**`: carpetas contra las que se resuelven las rutas relativas (prefijo `src/main/java/com/educaflow/`); las rutas que ya empiezan por `src/` se usan tal cual.
-3. Localiza la tabla **«Ficheros a crear o modificar»** (`| Fichero | Acción | Skill | Descripción |`). Si no existe → indica el problema en la respuesta (el motor lo trata como STOP).
-4. Lee `design/test-unit-desc.md`: una tarea de test por `## Clase:`; sin fichero, ninguna tarea de test → `tests-code.md` §2.
+3. Localiza la tabla **«Ficheros a crear o modificar»** (`| Fichero | Acción | Skill | Descripción |`); si no existe → indica el problema en la respuesta (STOP).
+4. Lee `design/test-unit-desc.md` → qué tareas de test salen: `tests-code.md` §2.
 5. `## 7. Pasos` del `design.md` es el **orden** de las tareas: **MUST** respetarlo; solo lo ajustas si una dependencia real lo obliga, y lo anotas en la respuesta.
 
 ---
@@ -28,14 +28,14 @@ La fila `src/test/java/...` de la tabla y la `## Clase:` correspondiente de `tes
 
 **CRITICAL — orden TDD.** Por cada pieza de producción que `test-unit-desc.md` describe:
 
-1. **Tarea de test** (`tests-code.md`): `<Clase>Test.java` **contra las firmas que el diseño declara**, aunque la clase aún no exista (fase **red**).
+1. **Tarea de test**: `<Clase>Test.java` (fase **red** → `tests-code.md`).
 2. **Tarea de pieza**, **inmediatamente después**: la clase hasta que `<Clase>Test` pase (fase **green**); su `<texto del prompt>` acaba con el cierre de §4.
 
 - ✅ CORRECTO: `task_03.md` = `AvisoGlobalServiceTest` (test) → `task_04.md` = `AvisoGlobalService` + `AvisoGlobalServiceImpl` (pieza, hasta que pase `task_03`).
 - ❌ INCORRECTO: todos los tests al final (la pieza se escribe sin red).
 - ❌ INCORRECTO: test y pieza en la misma tarea (el implementador «adaptaría» el test al código).
 
-Pieza **sin** test (excluida con justificación en la tabla 6.1 del diseño): solo la tarea de pieza.
+Pieza **sin** test (excluida con justificación en la tabla 6.1 del diseño): solo tarea de pieza.
 
 **Orden general** (los «Pasos» del `design.md` mandan; esto es el fallback):
 
@@ -44,13 +44,13 @@ Pieza **sin** test (excluida con justificación en la tabla 6.1 del diseño): so
 3. Configuración y recursos.
 4. Lo demás.
 
-**Dependencias cruzadas no bloquean**: elige un orden razonable y sigue; el build final verifica.
+**Dependencias cruzadas no bloquean**: elige un orden razonable y sigue; lo verifica el build final.
 
 ---
 
 ## 3. Determinar los skills de cada tarea
 
-- Columna `Skill` de la tabla, normalizada al nombre real (`k-sistemas`, `k-vistas`, `k-secure-coding`, `k-code-quality`, `k-validaciones`, `k-guice`, `k-scheduler`, `k-datainit`, `k-i18n`, …); ignora las anotaciones entre paréntesis.
+- Columna `Skill`, normalizada al nombre real (`k-sistemas`, `k-vistas`, `k-secure-coding`, `k-code-quality`, `k-validaciones`, `k-guice`, `k-scheduler`, `k-datainit`, `k-i18n`, …); ignora las anotaciones entre paréntesis.
 - **CRITICAL**: `k-secure-coding` y `k-code-quality` en **toda** tarea con Java/Kotlin, aunque la tabla no lo liste; en tareas de solo XML o recursos, solo si aportan.
 - Tareas de test: los skills de `tests-code.md` §1.
 
@@ -83,9 +83,9 @@ Reglas:
   ```
   Tarea de test previa: task_MM.md (fase red). Al terminar la pieza ejecuta
   ./gradlew test --tests '<FQN de la clase de test>'
-  y devuelve DONE solo si está en verde o aplica implementation.md §3 paso 5 (dependencia cruzada).
+  y devuelve DONE solo si está en verde o aplica tdd-pieza.md paso 5 (dependencia cruzada).
   ```
-- Tarea de **test**: el prompt lo fija `tests-code.md` §2.
+- Tarea de **test**: el prompt lo fija `plantilla-tarea-test.md`.
 - **MUST NOT** resumir ni parafrasear el diseño. **MUST NOT** inventar ficheros, pasos ni validaciones.
 
 ---
@@ -103,8 +103,8 @@ template: <valor copiado del design.md>
 - [ ] [Tarea 02](task_02.md)
 ```
 
-- Un enlace por tarea, en orden, con checkbox **sin marcar** (lo marca el implementador al completar).
-- Si existe `design/test-e2e-desc.md`, **cópialo literalmente** a `implementation/test-e2e-desc.md`. Es contrato fijo hacia abajo: **MUST NOT** modificarlo.
+- Un enlace por tarea, en orden, con checkbox **sin marcar** (lo marca el implementador).
+- Si existe `design/test-e2e-desc.md`, **cópialo literalmente** a `implementation/test-e2e-desc.md`: es contrato fijo, **MUST NOT** modificarlo.
 
 ---
 
@@ -117,7 +117,7 @@ template: <valor copiado del design.md>
 
 ## 7. Checklist del descomponedor
 
-**LIMIT**: 3 iteraciones de corrección.
+**LIMIT** de autocorrección → `../prompts/descomponedor.md`.
 
 - [ ] ¿Se leyó el `design.md` íntegro (cabecera, tabla, Piezas, Estrategia de verificación, Pasos) y `test-unit-desc.md`?
 - [ ] ¿Cada fichero de la tabla está en **exactamente una** tarea?

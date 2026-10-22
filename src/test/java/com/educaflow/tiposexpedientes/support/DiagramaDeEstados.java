@@ -23,7 +23,7 @@ import java.util.Locale;
  *
  * <p>Un estado se nombra en el diagrama por su <b>alias</b> {@code <FASE>_<ESTADO>}, porque en
  * PlantUML el identificador de un estado es global y el nombre de un estado del XML solo es único
- * dentro de su fase ({@code k-tipo-expediente} §2.4). Ese alias es lo que se compara con el
+ * dentro de su fase ({@code k-tipo-expediente} {@code estados-puml.md}). Ese alias es lo que se compara con el
  * {@code TipoExpedienteInstance.xml}.
  *
  * <p>Se recogen las dos formas de nombrar un estado, porque las dos lo dibujan:

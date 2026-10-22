@@ -1,12 +1,9 @@
 # Catálogo de reglas de pantalla
 
-Catálogo de referencia para identificar las **reglas de pantalla** (`RUI-`) que faltan en un `pantallas-<fase>.md`. Recórrelo pantalla a pantalla (cada pareja estado + perfil) y, dentro de cada una, bloque a bloque, dato a dato y botón a botón.
+Identifica las **reglas de pantalla** (`RUI-`) que faltan en un `pantallas-<fase>.md`.
+Recórrelo pantalla a pantalla (cada pareja estado + perfil) y, dentro de cada una, bloque a bloque, dato a dato y botón a botón.
 
-Es una ayuda **no exhaustiva**: si el negocio necesita una regla de pantalla que no figura aquí, decláralo igualmente.
-
-> **Frontera.** Una regla de pantalla **solo cambia lo que el usuario ve o puede editar**. Si impide que la acción se ejecute, es una comprobación (`VAL-`, en `estados.md`). Si produce, guarda o envía algo, es una regla de negocio (`RN-`).
->
-> **CRITICAL — una regla de pantalla nunca es una defensa.** Ocultar un dato o ponerlo en solo lectura no impide que alguien lo envíe: lo único que decide qué se guarda es la lista «Datos que el usuario envía al lanzarla» de la acción. Toda regla de pantalla que oculte o bloquee algo importante **MUST** tener detrás su comprobación o su exclusión de esa lista.
+Frontera entre familias → `../barridos.md`; una regla de pantalla nunca es una defensa → `../README.md` §6.3.
 
 ## Visibilidad
 

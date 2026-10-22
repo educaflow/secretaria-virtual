@@ -3,22 +3,24 @@
 Qué contiene cada fichero de la especificación de un **sistema o subsistema** (entidades, servicios, controladores y pantallas Axelor estándar), cómo se clasifican sus elementos y cómo se numeran.
 Dirige la redacción y la revisión de la spec; **MUST NOT** copiarse ninguno de sus bloques explicativos al output.
 
-Es **el único fichero de esta carpeta que el skill `sdd-specification` conoce por nombre**: a través de él descubre y usa el resto.
-
 ## Ficheros de esta carpeta de plantillas
 
 | Fichero            | Qué es                                                                                                                                                                                                                                                                                                                                                                               | Cómo se usa                                                                                                                                                      |
 |--------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `README.md`        | **Esta guía**.                                                                                                                                                                                                                                                                                                                                                                       | Dirige las preguntas de la Fase 2 y las validaciones de la Fase 3. **MUST NOT** copiarse al output.                                                              |
-| `specification.md` | **La plantilla del índice.**                                                                                                                                                                                                                                                                                                                                                         | Se reproduce **literalmente**, sustituyendo los placeholders por contenido real. Produce **un** fichero índice (el único con frontmatter `type: specification`). |
+| `README.md`        | **Esta guía**.                                                                                                                                                                                                                                                                                                                                                                       | Dirige las preguntas de la Fase 2 y las validaciones de la Fase 3. |
+| `specification.md` | **La plantilla del índice.**                                                                                                                                                                                                                                                                                                                                                         | Se reproduce **literalmente**, sustituyendo los placeholders por contenido real. Produce **un** fichero índice. |
 | `entity.md`        | **La plantilla de los ficheros de modelo.**                                                                                                                                                                                                                                                                                                                                          | Se instancia una vez por modelo, como `entity-<Nombre>.md`.                                                                                                      |
 | `screen.md`        | **La plantilla de los ficheros de pantalla.**                                                                                                                                                                                                                                                                                                                                        | Se instancia una vez por pantalla, como `screen-<slug>.md`.                                                                                                      |
-| `catalogos/`       | **Catálogos de referencia**, uno por barrido: `catalogo-historias-escenarios.md` (`HU-`/`ESC-`), `catalogo-pasos-escenario.md` (pasos), `catalogo-validaciones.md` (`VAL-` + `RES-`, catálogo único), `catalogo-reglas-negocio.md` (`RN-`), `catalogo-campos-calculados.md` (`CC-`), `catalogo-reglas-ui.md` (`RUI-`).                                                                 | Se consultan al rellenar cada apartado y son la referencia de los **barridos de completitud**. **MUST NOT** copiarse al output.                                   |
-| `example/`         | **Ejemplo completo** de spec instanciada (índice + un `entity-*.md` por modelo + un `screen-*.md` por pantalla).                                                                                                                                                                                                                                                                     | Referencia del aspecto final. **MUST NOT** copiarse su contenido al output.                                                                                      |
+| `barridos.md` | **Tabla y reglas de los barridos de completitud** (→ «Barridos de completitud»). | La leen el motor del barrido (`SKILL.md` §6.4) y cada subagente de barrido. **MUST NOT** copiarse al output. |
+| `diagrama-clases.md` | **Contenido, sintaxis, ejemplo y render de `model.puml`/`model.png`** (→ «El diagrama de clases»). | Se lee al crear o regenerar el diagrama. **MUST NOT** copiarse al output. |
+| `modificacion.md` | **Cómo se especifica una modificación de un sistema existente** (→ «Especificar una modificación de un sistema existente»). | Se lee cuando la iniciativa lleva la línea `**Modifica:**`. **MUST NOT** copiarse al output. |
+| `ejemplos/pantalla-varias-vistas.md` | **Ejemplo de pantalla de seis vistas** maestro-detalle (→ «Ejemplo de pantalla de varias vistas»). | Referencia al redactar o revisar un `screen-*.md` con paneles maestro-detalle. **MUST NOT** copiarse al output. |
+| `catalogos/`       | **Catálogos de referencia**, uno por barrido: `catalogo-historias-escenarios.md` (`HU-`/`ESC-`), `catalogo-pasos-escenario.md` (pasos), `catalogo-validaciones.md` (`VAL-` + `RES-`, catálogo único), `catalogo-reglas-negocio.md` (`RN-`), `catalogo-campos-calculados.md` (`CC-`), `catalogo-reglas-ui.md` (`RUI-`).                                                                 | Se consultan al rellenar cada apartado y son la referencia de los **barridos de completitud**. Son **no exhaustivos**: declara igualmente lo que el negocio necesite. |
+| `example/`         | **Ejemplo completo** de spec instanciada (índice + un `entity-*.md` por modelo + un `screen-*.md` por pantalla).                                                                                                                                                                                                                                                                     | Referencia del aspecto final. |
 
 ## Exploración del contexto
 
-**La ejecuta el propio skill en su Fase 1** (no los subagentes), antes de preguntar o revisar:
+Pasos que ejecuta la Fase 1 (→ `../SKILL.md` §5):
 
 1. **Carga `k-sistemas`**. **MUST NOT** cargar `k-vistas`, `k-validaciones` ni otros skills técnicos.
 2. **Lista los subsistemas y sistemas reales** (no de memoria):
@@ -34,7 +36,7 @@ Es **el único fichero de esta carpeta que el skill `sdd-specification` conoce p
 
 | Fichero | Plantilla | Qué contiene                                                                                                                                                                                                                     |
 |---|---|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `specification.md` | `specification.md` | El **índice**: objetivo, actores, historias de usuario con sus escenarios, las **tablas de enlaces** a los modelos y a las pantallas, seguridad, recursos y fuera de alcance. El único con frontmatter `type: specification`. |
+| `specification.md` | `specification.md` | El **índice**: objetivo, actores, historias de usuario con sus escenarios, las **tablas de enlaces** a los modelos y a las pantallas, seguridad, recursos y fuera de alcance. |
 | `entity-<Nombre>.md` | `entity.md` | Un fichero **por cada modelo**: descripción, campos, estados, `RES-`, `CC-` y, por acción, `VAL-` y `RN-`.                                                                                                                        |
 | `screen-<slug>.md` | `screen.md` | Un fichero **por cada pantalla**: identidad, menú, vistas, botones y `RUI-`.                                                                                                                                                      |
 | `model.puml` | *(sin plantilla; PlantUML)* | Un **único** fichero por spec: el diagrama de clases → «El diagrama de clases».                                                                                                                                                  |
@@ -42,7 +44,7 @@ Es **el único fichero de esta carpeta que el skill `sdd-specification` conoce p
 
 - `<Nombre>` en **PascalCase** (`entity-SolicitudCertificado.md`); `<slug>` en **kebab-case** (`screen-mis-certificados.md`). `model.puml` y `model.png` son **nombres fijos**.
 - Solo `specification.md` lleva frontmatter. Los `entity-*.md` y `screen-*.md` empiezan por su `# Modelo: …` / `# Pantalla: …`; `model.puml` empieza por `@startuml` y termina por `@enduml`.
-- **CRITICAL — `model.puml` y `model.png` son la única excepción a la correspondencia índice ↔ fichero.** Deliberadamente no se enlazan desde el índice, no tienen plantilla y `example/` no los incluye, porque son una vista derivada de los `entity-*.md`, no un elemento de la spec.
+- **CRITICAL — `model.puml` y `model.png` son la única excepción a la correspondencia índice ↔ fichero.** No se enlazan desde el índice, no tienen plantilla y `example/` no los incluye: son una vista derivada de los `entity-*.md`.
   La revisión **MUST NOT** contarlos como huérfanos, reclamar su entrada en el índice ni añadirles fila en «Modelos» o «Pantallas».
   El resto de secundarios (`entity-*.md`, `screen-*.md`) sí cumplen la correspondencia sin excepción.
 
@@ -52,7 +54,7 @@ Es **el único fichero de esta carpeta que el skill `sdd-specification` conoce p
 
 ### Identificadores numerados
 
-IDs estables para que el diseño compruebe que **ninguno se pierde** (cada regla del diseño declara de qué IDs proviene; cada test E2E, de qué escenario).
+IDs estables para que el diseño compruebe que **ninguno se pierde**.
 
 | Elemento | Formato | Ámbito de numeración | Dónde vive |
 |---|---|---|---|
@@ -70,7 +72,7 @@ IDs estables para que el diseño compruebe que **ninguno se pierde** (cada regla
 - `HU-`/`ESC-` no llevan ámbito: viven solo en el índice.
 - Numeración desde `001`, **tres dígitos**, sin huecos al crear.
 - **Los IDs no se renumeran nunca.** Al borrar, el número queda como hueco (trazabilidad con un diseño ya generado). Renombrar una entidad, una pantalla o el slug de una vista cambia sus IDs: el renombrado **MUST** propagarse a toda la spec y al diseño si existe.
-- **MUST NOT** usar otra taxonomía ni otros prefijos que los de esta tabla: la conversión a la taxonomía técnica es trabajo del diseño.
+- Otra taxonomía u otros prefijos → `../SKILL.md` §2.3.
 - ✅ CORRECTO: `HU-002`, `ESC-001`, `VAL-Adjunto-007`, `RN-Correo-012`, `RUI-correos-centro-formulario-001`
 - ❌ INCORRECTO: `VAL-007` (sin entidad), `VAL-adjunto-001` (entidad no en PascalCase), `VAL-Adjunto-1` (sin tres dígitos), `RUI-correos-centro-001` (falta el slug de la vista), `RUI-Correos-Centro-formulario-001` (pantalla no en kebab-case), `HU-Correo-001` (HU/ESC no llevan ámbito), `VALIDACION-Adjunto-001` (prefijo inventado), `ESC_001` (guión bajo), `HU-001-ESC-001` (el escenario no anida el ID de la historia; la pertenencia se expresa agrupándolo bajo ella).
 
@@ -78,11 +80,11 @@ IDs estables para que el diseño compruebe que **ninguno se pierde** (cada regla
 
 → `SKILL.md` §2.1 (regla de oro del supervisor) y §2.3 (prohibiciones).
 Aplica a los **tres tipos de fichero**: ni índice, ni modelos ni pantallas llevan tipos de dato, FQN, JPQL, atributos XML ni nombres de método.
-Única excepción: el término `AllowProperties` dentro de las acciones de cada modelo (→ «Input AllowProperties»); qué propiedad puede enviar la interfaz se expresa en lenguaje de negocio.
+La excepción `AllowProperties` va dentro de las acciones de cada modelo (→ «Input AllowProperties»).
 
 ### Lo obvio pesa tanto como lo complicado
 
-**CRITICAL — al redactar y al revisar, presta a lo trivial la MISMA atención que a lo sutil.** El mayor riesgo de una spec son las reglas **obvias**: se dan por sobreentendidas y nadie las escribe (un campo que no puede quedar vacío, un borrado en cascada, un estado inicial, un filtro «solo veo lo mío», el camino feliz, el mensaje de error conocido).
+**CRITICAL — al redactar y al revisar, presta a lo trivial la MISMA atención que a lo sutil** (un campo que no puede quedar vacío, un borrado en cascada, un estado inicial, un filtro «solo veo lo mío», el camino feliz, el mensaje de error conocido).
 
 - **MUST** declarar una regla aunque sea evidente.
 - **MUST NOT** saltarte una candidata trivial por obvia mientras resuelves con detalle las complejas.
@@ -90,13 +92,7 @@ Aplica a los **tres tipos de fichero**: ni índice, ni modelos ni pantallas llev
 - ❌ INCORRECTO: resolver las reglas de seguridad del padre y dejar sin escribir que el nombre del fichero no puede quedar vacío «porque es evidente».
 
 ### Especificar una modificación de un sistema existente
-
-Se declara con la línea opcional `**Modifica:** <subsystem|system>/<nombre>` bajo `# Objetivo` (el nombre **MUST** existir en `src/main/java/com/educaflow/{subsystem,system}/`). Sin esa línea la iniciativa es greenfield y nada de este apartado aplica.
-
-- **Delta + conservación por defecto.** Un `entity-*.md` marcado `**Modelo existente:** sí` (o un `screen-*.md` marcado `**Pantalla existente:** sí`) declara **SOLO** lo nuevo o cambiado; todo lo no mencionado **MUST** conservarse tal cual. **MUST NOT** copiar en la spec el as-is: el código es su fuente de verdad (el diseñador lo lee de `src/main/...`).
-- **Excepción — `Input AllowProperties`.** En cada `## Acción:` de una entidad existente que el delta toque, la línea declara la lista **resultante completa** (whitelist cerrada de seguridad, sin semántica aditiva). Las acciones no declaradas se conservan. Las propiedades **preexistentes** de esa lista no se re-declaran en «Campos»: la regla «las propiedades listadas deben existir en Campos» aplica solo a las **nuevas**.
-- **IDs locales a la iniciativa.** La numeración empieza en `001` como siempre; **MUST NOT** referenciar IDs de iniciativas archivadas.
-- Los modelos y pantallas **nuevos** de la misma iniciativa se especifican completos, como en greenfield.
+→ `modificacion.md` (cárgalo cuando el índice lleve, o vaya a llevar, la línea `**Modifica:**` o el usuario pida modificar un sistema o subsistema existente): cómo se declara y especifica el delta.
 
 ---
 
@@ -115,7 +111,6 @@ Quiénes intervienen y qué papel juegan. Los **modelos** no se describen aquí:
 ## Historias de usuario
 
 Cada historia es un encabezado `## HU-NNN — Como [Actor] quiero [feature] para [motivo]` y, **debajo, sus escenarios** `ESC-NNN`. No hay apartado de escenarios aparte.
-
 Cada historia tiene **al menos un escenario** y cada escenario pertenece a exactamente una historia. Los escenarios cubren el camino feliz, los alternativos y los errores.
 
 **CRITICAL — claridad, especificidad y explicitud.** Cada escenario nombra los datos concretos (no «un alumno» sino «el alumno Juan Pérez»), el valor exacto de cada campo, la acción precisa de cada paso y la respuesta literal del sistema (texto del mensaje, estado resultante). Quien construya el test E2E no debe adivinar ningún dato, condición ni resultado.
@@ -123,11 +118,11 @@ Cada historia tiene **al menos un escenario** y cada escenario pertenece a exact
 **CRITICAL — formato y autosuficiencia.** Cada `ESC-NNN` se convierte en un test E2E contra una aplicación recién arrancada, **sin estado previo**. Por eso **cada escenario se escribe SIEMPRE como una lista de pasos numerados** (un paso por línea); **MUST NOT** escribirse como frases separadas por «;» en una sola línea, aunque sea simple. La secuencia es **completa, verificable y autosuficiente**:
 
 1. Empieza con el actor **iniciando sesión**.
-2. Sigue con la **preparación**: el actor (u otro que también inicia sesión dentro del escenario) crea todos los datos que la prueba necesita. El único estado previo admisible es el de «Recursos y datos iniciales».
+2. Sigue con la **preparación**: el actor (u otro que también inicia sesión dentro del escenario) crea todos los datos que la prueba necesita (único estado previo admisible → «Recursos y datos iniciales»).
 3. Realiza la **acción que se prueba**.
 4. Termina con la **respuesta del sistema**.
 
-Entre medias puede haber más pasos y **ramas condicionales** (*"si \<condición\> el sistema hace X; si no, hace Y y no hace Z"*). Un escenario con ramas puede dar **más de un test** en el diseño.
+Entre medias puede haber más pasos y **ramas condicionales** (*"si \<condición\> el sistema hace X; si no, hace Y y no hace Z"*).
 
 **CRITICAL — usuarios y centros reales de los datos de demo.** Cuando un escenario nombre un usuario o un centro, **MUST** usar los de `src/main/resources/data-demo/input/` (`centros-demo.xml` y `usuarios-demo.xml`); **MUST NOT** inventar centros, cuentas, logins ni DNI. Léelos antes de redactar los escenarios:
 
@@ -137,28 +132,7 @@ Entre medias puede haber más pasos y **ramas condicionales** (*"si \<condición
 
 **Única** identidad admitida fuera de esos ficheros: el administrador global `admin` / `admin` (no hay administrador por centro en la demo). Solo se admite inventar valores que **no identifican** a ningún usuario ni centro (p. ej. un correo deliberadamente inválido para forzar un error de envío).
 
-**Formato:**
-
-```
-## HU-001 — Como [Actor] quiero [feature] para [motivo]
-
-- ESC-001 — <Nombre corto>:
-  1. <El actor inicia sesión.>
-  2. <Prepara los datos que necesita la prueba.>
-  3. <Realiza la acción que se prueba.>
-  4. <El sistema responde.>
-- ESC-002 — <Nombre corto>:
-  1. <El actor inicia sesión.>
-  2. <Prepara los datos que necesita la prueba.>
-  3. <Realiza la acción que se prueba.>
-  4. Si <condición>: <el sistema hace esto>.
-  5. Si no: <el sistema hace esto otro y no hace aquello>.
-
-## HU-002 — Como [Actor] quiero [feature] para [motivo]
-
-- ESC-003 — <Nombre corto>:
-  1. …
-```
+**Formato** → `specification.md` «Historias de usuario».
 
 - ✅ CORRECTO (simple, pero igualmente en pasos numerados):
   ```
@@ -171,30 +145,26 @@ Entre medias puede haber más pasos y **ramas condicionales** (*"si \<condición
 - ❌ INCORRECTO (varias frases en una línea): *"ESC-004 — Rechazo sin motivo: el secretario inicia sesión; crea una solicitud y la envía; abre la solicitud y pulsa Rechazar sin motivo; el sistema muestra «El motivo es obligatorio»."*
 - ❌ Escenario que presupone estado o paso genérico → `catalogos/catalogo-pasos-escenario.md`.
 
-**Qué NO va:** nombres de clase, pantallas técnicas, capas; en los escenarios, además, nombres técnicos de botón/campo/método, comandos de testing y pasos Given/When/Then (eso es del diseño).
+**Qué NO va** (además de `../SKILL.md` §2.3): en los escenarios, nombres técnicos de botón/campo/método, comandos de testing y pasos Given/When/Then.
 
 ## Modelos
 
 Una **tabla índice** con una fila por modelo: enlace a su `entity-<Nombre>.md`, nombre y una línea de qué representa. Debajo, las **relaciones entre modelos** en lenguaje de negocio (padre/hijo, borrado en cascada, referencias opcionales a entidades externas).
 
-- Cada modelo de la tabla **MUST** tener su `entity-<Nombre>.md`, y al revés.
-- **Qué NO va:** tipos de campo, anotaciones JPA, FQN.
+- Correspondencia tabla ↔ `entity-*.md` → `../SKILL.md` §6.2.
+- **Qué NO va:** anotaciones JPA (resto → `../SKILL.md` §2.3).
 
 ## Pantallas
 
 Una **tabla índice** con una fila por pantalla: enlace a su `screen-<slug>.md`, nombre y una línea de para qué sirve y a quién.
 
-- Cada pantalla de la tabla **MUST** tener su `screen-<slug>.md`, y al revés.
+- Correspondencia tabla ↔ `screen-*.md` → `../SKILL.md` §6.2.
 - **Una fila por pantalla**, no por vista: las vistas van dentro del `screen-*.md` (→ «Una pantalla casi siempre tiene varias vistas»).
-- **Qué NO va:** nombres técnicos de acciones o vistas del framework, dominios JPQL.
 
 ## Seguridad
 
-Quién puede ver/crear/editar/borrar cada cosa, en lenguaje natural:
-
-- **Declarar solo los roles con algún acceso** (tipos de usuario y cargos de `CLAUDE.md`). Deny by default: **no se listan los roles «sin acceso»**.
-- Por cada rol: **qué puede ver/crear/editar/borrar** y su **alcance por centro** (solo su centro, todos los centros o solo sus propios registros). No hay flag global de «multicentro».
-- Considerar todos los roles del proyecto para no olvidar **conceder** acceso a uno que lo necesita; las dudas se preguntan (→ `SKILL.md` §2.2).
+Por cada rol con algún acceso, en lenguaje natural: **qué puede ver/crear/editar/borrar** y su **alcance por centro** (solo su centro, todos los centros o solo sus propios registros).
+Roles a considerar, deny by default y dudas → `../SKILL.md` §6.1.
 
 ## Recursos y datos iniciales
 
@@ -226,7 +196,7 @@ Los campos **funcionalmente relevantes**, uno por viñeta, con su nombre concept
 - **Inmutable / no editable**: lo gobierna `AllowProperties`: un campo ausente de la línea de `Modificar` no lo puede cambiar el cliente.
 - **Valores** de un campo de estado van en «Estados y transiciones»; los de otro enum, en la descripción.
 
-**Qué NO va:** tipos de campo, campos técnicos (IDs, FKs internas, auditoría, flags, versiones), anotaciones JPA.
+**Qué NO va:** anotaciones JPA (tipos de campo y campos técnicos → `../SKILL.md` §2.3).
 
 ## Estados y transiciones
 
@@ -238,7 +208,7 @@ Solo si el modelo tiene ciclo de vida: estado inicial, transiciones (qué acció
 
 **Clasificación:** se cumple en todas las acciones → restricción; solo en una → validación.
 
-**REQUIRED — identificación:** recorre `catalogos/catalogo-validaciones.md` (sobre todo «entre registros» y «de negocio»: unicidad, cardinalidad de hijos, inmutabilidad por estado) campo a campo. Catálogo **no exhaustivo**: declara igualmente lo que el negocio necesite.
+**REQUIRED — identificación:** recorre `catalogos/catalogo-validaciones.md` (sobre todo «entre registros» y «de negocio»: unicidad, cardinalidad de hijos, inmutabilidad por estado) campo a campo.
 
 **Ejemplo:**
 
@@ -249,7 +219,7 @@ Solo si el modelo tiene ciclo de vida: estado inicial, transiciones (qué acció
 
 **Qué son:** valores que calcula el servidor, nunca el cliente.
 
-**REQUIRED — identificación:** recorre `catalogos/catalogo-campos-calculados.md` campo a campo. Catálogo **no exhaustivo**.
+**REQUIRED — identificación:** recorre `catalogos/catalogo-campos-calculados.md` campo a campo.
 
 **Atributos obligatorios:**
 
@@ -261,6 +231,7 @@ Solo si el modelo tiene ciclo de vida: estado inicial, transiciones (qué acció
 
 - `momento: lectura` → se deriva en memoria al leer; no se persiste.
 - `momento: escritura` → se calcula antes de persistir y se guarda.
+- Criterio: `escritura` cuando el valor debe quedar guardado tal como estaba en ese instante aunque después cambien los datos de origen; `lectura` cuando debe reflejar siempre el estado actual de los datos de los que deriva y se recalcula en cada consulta.
 
 **Convención global:** un valor enviado por el cliente para un campo calculado se ignora, salvo que el rol del usuario esté en `sobreescribible`.
 
@@ -283,9 +254,8 @@ Un encabezado `## Acción: <Nombre>` por cada acción (Crear, Modificar, Emitir,
 
 ### Input AllowProperties
 
-**Qué es:** la lista de propiedades que la interfaz puede enviar al servidor en esa acción, en una línea `**Input AllowProperties:** <propiedades>` o `(ninguna — <motivo>)`. Es el único término técnico de la spec.
-
-**Por qué:** es la defensa **anti mass-assignment**: toda propiedad que llegue y no esté en la lista se ignora, así que los campos calculados, de estado, de auditoría y los inmutables solo los fija el servidor.
+**Qué es:** la lista de propiedades que la interfaz puede enviar al servidor en esa acción, en una línea `**Input AllowProperties:** <propiedades>` o `(ninguna — <motivo>)`.
+Toda propiedad que llegue y no esté en la lista se ignora: los campos calculados, de estado, de auditoría y los inmutables solo los fija el servidor.
 
 **Reglas de redacción:**
 
@@ -301,9 +271,9 @@ Un encabezado `## Acción: <Nombre>` por cada acción (Crear, Modificar, Emitir,
 
 **Qué son:** comprobaciones bloqueantes de una acción concreta. Si fallan, la acción se cancela y nada cambia. Se asocian a una acción de una entidad.
 
-**REQUIRED — identificación:** recorre `catalogos/catalogo-validaciones.md` (campo propio, entre campos del mismo registro, entre registros, de negocio); sus columnas de mensaje guían el `mensaje`. Catálogo **no exhaustivo**.
+**REQUIRED — identificación:** recorre `catalogos/catalogo-validaciones.md` (campo propio, entre campos del mismo registro, entre registros, de negocio); sus columnas de mensaje guían el `mensaje`.
 
-**CRITICAL — empieza SIEMPRE por la obligatoriedad, campo a campo** → `catalogos/catalogo-validaciones.md` §"REQUIRED — empieza por la obligatoriedad". Si un campo no puede quedar vacío: `RES-` si siempre, `VAL-` si solo en esa acción; **MUST NOT** darla por sobreentendida.
+**CRITICAL — empieza SIEMPRE por la obligatoriedad, campo a campo** → `catalogos/catalogo-validaciones.md` §"REQUIRED — empieza por la obligatoriedad"; **MUST NOT** darla por sobreentendida (`RES-` o `VAL-` → «Campos»).
 
 **REQUIRED — referencia al padre recibida del cliente:** si la referencia al padre está en `AllowProperties` de Crear (regla anterior), declara validaciones de que **está indicado**, de que el usuario **tiene permiso sobre él** (su centro o su alcance) y de que el **estado del padre admite** la operación. Sin ellas, un cliente manipulado podría apuntar a un padre ajeno o cerrado.
 
@@ -321,7 +291,7 @@ Un encabezado `## Acción: <Nombre>` por cada acción (Crear, Modificar, Emitir,
 
 **Qué son:** operaciones que el sistema ejecuta automáticamente tras una acción ya confirmada. No bloquean ni deciden si la acción ocurre.
 
-**REQUIRED — identificación:** recorre `catalogos/catalogo-reglas-negocio.md` acción a acción y transición a transición. Catálogo **no exhaustivo**.
+**REQUIRED — identificación:** recorre `catalogos/catalogo-reglas-negocio.md` acción a acción y transición a transición.
 
 **Atributo obligatorio** — `fase`:
 
@@ -358,84 +328,7 @@ Un encabezado `## Acción: <Nombre>` por cada acción (Crear, Modificar, Emitir,
 ---
 
 # El diagrama de clases — `model.puml` y `model.png`
-
-Un **único** `model.puml` por spec: diagrama de clases **PlantUML** de los modelos de los `entity-<Nombre>.md` y sus relaciones, más su imagen `model.png`.
-
-**No añade información nueva.** Si el diagrama y el texto discrepan, **manda el texto**. Se **regeneran** al crear la spec y cada vez que cambia **cualquier entidad o relación** (campo, estado, entidad nueva o borrada, multiplicidad). En «refinar», si nada cambió, **MUST NOT** tocarlos.
-
-## Qué contiene
-
-- Una **clase** por cada modelo de la tabla «Modelos» (una por `entity-*.md`).
-- Dentro, sus **campos** de la sección «Campos», uno por línea.
-- Un **enum** por cada campo de estado con ciclo de vida, con los valores de «Estados y transiciones», enlazado a su clase.
-- Las **relaciones** descritas bajo la tabla «Modelos»: **composición** para maestro-detalle con borrado en cascada, **asociación** para una referencia, con su **multiplicidad**.
-
-## Qué NO va
-
-- Tipos de dato, FQN, anotaciones JPA, visibilidad técnica: los campos van **sin tipo** (`+ tipo de certificado`).
-- Campos técnicos (IDs, FKs internas, auditoría, versiones).
-- Métodos.
-
-## Sintaxis y convenciones
-
-- Empieza por `@startuml` y termina por `@enduml`.
-- Nombre de clase en **PascalCase**, idéntico al `<Nombre>` de su `entity-*.md`.
-- Relaciones (la flecha sale del padre):
-  - `*--` **composición** (maestro-detalle con borrado en cascada);
-  - `-->` **asociación** (referencia a otra entidad independiente);
-  - **multiplicidad** entre comillas en los extremos (`"1"`, `"0..*"`, `"many"`).
-- Un enum se declara con `enum <Nombre>` y se enlaza con `-->` a la clase que lo usa.
-
-**Ejemplo** (coherente con los `entity-*.md` del `example/`):
-
-```plantuml
-@startuml
-
-class SolicitudCertificado {
-  + alumno solicitante
-  + tipo de certificado
-  + fecha de solicitud
-  + estado
-  + motivo de rechazo
-  + fecha de resolución
-  + documento emitido
-}
-
-enum EstadoSolicitud {
-  PENDIENTE
-  EMITIDA
-  RECHAZADA
-}
-
-class AdjuntoSolicitud {
-  + documento
-}
-
-class TipoCertificado {
-  + nombre
-  + descripción
-}
-
-SolicitudCertificado --> EstadoSolicitud
-SolicitudCertificado "1" *-- "0..*" AdjuntoSolicitud : adjuntos
-SolicitudCertificado "many" --> "1" TipoCertificado : tipo
-@enduml
-```
-
-## Render a `model.png`
-
-`model.png` **MUST** obtenerse **siempre** renderizando `model.puml` con PlantUML, **nunca** a mano; se re-renderiza cada vez que `model.puml` se crea o cambia.
-
-- En la **carpeta de la iniciativa**, con la **última** versión del jar de PlantUML del repositorio Maven local (`~/.m2`, presente porque `EducaFlowBuildTools` lo usa):
-  ```bash
-  PLANTUML_JAR=$(find ~/.m2/repository/net/sourceforge/plantuml/plantuml \
-    -name 'plantuml-*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | sort -V | tail -1)
-  java -Djava.awt.headless=true -Djava.io.tmpdir="${TMPDIR:-/tmp}" \
-    -jar "$PLANTUML_JAR" -tpng model.puml
-  ```
-  - **CRITICAL — `-Djava.awt.headless=true`** obligatorio: sin él PlantUML aborta buscando X11 (`Can't connect to X11 window server`).
-  - **CRITICAL — `-Djava.io.tmpdir="${TMPDIR:-/tmp}"`** obligatorio: `/tmp` puede ser de solo lectura en el sandbox (`Can't create cache file!`).
-- Si no hay jar (`PLANTUML_JAR` vacío) o el render falla, **MUST NOT** fallar en silencio: conserva `model.puml` y **avisa al usuario** de que falta `model.png`.
+→ `diagrama-clases.md` (cárgalo cuando crees o regeneres `model.puml`/`model.png`: spec nueva o cambio de cualquier entidad o relación): contenido, sintaxis, ejemplo y render del diagrama.
 
 ---
 
@@ -483,7 +376,7 @@ Dónde cuelga en la jerarquía y quién lo ve. Lleva a la **vista de entrada** (
 
 ## Estructura jerárquica de las vistas
 
-Siempre presente. Un árbol con las vistas y, **entre paréntesis, cómo se llega de cada vista padre a su hija** (fila o «Nuevo», panel maestro-detalle concreto, botón). La raíz es la vista de entrada; con una sola vista, el árbol es ese nodo. Un panel maestro-detalle es a la vez nodo (un **listado** de hijos) y panel de la vista padre.
+Siempre presente. Un árbol con las vistas y, **entre paréntesis, cómo se llega de cada vista padre a su hija** (fila o «Nuevo», panel maestro-detalle concreto, botón). La raíz es la vista de entrada. Un panel maestro-detalle es a la vez nodo (un **listado** de hijos) y panel de la vista padre.
 
 ```
 Listado de ciclos
@@ -536,7 +429,7 @@ Un formulario lleva `### Propiedades`, `### Paneles` y `### Botones`.
 - **maestro-detalle → «<vista listado hija>»** — lista los hijos y abre su formulario; es a la vez un nodo del árbol;
 - **botonera** — solo botones (enumerados igualmente en `### Botones`).
 
-Un campo que **referencia otra entidad** es **un campo más** del panel, no una vista (→ «Una pantalla casi siempre tiene varias vistas»). **Solo si** necesita una vista de selección distinta de la por defecto, anótalo entre paréntesis en lenguaje de negocio (`nivel (se elige del catálogo de niveles de grado superior)`).
+Un campo que **referencia otra entidad** es **un campo más** del panel (→ «Una pantalla casi siempre tiene varias vistas»). **Solo si** necesita una vista de selección distinta de la por defecto, anótalo entre paréntesis en lenguaje de negocio (`nivel (se elige del catálogo de niveles de grado superior)`).
 
 `### Botones` — una por viñeta: etiqueta en negrita y, tras `—`, qué acción de negocio dispara y cuándo es visible. El trío estándar no se enumera (→ «Modelo CRUD de una pantalla de mantenimiento»); solo (a) botones de **dominio** y (b) **desviaciones** (sin Borrar; solo lectura → sin Guardar/Borrar, reflejado también en `Modo`). Si solo lleva el estándar: `*(solo los botones estándar: Guardar, Cancelar, Borrar)*`.
 
@@ -544,21 +437,15 @@ Un campo que **referencia otra entidad** es **un campo más** del panel, no una 
 
 Solo `### Propiedades` con sus **parámetros de entrada** y qué **representa** (qué datos agrega y cómo).
 
-**Qué NO va (en cualquier tipo):** nombres técnicos de vista, de campo o de acción del framework, atributos XML, dominios JPQL.
-
 ### Reglas de UI
 
 **Qué son:** condiciones que cambian el aspecto o el estado de una vista en función de uno o varios campos, del usuario actual, del registro padre o de un evento (al crear, al cargar, al cambiar un campo). Solo afectan a lo que **ve** y puede editar el usuario — **no bloquean operaciones ni modifican el estado del sistema**.
 
-**Cómo se asocian:** a una **vista**, no a una entidad: viven en el `### Reglas de UI` de esa vista del `screen-*.md`. La misma conducta en otra vista es otra regla con su ID. ID y numeración → «Identificadores numerados».
+**Cómo se asocian:** a una **vista**, no a una entidad: viven en el `### Reglas de UI` de esa vista del `screen-*.md`. ID y numeración → «Identificadores numerados».
 
-**REQUIRED — identificación:** recorre `catalogos/catalogo-reglas-ui.md` vista a vista (campos, paneles y botones, considerando roles y estados). Catálogo **no exhaustivo**.
+**REQUIRED — identificación:** recorre `catalogos/catalogo-reglas-ui.md` vista a vista (campos, paneles y botones, considerando roles y estados).
 
-**Regla mnemotécnica:**
-
-- Validación → «no puedes» (bloquea; va en el `entity-*.md`).
-- Regla de negocio → «ahora hago esto» (escribe en BD o produce efectos colaterales; va en el `entity-*.md`).
-- Regla de UI → «ahora ves esto» (solo cambia la vista).
+**Criterio:** validación «no puedes» (bloquea) y regla de negocio «ahora hago esto» (escribe en BD o produce efectos colaterales) van en el `entity-*.md`; regla de UI «ahora ves esto» (solo cambia la vista); un valor que fija el servidor es un campo calculado (`CC-`).
 
 **Atributos opcionales:**
 
@@ -566,15 +453,15 @@ Solo `### Propiedades` con sus **parámetros de entrada** y qué **representa** 
 - `condición`: la expresión que decide si se aplica; `Siempre` = sin condición.
 - `actor`: el rol del usuario, cuando el efecto depende de quién mira.
 
-**Efectos típicos:** mostrar/ocultar un campo o panel, solo lectura u obligatorio, valor por defecto al crear, filtrar las opciones de un campo relacional, cambiar el título de un campo.
+**Efectos típicos** → `catalogos/catalogo-reglas-ui.md`.
 
 **Convención de redacción:** describir qué **ve** el usuario, no cómo se implementa. Un valor por defecto al crear es regla de UI, no de negocio (no se escribe nada hasta Guardar). Varios efectos sobre campos distintos → varias reglas.
 
-**CRITICAL — fijar el padre en el alta de un formulario hijo maestro-detalle.** En el alta de un hijo embebido en el formulario de su padre, declara **siempre** una regla de UI que **fije la referencia al padre** con el registro desde el que se abre (valor por defecto al crear). Es el origen del dato que viaja en `AllowProperties` de Crear del hijo (→ «Input AllowProperties»); **no es defensa**: la garantiza la **validación** del hijo (→ «Validaciones»). Si el hijo cuelga de varios niveles (padre, abuelo…), una regla por cada referencia que el formulario deba fijar.
+**CRITICAL — fijar el padre en el alta de un formulario hijo maestro-detalle.** En el alta de un hijo embebido en el formulario de su padre, declara **siempre** una regla de UI que **fije la referencia al padre** con el registro desde el que se abre (valor por defecto al crear). Es el origen del dato que viaja en `AllowProperties` de Crear del hijo (→ «Input AllowProperties»). Si el hijo cuelga de varios niveles (padre, abuelo…), una regla por cada referencia que el formulario deba fijar.
 
 **CRITICAL — reflejar como reglas de UI las validaciones factibles del alta de un hijo maestro-detalle.** Las validaciones del hijo (`VAL-`/`RES-` de su `entity-*.md`) **no se comprueban al confirmar el formulario del hijo, sino al guardar el padre**. Por eso las **factibles en el cliente** (obligatoriedad, formato, longitud, rango) **MUST** declararse **además** como reglas de UI en el formulario del hijo (marcar obligatorio, avisar del formato…).
 
-- La regla de UI **no es la defensa**: toda regla espejo **MUST** tener detrás su `VAL-`/`RES-` en el `entity-*.md` del hijo.
+- Toda regla espejo **MUST** tener detrás su `VAL-`/`RES-` en el `entity-*.md` del hijo.
 - Las que miran otros registros (unicidad, cardinalidad, existencia) **MUST NOT** declararse como regla de UI: se quedan solo como `VAL-`/`RES-`.
 - ✅ CORRECTO: el adjunto exige nombre de fichero (`RES-`) → en el formulario del adjunto, una regla de UI que lo marca obligatorio al añadirlo.
 - ❌ INCORRECTO: reflejar «no puede haber dos adjuntos con el mismo nombre» como regla de UI (unicidad entre registros).
@@ -595,136 +482,9 @@ Solo `### Propiedades` con sus **parámetros de entrada** y qué **representa** 
 ---
 
 ## Ejemplo de pantalla de varias vistas
-
-Esqueleto de un `screen-*.md` con seis vistas que **alternan listado y formulario** (maestro-detalle de dos niveles, como `Ciclo.xml`), abreviado. El árbol va, en el fichero real, en su propio bloque de código:
-
-````
-# Pantalla: Ciclo
-
-## Identidad
-- **Quién la usa:** Administrador, en edición.
-- **Qué muestra:** el listado de ciclos formativos y, al entrar en uno, su configuración con los cursos y, dentro de cada curso, sus módulos.
-
-## Menú
-- Configuración → Ciclos — lo ve el Administrador; lleva a esta pantalla.
-
-## Estructura jerárquica de las vistas
-Listado de ciclos
-└── Formulario de ciclo   (se abre al pulsar una fila o con «Nuevo»)
-    └── Listado de cursos   (panel maestro-detalle «Cursos» del formulario de ciclo)
-        └── Formulario de curso   (se abre al pulsar una fila del listado de cursos o con «Añadir»)
-            └── Listado de módulos   (panel maestro-detalle «Módulos» del formulario de curso)
-                └── Formulario de módulo   (se abre al pulsar una fila del listado de módulos o con «Añadir»)
-
-## Vista: Listado de ciclos
-- **Slug:** listado
-- **Tipo:** listado
-- **Qué muestra:** los ciclos formativos, en lectura.
-- **Se abre desde:** es la vista de entrada de la pantalla.
-### Propiedades
-- **Columnas (en orden):** código, nombre, familia profesional
-- **Ordenación por defecto:** por nombre, ascendente
-- **Búsqueda / filtros:** no
-- **Al pulsar una fila abre:** el formulario de ciclo
-- **Mensaje de ayuda (opcional):** «Aquí se listan todos los ciclos que hay en el sistema»
-### Botones
-- **Nuevo ciclo** (barra superior) — Abre el formulario de alta de un ciclo.
-
-## Vista: Formulario de ciclo
-- **Slug:** formulario
-- **Tipo:** formulario
-- **Qué muestra:** los datos del ciclo, en edición.
-- **Se abre desde:** el listado de ciclos, al pulsar una fila o «Nuevo».
-### Propiedades
-- **Modo:** editable.
-### Paneles
-- **Ciclo** (normal) — código, nombre, familia profesional, grado, nivel
-- **Cursos** (maestro-detalle → «Listado de cursos») — los cursos del ciclo
-### Botones
-*(solo los botones estándar: Guardar, Cancelar, Borrar)*
-
-## Vista: Listado de cursos
-- **Slug:** listado-cursos
-- **Tipo:** listado
-- **Qué muestra:** los cursos del ciclo, en lectura.
-- **Se abre desde:** embebido como panel «Cursos» en el formulario de ciclo.
-### Propiedades
-- **Columnas (en orden):** código, nombre, ley educativa
-- **Ordenación por defecto:** por nombre, ascendente
-- **Búsqueda / filtros:** no
-- **Al pulsar una fila abre:** el formulario de curso
-### Botones
-- **Añadir un nuevo curso** (barra superior) — Abre el formulario de alta de un curso.
-
-## Vista: Formulario de curso
-- **Slug:** formulario-curso
-- **Tipo:** formulario
-- **Qué muestra:** los datos de un curso del ciclo, en edición.
-- **Se abre desde:** el listado de cursos, al pulsar una fila o «Añadir un nuevo curso».
-### Propiedades
-- **Modo:** editable.
-### Paneles
-- **Curso** (normal) — código, nombre, ley educativa
-- **Módulos** (maestro-detalle → «Listado de módulos») — los módulos del curso
-### Botones
-*(solo los botones estándar: Guardar, Cancelar, Borrar)*
-
-## Vista: Listado de módulos
-- **Slug:** listado-modulos
-- **Tipo:** listado
-- **Qué muestra:** los módulos del curso, en lectura.
-- **Se abre desde:** embebido como panel «Módulos» en el formulario de curso.
-### Propiedades
-- **Columnas (en orden):** módulo
-- **Ordenación por defecto:** por nombre del módulo, ascendente
-- **Búsqueda / filtros:** no
-- **Al pulsar una fila abre:** el formulario de módulo
-### Botones
-- **Añadir un nuevo módulo** (barra superior) — Abre el formulario de alta de un módulo.
-
-## Vista: Formulario de módulo
-- **Slug:** formulario-modulo
-- **Tipo:** formulario
-- **Qué muestra:** el módulo asociado al curso, en edición.
-- **Se abre desde:** el listado de módulos, al pulsar una fila o «Añadir un nuevo módulo».
-### Propiedades
-- **Modo:** editable.
-### Paneles
-- **Módulo** (normal) — módulo
-### Botones
-*(solo los botones estándar: Guardar, Cancelar, Borrar)*
-````
-
-(Las reglas de UI de cada vista se numeran desde 001 con su propio slug → «Identificadores numerados».)
+→ `ejemplos/pantalla-varias-vistas.md` (cárgalo cuando redactes o revises un `screen-*.md` con paneles maestro-detalle): esqueleto de una pantalla de seis vistas que alternan listado y formulario.
 
 ---
 
 # Barridos de completitud (subagentes)
-
-Tras (re)generar el borrador, el skill lanza **subagentes de barrido** que buscan **candidatas que falten** (historias, escenarios, pasos y reglas), cada uno con su catálogo. Esta tabla **declara** los barridos de esta plantilla; el skill lanza los que aquí figuren.
-
-Se ejecutan por **etapas en orden** (lo aceptado en una etapa lo leen las siguientes); dentro de una etapa, todos en paralelo:
-
-- **Etapa A — cobertura**: primero, porque una HU o un ESC aceptados dan material nuevo al resto.
-- **Etapa B — calidad y reglas**: sobre la spec ya completada con lo aceptado en A.
-
-| Etapa | Barrido | Una instancia por cada… | Sobre qué piensa (iteración interna del subagente) | Catálogo | Contrato de salida |
-|---|---|---|---|---|---|
-| A | **historias-escenarios** | toda la spec (**instancia única**) | Cruza Actores, Pantallas, acciones y estados de los `entity-*.md`, Seguridad y `VAL-`/`RUI-` contra las HU/ESC existentes: qué declarado no lo ejercita ningún escenario. Propone la HU o el ESC que falta **con sus pasos redactados** conforme a «Historias de usuario». | `catalogos/catalogo-historias-escenarios.md` | historias-escenarios |
-| B | **pasos-escenarios** | historia de usuario (`HU-NNN`) del índice | ESC a ESC y paso a paso: (1) **granularidad**; (2) **pasos que faltan** (inicio de sesión, preparación, valores concretos, pulsación, respuesta literal); (3) **autosuficiencia** (nada presupone estado fuera de «Recursos y datos iniciales» y los datos de demo). Propone los pasos que sustituyen o se insertan. | `catalogos/catalogo-pasos-escenario.md` | pasos-escenarios |
-| B | **validaciones-restricciones** | fichero `entity-*.md` | **Primero** la obligatoriedad campo a campo de cada `AllowProperties` (→ catálogo); **después**, campo a campo × acción a acción, las cuatro tablas del catálogo. Clasifica: siempre → `RES-`; anclada a una acción → `VAL-`. Propone `condición`/`mensaje`/`actor` cuando apliquen. | `catalogos/catalogo-validaciones.md` | reglas |
-| B | **reglas-negocio** | fichero `entity-*.md` | Acción a acción y transición a transición (→ «Reglas de negocio»). Propone la `fase` y, si aplican, `estado`/`condición`. | `catalogos/catalogo-reglas-negocio.md` | reglas |
-| B | **campos-calculados** | fichero `entity-*.md` | Campo a campo (→ «Campos calculados»): un campo que nadie envía en `Input AllowProperties` pero aparece en pantallas/escenarios es candidato. Propone `momento`/`sobreescribible`/`cálculo`. | `catalogos/catalogo-campos-calculados.md` | reglas |
-| B | **reglas-ui** | fichero `screen-*.md` | Vista a vista del árbol y, dentro, sus campos, paneles y botones, considerando roles y estados (→ «Reglas de UI»). Propone el `disparador` y, si aplican, `condición`/`actor`. | `catalogos/catalogo-reglas-ui.md` | reglas |
-
-Reglas de los barridos:
-
-- Cada subagente **propone candidatas, no escribe la spec**: entran solo cuando el usuario las acepta en la conversación.
-- Cada subagente recibe su **elemento asignado**, su catálogo y la carpeta completa de la spec. **MUST** leer lo ya declarado en toda la spec y **MUST NOT** proponer una candidata que duplique algo existente (mismo efecto sobre el mismo campo/acción/vista/escenario, aunque esté redactado distinto).
-- El catálogo es **no exhaustivo**: el subagente **puede y debe** proponer también candidatas fuera de él si el negocio de la spec las sugiere, indicando `(fuera de catálogo)` como fila de origen.
-- **CRITICAL — lo obvio cuenta igual que lo complejo** → «Lo obvio pesa tanto como lo complicado». **MUST** proponer también las candidatas **obvias** (un campo obligatorio, un borrado en cascada, un estado inicial, el camino feliz, un filtro «solo veo lo mío»).
-- Toda candidata va en **lenguaje de negocio** (→ «Lenguaje de negocio»). Los pasos de escenario propuestos cumplen «Historias de usuario», incluidos los **usuarios y centros de demo** (**MUST NOT** inventar cuentas, logins ni DNI).
-- Una candidata **se deduce de lo que la spec ya cuenta**: el subagente **MUST NOT** inventar funcionalidad nueva (campos, acciones o pantallas). **historias-escenarios** propone HU/ESC nuevos solo para **cubrir lo ya declarado** (una pantalla sin escenario, un actor con acceso sin historia, una validación sin escenario de error…).
-- Frontera entre familias → «Reglas de UI» (mnemotecnia): bloquea → validaciones-restricciones; actúa/escribe → reglas-negocio; solo cambia lo que se ve → reglas-ui; valor que fija el servidor → campos-calculados. Ante la duda, una sola vez, en la familia de su **efecto real**.
-- **Iniciativas que modifican** (línea `**Modifica:**`): sobre un fichero `**Modelo existente:** sí` / `**Pantalla existente:** sí`, candidatas **solo del delta declarado**; **MUST NOT** re-especificar comportamiento preexistente. Excepción: **historias-escenarios** SÍ **MUST** proponer al menos un `ESC-` de **no-regresión** por cada pantalla/flujo existente que el delta roce (p. ej. «el flujo principal de la pantalla modificada sigue funcionando con el campo nuevo vacío»).
-- La columna **«Contrato de salida»** dice qué contrato JSONL del skill usa cada barrido (`reglas`, `historias-escenarios` o `pasos-escenarios`). El motor **MUST** leerla en vez de deducirlo del nombre. Los campos de cada contrato y el token de «sin candidatas» los fija el skill `sdd-specification`, no esta guía.
+→ `barridos.md` (cárgalo cuando se ejecute el barrido de completitud de la Fase 2, `SKILL.md` §6.4, o lo lea un subagente de barrido): la tabla de barridos de esta plantilla, sus etapas y sus reglas.

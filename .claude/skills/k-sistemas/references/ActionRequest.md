@@ -1,7 +1,7 @@
 # `ActionRequest`: métodos públicos
 
-`com.axelor.rpc.ActionRequest` es el objeto que recibe un `@CallMethod` con lo que ha enviado el cliente: contexto del formulario, filtros, paginación, campos solicitados.
-En los controladores del proyecto el contexto se lee con `ActionRequestHelper` (`getModel(allowProperties)`, `getOriginalModel()`, `getId()`), no con casts sobre `getData()` → `controladores.md` §"ActionRequestHelper y ActionResponseHelper".
+`com.axelor.rpc.ActionRequest` es lo que recibe un `@CallMethod` del cliente: contexto del formulario, filtros, paginación, campos solicitados.
+Cómo se lee el contexto en los controladores del proyecto → `controladores.md` §"ActionRequestHelper y ActionResponseHelper".
 
 ## Resumen de los métodos
 
@@ -41,7 +41,7 @@ String name = request.getAction();
 
 ### `getContext()`
 
-Devuelve el registro activo del formulario como `Context`: el método más importante en controladores, trabaja con los datos del formulario sin ir a BD.
+Devuelve el registro activo del formulario como `Context`, sin ir a BD.
 `asType(X.class)` convierte al tipo del modelo; `getParent().asType(...)` da el registro padre (formulario contenedor en un o2m/m2m).
 
 ```java
@@ -55,7 +55,7 @@ User owner = request.getContext().getParent().asType(User.class);
 MetaFilter filter = request.getContext().asType(MetaFilter.class);
 ```
 
-El objeto de `asType()` es un proxy con los valores del cliente, **no** una entidad gestionada por JPA: para persistir hay que buscar la entidad real por su `id`.
+Para persistir, buscar la entidad real por `id`: el objeto de `asType()` no es una entidad JPA.
 
 ---
 
@@ -165,7 +165,7 @@ if (request.getSortBy() != null) {
 
 ### `getData()`
 
-Mapa bruto con el payload completo (`context`, `_domainContext` y el resto de parámetros); en controladores de negocio preferir `getContext()`/`getRawContext()`.
+Mapa bruto con el payload completo (`context`, `_domainContext` y el resto de parámetros); en controladores de negocio → `controladores.md` §"ActionRequestHelper y ActionResponseHelper".
 
 ```java
 // SearchService.java
@@ -234,8 +234,8 @@ if (select != null) {
 
 ### `Request.current()` _(estático)_
 
-Devuelve el `Request` del hilo actual (`ThreadLocal`); `null` fuera de una petición HTTP.
-Solo para infraestructura (serialización Jackson, listeners, helpers estáticos) que no recibe el `Request` como parámetro; en controladores ya llega como parámetro.
+Devuelve el `Request` del hilo actual; `null` fuera de una petición HTTP.
+Solo para infraestructura (Jackson, listeners, helpers estáticos); en controladores ya llega como parámetro.
 
 ```java
 // ObjectMapperProvider.java — desde código de serialización sin inyección

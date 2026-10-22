@@ -123,5 +123,3 @@ Listado de mis solicitudes
 - RUI-mis-solicitudes-formulario-adjunto-002 — Al añadir un adjunto, el contenido se marca como obligatorio
   - disparador: continuo
   - condición: Siempre
-
-(Estas reglas reflejan en el propio alta del adjunto las restricciones de obligatoriedad RES-AdjuntoSolicitud-002 y RES-AdjuntoSolicitud-003 para dar feedback inmediato; el bloqueo real salta al guardar la solicitud (padre), no al confirmar el formulario del adjunto. La unicidad del nombre (RES-AdjuntoSolicitud-001) **no** se refleja como regla de UI: es una comprobación entre registros, no factible en el cliente.)

@@ -12,52 +12,26 @@ Convierte las descripciones de tests de `design/` en código real en `src/test/.
 
 ## 1. Ubicación y skills
 
-| Tipo | Descripción de entrada | Código de salida | Skills de la tarea |
-|---|---|---|---|
-| Tests unitarios | `design/test-unit-desc.md` | `src/test/java/com/educaflow/<paquete-de-la-clase>/<Clase>Test.java` | `k-code-quality` (y los skills de dominio de la clase bajo test, p.ej. `k-sistemas`) |
-
-El paquete del test **MUST** ser el de la clase que prueba (mismo paquete bajo `src/test/...`).
+- Salida: `src/test/java/com/educaflow/<paquete-de-la-clase>/<Clase>Test.java`; el paquete del test **MUST** ser el de la clase que prueba.
+- Skills de la tarea: `k-code-quality` y los de dominio de la clase bajo test (p.ej. `k-sistemas`).
 
 ---
 
 ## 2. Tareas de test que crea el descomponedor
 
-En el orden de §2 de `decomposition.md` (tests al final):
+Orden: → `decomposition.md` §2 (tests al final).
 
-1. **Tests unitarios** — una tarea por clase de producción que `test-unit-desc.md` describe (o agrupada con su clase, criterio de acoplamiento de `decomposition.md` §2).
+1. Una tarea por clase de producción que `test-unit-desc.md` describe (o agrupada con su clase, criterio de acoplamiento de `decomposition.md` §2).
    Cada tarea referencia la **sección concreta** de `test-unit-desc.md` de esa clase.
 2. **MUST** añadir a la tarea los skills de §1.
 
-Plantilla del `<texto del prompt>` (rellena la de `decomposition.md` §4):
-
-```
-Genera el código de los tests unitarios descritos en `design/test-unit-desc.md`
-para la clase <FQN>.
-
-- La descripción es el contrato: implementa EXACTAMENTE los tests que describe (nombre, propósito, mocks,
-  acción, aserción/mensaje esperado, y la regla V/R/CC que verifica). **MUST NOT** inventar tests
-  que la descripción no liste ni omitir ninguno.
-- Ubicación de salida: `src/test/java/com/educaflow/<paquete>/<...>Test.java`.
-- Stack: JUnit 5/Jupiter + Mockito.
-- Las clases de producción y los XML ya están en el árbol (las tareas previas las materializaron): los tests
-  se escriben CONTRA ellas. La descripción y el código **MUST** cuadrar en AMBOS sentidos; si NO cuadran,
-  **detente y reporta** (BLOCKED) en vez de adaptar el test. Reporta BLOCKED si:
-    - una clase/método que la descripción cita **no existe** en el código, o
-    - el código expone una **firma o nombre distinto** del que la descripción cita (p.ej. la descripción dice
-      `insert(X)` y el código tiene `guardarX(X, Long)`), o
-    - el código expone **clases/métodos públicos que la descripción no lista** (superficie de más). En una clase
-      que el diseño **modifica** (fila `Acción: Modificar` — ya existía antes de la iniciativa), este criterio se
-      acota a la superficie **nueva/cambiada**: los métodos públicos **preexistentes** de la clase NO son motivo
-      de BLOCKED (puedes leer el fichero real, o su `git diff`, para distinguirlos).
-  **MUST NOT** "adaptar" los tests al código divergente (ni reinterpretar a qué método apuntan): esa divergencia
-  es un fallo previo del implementador que decide el motor/usuario, no algo que el generador de tests deba tapar.
-```
+Plantilla del `<texto del prompt>` de una tarea de test → `plantilla-tarea-test.md` (cárgalo cuando, como descomponedor, escribas una tarea de test).
 
 ---
 
 ## 3. Materialización (implementador)
 
-Una tarea de test es código Java → `implementation.md` §2 (cargar los skills de la tarea con `Skill` y delegar en `developer-code-implementer` con el texto verbatim).
+Una tarea de test es código Java → `materializar-java.md` (cargar los skills de la tarea con `Skill` y delegar en `developer-code-implementer` con el texto verbatim).
 `test-unit-desc.md` es el contrato del **qué**; `developer-code-implementer` escribe el **cómo**.
 
 - **MUST NOT** modificar el código de producción para que un test pase: si no cuadra, es un fallo previo → `BLOCKED`.

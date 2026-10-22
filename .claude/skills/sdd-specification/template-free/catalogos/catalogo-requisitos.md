@@ -1,10 +1,8 @@
 # Catálogo de requisitos de una feature libre
 
 Catálogo de referencia para comprobar si a la spec le **faltan requisitos (`REQ-`)**.
-Una feature transversal tiene menos estructura que un sistema o un expediente (no hay entidades ni estados que recorrer campo a campo), así que lo que se olvida es distinto: lo que pasa **alrededor** de la feature.
 Cada apartado es una pregunta que hacerse sobre la spec; cada fila, un requisito que suele faltar.
-
-Es una ayuda **no exhaustiva**: declara igualmente lo que el negocio necesite aunque no figure aquí.
+No exhaustivo → `../../prompts/barrido-completitud.md` §"Catálogo".
 
 ## Seguridad y alcance
 

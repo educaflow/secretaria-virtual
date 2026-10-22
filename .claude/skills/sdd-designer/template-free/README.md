@@ -1,39 +1,27 @@
 # Plantilla de diseño de una feature libre («free») — guía e índice
 
-Esta carpeta define **todo lo específico de convertir una especificación de feature libre en un DISEÑO**; el skill `sdd-designer` aporta solo el flujo y es agnóstico.
-Una feature libre es la que no encaja en ninguna otra plantilla: toca varios sistemas a la vez, es transversal (seguridad, i18n, infraestructura, configuración…), vive en `base` o no es ni un sistema/subsistema ni un tipo de expediente.
+Esta carpeta define **todo lo específico de convertir una especificación de feature libre en un DISEÑO**; el skill `sdd-designer` aporta solo el flujo.
+Feature libre: la que no encaja en otra plantilla (toca varios sistemas, es transversal —seguridad, i18n, infraestructura, configuración…—, vive en `base` o no es sistema/subsistema ni tipo de expediente).
 
 **La libertad de esta plantilla es de forma, no de rigor.**
-El diseñador decide arquitectura, estructura y piezas como mejor convenga a la feature (no hay esquema de entidad/servicio/controlador ni de fases), pero **MUST** explicitar y justificar cada decisión y **MUST** cumplir las mismas salvaguardas que el resto del pipeline: trazabilidad completa con la spec y la regla de los tests (TDD y E2E siempre que se pueda; si no, justificado) que fija `design-contract.md` §3 `## 6`.
+No hay esquema de entidad/servicio/controlador ni de fases: el diseñador decide arquitectura, estructura y piezas, pero explicitando y justificando cada decisión y con trazabilidad y regla de tests de `design-contract.md` (§3 `## 6`).
 
-Este `README.md` es **el único fichero que el skill conoce por nombre** y **lo leen los nueve roles de subagente** (tabla de §2), cada uno con una tarea distinta sobre el mismo diseño; desde él cada uno lee **solo los ficheros de esta carpeta que su tarea necesita** (§2).
-
-> **Contrato fijo (lo garantiza el skill, no esta plantilla):** entrada `specification.md` (`type: specification`); salida la carpeta `design/` de la iniciativa, con índice `design.md` (`type: design` + `template:` copiada del `specification.md`).
-> Todo lo demás lo define esta plantilla.
+Este `README.md` es **el único fichero que el skill conoce por nombre**; lo leen los nueve roles (§2), y cada uno lee desde él **solo los ficheros de esta carpeta que su tarea necesita**.
+Entrada (`specification.md`) y salida (`design/` con `design.md`, `type: design` + `template:`) las garantiza el skill; todo lo demás lo define esta plantilla.
 
 ---
 
 ## 1. Ficheros de esta carpeta de plantillas
 
-| Fichero | Qué define | Quién lo lee |
-|---|---|---|
-| `README.md` | **Esta guía/índice**: contrato fijo, roles, estructura de salida, contexto a cargar y tabla de lentes. | Todos. |
-| `design-contract.md` | **Qué produce el diseño y cómo**: estructura del `design.md` (cabecera con `**Ubicación del código:**` y `**Carpeta de tests E2E:**`, decisiones de ubicación, ficheros, piezas, trazabilidad, **estrategia de verificación**, pasos), reglas de arquitectura fijas aunque la forma sea libre, cuándo se materializan XML, y el **checklist**. | **Diseñador** (produce); **juez** y **enriquecedor** (criterios); **verificador** y **corrector** (qué debía cumplirse). |
-| `tests-e2e.md` | **Parte del diseño — tests E2E**: materialización de los `ESC-NNN` en `test-e2e-desc.md`, campo `Manual` para los no automatizables, numeración desde la carpeta destino, plantilla y checklist. | **Diseñador** (produce); **verificador** (formato y cobertura); **corrector** (si un fallo lo afecta). |
-| `tests-unitarios.md` | **Parte del diseño — tests unitarios (TDD)**: qué piezas testear, qué justificación vale para no testear una, mocking del stack, plantilla de `test-unit-desc.md`, checklist y comprobaciones de coherencia. | **test-unitarios** (produce); **verificador-test-unitarios** (§7); **corrector-test-unitarios**. |
-| `validacion.md` | **Reglas de verificación**: validación mecánica de los XML materializados (si los hay) y comprobaciones semánticas: estructura, cobertura, arquitectura, **estrategia de verificación justificada**, seguridad, coherencia con el árbol real y con las guías. | **Verificador** (aplica); **corrector** (por qué cada cosa es un fallo). |
-
-No hay `validate.sh`: una feature libre puede no materializar ningún XML; si lo hace, `validacion.md` §1 dice cómo validarlo con `xmllint` directamente.
+Qué lee cada rol: columna «Lee de esta plantilla» de §2.
 
 ---
 
 ## 2. Tareas de los nueve roles
 
-Los nueve reciben las **mismas rutas de entrada** (este `README.md`, el `specification.md` y, si existe, `design-guidelines.md`; el **enriquecedor** además `log_best.txt`); el contrato de tokens y la orquestación los fija el skill.
+Rutas de entrada, tokens y orquestación: los fija el skill.
 
 > **Común a los nueve:** **MUST** leer este `README.md` y seguir desde él a los ficheros que su tarea necesite. **MUST NOT** copiar ningún bloque explicativo de la plantilla al `design.md`. **MUST NOT** usar `AskUserQuestion`.
-
-**Resumen por rol** (el detalle en §2.1–§2.9):
 
 | Rol | Escenario — qué hace | Entrada propia | Lee de esta plantilla | Resultado |
 |---|---|---|---|---|
@@ -44,7 +32,7 @@ Los nueve reciben las **mismas rutas de entrada** (este `README.md`, el `specifi
 | **Verificador** (§2.3) | **Busca problemas** de cumplimiento | `design/` ganadora | `validacion.md`; consulta `design-contract.md` / `tests-e2e.md` para saber qué debería existir | la lista de fallos, o conforme |
 | **Corrector** (§2.4) | **Corrige** fallos, **incorpora** mejoras y **aplica** críticas | `design/` + la lista | `validacion.md` + `design-contract.md`; `tests-e2e.md` solo si un fallo afecta a `test-e2e-desc.md` | `design/` corregida en sitio |
 | **test-unitarios** (§2.6) | **Describe** los tests unitarios de las piezas con lógica | `design/` (sobre todo `design.md`) + spec | `tests-unitarios.md` | `design/test-unit-desc.md` |
-| **verificador-test-unitarios** (§2.7) | **Comprueba** la coherencia de `test-unit-desc.md` con el diseño | `test-unit-desc.md` + `design.md` | `tests-unitarios.md` §7 | la lista de incoherencias, o conforme |
+| **verificador-test-unitarios** (§2.7) | **Comprueba** la coherencia de `test-unit-desc.md` con el diseño | `test-unit-desc.md` + `design.md` | `tests-unitarios-coherencia.md` | la lista de incoherencias, o conforme |
 | **corrector-test-unitarios** (§2.8) | **Corrige** `test-unit-desc.md` | `test-unit-desc.md` + la lista | `tests-unitarios.md` | `test-unit-desc.md` corregido |
 
 ### 2.1 Diseñador — crea un diseño
@@ -52,9 +40,9 @@ Los nueve reciben las **mismas rutas de entrada** (este `README.md`, el `specifi
 **Tarea:** producir un **diseño completo y autosuficiente** en `design_<n>/` desde la spec (y las guías), siguiendo `design-contract.md` al pie de la letra.
 
 - **Carga además** el contexto de §4.
-- **Produce:** `design.md`, `test-e2e-desc.md` y, **solo si la solución los necesita**, los ficheros XML que `design-contract.md` §4 permite (dominios, vistas, menús, `data-init`).
-- Las decisiones de ubicación son obligatorias: `design-contract.md` §3 `## 2` y §8.
-- **MUST NOT** dar el diseño por terminado sin pasar el checklist de `design-contract.md` §9.
+- **Produce:** `design.md`, `test-e2e-desc.md` y los XML que permita `design-contract.md` §4.
+- Decisiones de ubicación obligatorias: `design-contract.md` §3 `## 2` y §8.
+- Antes de darlo por terminado: `checklist-disenador.md`.
 - **MUST NOT** inventar funcionalidad que la spec no pide.
 
 ### 2.2 Juez — elige entre dos diseños
@@ -62,66 +50,60 @@ Los nueve reciben las **mismas rutas de entrada** (este `README.md`, el `specifi
 **Tarea:** decidir cuál de **dos** diseños **cumple mejor** la spec, las guías y `design-contract.md` (cobertura, ubicación justificada, reglas fijas de arquitectura, estrategia de verificación completa y justificada, superficie mínima), detallando ventajas y defectos de **cada uno**.
 
 - **En una feature libre pesa especialmente**:
-  1. que la ubicación del código respete `agent_docs/architecture.md` y no engorde `subsystem/tramitador` ni acople `base` a los sistemas;
-  2. que la estrategia de verificación no se escaquee (una justificación de «no se puede testear» que en realidad sí se puede es un defecto grave);
+  1. la ubicación del código (`validacion.md` §2 d);
+  2. que la estrategia de verificación no se escaquee (un «no se puede testear» que sí se puede es un defecto grave);
   3. que no reinvente lo que `base/infrastructure` o un sistema ya tienen.
 - **MUST NOT** ejecutar la validación ni modificar ningún diseño. Si ambos son deficientes, elige el menos malo.
 
 ### 2.3 Verificador — busca problemas en un diseño
 
-**Tarea:** **reportar todos los fallos de cumplimiento** de `design/` según `validacion.md`, o declararlo conforme.
+**Tarea:** **reportar todos los fallos de cumplimiento** de `design/` según `validacion.md`, o declararlo conforme (los olores son de los críticos).
 
-- Si el diseño materializa XML, **ejecuta tú mismo** la validación `xmllint` de `validacion.md` §1.
-- **Solo cumplimiento:** **MUST NOT** reportar olores ni preferencias; la calidad es de los críticos.
+- Si hay XML materializados: `validacion.md` §1.
 - **MUST NOT** corregir nada.
 
 ### 2.4 Corrector — corrige un diseño
 
 **Tarea:** aplicar en sitio sobre `design/` la lista de fallos, mejoras o críticas recibida, sin regenerar el diseño.
 
-- **Corrige sin complicar:** **MUST NOT** resolver un problema añadiendo piezas si se resuelve modificando lo que hay. Si dos críticas se contradicen, aplica la que deja menos cosas que recordar.
-- **MUST NOT** renombrar ni mover `design/`, ni regenerarlo desde la spec.
+- **MUST NOT** resolver un problema añadiendo piezas si se resuelve modificando lo que hay.
 
 ### 2.5 Enriquecedor — incorpora ventajas de los descartados y sanea los defectos del ganador
 
 **Tarea:** con `log_best.txt`, decidir (a) qué ventajas de los descartados faltan en el ganador y procede incorporar, y (b) qué defectos que el juez atribuyó al ganador persisten; **reportarlos**, no aplicarlos.
 
-- **MUST NOT** modificar el diseño ni cargar el contexto de §4.
+- **MUST NOT** cargar el contexto de §4.
 
 ### 2.6 test-unitarios — describe los tests unitarios (TDD)
 
-**Tarea:** describir en `design/test-unit-desc.md` los tests unitarios de **cada pieza con lógica** del diseño, **antes de que exista el código** (fase «red» del TDD: `/sdd-implementer` genera estos tests antes que el código de cada pieza).
+**Tarea:** describir en `design/test-unit-desc.md` los tests unitarios de **cada pieza con lógica** del diseño, según `tests-unitarios.md`.
 
 - **Entrada propia:** `design/` (inventario de piezas y su «Estrategia de verificación») y `specification.md` (mensajes exactos).
-- Qué piezas testear y cuáles no: `tests-unitarios.md` §1.
-- **MUST NOT** escribir código Java: solo descripción.
 
 ### 2.7 verificador-test-unitarios — comprueba la coherencia de los tests unitarios
 
-**Tarea:** revisar `test-unit-desc.md` y **reportar incoherencias** con el diseño (`tests-unitarios.md` §7). **MUST NOT** modificar nada.
+**Tarea:** revisar `test-unit-desc.md` y **reportar incoherencias** con el diseño (`tests-unitarios-coherencia.md`).
 
 ### 2.8 corrector-test-unitarios — corrige los tests unitarios
 
-**Tarea:** corregir en sitio `test-unit-desc.md` según `tests-unitarios.md`. La fuente de verdad es `design.md`; **MUST NOT** tocarlo.
+**Tarea:** corregir en sitio `test-unit-desc.md` según `tests-unitarios.md`.
 
 ### 2.9 Crítico — critica el diseño con una sola lente
 
-**Tarea:** el skill lanza **un crítico por cada lente** de la tabla, en paralelo, antes del verificador. Cada crítico mira `design/` con **su lente y solo la suya**, carga **entero** el rasero de su fila y reporta lo que un revisor senior no dejaría pasar: el verificador comprueba que el diseño **cumple**; el crítico, que sea **bueno**.
+**Tarea:** mirar `design/` con **su lente y solo la suya**, cargando **entero** el rasero de su fila, y reportar lo que un revisor senior no dejaría pasar: que el diseño sea **bueno**, no que cumpla.
 
-**Tabla de lentes** (contrato con el skill, que extrae de aquí los nombres; **MUST** conservar la primera columna `Lente`):
+**Tabla de lentes** (contrato con el skill: **MUST** conservar la primera columna `Lente`):
 
 | Lente | Rasero que carga | Qué busca |
 |---|---|---|
 | `solid` | `k-code-quality` **entero**; el peso, en sus reglas de **clases (SOLID)**, **métodos**, **convenciones del proyecto** y **olores de diseño**. | En las piezas Java/Kotlin que el `design.md` describe:<br>- una clase con más de una razón para cambiar;<br>- un método con varios pasos sin descomponer o que mezcla cálculo puro y efectos;<br>- una rama por tipo que habrá que reabrir;<br>- una decisión con varios dueños;<br>- una regla que decide por dentro si aplica;<br>- un retorno defensivo que delega;<br>- dos piezas que se conocen entre sí;<br>- lógica de negocio en un controlador o en una vista;<br>- una dependencia de un concreto donde cabía una abstracción;<br>- una colaboradora que falta o que sobra. |
-| `simplicidad` | **El resto del proyecto**, no el encargo: el código real de §4.2 (`base/`, los sistemas y subsistemas que la feature toca y sus hermanos) más el `CLAUDE.md` del proyecto, `agent_docs/architecture.md` y los `CLAUDE.md` de `subsystem/tramitador`, `subsystem/expedientes` y `tramites/shared`. | - Piezas que la spec **no pide**;<br>- **reinvención** de algo que ya existe en `base/infrastructure`, `tramites/shared` o un sistema;<br>- **divergencia**: resolver de otra forma lo que el proyecto ya resuelve, sin declararlo patrón nuevo en `decisiones.md`;<br>- **indirección gratuita** (interfaz con una sola implementación que no es un `ModelService`, colaboradora de un solo uso, capas que solo delegan, `Provider` o módulo Guice innecesarios);<br>- **ubicación**: pieza genérica enterrada en un sistema, pieza de un sistema metida en `base`, o cualquier cosa en `subsystem/tramitador` que no sea del motor;<br>- una alternativa más simple descartada en `decisiones.md` por un motivo que no se sostiene.<br>Pregunta final obligatoria: **¿se consigue lo mismo con la mitad de piezas?** |
-| `skills` | Los skills de §4.1 que apliquen al diseño, **enteros**: siempre `k-secure-coding` y `k-code-quality`; `k-sistemas`, `k-vistas`, `k-validaciones`, `k-guice`, `k-scheduler`, `k-datainit`, `k-i18n`, `k-tramite`/`k-tipo-expediente` **solo** si el diseño toca esa parte. Más el `CLAUDE.md` del proyecto y `agent_docs/architecture-rules.md`. | Cada regla `MUST`/`MUST NOT`/`CRITICAL`/`REQUIRED` de esos skills y de `architecture-rules.md` contrastada contra el diseño:<br>- un patrón seguido a medias;<br>- un nombre, ubicación o firma que el skill fija y el diseño altera;<br>- un campo `servidor` que el cliente puede dictar o un `AllowProperties` que falta;<br>- `AuthUtils.getUser()` en vez de `SecurityUtil.getUser()`;<br>- el multicentro o la i18n resueltos de una forma que `CLAUDE.md` prohíbe;<br>- una dependencia entre capas que `architecture-rules.md` veta (`base` → sistemas, `expedientes` → `tramitador`).<br>El `origen` **MUST** citar `<skill>/<fichero> § <sección>` o la regla `C-N`. |
-| `verificacion` | Esta plantilla: `design-contract.md` §3 `## 6` («Estrategia de verificación»), `tests-unitarios.md` §1 y `tests-e2e.md`; más `k-code-quality/tests.md` y el `playwright.config.ts` del proyecto. | Que la estrategia de verificación sea **real y honesta**, no un trámite:<br>- una pieza con lógica marcada «sin test» con una justificación que no se sostiene (p. ej. «es trivial», «es difícil de mockear» cuando el stack ya se mockea en el proyecto);<br>- un escenario marcado manual que sí se podría automatizar;<br>- un `ESC-` sin `T-NNN`;<br>- un `T-NNN` cuyo resultado esperado no comprueba lo que el escenario afirma;<br>- tests unitarios previstos que repetirían el valor del código en vez de comprobar el comportamiento;<br>- lógica colocada donde **no** se puede testear unitariamente (vista o controlador) cuando podría vivir en un servicio testeable: la crítica es **mover** la lógica, no renunciar al test. |
+| `simplicidad` | **El resto del proyecto**, no el encargo: el código real de `contexto-proyecto.md` §4.2 (`base/`, los sistemas y subsistemas que la feature toca y sus hermanos) más el `CLAUDE.md` del proyecto, `agent_docs/architecture.md` y los `CLAUDE.md` de `subsystem/tramitador`, `subsystem/expedientes` y `tramites/shared`. | - Piezas que la spec **no pide**;<br>- **reinvención** de algo que ya existe en `base/infrastructure`, `tramites/shared` o un sistema;<br>- **divergencia**: resolver de otra forma lo que el proyecto ya resuelve, sin declararlo patrón nuevo en `decisiones.md`;<br>- **indirección gratuita** (interfaz con una sola implementación que no es un `ModelService`, colaboradora de un solo uso, capas que solo delegan, `Provider` o módulo Guice innecesarios);<br>- **ubicación**: pieza genérica enterrada en un sistema, pieza de un sistema metida en `base`, o lo que veta `validacion.md` §2 d;<br>- una alternativa más simple descartada en `decisiones.md` por un motivo que no se sostiene.<br>Pregunta final obligatoria: **¿se consigue lo mismo con la mitad de piezas?** |
+| `skills` | Los skills de `contexto-proyecto.md` §4.1 que apliquen al diseño, **enteros**: siempre `k-secure-coding` y `k-code-quality`; `k-sistemas`, `k-vistas`, `k-validaciones`, `k-guice`, `k-scheduler`, `k-datainit`, `k-i18n`, `k-tramite`/`k-tipo-expediente` **solo** si el diseño toca esa parte. Más el `CLAUDE.md` del proyecto y `agent_docs/architecture-rules.md`. | Cada regla `MUST`/`MUST NOT`/`CRITICAL`/`REQUIRED` de esos skills y de `architecture-rules.md` contrastada contra el diseño:<br>- un patrón seguido a medias;<br>- un nombre, ubicación o firma que el skill fija y el diseño altera;<br>- un campo `servidor` que el cliente puede dictar o un `AllowProperties` que falta;<br>- `AuthUtils.getUser()` en vez de `SecurityUtil.getUser()`;<br>- el multicentro o la i18n resueltos de una forma que `CLAUDE.md` prohíbe;<br>- una dependencia entre capas que `architecture-rules.md` veta.<br>El `origen` **MUST** citar `<skill>/<fichero> § <sección>` o la regla `C-N`. |
+| `verificacion` | Esta plantilla: `design-contract.md` §3 `## 6` («Estrategia de verificación»), `tests-unitarios.md` §1 y `tests-e2e.md`; más `k-code-quality/tests.md` y el `playwright.config.ts` del proyecto. | Que la estrategia de verificación sea **real y honesta**, no un trámite:<br>- una pieza «sin test» o un escenario manual con una justificación inválida según `design-contract.md` §3 `## 6` (p. ej. «es difícil de mockear» cuando el stack ya se mockea en el proyecto);<br>- un `ESC-` sin `T-NNN`;<br>- un `T-NNN` cuyo resultado esperado no comprueba lo que el escenario afirma;<br>- tests unitarios previstos que repetirían el valor del código (`k-code-quality/tests.md`);<br>- lógica colocada donde no se puede testear unitariamente: la crítica es **moverla**. |
 
-- Lee `design-contract.md` (qué es cada pieza). **MUST NOT** ejecutar `validacion.md`: es del verificador.
+- Lee `design-contract.md` (qué es cada pieza).
 - Carga el rasero de su fila aunque sea contexto de §4; el código real es de **solo lectura**.
-- **MUST NOT** reportar cobertura de la spec ni formato (son del verificador), ni el trabajo de otra lente.
-- **MUST NOT** proponer ampliar `subsystem/tramitador` ni `subsystem/expedientes` (→ §4.2), ni añadir piezas que la spec no pide: una crítica quita, funde, mueve o sustituye.
-- **MUST NOT** modificar nada.
+- **MUST NOT** proponer ampliar `subsystem/tramitador` ni `subsystem/expedientes` (→ `contexto-proyecto.md` §4.2), ni añadir piezas que la spec no pide (§2.1).
 
 ---
 
@@ -143,31 +125,11 @@ Los nueve reciben las **mismas rutas de entrada** (este `README.md`, el `specifi
     └── data-init/…                       ← SOLO si la solución necesita datos iniciales
 ```
 
-- La consumen `/sdd-implementer`, `/sdd-debug-with-test-e2e-desc`, `/sdd-create-tests-e2e` y `/sdd-close`: **MUST** producirse tal cual.
-- `decisiones.md` y los `log_*.txt` los pone el motor: el verificador **MUST NOT** reportarlos como sobrantes.
-- La cabecera del `design.md` (`design-contract.md` §2) lleva los dos datos de aguas abajo, sin los que ambos skills abortan: `**Ubicación del código:**` (de ahí deriva el descomponedor de `/sdd-implementer` las rutas) y `**Carpeta de tests E2E:**` (de ahí resuelve `/sdd-create-tests-e2e` dónde persistir los tests).
+- **MUST** producirse tal cual (la consumen los pasos siguientes del pipeline).
+- Cabecera del `design.md` con `**Ubicación del código:**` y `**Carpeta de tests E2E:**`: `design-contract.md` §2.
 
 ---
 
 ## 4. Contexto del proyecto a cargar (Fase 1)
 
-Lo carga el **diseñador**; cada **crítico** solo lo que declare su fila (§2.9).
-
-### 4.1 Skills técnicos
-
-- **Siempre** `k-code-quality` — calidad de Java/Kotlin y, en su `tests.md`, cómo se escriben los tests sin copiar los valores del código.
-- **Siempre** `k-secure-coding` — frontera de confianza, mass-assignment, `AllowProperties`, multi-centro/IDOR, secretos.
-- **Según lo que la feature toque** («Contexto y alcance» de la spec, confirmado explorando §4.2): `k-sistemas` (servicios, controladores, modelos), `k-vistas` (vistas, menús, acciones), `k-validaciones` (reglas), `k-guice` (DI no trivial), `k-scheduler` (jobs), `k-datainit` (datos iniciales), `k-i18n` (textos), `k-tramite`/`k-tipo-expediente` (si roza un trámite — con la prohibición de §4.2 sobre el motor).
-- **MUST NOT** cargar `k-seguridad` (OBSOLETO). Para roles/permisos, leer `src/main/java/com/educaflow/subsystem/security/`.
-- **MUST NOT** cargar todos «por si acaso»: solo los que la feature necesita, **anotando en `decisiones.md`** cuáles y por qué (el crítico `skills` lo contrasta).
-
-### 4.2 Código existente a explorar
-
-- `CLAUDE.md` del proyecto y `agent_docs/architecture.md` + `agent_docs/architecture-rules.md`: las capas, qué puede depender de qué, y las invariantes que los tests ArchUnit ya verifican (una feature libre es la que más fácilmente las rompe).
-- Los `CLAUDE.md` de `src/main/java/com/educaflow/subsystem/tramitador/`, `subsystem/expedientes/` y `tramites/shared/`: dónde va cada cosa si la feature roza los expedientes.
-- `src/main/java/com/educaflow/base/` entero: **MUST** conocer qué hay ya (`infrastructure/`, `util/`, …) para no reinventarlo y para decidir si la feature va ahí.
-- Las carpetas de **cada parte afectada** que declara «Contexto y alcance» de la spec, a fondo: son la base de toda fila `Modificar`.
-- `src/test/java/com/educaflow/`: cómo se escriben los tests unitarios (JUnit 5 + Mockito, `JUnitHelper`, `mockStatic` de `SecurityUtil`) y qué tests de arquitectura/vistas/orden de métodos existen y la feature debe seguir cumpliendo.
-- `src/test/e2e/`: los tests E2E persistidos, para elegir la carpeta destino (`design-contract.md` §2) y numerar los `T-NNN` desde el primer libre (`tests-e2e.md` §1).
-- **MUST NOT** proponer crear ni modificar nada dentro de `subsystem/tramitador` salvo que la feature sea **del motor mismo** y así lo justifique `decisiones.md`; lo que un expediente necesita va a `tramites/shared/` o a su carpeta de versión (ver sus `CLAUDE.md`).
-- **MUST NOT** usar `design.md` de otras iniciativas como plantilla, **salvo lectura** de las archivadas que `design-guidelines.md` cite.
+→ `contexto-proyecto.md` (cárgalo cuando seas diseñador, o crítico cuya fila de la tabla de lentes lo declare): skills técnicos (§4.1) y código existente a explorar (§4.2).

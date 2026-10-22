@@ -1,10 +1,10 @@
 # Catálogo de tipos de regla de UI
 
-Catálogo de referencia para identificar, al rellenar las **Reglas de UI** (`RUI-`) de un `screen-*.md`, qué comportamientos de pantalla necesita cada vista. Recorre las tablas vista a vista (y, dentro de cada una, sus campos, paneles y botones) considerando los **roles** que la usan y los **estados** del registro. La columna "disparador típico" orienta el atributo `disparador`.
+Se usa al rellenar las **Reglas de UI** (`RUI-`) de un `screen-*.md`: recorre las tablas vista a vista (campos, paneles y botones), considerando los **roles** y los **estados** del registro.
+La columna "disparador típico" orienta el atributo `disparador`.
+Todo en **lenguaje de negocio**: qué ve el usuario, nunca cómo se implementa.
 
-Es una ayuda **no exhaustiva**: si el negocio necesita una regla de UI que no figura aquí, decláralo igualmente. Todo en **lenguaje de negocio**: se describe qué ve el usuario, nunca cómo se implementa.
-
-> Recuerda la frontera: una RUI **solo cambia lo que el usuario ve o puede editar** — no bloquea operaciones (eso es una `VAL-`) ni escribe en el sistema (eso es una `RN-`).
+Frontera RUI / `VAL-` / `RN-` → `../README.md` §"Reglas de UI".
 
 ## Visibilidad
 
@@ -21,6 +21,7 @@ Es una ayuda **no exhaustiva**: si el negocio necesita una regla de UI que no fi
 | Un campo (o el formulario entero) pasa a solo lectura según el estado       | continuo           | "Tras emitirse, el formulario es de solo lectura"                      |
 | Un campo se marca visualmente como obligatorio cuando otro campo tiene cierto valor | continuo    | "El CIF se marca obligatorio cuando el tipo es JURIDICA" *(el bloqueo real es la `VAL-` correspondiente)* |
 | Un campo de un **hijo maestro-detalle** se marca obligatorio / con formato en su alta, reflejando su validación (que solo salta al guardar el padre) | continuo | "Al añadir un adjunto, el nombre de fichero se marca obligatorio" *(la defensa real es la `VAL-`/`RES-` del hijo; solo se reflejan las validaciones factibles en el cliente — la unicidad y demás comprobaciones entre registros NO)* |
+| El título (etiqueta) de un campo cambia según el valor de otro campo o el estado | continuo | "El campo fecha se titula «Fecha de baja» cuando el tipo es BAJA" |
 
 ## Valores por defecto
 
