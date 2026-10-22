@@ -40,3 +40,24 @@ Por lo que  al entregar en papel tiene que poder el usuario (será un administra
 Pra firmar el registro de entrada y salida ,ahora lo hace el secretario.
 Pero en el futuro igual tenemos un sello de tiempo así que hay que suponer que no siempre es el secretario.
  Así que hay que añadir una funcionalidad para firmar el registro de entrada y salida con el sello de tiempo aunque temporalmente ahora firme el secretario
+
+
+ ## PENDIENTE (importante) — el endpoint REST automático se salta el tramitador
+
+ Axelor publica `POST /ws/rest/<FQN>` para **toda** entidad sin que haya que registrar nada (`RestService`, `@Path("/rest/{model}")`).
+ Esa ruta es `Resource.save` → `ModelService.validate` → `AllowProperties.filter` → `JPA.edit` → `ModelService.insert/update`, y **no pasa por `Tramitador` en ningún punto**.
+ Consecuencia: la whitelist por pareja (estado, evento) que `Tramitador` construye a partir de `@BeanValidationRulesForStateAndEvent` **no defiende esta puerta** — ahí lo único que filtra es el `allowPropertiesInsert/Update` del `ModelService` de la entidad, y sin `ModelService` propio eso es `createAllowAllProperties()`.
+ **Ahora mismo no hay NADA tapando esa puerta**, y es deliberado.
+ Hubo un parche (un `ModelService` de expedientes que devolvía `createDenyAllProperties()`) y **se retiró a propósito**: tapaba solo una parte del problema y se prefirió no dar la sensación de que el asunto estaba resuelto mientras no se decida la solución de verdad.
+ **MUST NOT** volver a introducirlo como arreglo puntual sin haber tomado esa decisión.
+
+ **MUST NOT** dar por protegida una entidad de expediente porque su tramitación valide por evento: son dos puertas distintas y la validación por evento solo ve una.
+
+ Puntos concretos que siguen abiertos:
+ - Cualquier usuario con permiso de escritura sobre una subclase de `Expediente` puede dictar por REST el valor de cualquier campo, incluidos `codePhase`/`codeState`/`abierto`, `centro` y `usuarioRegistrador`, saltándose la máquina de estados.
+   Ese permiso lo concede el `auth-<Code>.xml` que el build genera con el data-init de cada tipo de expediente, con `create`/`read`/`write`/`remove` y sin `condition`.
+ - `AllowProperties.filter` conserva siempre `id`, `version` y las claves `_`.
+   Con deny-all un update queda en no-op, pero un alta sin `id` llega a `JPA.edit` con el mapa vacío: **sin comprobar** si crea una fila vacía o revienta contra los `NOT NULL`.
+ - `FormacionCentroTrabajo` no tiene `ModelService` ni hereda de `Expediente`, y `auth-expedientes.xml` le concede `create`/`write`/`remove` sin `condition`: sigue en allow-all.
+ - Los permisos de las subclases se conceden sin `condition` (p. ej. `PruebaV1.all`) y `AuthSecurity` **no recorre superclases**, así que no heredan las condiciones de los permisos de `Expediente`.
+   Y como los genera el build por cada tipo de expediente, un trámite nuevo nace con el agujero abierto sin que nadie tenga que escribir nada: la solución **MUST** decidirse en el generador (`createdatainittipoexpediente`), no tipo a tipo.
