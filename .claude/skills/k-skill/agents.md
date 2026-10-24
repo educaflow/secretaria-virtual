@@ -10,6 +10,12 @@ El modelo es `skill-creator/agents/` de Anthropic (`grader.md`, `comparator.md`,
 - El `SKILL.md` dice «lanza un subagente que lea `agents/juez.md`» y le pasa los valores de sus entradas.
 - El fichero describe el rol entero; no es un texto para pegar en el prompt.
 - **Roles hermanos** pueden compartir fichero con una sección por rol, si el `SKILL.md` dice cuál lee cada uno.
+- **Modelo del subagente.** Por defecto hereda el modelo principal.
+  Si el rol es mecánico (verificar, contar, comprobar formato o que un fichero existe), la cita del `SKILL.md` **MUST** indicar el modelo con que se lanza, porque uno más barato basta y el principal no lo baja solo.
+  - ✅ CORRECTO: `Lanza un subagente con model: haiku que lea agents/verificador.md y pásale ruta_salida.`
+  - ❌ INCORRECTO: `Lanza un subagente que lea agents/verificador.md.` (rol mecánico sin modelo: gasta el principal)
+  - Los roles que juzgan, comparan, diseñan o corrigen se quedan con el modelo principal salvo que el skill necesite otro (p. ej. un juez distinto del modelo evaluado, → `evals.md`).
+- **Nunca como `fork`.** Los subagentes de `agents/` **MUST NOT** lanzarse con `subagent_type: "fork"`, porque el fork hereda toda la conversación: rompe el rasgo autocontenido, arrastra el sesgo del principal (un verificador que vio razonar al implementador le da la razón) e ignora el `model`.
 
 ---
 

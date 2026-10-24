@@ -88,6 +88,8 @@ Al escribir un skill a mano, **MUST NOT** entregarlo con checks en FAIL.
 | CHK-AG.6 | El `SKILL.md` cita cada `agents/<rol>.md` fuera de la tabla índice | agents/ | script | corregir | `agents.md` §1 |
 | CHK-AG.7 | Esa cita dice cuándo lanzarlo y qué valores de entrada pasarle | agents/ | juicio | corregir | `agents.md` §1 |
 | CHK-AG.8 | Si juzga o compara, el `## Rol` dice qué sesgo evita | agents/ | juicio | corregir | `agents.md` §3 |
+| CHK-AG.9 | Si el rol es mecánico, la cita del `SKILL.md` indica el modelo con que se lanza (`model: haiku`) | agents/ | juicio | corregir | `agents.md` §1 |
+| CHK-AG.10 | Ningún subagente se lanza como `fork` (`subagent_type: "fork"`) | todos | juicio | corregir | `agents.md` §1 |
 
 ---
 
