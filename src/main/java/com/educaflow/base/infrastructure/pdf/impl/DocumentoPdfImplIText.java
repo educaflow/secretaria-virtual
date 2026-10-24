@@ -231,6 +231,10 @@ public class DocumentoPdfImplIText implements DocumentoPdf {
             PdfWriter pdfWriter = new PdfWriter(byteArrayOutputStream, new WriterProperties());
             PdfSigner signer = new PdfSigner(pdfReader, pdfWriter, new StampingProperties().useAppendMode());
             signer.setSignerProperties(signerProperties);
+            if (campoFirma.getNombreCampo() != null) {
+                // el campo que crea iText ya sale con Print|Locked, pero en uno existente no toca los flags: sin Print la firma se ve pero no se imprime
+                PdfAcroForm.getAcroForm(signer.getDocument(), false).getField(campoFirma.getNombreCampo()).getWidgets().get(0).setFlag(PdfAnnotation.PRINT);
+            }
 
 
             if (almacenClave instanceof AlmacenClaveFichero) {
@@ -301,6 +305,7 @@ public class DocumentoPdfImplIText implements DocumentoPdf {
 
 
             PdfWidgetAnnotation widget = field.getWidgets().get(0);
+            widget.setFlag(PdfAnnotation.PRINT);
             widget.setBorder(new PdfArray(new float[]{0, 0, 0}));
             widget.getPdfObject().remove(PdfName.MK);
 

@@ -7,12 +7,14 @@ import com.educaflow.base.infrastructure.pdfgenerator.impl.comun.texto.TipoToken
 import com.educaflow.base.infrastructure.pdfgenerator.impl.comun.texto.Token;
 import com.educaflow.base.infrastructure.pdfgenerator.impl.comun.texto.TokenColocado;
 import com.itextpdf.forms.PdfAcroForm;
+import com.itextpdf.forms.fields.PdfSignatureFormField;
 import com.itextpdf.forms.fields.SignatureFormFieldBuilder;
 import com.itextpdf.io.image.ImageData;
 import com.itextpdf.kernel.geom.PageSize;
 import com.itextpdf.kernel.geom.Rectangle;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfPage;
+import com.itextpdf.kernel.pdf.annot.PdfAnnotation;
 import com.itextpdf.kernel.pdf.canvas.PdfCanvas;
 
 public final class Lienzo {
@@ -136,10 +138,10 @@ public final class Lienzo {
             throw new RuntimeException("El documento tiene dos campos de firma que se llaman \"" + nombre + "\":"
                     + " el nombre de un campoFirma no se puede repetir");
         }
-        formulario.addField(new SignatureFormFieldBuilder(pdf, nombre)
-                .setWidgetRectangle(new Rectangle((float) x, (float) y, (float) ancho, (float) alto))
-                .setPage(pagina)
-                .createSignature(), pagina);
+        PdfSignatureFormField campo = new SignatureFormFieldBuilder(pdf, nombre).setWidgetRectangle(new Rectangle((float) x, (float) y, (float) ancho, (float) alto)).setPage(pagina).createSignature();
+        // sin el flag Print la firma que se ponga en el campo se ve pero no se imprime
+        campo.getWidgets().get(0).setFlag(PdfAnnotation.PRINT);
+        formulario.addField(campo, pagina);
     }
 
     public void casilla(double x, double y, double lado, boolean marcada) {
