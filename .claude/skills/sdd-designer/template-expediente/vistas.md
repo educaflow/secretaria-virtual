@@ -147,10 +147,10 @@ El ASCII Layout de los paneles no triviales va en el `design.md` → §7. **MUST
         </include-panels>
         <footer>
             <buttons-left>
-                <button name="<EVENTO>" colSpan="3" title="…" onClick="subsysTramitador-event-action"/>
+                <button name="<EVENTO>" colSpan="<2|3>" title="…" onClick="subsysTramitador-event-action"/>
             </buttons-left>
             <buttons-right>
-                <button name="<EVENTO>" colSpan="3" title="…" onClick="subsysTramitador-event-action"/>
+                <button name="<EVENTO>" colSpan="<2|3>" title="…" onClick="subsysTramitador-event-action"/>
             </buttons-right>
         </footer>
     </form>
@@ -162,7 +162,7 @@ El ASCII Layout de los paneles no triviales va en el `design.md` → §7. **MUST
         <footer>
             <buttons-left/>
             <buttons-right>
-                <button name="EXIT" colSpan="3" title="Salir" onClick="subsysTramitador-event-action"/>
+                <button name="EXIT" colSpan="2" title="Salir" onClick="subsysTramitador-event-action"/>
             </buttons-right>
         </footer>
     </form>
@@ -202,8 +202,8 @@ El ASCII Layout de los paneles no triviales va en el `design.md` → §7. **MUST
 - **CRITICAL — el `name` de cada botón ES el evento que dispara** → §4 (Y1).
 - Los botones admiten `title`, `colSpan`, `colOffset`, `prompt`, `css`, `outline`, `icon`.
 - `colSpan` por defecto: el `itemSpan` del panel footer (default `1`).
-- Al primer botón de `<buttons-right>` se le asigna siempre `colOffset = 12 − suma de colSpan` (pisa el manual): la suma de los `colSpan` del footer **MUST NOT** pasar de 12.
-- Todo botón de `<buttons-left>`/`<buttons-right>` **MUST** llevar `colSpan="3"` (Y4, §4; `k-tipo-expediente/vistas.md` §4): como mucho 4 huecos por footer (una pareja `showIf="x"`/`showIf="!x"` ocupa uno).
+- Cada lado del footer es un panel de 6 columnas: a cada botón de `<buttons-right>` se le asigna siempre `colOffset = 6 − su colSpan` (pisa el manual; `Footer.java` de EFBT, `k-tipo-expediente/vistas.md` §4), así que **MUST NOT** escribirse `colOffset` a mano.
+- Todo botón de `<buttons-left>`/`<buttons-right>` **MUST** llevar `colSpan="2"` si su `title` en castellano, sin el sufijo `__!!`, tiene ≤ 15 caracteres, y `colSpan="3"` si tiene más (Y4, §4; `k-tipo-expediente/vistas.md` §4); una pareja `showIf="x"`/`showIf="!x"` ocupa un solo hueco.
 - Un bloque sin botones se escribe `<buttons-left/>` (vacío), no se omite.
 - **MUST NOT** diseñarse navegación tras `EXIT` y `DELETE` (recargan la aplicación).
 
@@ -233,7 +233,7 @@ Las `<action-method>` propias de una fase se declaran en el `views.xml` de **esa
 | **Y1** | El `name` de **todo** `<button>` del `<footer>` **MUST** ser un evento declarado en **ese** estado, o uno de los comunes (`DELETE`, `EXIT`). Un `<button name="">` — el esqueleto sin rellenar — es **violación** |
 | **Y2** | **Todo** evento declarado en un `<state>` **MUST** tener un botón que lo dispare en **alguno** de los forms de ese estado (se mira la **unión** genérico + perfil, no form a form). Si no, el usuario no puede llegar a él aunque su `trigger*` exista |
 | **Y3** | El `onClick` de **todo** botón del footer **MUST** incluir `subsysTramitador-event-action` |
-| **Y4** | **Todo** botón del `<footer>` **MUST** llevar `colSpan="3"` (§3.4; `k-tipo-expediente/tests.md`) |
+| **Y4** | **Todo** botón del `<footer>` **MUST** llevar `colSpan="2"` si su `title` en castellano, sin el sufijo `__!!`, tiene ≤ 15 caracteres, y `colSpan="3"` si tiene más (§3.4; `k-tipo-expediente/tests.md`) |
 
 **Exenciones**: X2 exime los estados sin `profile` y los estados sin eventos. Y2 exime los estados sin ningún form (eso ya lo reporta X1).
 
@@ -301,7 +301,7 @@ El diseñador **MUST NOT** dar el diseño por terminado con algún punto sin cum
 - [ ] **Y1** — ¿el `name` de todo botón es un evento del propio estado, `DELETE` o `EXIT`, y no hay `<button name="">`?
 - [ ] **Y2** — ¿todo evento declarado tiene botón en alguno de sus forms (unión genérico + perfil)?
 - [ ] **Y3** — ¿todo `onClick` incluye `subsysTramitador-event-action` (y las cadenas `serial:` terminan en ella)?
-- [ ] **Y4** — ¿todo botón del footer lleva `colSpan="3"` y la suma por footer no pasa de 12? (§3.4)
+- [ ] **Y4** — ¿todo botón del footer lleva `colSpan="2"` (título ≤ 15 caracteres sin `__!!`) o `colSpan="3"` (más), y la suma por footer no pasa de 12? (§3.4)
 - [ ] ¿La genérica de cada estado lleva botón `EXIT` con sus paneles en solo lectura, y `EXIT` no aparece en ningún `events`? (§4)
 - [ ] ¿Cada bloque sin botones se escribe `<buttons-left/>`? (§3.4)
 - [ ] ¿Todos los paneles de `<include-panels>` existen (plantilla propia o globales de `tramites/shared/` según los escalones de §2.3), sin repeticiones?

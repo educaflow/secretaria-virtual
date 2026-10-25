@@ -40,7 +40,7 @@ You **MUST** consider the user input before proceeding (if not empty). Argumento
 1. **Validar** la entrada y resolver el conjunto de ficheros del skill (Fase 0).
 2. **Reducir** cada fichero al mínimo (Fase 1, → `reduccion.md`).
 3. **Iterar** revisar y comprobar checks → corregir → verificar hasta `OK-No hay problemas` y `CHECKS-OK` (Fase 2, **LIMIT**: 10 iteraciones).
-4. **Informar** (Fase 3).
+4. **Informar** con línea de resultado (Fase 3).
 
 **STOP conditions**:
 
@@ -157,7 +157,8 @@ Todo prompt de subagente **MUST** empezar por «Aplica `agent_docs/sdd-workflow.
    - `BLOCKING`: incumple una regla obligatoria de `k-skill` (frontmatter, H1, secciones REQUIRED, contrato de subagentes, mezcla knowledge+action) o una referencia rota.
    - `IMPORTANT`: incumple una convención (formato receta, marcadores, ✅/❌ en formatos rígidos, `LIMIT`, coherencia, regla duplicada).
    - `MINOR`: redacción u orden.
-   - `UNCLEAR`: exige una decisión que el bucle no puede tomar (partir, renombrar, reubicar, cambiar alcance o comportamiento); **MUST NOT** pasarlo al corrector.
+   - `UNCLEAR`: exige una decisión que el bucle no puede tomar (partir, cambiar alcance o comportamiento, o mover o renombrar sin un destino único); **MUST NOT** pasarlo al corrector.
+     Con destino único (`k-skill/checks.md` §1) es `IMPORTANT`, con la ruta de destino.
      **MUST NOT** reportar ningún problema que dependa de un `UNCLEAR` sin resolver, ni los `UNCLEAR` ya apartados que le pase el orquestador.
 4. Responde exactamente `OK-No hay problemas` (no hay bloques; puede seguir la lista de `UNCLEAR` nuevos), o los bloques seguidos de la lista de `UNCLEAR` nuevos:
 
@@ -194,7 +195,9 @@ Antes de lanzarlo, toma el snapshot `antes_${iter}`. El prompt incluye además l
 1. Corrige en orden `BLOCKING` → `IMPORTANT` → `MINOR`, cada corrección por separado.
 2. Re-verifica cada problema antes de tocarlo. Si la corrección contradice `k-skill`, rompe el sentido del skill o infla (§2.6) → **MUST NOT** aplicarla: `PUSHBACK` con justificación.
 3. Mantén la coherencia interna en todos los ficheros del conjunto (§2.5).
-4. Responde: `CORREGIDO — BLOCKING: <n>, IMPORTANT: <n>, MINOR: <n>`, la lista de `PUSHBACK` y una línea `FIX: <fichero> — <regla> — <qué cambió>` por corrección.
+4. Para mover o renombrar un fichero usa `git mv` (o `mv` si no está versionado) y actualiza todas las referencias a la ruta antigua en todo el repositorio, no solo en la carpeta del skill.
+   Los ficheros de fuera de la carpeta no están en el snapshot: su línea `FIX:` lleva el texto anterior, para poder revertirlo.
+5. Responde: `CORREGIDO — BLOCKING: <n>, IMPORTANT: <n>, MINOR: <n>`, la lista de `PUSHBACK` y una línea `FIX: <fichero> — <regla> — <qué cambió>` por corrección.
 
 ### 5.4 Verificador (solo lectura)
 
@@ -204,7 +207,7 @@ El prompt incluye además el snapshot `antes_${iter}`, los bloques del revisor y
 2. Por cada corrección comprueba que:
    - (a) resuelve el problema reportado;
    - (b) no introduce otra violación de `k-skill`;
-   - (c) no rompe referencias, numeración, plantillas ni checklists;
+   - (c) no rompe referencias, numeración, plantillas ni checklists; tras mover o renombrar, ninguna referencia a la ruta antigua queda en el repositorio;
    - (d) no infla ni desvía (§2.6).
 3. **MUST NOT** editar ni proponer correcciones ajenas a esta iteración.
 4. Responde exactamente `VERIFICADO-OK`, o `REVISAR` seguido de un bloque por corrección rechazada:
@@ -246,7 +249,11 @@ Presenta:
 
 Si hay `UNCLEAR` apartados, pregúntalos al usuario con `AskUserQuestion` (**LIMIT**: 4 por llamada) y ofrece relanzar el skill pasándole las respuestas como decisiones ya tomadas.
 
-**MUST NOT** afirmar que el skill quedó bien si el bucle no terminó en `OK-No hay problemas` y `CHECKS-OK`, o quedan `UNCLEAR` apartados.
+El informe **MUST** acabar con una línea de resultado literal; **MUST NOT** dar `DONE-*` sin `OK-No hay problemas` y `CHECKS-OK` ni con `UNCLEAR` apartados:
+
+- `DONE-SIN-CAMBIOS` → `diff -r antes_reduccion <carpeta>` vacío.
+- `DONE-CON-CAMBIOS: <n> ficheros cambiados` → diff no vacío.
+- Si no, la STOP condition (`BLOCKED`, `STOP-LIMIT` o `ERROR`).
 
 ---
 
@@ -257,8 +264,8 @@ Si hay `UNCLEAR` apartados, pregúntalos al usuario con `AskUserQuestion` (**LIM
 - Primero se reduce (`reduccion.md`), luego se revisa: el revisor no vuelve a pedir explicaciones que la reducción quitó por obvias.
 - Todo cambio rechazado se revierte y la reversión se verifica (§2.4).
 - Revisor y comprobador de checks en paralelo; el bucle acaba con `OK-No hay problemas` y `CHECKS-OK`.
-- Tokens literales: `OK-No hay problemas`, `CHECKS-OK`/`CHECKS-FAIL`, `VERIFICADO-OK`, `REVISAR`, bloques `BEGIN:----`/`END:----`.
-- `UNCLEAR` se aparta y se pregunta al final; `PUSHBACK` o reversión fallida → `BLOCKED`; no convergencia o LIMIT → `STOP-LIMIT` (en modo subagente, se devuelven).
+- Tokens literales: `OK-No hay problemas`, `CHECKS-OK`/`CHECKS-FAIL`, `VERIFICADO-OK`, `REVISAR`, bloques `BEGIN:----`/`END:----`, `DONE-*` (§6).
+- `UNCLEAR` (solo si hay más de un arreglo razonable) se aparta y se pregunta al final; `PUSHBACK` o reversión fallida → `BLOCKED`; no convergencia o LIMIT → `STOP-LIMIT` (en modo subagente, se devuelven).
 - Una regla copiada en prompts de subagentes aislados no es una duplicación (§2.5).
 - **LIMIT**: 10 iteraciones.
 

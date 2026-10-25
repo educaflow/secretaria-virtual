@@ -2,6 +2,18 @@
 
 The grid fetches many records: show only important columns.
 
+## Índice
+
+- Help
+- Field
+- Button
+- Toolbar
+- Menubar
+- Hilite
+- Summary bar
+- Advanced search
+- Example
+
 ```xml
 <grid name="contact-grid" title="Contacts" model="com.axelor.contact.db.Contact">
   <field name="fullName" />
@@ -39,7 +51,7 @@ Attributes of `<grid>`:
 
 - With `canMove`, sequencing is done on the single integer field given by `orderBy`; on a top-level grid `orderBy` is required with `canMove`.
 - With `editable="true"`, `Enter` commits the current row; on the last row it also adds a new one.
-- `widget="expandable"` / `widget="tree-grid"` (and `x-expand-all`): → `widgets.md` §"Expandable" and §"TreeGrid".
+- `widget="expandable"` / `widget="tree-grid"` (and `x-expand-all`): → `references/widgets.md` §"Expandable" and §"TreeGrid".
 - TreeGrid limitations: first-level rows are added at the bottom only; `Ctrl+Enter` to add a subitem is not supported on first-level rows; grid `onSave` is not supported on subitems.
 
 Child items, in this order: `help` (first child), `field`, `button`, `toolbar`, `menubar`, `hilite`, `summary-bar`.
@@ -81,7 +93,6 @@ Custom buttons shown along with the top toolbar.
 ```xml
 <toolbar>
   <button name="btnPrint" icon="printer" title="Print" onClick="act1"/>
-  <button name="btnExport" icon="rocket-takeoff-fill" title="Export" onClick="act2"/>
 </toolbar>
 ```
 
@@ -97,11 +108,9 @@ Custom menus shown in the top toolbar.
 <menubar>
   <menu title="Actions" icon="img/address-book.png" showTitle="false">
     <item title="Send Greetings" action="act1"/>
-    <item title="Home Page" action="act2"/>
     <divider/>
     <item title="Test" action="act3"/>
   </menu>
-  ...
 </menubar>
 ```
 
@@ -127,16 +136,7 @@ When the grid is a child of a form view or a dashlet, only the first menu is dis
 | `background` | name of the background color style |
 | `strong` | whether to show text in bold fonts |
 
-Color & background styles:
-
-| Style | Description |
-|---|---|
-| `default` | do not highlight |
-| `primary` | highlight style to show some importance |
-| `warning` | highlight style to show warning |
-| `success` | highlight style to indicate success |
-| `danger` | highlight style to show criticality |
-| `info` | highlight style to indicate information |
+Color & background styles: `default` (no highlight), `primary`, `warning`, `success`, `danger`, `info`.
 
 Also available as colors: `red`, `pink`, `purple`, `deeppurple`, `indigo`, `blue`, `lightblue`, `cyan`, `teal`, `green`, `lightgreen`, `lime`, `yellow`, `amber`, `orange`, `deeporange`, `brown`, `grey`, `bluegrey`, `black`, `white`.
 
@@ -149,9 +149,6 @@ Also available as colors: `red`, `pink`, `purple`, `deeppurple`, `indigo`, `blue
 ```xml
 <summary-bar>
   <field name="totalAmount" aggregate="sum" title="All sum" on="page" />
-  <field name="totalAmount" aggregate="sum" title="Selected sum" on="selection" align="end" />
-
-  <field name="totalAmount" aggregate="avg" title="All avg" on="page" />
   <field name="totalAmount" aggregate="avg" title="Selected avg" on="selection" align="end" />
 
   <call action="com.axelor.sale.web.SaleOrderController:fetchSummary">
@@ -244,24 +241,10 @@ A summary value returned by the `<call>` action.
 
 ```xml
 <grid name="contact-grid" title="Contacts" model="com.axelor.contact.db.Contact" editable="true">
-  <toolbar>
-    <button name="btnGreetAll" title="Greet" onClick="action.contact.greet.all"/>
-  </toolbar>
-  <menubar>
-    <menu title="Actions">
-      <item title="Action 1" action="action.some" />
-      <item title="Action 2" action="action.thing" />
-    </menu>
-  </menubar>
-  <hilite background="warning" if="$contains(email, 'gmeil.com')"/>
+  <toolbar>...</toolbar>
+  <menubar>...</menubar>
   <field name="fullName"/>
-  <field name="firstName"/>
   <field name="lastName" onChange="com.axelor.contact.web.HelloController:guessEmail"/>
-  <field name="email">
-    <hilite strong="true" if="$contains(email, 'gmeil.com')"/>
-  </field>
-  <field name="phone"/>
-  <field name="company"/>
   <field name="dateOfBirth">
     <hilite color="danger" strong="true" if="$moment().diff(dateOfBirth, 'years') &lt; 18"/>
   </field>

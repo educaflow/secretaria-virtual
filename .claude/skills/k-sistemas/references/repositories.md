@@ -6,7 +6,7 @@ Atributo `repository` de `<entity>`:
 - `abstract` - genera solo `Abstract<Entidad>Repository`; la implementación concreta la escribe el módulo
 - `none` - no genera repositorio
 
-Generar solo los repositorios necesarios; si hacen falta métodos extra, `abstract` + implementación concreta (más legible y mejor soportado por el IDE que `<extra-code>`).
+Genera solo los repositorios necesarios; si hacen falta métodos extra, `abstract` + implementación concreta (más legible y mejor soportado por el IDE que `<extra-code>`).
 Solo una implementación de cada repositorio puede estar bound en Guice.
 
 En el proyecto: cuándo es obligatorio `repository="abstract"` y dónde vive la implementación (`db/repo`) → `SKILL.md` §"`db/`"; las consultas con `filter`/`bind` van en el repositorio, nunca en el servicio → `servicios.md` §"Las consultas con filtros van en el repositorio, nunca en el servicio".
@@ -37,90 +37,32 @@ En el proyecto: cuándo es obligatorio `repository="abstract"` y dónde vive la 
 Si todos los parámetros son nombres de campo y no hay `filter`, se genera un filtro AND sobre ellos.
 
 ```xml
-<finder-method name="findByName" using="fullName" />
 <finder-method name="findByNameOrEmail" using="fullName,email" />
 
 <finder-method name="findByCountry" using="String:country"
   filter="self.country.code = :country" all="true" />
-
-<finder-method name="findByAnyOf" using="long:id,email,String:country"
-  filter="self.id = :id or self.email = :email or self.country.code = :country"
-  all="true" />
 ```
 
 ---
 
 ## Extra Code
 
-`<extra-imports>` y `<extra-code>` añaden código a la clase repositorio generada; no abusar (preferir `abstract`, ver arriba).
+`<extra-imports>` y `<extra-code>` añaden código a la clase repositorio generada; no abuses (prefiere `abstract`, ver arriba).
 
 ```xml
 <extra-imports>
 <![CDATA[
-import org.slf4j.*;
 import java.util.*;
 ]]>
 </extra-imports>
 
 <extra-code>
 <![CDATA[
-protected final Logger log = LoggerFactory.getLogger(getClass());
-
 public List<String> getFooNames() {
-  final List<String> names = new ArrayList<>();
-  names.add("foo");
-  names.add("bar");
-  return names;
-}
-
-public Title saveAndLog(Title title) {
-  log.info("saving Title instance: " + title.getCode());
-  try {
-    title = this.save(title);
-  } catch (Exception e) {
-    log.error("error saving Title");
-  }
-  return title;
+  return List.of("foo", "bar");
 }
 ]]>
 </extra-code>
 ```
 
-Equivalente con repositorio abstracto:
-
-```xml
-<entity name="Title" repository="abstract">
-...
-</entity>
-```
-
-y la implementación concreta de `AbstractTitleRepository` (en el proyecto, en `db/repo`):
-
-```java
-package com.axelor.contact.db.repo;
-
-import org.slf4j.*;
-import java.util.*;
-
-public class TitleRepository extends AbstractTitleRepository {
-
-  protected final Logger log = LoggerFactory.getLogger(getClass());
-
-  public List<String> getFooNames() {
-    final List<String> names = new ArrayList<>();
-    names.add("foo");
-    names.add("bar");
-    return names;
-  }
-
-  public Title saveAndLog(Title title) {
-    log.info("saving Title instance: " + title.getCode());
-    try {
-      title = this.save(title);
-    } catch (Exception e) {
-      log.error("error saving Title");
-    }
-    return title;
-  }
-}
-```
+Equivalente con repositorio abstracto: `<entity name="Title" repository="abstract">` y el método en `TitleRepository extends AbstractTitleRepository` (en el proyecto, en `db/repo`).

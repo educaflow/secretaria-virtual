@@ -26,8 +26,10 @@ Columnas de cada tabla:
   - `script`: lo comprueba `python3 .claude/skills/skill-reviewer/scripts/checks.py <carpeta-skill>`, que imprime una línea `PASS|FAIL|N/A CHK-<ID> …` por check.
   - `juicio`: lo evalúa un modelo leyendo los ficheros.
 - **Si falla**:
-  - `corregir`: se arregla editando el texto del skill.
-  - `UNCLEAR`: arreglarlo exige mover, renombrar, partir o inventar contenido; decide el usuario.
+  - `corregir`: se arregla editando el texto del skill, o moviendo o renombrando un fichero cuando la regla fija el destino, y actualizando todas sus referencias.
+  - `UNCLEAR`: arreglarlo exige partir, inventar contenido o elegir un destino o nombre que la regla no fija; decide el usuario.
+    Si en el caso concreto el arreglo es único y mecánico (`script/` → `scripts/`, un rol de subagente suelto en la raíz → `agents/`), se trata como `corregir`.
+    Sigue siendo `UNCLEAR` si mover o renombrar rompe algo que no se arregla actualizando referencias (p. ej. un `import` de Python, que no admite guiones).
   - `informe`: se mide y se informa, sin corregir en la revisión.
 
 Al escribir un skill a mano, **MUST NOT** entregarlo con checks en FAIL.
@@ -61,8 +63,8 @@ Al escribir un skill a mano, **MUST NOT** entregarlo con checks en FAIL.
 | CHK-EST.5 | Toda fila de la tabla, todo enlace markdown y toda ruta a `agents/`, `templates/`, `examples/`, `references/`, `scripts/`, `assets/` o `evals/` apunta a un fichero que existe | todos | script | corregir | `estructura.md` §3.1 |
 | CHK-EST.6 | Cada fichero se cita también en la sección donde se usa, diciendo cuándo cargarlo | todos, no sdd | juicio | corregir | `estructura.md` §3.2 |
 | CHK-EST.7 | En la raíz del skill solo hay las carpetas del árbol | todos, no sdd | script | UNCLEAR | `estructura.md` §1 |
-| CHK-EST.8 | Nombres de ficheros y carpetas en `kebab-case`, salvo `SKILL.md` y `README.md` | todos, no sdd | script | UNCLEAR | `estructura.md` §3.3 |
-| CHK-EST.9 | Ningún nombre repite su carpeta (`agents/juez-agent.md`) | todos, no sdd | script | UNCLEAR | `estructura.md` §3.3 |
+| CHK-EST.8 | Nombres de ficheros y carpetas en `kebab-case`, salvo `SKILL.md` y `README.md` | todos, no sdd | script | corregir | `estructura.md` §3.3 |
+| CHK-EST.9 | Ningún nombre repite su carpeta (`agents/juez-agent.md`) | todos, no sdd | script | corregir | `estructura.md` §3.3 |
 | CHK-EST.10 | Todo `.md` de más de 100 líneas tiene `## Índice` en sus primeras 40 líneas tras el frontmatter | todos, no sdd | script | corregir | `estructura.md` §3.4 |
 | CHK-EST.11 | Ningún `.md` supera 2.500 palabras | todos | script | informe | `estructura.md` §3.5 |
 | CHK-EST.12 | Cada contenido está en su carpeta: rol de subagente en `agents/`, plantilla literal en `templates/`, caso resuelto en `examples/`, documentación de terceros en `references/` | todos, no sdd | juicio | UNCLEAR | `estructura.md` §2 |
@@ -97,7 +99,7 @@ Al escribir un skill a mano, **MUST NOT** entregarlo con checks en FAIL.
 
 | ID | Comprueba | Aplica a | Tipo | Si falla | Origen |
 |---|---|---|---|---|---|
-| CHK-SC.1 | Ningún script (`.py`, `.sh`, `.js`, `.ts`, `.rb`, `.pl`) fuera de `scripts/`, salvo en `evals/` y `templates/` | todos | script | UNCLEAR | `scripts.md` |
+| CHK-SC.1 | Ningún script (`.py`, `.sh`, `.js`, `.ts`, `.rb`, `.pl`) fuera de `scripts/`, salvo en `evals/` y `templates/` | todos | script | corregir | `scripts.md` |
 | CHK-SC.2 | Cada script de `scripts/` se cita con su comando exacto entre backticks en una línea con «ejecuta» | scripts | script | corregir | `scripts.md` |
 | CHK-SC.3 | El `SKILL.md` declara las dependencias de los scripts | scripts | juicio | corregir | `scripts.md` |
 | CHK-SC.4 | Los errores dicen qué falta y cómo arreglarlo, y cada constante lleva su porqué | scripts | juicio | corregir | `scripts.md` |

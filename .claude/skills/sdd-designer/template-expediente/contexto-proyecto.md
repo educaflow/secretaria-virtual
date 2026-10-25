@@ -14,7 +14,7 @@ Lo carga el **diseñador** (§2.1) antes de generar; cada **crítico** solo lo q
 - **Siempre** `k-datainit` — carga de los perfiles de security (`AceProfileGlobal.xml`, `AceProfileTipoUsuarioTramite.xml` y los que el build genera de los `<acl>`).
 - **Siempre** `k-i18n` — `title`, `help`, `name`, `__!!`; **MUST NOT** escribirse ningún `i18n_*.csv` → `design-contract.md` §1.1.
 - **Siempre** `k-code-quality` — calidad del Java/Kotlin especificado.
-- **Condicional** `k-guice` — solo si el diseño cablea DI no trivial (config/runtime, `Provider`, binding explícito); inyectar `<Entidad>Repository`, `AlmacenClaveResolver` o `ModelServiceFactory` en un `PhaseEventManagerImpl` **NO** lo necesita.
+- **Condicional** `k-guice` — solo si el diseño cablea DI no trivial (config/runtime, `Provider`, binding explícito); inyectar `<Entidad>Repository` o `ModelServiceFactory` en un `PhaseEventManagerImpl` **NO** lo necesita.
 - **CRITICAL — MUST NOT** cargar `k-seguridad` (OBSOLETO); roles y permisos: `src/main/java/com/educaflow/subsystem/security/` y `k-secure-coding`.
 
 Los skills son fuente de verdad sobre qué piezas existen y cómo se llaman, no sobre el código exacto.
@@ -32,7 +32,7 @@ Los skills son fuente de verdad sobre qué piezas existen y cómo se llaman, no 
   **MUST** leerse `subsystem/tramitador/CLAUDE.md`, `subsystem/expedientes/CLAUDE.md` y `tramites/shared/CLAUDE.md` antes de decidir dónde vive cada pieza nueva.
   Si ampliar el motor parece inevitable, **MUST NOT** darse por hecho: se deja explícito en el `design.md` como decisión de arquitectura pendiente de aprobar.
 - `src/main/java/com/educaflow/tramites/shared/` — el común de los trámites (p. ej. `firma/`: `FirmaClienteController` y `FirmaServidorRules`).
-- `src/main/java/com/educaflow/base/infrastructure/` — `DocumentoPdf`, `MetaFileHelper`, `AlmacenClaveResolver`, `CampoFirma` y las reglas del DSL de validación (`validation/rules/`).
+- `src/main/java/com/educaflow/base/infrastructure/` — `DocumentoPdf`, `MetaFileHelper`, `CampoFirma` y las reglas del DSL de validación (`validation/rules/`).
 - `src/main/java/com/educaflow/subsystem/security/CLAUDE.md` — **MUST** leerse: cálculo de perfiles desde `AceProfile*` (`design-contract.md` §14).
 - `AceProfileGlobal.xml` y `AceProfileTipoUsuarioTramite.xml` de `subsystem/security/data-init/input/` — **MUST** leerse para no duplicar perfiles en los `<acl>`; **MUST NOT** modificarse → `design-contract.md` §14.2.
 - `src/main/resources/data-demo/input/usuarios-demo.xml` y `centros-demo.xml` — **MUST** leerse para los actores de `test-e2e-desc.md` → `tests-e2e.md` §2.

@@ -4,9 +4,13 @@ Clases Java que deciden qué pasa en cada evento y a qué estado se transita.
 Esqueletos → `SKILL.md` §3.1.
 Ejemplos con el trámite inventado `MiTramite` (`SKILL.md`); uno real: el `PhaseEventManagerImpl.java` de cualquier fase bajo `src/main/java/com/educaflow/tramites/`.
 
-- Un `PhaseEventManagerImpl` por fase, en `<vN>/<fase en minúsculas>/`, con **solo** los estados de su fase y los eventos que salen de ellos → `SKILL.md` §1.4.
-- Un único `InitialEventManagerImpl` por tipo, en la raíz de la versión: el alta (§2.1).
-- Qué hace el motor antes y después de llamar a estos métodos → `SKILL.md` §1.6.
+- `PhaseEventManagerImpl`: **LIMIT**: exactamente 1 por fase (**MUST**), en `<vN>/<fase en minúsculas>/`, con **solo** los estados de su fase y los eventos que salen de ellos → `SKILL.md` §1.4.
+- `InitialEventManagerImpl`: **LIMIT**: exactamente 1 por tipo (**MUST**), en la raíz de la versión: el alta (§2.1).
+- Qué hace el motor antes y después de llamar a estos métodos → `motor.md`.
+
+## Índice
+
+§1 Anatomía · §2 Los métodos (§2.1 el alta, §2.2 cada `trigger*`) · §3 API de `EventContext` · §4 Eventos comunes · §5 Patrones de transición · §6 Catálogo de acciones · §7 Tests · §8 Anti-patrones.
 
 ## 1. Anatomía
 
@@ -21,10 +25,8 @@ public class PhaseEventManagerImpl extends PhaseEventManager<MiTramiteV1> {
     protected final Logger log = LoggerFactory.getLogger(getClass());
 
     @Inject
-    AlmacenClaveResolver almacenClaveResolver;      // firma con el certificado del centro (`acciones-evento.md` §6.4)
-    @Inject
-    private ModelServiceFactory modelServiceFactory; // servicios de otros subsistemas (`acciones-evento.md` §6.6)
-    // en las fases comunes: @Inject RegistroEntradaSalidaHelper registroEntradaSalidaHelper; / @Inject FirmaExpedienteHelper firmaExpedienteHelper; / @Inject NotificacionesExpedienteHelper notificacionesExpedienteHelper;
+    private ModelServiceFactory modelServiceFactory; // servicios de otros subsistemas (`acciones-evento.md` §6.6), también el certificado del centro (`recetas/firma.md` §2)
+    // en las fases comunes: @Inject RegistroEntradaSalidaExpedienteHelper registroEntradaSalidaExpedienteHelper; / @Inject FirmaExpedienteHelper firmaExpedienteHelper; / @Inject NotificacionesExpedienteHelper notificacionesExpedienteHelper;
 
     @Inject
     public PhaseEventManagerImpl(MiTramiteV1Repository repository) {
@@ -35,14 +37,14 @@ public class PhaseEventManagerImpl extends PhaseEventManager<MiTramiteV1> {
 }
 ```
 
-- Inyección Guice normal: repositorio por constructor, `@Inject` de campo para lo demás (`k-guice` si la construcción no es trivial).
+- Repositorio por constructor, `@Inject` de campo para lo demás (`k-guice` si la construcción no es trivial).
 - El repositorio de su entidad y el `log` van **siempre**, aunque no se usen: **MUST NOT** quitarlos al limpiar.
 - Puede usar el repositorio y `JpaRepository.of(...)` de las entidades de su `domains.xml`.
   **MUST NOT** usarlos con una entidad de otro trámite o de un sistema/subsistema: se pide al servicio del dueño (`acciones-evento.md` §6.6; reglas C26 y C27 de `agent_docs/architecture-rules.md`).
   - ✅ CORRECTO: `JpaRepository.of(MiTramiteV1.class)`
   - ✅ CORRECTO: `(RegistroEntradaService) modelServiceFactory.resolve(RegistroEntrada.class)`
   - ❌ INCORRECTO: `@Inject RegistroEntradaRepository registroEntradaRepository;` (se salta los servicios del subsistema dueño)
-- Un estado se nombra `States.<Fase>.<ESTADO>` → `SKILL.md` §2.2, y se compara con `==`. `States` lleva **todas** las fases: un `updateState` que cruza de fase se escribe igual que uno que no.
+- Un estado se nombra `States.<Fase>.<ESTADO>` → `tipo-expediente-instance.md` §2.2, y se compara con `==`. `States` lleva **todas** las fases: un `updateState` que cruza de fase se escribe igual que uno que no.
 
 ## 2. Los métodos (convención de nombres)
 
@@ -67,7 +69,6 @@ public class InitialEventManagerImpl implements InitialEventManager<MiTramiteV1>
     public void triggerInitialEvent(InitialEventContext<MiTramiteV1> initialEventContext) throws BusinessException {
         MiTramiteV1 expediente = initialEventContext.getExpediente();
         // ... valores iniciales de los campos propios del tipo
-        // Fases comunes: en papel se empieza adjuntando la solicitud escaneada y después se copian sus datos
         if (Boolean.TRUE.equals(expediente.getPresentadoEnPapel())) {
             initialEventContext.updateState(States.Entrada.PENDIENTE_DOCUMENTO_ESCANEADO);
         } else {
@@ -87,20 +88,21 @@ public class InitialEventManagerImpl implements InitialEventManager<MiTramiteV1>
 
 ### 2.2 En cada `trigger<Evento>`
 
-1. Las **guardas** → `SKILL.md` §1.6.
+1. Las **guardas** → `motor.md`.
 2. La lógica de negocio.
 3. **La decisión del estado destino**, `eventContext.updateState(States.<Fase>.<ESTADO>)`, que puede depender de los datos (§5) y estar en **otra fase**.
 
-Qué sale a `<Code>Util` y qué queda inline → `SKILL.md` §1.7.
+Qué sale a `<Code>Util` y qué queda inline → `code-util.md`.
 
-- **Quién puede disparar el evento**, más allá del perfil del estado (es el creador, es de su centro…): una guarda `exige<Condicion>(expediente, mensaje)` de `<Code>Util` en la primera línea del `trigger*`, con un mensaje propio de cada evento.
-- **Limpiar campos que dejan de tener sentido** al cambiar de rama (el motivo de rechazo al aceptar, el texto de subsanación al presentar de nuevo): en el `trigger*` del evento, no en la vista; si varios eventos limpian lo mismo, una mutación de `<Code>Util`.
-- En las fases comunes, el `trigger*` delega en `RegistroEntradaSalidaHelper`, `FirmaExpedienteHelper` y `NotificacionesExpedienteHelper` (`recetas/presentacion.md`) y solo añade lo propio del tipo y su `updateState` → `SKILL.md` §1.2.
+- **Quién puede disparar el evento**, más allá del perfil del estado (es el creador, es de su centro…): una guarda al principio del `trigger*`, con un mensaje propio de cada evento.
+  Si solo la usa ese `trigger*`, inline; si la usan varios (**LIMIT**: ≥2), una guarda `exige<Condicion>(expediente, mensaje)` de `<Code>Util` → `code-util.md`.
+- **Limpiar campos que dejan de tener sentido** al cambiar de rama (p. ej. el motivo de rechazo al aceptar): en el `trigger*` del evento, no en la vista; si lo limpian varios eventos (**LIMIT**: ≥2), una mutación de `<Code>Util` → `code-util.md`.
+- En las fases comunes, el `trigger*` delega en `RegistroEntradaSalidaExpedienteHelper`, `FirmaExpedienteHelper` y `NotificacionesExpedienteHelper` (`recetas/presentacion.md`) y solo añade lo propio del tipo y su `updateState` → `SKILL.md` §1.2.
 
 ```java
 @WhenEvent
 public void triggerResolver(MiTramiteV1 expediente, MiTramiteV1 original, EventContext eventContext) throws BusinessException {
-    MiTramiteV1Util.exigePertenecerAlCentroDelExpediente(expediente, "Solo puede resolver solicitudes de su propio centro");
+    MiTramiteV1Util.exigePertenecerAlCentroDelExpediente(expediente, "Solo puede resolver solicitudes de su propio centro");   // también la usan otros trigger*
 
     MiTramiteV1Util.borrarDevolucion(expediente);   // también lo hacen otros dos eventos
     ... // lo propio de este evento: generar el PDF de la resolución
@@ -110,13 +112,15 @@ public void triggerResolver(MiTramiteV1 expediente, MiTramiteV1 original, EventC
 
 ## 3. API de `EventContext`
 
+Fuente de verdad: `subsystem/tramitador/tramitacion/eventmanager/EventContext.java` (léela en tiempo real).
+
 | Método | Qué hace |
 |---|---|
 | `updateState(State)` | Fija el estado destino. Solo admite estados del `States` del propio tipo |
 | `getProfile()` | Perfil con el que actúa el usuario |
 | `getUidEstado()` | El `uidEstado` que conocía quien disparó el evento (la pantalla o un callback, `eventos-sistema.md`) |
-| `createRegistroEntrada(MetaFile documentoPdf, List<MetaFile> anexos)` | Crea el registro de entrada (`acciones-evento.md` §6.2) y lo devuelve. **LIMIT**: uno por evento |
-| `createRegistroSalida(MetaFile documentoPdf, List<MetaFile> anexos)` | Crea el registro de salida (`acciones-evento.md` §6.3) y lo devuelve. **LIMIT**: uno por evento |
+| `createRegistroEntrada(MetaFile documentoPdf, List<MetaFile> anexos)` | Crea el registro de entrada (`acciones-evento.md` §6.2) y lo devuelve. **LIMIT**: 1 por evento |
+| `createRegistroSalida(MetaFile documentoPdf, List<MetaFile> anexos)` | Crea el registro de salida (`acciones-evento.md` §6.3) y lo devuelve. **LIMIT**: 1 por evento |
 | `getRegistroEntrada()` / `getRegistroSalida()` | El registro creado en este evento |
 
 - En los dos, el documento **MUST** ser un PDF no nulo y los anexos **MUST** tener `fileName`; la lista de anexos puede ser `null`.
@@ -125,7 +129,7 @@ public void triggerResolver(MiTramiteV1 expediente, MiTramiteV1 original, EventC
 
 - `EXIT` (cerrar la pestaña): no llega al `PhaseEventManagerImpl`.
 - `DELETE`: no valida ni copia campos y borra el expediente. **MUST** existir su `@WhenEvent triggerDelete` (test E1), normalmente solo con las guardas de quién puede borrar. Sin método en el validador → `validator.md` §5.
-- `BACK` no es común → `SKILL.md` §1.6; se implementa como cualquier evento (§5).
+- `BACK` no es común → `motor.md`; se implementa como cualquier evento (§5).
 
 ## 5. Patrones de transición
 
@@ -135,7 +139,6 @@ public void triggerResolver(MiTramiteV1 expediente, MiTramiteV1 original, EventC
 switch (expediente.getTipoResolucion()) {
     case ACEPTAR ->  eventContext.updateState(States.Resolucion.ACEPTADO);
     case RECHAZAR -> eventContext.updateState(States.Resolucion.RECHAZADO);
-    // el destino está en OTRA fase: no hay nada especial que hacer
     case DEVOLVER -> eventContext.updateState(States.Verificacion.PENDIENTE_VERIFICACION);
     case null -> throw new IllegalArgumentException("Tipo de resolución no reconocido: " + expediente.getTipoResolucion());
 }
@@ -147,10 +150,7 @@ switch (expediente.getTipoResolucion()) {
 **Evento multi-origen** (el mismo evento declarado en varios estados de la fase decide según el estado desde el que se dispara):
 
 ```java
-State origen = States.INSTANCE
-        .getState(original.getCodePhase(), original.getCodeState())
-        .orElseThrow(() -> new IllegalStateException("Estado no reconocido: "
-                + original.getCodePhase() + "/" + original.getCodeState()));
+State origen = States.INSTANCE.getState(original.getCodePhase(), original.getCodeState()).orElseThrow(() -> new IllegalStateException("Estado no reconocido: " + original.getCodePhase() + "/" + original.getCodeState()));
 
 switch (origen) {
     case States.Resolucion.PENDIENTE_RESOLUCION -> eventContext.updateState(States.Verificacion.PENDIENTE_VERIFICACION);
@@ -161,17 +161,8 @@ switch (origen) {
 
 - El `default` es obligatorio: `State` no es `sealed`.
 - Si el evento solo sale de **un** estado, `updateState` directo.
-- Si el mismo evento sale de estados de **fases distintas**, cada fase lleva su propio `trigger<Evento>` y cubre solo los estados de la suya.
-- **MUST NOT** usar este `switch` en la fase común `ENTRADA` (CPD → `SKILL.md` §1.2): ahí el `BACK` (desde `ENTRADA_DATOS` y `PENDIENTE_PRESENTACION`) pregunta con `RegistroEntradaSalidaHelper.estaEn(original, estado)`:
-
-```java
-if (RegistroEntradaSalidaHelper.estaEn(original, States.Entrada.ENTRADA_DATOS)) {
-    Preconditions.checkState(Boolean.TRUE.equals(original.getPresentadoEnPapel()), "El expediente %s (presentadoEnPapel=%s) no puede disparar este evento desde el estado '%s/%s'.", original.getNumeroExpediente(), original.getPresentadoEnPapel(), original.getCodePhase(), original.getCodeState());
-    eventContext.updateState(States.Entrada.PENDIENTE_DOCUMENTO_ESCANEADO);
-} else {
-    eventContext.updateState(States.Entrada.ENTRADA_DATOS);
-}
-```
+- Si el mismo evento sale de estados de **fases distintas**: **LIMIT**: 1 `trigger<Evento>` por fase, que cubre solo los estados de la suya.
+- **MUST NOT** usar este `switch` en la fase común `ENTRADA` (CPD → `SKILL.md` §1.2): ahí el `BACK` (desde `ENTRADA_DATOS` y `PENDIENTE_PRESENTACION`) pregunta con `ExpedienteUtil.getState(original) == <estado>` (`subsystem/tramitador/tramitacion/util/ExpedienteUtil`) → el `triggerBack` de `recetas/presentacion.md` §5.3.
 
 ### 5.1 Eventos de sistema: los dispara el servidor
 
@@ -183,14 +174,11 @@ if (RegistroEntradaSalidaHelper.estaEn(original, States.Entrada.ENTRADA_DATOS)) 
 
 ## 7. Los tests que comprueban estas clases
 
-Qué exige cada test (E0–E5, I1–I2, M1, A1) → `tests.md`; el mensaje de fallo trae el código del método que falta, listo para pegar.
-
-- Si quitas un evento del XML, quita su método (y el del validador); si mueves un estado de fase, mueve su `onEnter`.
+Qué exige cada test (E0–E5, I1–I2, M1, A1) y qué hacer al cambiar estados o eventos del XML o mover un estado de fase → `tests.md`; el mensaje de fallo trae el código del método que falta, listo para pegar.
 
 ## 8. Anti-patrones
 
 - **MUST NOT** olvidar `eventContext.updateState(...)` en un `trigger*` que deba transitar.
 - **MUST NOT** validar aquí datos que teclea el usuario (→ `validator.md` §1): aquí solo lógica de negocio y guardas.
-- **MUST NOT** usar `System.out`: logger slf4j.
 - **MUST NOT** poner el `trigger`/`onEnter` de un estado en la clase de otra fase, ni inicializar el expediente en un `PhaseEventManagerImpl` (§2.1).
-- **MUST NOT** factorizar los `trigger`/`onEnter` comunes a una superclase compartida: se declaran en cada fase y delegan en `<Code>Util` o, en las fases comunes, en los helpers de shared → `tests.md`.
+- Lo común a varios `trigger`/`onEnter` delega en `<Code>Util` o, en las fases comunes, en los helpers de shared; nunca en una superclase → `tests.md`.

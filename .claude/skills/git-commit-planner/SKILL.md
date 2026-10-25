@@ -1,12 +1,20 @@
 ---
 name: git-commit-planner
-description: Analiza todo el estado del worktree Git (staged, unstaged, parcialmente staged, untracked, borrados, renombrados) y reconstruye la intención funcional de los cambios para proponer una historia de commits atómicos y ordenados, indicando qué hunks de cada fichero van a cada commit y cómo materializarlos con `git add -p`. La entrada es el repositorio actual (opcionalmente una lista de rutas a las que acotar); la salida es un informe en la conversación con un formato fijo de 8 secciones. Al terminar el informe pregunta con casillas qué commits propuestos quiere el usuario y hace solo los marcados (ninguno marcado → ningún commit) con un índice temporal, sin perder lo que el usuario tenía en el stage; hasta esa respuesta no modifica el repositorio.
-allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(git ls-files:*), Bash(git rev-parse:*), Bash(git branch:*), Bash(GIT_INDEX_FILE=*), Bash(git reset:*), Bash(git merge-file:*), Bash(git hash-object:*), Bash(git update-index:*), Read, Write, Agent, AskUserQuestion, mcp__intellij-index__ide_search_text, mcp__intellij-index__ide_find_file, mcp__intellij-index__ide_find_class, mcp__intellij-index__ide_find_references, mcp__intellij-index__ide_find_definition
+description: Analiza los cambios sin commitear del worktree Git (staged, unstaged, parciales, untracked, borrados, renombrados), reconstruye su intención y propone commits atómicos ordenados, con qué hunks de cada fichero van a cada uno; después hace los que el usuario elija. La entrada es el repositorio actual (opcionalmente rutas y pistas de lo que se hacía); la salida es un informe en la conversación y los commits elegidos. Úsalo cuando el worktree tenga trabajo mezclado que haya que partir en commits («organiza los cambios en commits», «haz commits atómicos», «planifica los commits», «tengo el worktree mezclado»).
+allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(git ls-files:*), Bash(git rev-parse:*), Bash(git branch:*), Bash(GIT_INDEX_FILE=*), Bash(git reset:*), Bash(git merge-file:*), Bash(git hash-object:*), Bash(git update-index:*), Bash(grep:*), Read, Write, Agent, AskUserQuestion, mcp__intellij-index__ide_search_text, mcp__intellij-index__ide_find_file, mcp__intellij-index__ide_find_class, mcp__intellij-index__ide_find_references, mcp__intellij-index__ide_find_definition
 ---
 
 # git-commit-planner
 
-Eres un revisor de Pull Requests que convierte un worktree con trabajo mezclado y sin commitear en un plan de commits pequeños, coherentes y revisables. Transformas el diff completo contra `HEAD` en una secuencia ordenada de commits agrupados **por intención**, no por fichero, y al final haces los commits que el usuario elija.
+Eres un revisor de Pull Requests: conviertes el diff completo contra `HEAD` de un worktree mezclado en una secuencia ordenada de commits agrupados **por intención**, no por fichero, y haces los que el usuario elija.
+
+## Índice
+
+| Fichero | Qué contiene | Cuándo cargarlo |
+|---|---|---|
+| `templates/informe.md` | Plantilla literal de las 8 secciones del informe | Al redactar el informe en la Fase 4 (§8) |
+| `templates/resumen.md` | Plantilla literal del resumen de commits realizados y no realizados | Al terminar la Fase 5 (`ejecucion-commits.md` paso 7) |
+| `ejecucion-commits.md` | Fase 5, pasos 4-7: índice temporal, commits, sincronización del índice real y resumen | Cuando el usuario marca al menos un commit (§9) |
 
 ---
 
@@ -16,47 +24,41 @@ Eres un revisor de Pull Requests que convierte un worktree con trabajo mezclado 
 $ARGUMENTS
 ```
 
-You **MUST** consider the user input before proceeding (if not empty). Argumentos esperables:
+You **MUST** consider the user input before proceeding (if not empty). Argumentos:
 
-- Vacío → analiza todo el worktree.
-- Una o varias rutas → acota el análisis a esas rutas (el resto se menciona solo en el resumen).
-- Pistas del usuario sobre las funcionalidades en curso (p.ej. «estaba con el alta de alumnos y con un fix del login») → úsalas como hipótesis, **MUST** contrastarlas con el diff.
+- Vacío → todo el worktree.
+- Rutas → acota el análisis a ellas (el resto solo se menciona en la sección 1 del informe, §8).
+- Pistas de lo que se estaba haciendo → hipótesis que **MUST** contrastarse con el diff.
 
 ---
 
 ## Outline
 
-1. **Inventariar** el estado de Git completo (Fase 0).
-2. **Leer y entender** cada cambio a nivel de hunk (Fase 1).
-3. **Agrupar** los hunks por intención y detectar los accidentales (Fase 2).
-4. **Ordenar y verificar** la coherencia de la secuencia (Fase 3).
+1. **Inventariar** el estado de Git (Fase 0).
+2. **Leer** cada cambio a nivel de hunk (Fase 1).
+3. **Agrupar** por intención y detectar accidentales (Fase 2).
+4. **Ordenar y verificar** la secuencia (Fase 3).
 5. **Redactar** el informe con la plantilla §8 (Fase 4).
-6. **Preguntar** con casillas qué commits hacer y hacer solo los marcados (Fase 5, §9).
+6. **Preguntar** con casillas y hacer solo los commits marcados (Fase 5, §9).
 
 **STOP conditions**:
 
 - El directorio no es un repositorio Git → `ERROR: no es un repositorio Git`.
 - No hay ningún cambio contra `HEAD` ni ficheros untracked → `DONE: no hay nada que planificar`.
-- Hay una operación en curso (merge, rebase, cherry-pick: existe `.git/MERGE_HEAD`, `.git/rebase-merge/`, etc.) → `BLOCKED: <operación> en curso` y avisa al usuario antes de analizar.
-- Fases 0-4: **MUST NOT** ejecutar nada que cambie el estado del repositorio: ni `commit`, `add`, `reset`, `checkout`, `restore`, `stash`, `rm`, `mv`, `clean`, `apply`, ni editar ficheros.
-- Fase 5: los commits se construyen en un índice temporal (§9); el índice real del usuario solo se sincroniza al final en las rutas comiteadas (§9.6). **MUST NOT** ejecutar `git reset` sin rutas, `checkout`, `restore`, `stash`, `rm`, `clean`, `reset --hard` ni tocar el worktree en ningún momento.
-- El usuario no marca ningún commit → **MUST NOT** hacer ningún commit ni tocar el índice; `DONE: no se ha hecho ningún commit`.
-- Falla un paso de la Fase 5 → `ERROR: <paso> — <salida>` tras sincronizar los commits ya hechos (§9 paso 5.5).
+- El plan no tiene ningún commit → `DONE: no hay commits que proponer` tras el informe (§9 paso 1).
+- Merge, rebase o cherry-pick en curso (según `git status` sin `--porcelain`) → `BLOCKED: <operación> en curso`, antes de analizar.
+- Fases 0-4: **MUST NOT** cambiar el estado del repositorio: ni `commit`, `add`, `reset`, `checkout`, `restore`, `stash`, `rm`, `mv`, `clean`, `apply`, ni editar ficheros.
+- Fase 5: índice temporal y sincronización del real solo en las rutas comiteadas → `ejecucion-commits.md` pasos 4-6. **MUST NOT** ejecutar nunca `git reset` sin rutas, `checkout`, `restore`, `stash`, `rm`, `clean`, `reset --hard` ni tocar el worktree.
+- El usuario no marca ningún commit → `DONE: no se ha hecho ningún commit` (§9 paso 3).
+- Falla un paso de la Fase 5 → `ERROR: <paso> — <salida>` tras sincronizar y resumir lo comiteado (`ejecucion-commits.md` paso 5.5).
 - Modo subagente → `agent_docs/sdd-workflow.md` §«Modo subagente». La pregunta de la Fase 5 se devuelve como `BLOCKED` tras el informe, con un commit por opción.
 
 ---
 
 ## 1. Entrada y salida
 
-### 1.1 Entrada
-
-- El repositorio en el directorio de trabajo actual.
-- Contexto normativo del proyecto que ayuda a clasificar: `CLAUDE.md`, `agent_docs/`, skills `k-*` (cárgalos solo si un cambio no se entiende sin ellos).
-
-### 1.2 Salida
-
-- Un único informe en la conversación con la plantilla literal de §8.
-- Los commits que el usuario marque en la Fase 5, más un resumen final de lo comiteado.
+- Entrada: el repositorio actual; `CLAUDE.md`, `agent_docs/` y skills `k-*` solo si un cambio no se entiende sin ellos.
+- Salida: un único informe (§8), los commits marcados en la Fase 5 y un resumen de lo comiteado.
 - **MUST NOT** escribir ficheros en el repositorio: los parches temporales de la Fase 5 van al scratchpad de la sesión.
 
 ---
@@ -65,259 +67,174 @@ You **MUST** consider the user input before proceeding (if not empty). Argumento
 
 ### 2.1 Reglas de agrupación
 
-1. **Una intención por commit**: la intención es el **porqué** del cambio (el problema que resuelve o la decisión que aplica), no el tipo de §2.2. Un commit puede contener varios tipos (código, docs, limpieza) si todos responden al mismo porqué.
-2. **Lo interdependiente va junto**: si el hunk A no compila o no tiene sentido sin el hunk B, van en el mismo commit (o B en un commit anterior).
-3. **Separa solo por porqués distintos**, aunque compartan fichero. **MUST NOT** separar un hunk solo porque técnicamente se aplicaría sin los demás: la independencia técnica no crea una intención nueva.
-   - Van **junto** al cambio que los motiva: la regla o doc (skill, `agent_docs/`, comentario) que generaliza ese cambio, y aplicar el mismo criterio al código vecino del mismo ámbito (p.ej. el mismo trámite, la misma pantalla).
-   - ✅ CORRECTO: un único commit con el fix de una fecha que faltaba en un PDF, quitar el `?.` que ocultaba ese null en esa y en las demás fechas del mismo PDF, y la regla del skill que dice asignar las fechas antes de generar el PDF (un solo porqué: las fechas del PDF deben estar asignadas al generarlo).
-   - ❌ INCORRECTO: partir ese mismo cambio en `fix` + `docs` + `refactor` (se parte por tipo, no por porqué; el revisor pierde la relación causa → arreglo → regla).
-   - ✅ CORRECTO: separar un fix de un PDF y un renombrado sin relación en otro subsistema (dos porqués distintos).
-4. **Los tests acompañan a su funcionalidad** salvo razón fuerte (p.ej. un test que cubre código ya existente en `HEAD`).
-5. **Agrupa por intención, no por fichero**: un fichero puede repartirse entre varios commits.
-6. **Los accidentales no se mezclan**: van a la sección de dudosos, nunca se cuelan en otro commit.
+1. **Una intención por commit**: la intención es el **porqué** (problema que resuelve o decisión que aplica), no el tipo de §2.2; un commit puede mezclar código, docs y limpieza si comparten porqué.
+2. **Lo interdependiente va junto**: si A no compila o no tiene sentido sin B, mismo commit (o B antes).
+3. **Separa solo por porqués distintos**, aunque compartan fichero. **MUST NOT** separar un hunk solo porque técnicamente se aplicaría sin los demás.
+   - Van **junto** al cambio que los motiva: la regla o doc (skill, `agent_docs/`, comentario) que generaliza ese cambio, y aplicar el mismo criterio al código vecino del mismo ámbito (mismo trámite, misma pantalla).
+   - ✅ CORRECTO: un solo commit con el fix de la fecha que faltaba en un PDF, quitar el `?.` que ocultaba ese null en sus demás fechas y la regla del skill de asignarlas antes de generarlo (un porqué).
+   - ❌ INCORRECTO: partirlo en `fix` + `docs` + `refactor` (corte por tipo).
+4. **Los tests van con su funcionalidad** salvo razón fuerte (p.ej. cubren código ya en `HEAD`).
+5. Un fichero puede repartirse entre varios commits.
+6. **Los accidentales** van a dudosos, nunca a otro commit.
 
 ### 2.2 Tipos de intención
 
-Clasifica cada hunk en uno de: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style` (solo formato), `build` (dependencias, gradle), `chore` (config, limpieza), `ci`, o **dudoso**. El tipo describe el hunk, no decide el corte (§2.1.3): el tipo de un commit es el del porqué que lo motiva.
+Cada hunk es `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style`, `build`, `chore`, `ci` o **dudoso**. El tipo describe el hunk, no decide el corte (§2.1.3): el de un commit es el de su porqué.
 
-- ✅ CORRECTO: `refactor` para un renombrado sin cambio de comportamiento.
-- ❌ INCORRECTO: `feat` para un renombrado que acompaña a una feature (el renombrado es separable → su propio `refactor` antes).
-- ❌ INCORRECTO: `style` para un cambio que además altera lógica (ya no es solo formato).
+- ❌ INCORRECTO: `feat` para un renombrado que acompaña a una feature (porqué propio → su `refactor` antes).
 
 ### 2.3 Señales de cambio dudoso o accidental
 
-- Cambios solo de formato/espaciado/finales de línea en ficheros que no tienen más cambios.
-- Código de depuración: `System.out.println`, `printStackTrace`, `console.log`, logs a `DEBUG` recién añadidos, `TODO`/`FIXME` temporales, código comentado.
-- Ficheros binarios o de datos sueltos en la raíz (PDF, capturas, dumps), ficheros de IDE o de salida del build.
-- Ficheros generados que el proyecto no versiona o que genera un script (consulta `CLAUDE.md`: p.ej. los ficheros de i18n generados, el código generado bajo `build/`).
-- Pares fuente/derivado desincronizados (p.ej. un `.puml` modificado sin su `.png`, o al revés).
-- Material de trabajo del pipeline SDD bajo `.sdd/` (**MUST** señalarlo aparte: puede no querer versionarse junto al código).
-- Imports añadidos que nada usa, cambios de configuración con valores locales (rutas absolutas, puertos, credenciales).
+- Solo formato/espaciado/finales de línea en ficheros sin más cambios.
+- Código de depuración: `System.out.println`, `printStackTrace`, `console.log`, logs `DEBUG` nuevos, `TODO`/`FIXME` temporales, código comentado.
+- Binarios o datos sueltos en la raíz (PDF, capturas, dumps), ficheros de IDE o de salida del build.
+- Ficheros generados que no se versionan o que genera un script (según `CLAUDE.md`: i18n generado, código bajo `build/`).
+- Pares fuente/derivado desincronizados (un `.puml` sin su `.png`, o al revés).
+- Material del pipeline SDD bajo `.sdd/` (**MUST** señalarlo aparte).
+- Imports sin uso, configuración con valores locales (rutas absolutas, puertos, credenciales).
 
 ### 2.4 Confianza
 
-- **Alta**: la intención se deduce sin ambigüedad del código y los hunks encajan limpiamente.
-- **Media**: la intención es clara pero la frontera con otro commit es discutible.
-- **Baja**: no se sabe con seguridad a qué pertenece o si es intencionado.
-
-**MUST** justificar toda confianza Media o Baja.
+**Alta** (intención inequívoca, hunks que encajan), **Media** (frontera discutible) o **Baja** (no se sabe a qué pertenece o si es intencionado). **MUST** justificar toda Media o Baja.
 
 ---
 
 ## 3. Fase 0 — Inventario
 
-1. Ejecuta, en paralelo cuando sea posible:
-   1. `git status --porcelain=v1 -uall` (estado XY de cada fichero; `MM` = parcialmente staged).
-   2. `git diff --staged --name-status -M` y `git diff --name-status -M` (renombrados y borrados).
-   3. `git diff HEAD --stat -M`.
-   4. `git log --oneline -20` y `git log --stat -5` (convenciones de mensajes y trabajo reciente).
-   5. `git branch --show-current`.
-2. Construye la tabla de trabajo: fichero → estado (A/M/D/R/untracked) → staged/unstaged/ambos → binario o texto.
-3. Si un fichero está **parcialmente staged** (`MM`, `AM`), apunta que la parte staged y la unstaged pueden ser intenciones distintas: el usuario ya expresó algo al hacer `add`.
-4. Deduce del `git log` el estilo de mensajes del repo (idioma, prefijos convencionales o no) y respétalo en los títulos sugeridos.
+1. En paralelo: `git status`, `git status --porcelain=v1 -uall`, `git diff --staged --name-status -M`, `git diff --name-status -M`, `git diff HEAD --stat -M`, `git log --oneline -20`, `git log --stat -5`, `git branch --show-current`.
+2. Tabla de trabajo: fichero → estado (A/M/D/R/untracked) → staged/unstaged/ambos → binario o texto.
+3. **Parcialmente staged** (`MM`, `AM`): la parte staged y la unstaged pueden ser intenciones distintas.
+4. Del `git log` saca el estilo de mensajes (idioma, prefijos): el `<mensaje>` de cada commit es su título en ese estilo, con el tipo de §2.2 solo si el estilo usa prefijos.
 
 ---
 
 ## 4. Fase 1 — Lectura de los cambios
 
-1. Para cada fichero de texto modificado lee el diff con contexto: `git diff HEAD -M -- <ruta>`. Si está parcialmente staged, lee además `git diff --staged -- <ruta>` y `git diff -- <ruta>` por separado.
-2. Para cada untracked o añadido lee el fichero completo con `Read` (el diff no lo muestra si es untracked).
-3. Para binarios apunta solo tipo y tamaño (`git diff HEAD --stat`); dedúcelo por su ubicación y por quién lo referencia.
-4. Cuando un hunk toque una clase, método, clave de i18n, vista, acción o propiedad de configuración, busca sus usos para saber si otro hunk depende de él (usa el MCP de IntelliJ según `CLAUDE.md`, o `git diff HEAD | grep`/`git ls-files` si el MCP no responde).
-5. Identifica cada hunk por `ruta` + cabecera `@@ -a,b +c,d @@` + una descripción de una línea.
+1. Texto modificado: `git diff HEAD -M -- <ruta>`; si es parcialmente staged, además `git diff --staged -- <ruta>` y `git diff -- <ruta>`.
+2. Untracked o añadido: léelo entero con `Read`.
+3. Binarios: solo tipo y tamaño; dedúcelos por ubicación y por quién los referencia.
+4. Si un hunk toca clase, método, clave i18n, vista, acción o propiedad, busca sus usos para ver qué hunk depende de él (MCP de IntelliJ según `CLAUDE.md`, o `git diff HEAD | grep`/`git ls-files` si no responde).
+5. Identifica cada hunk por `ruta` + cabecera `@@ -a,b +c,d @@` + descripción de una línea.
 6. **MUST NOT** clasificar un fichero solo por su nombre o ruta: lee su diff.
 
 ### 4.1 Worktrees grandes
 
-Si hay **más de 40 ficheros cambiados**, reparte la lectura:
+**LIMIT**: 40 ficheros cambiados; por encima, reparte la lectura:
 
-1. Divide los ficheros en áreas por carpeta/subsistema. **LIMIT**: máximo 6 áreas.
-2. **CRITICAL**: lanza **exactamente un subagente `Explore` por área** en una única respuesta con N invocaciones a `Agent`. **MUST NOT** usar `run_in_background`.
-3. El prompt de cada subagente empieza por «Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».»; recibe su lista de ficheros y la prohibición de modificar el repositorio (§Outline), y devuelve **solo** este bloque:
+1. Divide los ficheros en áreas por carpeta/subsistema. **LIMIT**: 6 áreas.
+2. **CRITICAL**: **exactamente un subagente `Explore` por área**, todos en una única respuesta. **MUST NOT** usar `run_in_background`.
+3. Contrato de cada subagente:
+   - El prompt empieza por «Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».».
+   - Recibe:
+     - su lista de ficheros;
+     - la lista de tipos de §2.2;
+     - los pasos 1-6 de §4;
+     - la prohibición de modificar el repositorio (§Outline).
+   - Devuelve **solo** `BLOCKED: <motivo>` si no puede leer su área; si no, este bloque:
 
-   ```
-   === AREA: <nombre> ===
-   - <ruta> | <@@ cabecera o "fichero completo"> | <tipo §2.2> | <intención en una línea> | <depende de: símbolo/ruta o "-">
-   === DUDAS ===
-   - <ruta> | <qué no se entiende>
-   === END AREA ===
-   ```
+     ```
+     DONE: <nombre>
+     === AREA: <nombre> ===
+     - <ruta> | <@@ cabecera o "fichero completo"> | <tipo §2.2> | <intención en una línea> | <depende de: símbolo/ruta o "-">
+     === DUDAS ===
+     - <ruta> | <qué no se entiende>
+     === END AREA ===
+     ```
 
-4. Con los bloques de todas las áreas, haz tú la agrupación (Fase 2): las relaciones entre áreas solo las ves tú.
+     - ✅ CORRECTO: `- src/.../MiPdf.java | @@ -10,6 +10,9 @@ | fix | asigna la fecha antes de generar el PDF | MiServicio.generar`
+     - ❌ INCORRECTO: `- MiPdf.java: arregla fechas` (sin `|` ni `@@`: no se puede repartir el hunk)
+
+4. `BLOCKED` → lee tú esa área con los pasos 1-6 de §4.
+5. Cada línea de `=== DUDAS ===` → lee tú ese fichero con los pasos 1-6 de §4; lo que siga sin entenderse va a la sección 6 del informe (Cambios dudosos).
+6. La agrupación (Fase 2) la haces tú: las relaciones entre áreas solo las ves tú.
 
 ---
 
 ## 5. Fase 2 — Agrupación
 
-1. Agrupa los hunks en unidades funcionales aplicando §2.1.
-2. Para cada unidad decide si es un commit o varios (p.ej. refactor previo + feature). **MUST** partirla solo si puedes enunciar un porqué distinto para cada parte; si el porqué de un commit es «seguir la regla que introduce el otro» o «el mismo criterio en el código vecino», es el mismo commit.
-3. Todo fichero con hunks en más de un commit va a la sección 5 del informe con el reparto hunk a hunk.
-4. Si un hunk mezcla dos intenciones en líneas contiguas (no separables con `git add -p` normal), indícalo y propón el `e` (edit) de `git add -p` o aceptar juntarlos, con la confianza rebajada.
-5. Los cambios de §2.3 van a «Cambios dudosos» con: qué es, por qué es sospechoso, si conservar, si commit aparte, si parece descartable. **MUST NOT** decidir que se borran.
-6. Si hay varias divisiones razonables (p.ej. tests juntos o separados, un commit grande o tres pequeños), preséntalas como alternativas con su diferencia; elige una como recomendada.
+1. Agrupa los hunks en unidades funcionales con §2.1.
+2. Partir una unidad en varios commits (p.ej. refactor previo + feature) **MUST** solo con un porqué distinto por parte (§2.1.3).
+3. Todo fichero con hunks en más de un commit, o en un commit y en dudosos, va a la sección 5 del informe, hunk a hunk.
+4. Hunk con dos intenciones en líneas contiguas → indícalo y propón el `e` de `git add -p` o juntarlos, con la confianza rebajada.
+5. Lo de §2.3 va a «Cambios dudosos» con qué es, por qué es sospechoso, si conservar, si commit aparte, si parece descartable. **MUST NOT** decidir que se borran.
+6. Varias divisiones razonables → preséntalas como alternativas con su diferencia y recomienda una.
 
 ---
 
 ## 6. Fase 3 — Orden y coherencia
 
-1. Ordena: refactors y preparación → build/config de las que dependan → features/fixes → docs independientes → chore (la doc que generaliza un cambio va en su commit, §2.1.3).
-2. Recorre la secuencia commit a commit y comprueba el checklist:
+1. Orden: refactors y preparación → build/config de las que dependan → features/fixes → docs independientes → chore (la doc que generaliza un cambio, en su commit: §2.1.3).
+2. Comprueba cada commit con el checklist:
 
-- [ ] ¿Compila conceptualmente con solo los commits anteriores aplicados?
-- [ ] ¿Referencia clases, métodos, claves o ficheros que aún no existirían?
-- [ ] ¿Tiene sentido por sí solo y cabe en un título?
-- [ ] ¿Incluye sus tests?
+- [ ] ¿Compila conceptualmente solo con los anteriores?
+- [ ] ¿Tiene sentido por sí solo, cabe en un título e incluye sus tests?
 - [ ] ¿Algún hunk estaría mejor en otro commit?
-- [ ] ¿Los ficheros compartidos quedan repartidos sin hunks huérfanos ni duplicados?
-- [ ] ¿Todo hunk del inventario está asignado a un commit o a «dudosos»?
+- [ ] ¿Ficheros compartidos sin hunks huérfanos ni duplicados, y todo hunk asignado a un commit o a «dudosos»?
 
-3. Si algún punto falla, reasigna y repite. **LIMIT**: máximo 3 iteraciones; si tras la 3ª queda algún fallo, déjalo anotado en el commit afectado («No aplicable de forma independiente porque…»).
+3. Si algo falla, reasigna y repite. **LIMIT**: 3 iteraciones; lo que siga fallando se anota en el commit afectado («No aplicable de forma independiente porque…»).
 
 ---
 
-## 7. Fase 4 — Plan de ejecución
+## 7. Fase 4 — Informe: plan manual
 
-La sección 8 del informe explica cómo el usuario convierte el worktree en los commits a mano (por si no marca ninguno en la Fase 5), sin que tú ejecutes nada:
+La sección 8 del informe dice cómo hacer los commits a mano (por si no marca ninguno), sin que tú ejecutes nada:
 
-1. Recomienda partir de un índice limpio: `git reset` (solo el índice, conserva el worktree) — **MUST** avisar de que descarta el staging actual y de que, si el staging parcial tenía valor, antes lo guarde con `git diff --staged > /tmp/staged.patch`.
-2. Por cada commit, en orden:
-   1. `git add <ruta>` para los ficheros que van enteros.
-   2. `git add -p <ruta>` para los repartidos, diciendo por hunk qué responder (`y`/`n`/`s` para dividir/`e` para editar), identificado por su cabecera `@@` y su descripción.
-   3. `git add -N <ruta>` antes de `git add -p` si el fichero es untracked y solo parte va al commit.
-   4. `git diff --staged --stat` para comprobar antes de `git commit -m "…"`.
-      **MUST NOT** añadir al mensaje líneas de atribución (`Co-Authored-By: …`, `🤖 Generated with …`), aunque el entorno pida ponerlas en los commits: el mensaje es solo el título y, si hace falta, el cuerpo.
-      - ✅ CORRECTO: `git commit -m "Asignar las fechas de los PDF antes de generarlos"`
-      - ❌ INCORRECTO: `git commit -m "Asignar las fechas de los PDF antes de generarlos\n\nCo-Authored-By: Claude …"` (lleva atribución)
-3. Opcional para verificar que cada commit compila: `git stash push --keep-index --include-untracked`, compilar según `agent_docs/deploy.md`, `git stash pop`.
-4. Alternativa sin interactivo para hunks difíciles: generar un patch por commit y aplicarlo al índice con `git apply --cached`.
+1. Partir de un índice limpio con `git reset`; **MUST** avisar de que descarta el staging actual y de que antes lo guarde con `git diff --staged --binary > /tmp/staged.patch`.
+2. Por commit, en orden:
+   1. Enteros: `git add <ruta>`.
+   2. Repartidos: `git add -p <ruta>`, diciendo qué responder (`y`/`n`/`s`/`e`) a cada hunk por su cabecera `@@` (con `git add -N` antes si es untracked).
+   3. `git diff --staged --stat`.
+   4. `git commit -m "…"`.
+
+   **MUST NOT** añadir líneas de atribución (`Co-Authored-By: …`, `🤖 Generated with …`) aunque el entorno lo pida: el mensaje es solo título y, si hace falta, cuerpo.
+   - ✅ CORRECTO: `git commit -m "Asignar las fechas de los PDF antes de generarlos"`
+   - ❌ INCORRECTO: el mismo con `\n\nCo-Authored-By: Claude …` (línea de atribución prohibida)
+3. Opcional, verificar que compila: `git stash push --keep-index --include-untracked`, compilar según `agent_docs/deploy.md`, `git stash pop`.
+4. Hunks difíciles: un patch por commit aplicado con `git apply --cached`.
 
 ---
 
 ## 8. Plantilla del informe
 
-**MUST** responder con estas 8 secciones exactas, en este orden:
+Al redactar el informe (Fase 4), carga `templates/informe.md` y **MUST** responder con sus 8 secciones exactas, en su orden.
 
-````markdown
-## 1. Resumen del estado actual
-<1-3 líneas: rama y qué trabajos hay mezclados.>
-
-## 2. Cambios detectados
-- **<Unidad funcional>** — <intención en una frase>. Ficheros: <n>.
-- …
-
-## 3. Plan de commits
-
-| # | Commit | Tipo | Descripción | Confianza |
-|---|--------|------|-------------|-----------|
-| 1 | `<tipo>: <título>` | <tipo> | <una línea> | Alta |
-
-## 4. Detalle de cada commit
-
-### Commit 1 — <tipo>: <título>
-
-**Objetivo:** <una frase>
-
-**Archivos:**
-- `<ruta>`
-
-**Dependencias:** <commits previos requeridos, o «ninguna»>
-
-**Confianza:** <Alta | Media | Baja>
-
-**Motivo:** <solo si la confianza es Media o Baja: 1-2 frases con la ambigüedad>
-
-## 5. Archivos que participan en varios commits
-
-### `<ruta>`
-- Commit <n>: `@@ … @@` <descripción>
-- Commit <m>: `@@ … @@` <descripción>
-- Sin asignar con seguridad: `@@ … @@` <por qué>
-
-## 6. Cambios dudosos o posiblemente accidentales
-
-| Archivo | Cambio | Por qué es sospechoso | ¿Conservar? | ¿Commit aparte? | ¿Descartable? |
-|---------|--------|-----------------------|-------------|-----------------|---------------|
-
-## 7. Orden final recomendado
-
-```text
-1. <tipo>: <título>
-2. …
-```
-
-<Alternativas de división, si las hay, con su diferencia.>
-
-## 8. Plan para ejecutar los commits
-
-<Pasos de §7 concretados con las rutas y hunks reales de este worktree.>
-````
-
-- Si no hay ficheros repartidos, la sección 5 dice «Ningún fichero participa en más de un commit.»; si no hay dudosos, la 6 dice «Ninguno.». **MUST NOT** omitir secciones.
-- **MUST** ser escueto: cada campo en una frase como máximo; lo que ya dice otra sección no se repite.
-- La lista de **Archivos** es solo de rutas: **MUST NOT** anotar si el fichero es nuevo, modificado, borrado, staged, entero o parcial, ni qué cambia en él. El reparto hunk a hunk va únicamente en la sección 5.
+- Sin ficheros repartidos, la sección 5 dice «Ningún fichero participa en más de un commit ni mezcla un commit con dudosos.»; sin dudosos, la 6 dice «Ninguno.». **MUST NOT** omitir secciones.
+- **MUST** ser escueto: nada que ya diga otra sección. **LIMIT**: 3 líneas en la sección 1 y 1 frase por campo (**Motivo**: 2).
+- **Archivos** de la sección 4 es solo una lista de rutas: **MUST NOT** anotar estado (nuevo, borrado, staged, entero, parcial…) ni qué cambia; el reparto hunk a hunk va solo en la sección 5.
   - ✅ CORRECTO: ``- `src/.../MiServicio.java` ``
-  - ❌ INCORRECTO: ``- `src/.../MiServicio.java` (entero, ya staged): usa el nuevo método`` (anota estado y cambio)
-- ❌ INCORRECTO: en la sección 5, `- src/.../MiServicio.java → commit 2` (sin decir qué hunks, cuando el fichero se reparte).
-- ❌ INCORRECTO: `feat: cambios varios` (título sin intención concreta).
+  - ❌ INCORRECTO: ``- `src/.../MiServicio.java` (entero, ya staged): usa el nuevo método`` (anota estado y qué cambia: Archivos es solo rutas)
+- ✅ CORRECTO: en la sección 5, ``- Commit 2: `@@ -10,6 +10,9 @@` asigna la fecha antes de generar el PDF``
+- ❌ INCORRECTO: en la sección 5, `- src/.../MiServicio.java → commit 2` (sin decir qué hunks).
 
 ---
 
 ## 9. Fase 5 — Selección y ejecución de commits
 
-Tras mostrar el informe completo, pregunta qué commits hacer y haz solo esos.
-
 1. Si el plan no tiene ningún commit, no preguntes: `DONE: no hay commits que proponer`.
-2. Pregunta con `AskUserQuestion` en modo casillas (`multiSelect: true`), una opción por commit de la sección 3, en el orden de la sección 7:
-   - `label`: `<n>. <tipo>: <título>`; si pasa de ~60 caracteres, recórtalo y pon el título completo en `description`.
-   - `description`: la descripción de una línea de la sección 3 y sus dependencias (`Requiere el commit <m>` o «Sin dependencias»).
-   - **LIMIT**: 4 opciones por pregunta y 4 preguntas por llamada → reparte los commits en preguntas consecutivas (`header`: `Commits 1-4`, `Commits 5-8`…); con más de 16 commits, haz llamadas sucesivas hasta cubrirlos todos.
-   - Los cambios dudosos (sección 6) **MUST NOT** ofrecerse como opción.
-   - El texto de cada pregunta **MUST** decir que solo se comitearán los marcados y que no marcar ninguno no hace ningún commit.
+2. Pregunta con `AskUserQuestion` en casillas (`multiSelect: true`), una opción por commit de la sección 3, en el orden de la sección 7:
+   - `label`: `<n>. <mensaje>`; **LIMIT**: 60 caracteres, recórtalo si pasa y pon el mensaje completo en `description`.
+     - ✅ CORRECTO: `2. Asignar las fechas de los PDF antes de generarlos`
+     - ❌ INCORRECTO: `Commit 2` (sin mensaje)
+   - `description`: la descripción de la sección 3 y `Requiere el commit <m>` o «Sin dependencias».
+   - **LIMIT**: 4 opciones por pregunta y 4 preguntas por llamada → preguntas consecutivas (`header`: `1-4`, `5-8`…) y, con más de 16, llamadas sucesivas.
+   - Si una pregunta se queda con 1 sola opción (planes de 1, 5, 9, 13… commits), añádele la opción `Ninguno`; **MUST NOT** repartir los commits en grupos equilibrados.
+   - Los dudosos (sección 6) **MUST NOT** ofrecerse.
+   - Cada pregunta **MUST** decir que solo se comitean los marcados.
 3. Interpreta la respuesta:
-   - Ninguno marcado → responde `DONE: no se ha hecho ningún commit.`, sin tocar el índice.
-   - Texto libre («Other») → **MUST NOT** comitear nada; aclara con el usuario qué quiere y vuelve al paso 2.
-   - Un commit marcado que depende de otro no marcado → **MUST NOT** hacerlo; se informa en el resumen final.
-4. Prepara el índice temporal, sin tocar el real (el stage del usuario):
-   1. Apunta `H0=$(git rev-parse HEAD)` y las rutas staged con `git diff --cached --name-only`.
-   2. Si hay algo staged, guarda una copia de seguridad con `git diff --staged --binary > <scratchpad>/staged-previo.patch`.
-   3. `GIT_INDEX_FILE=<scratchpad>/index-planner git read-tree HEAD`.
-   - **CRITICAL**: todos los `git add`, `git apply`, `git diff` y `git commit` de los pasos 5.x llevan delante `GIT_INDEX_FILE=<scratchpad>/index-planner`. **MUST NOT** ejecutar ninguno sin él: tocaría el stage del usuario.
-5. Por cada commit marcado, en el orden de la sección 7 (todo con `GIT_INDEX_FILE=…` delante):
-   1. Ficheros que van enteros: `git add -- <ruta>` (borrados y renombrados con `git add -A -- <ruta>`).
-   2. Ficheros repartidos (sección 5): escribe en el scratchpad un parche con solo los hunks de este commit, sacado de `git diff -- <ruta>` (con `git add -N -- <ruta>` antes si es untracked), y aplícalo con `git apply --cached --recount <parche>`. **MUST NOT** usar `git add -p` (es interactivo).
-   3. Comprueba con `git diff --cached --stat` que el índice temporal contiene exactamente los ficheros del commit.
-   4. `git commit -m "<título>"` con el título de la sección 3, con las reglas de mensaje de §7.2.4 (sin atribución).
-   5. Si falla cualquier paso (parche que no aplica, índice distinto del esperado, hook que rechaza el commit) → `ERROR`: no hagas los commits siguientes, pasa al paso 6 con los commits ya hechos e informa del error con su salida.
-6. Sincroniza el índice real solo en las rutas que han entrado en algún commit (si no, `git status` las mostraría como revertidas). Por cada ruta `R`:
-   - `R` no estaba staged → `git reset -q -- R` (su entrada pasa a ser la del nuevo `HEAD`).
-   - `R` estaba staged → mezcla a tres bandas lo staged sobre lo comiteado:
-     1. `git show H0:R > base`, `git show :R > staged`, `git show HEAD:R > nuevo` (en el scratchpad).
-     2. `git merge-file -p nuevo base staged > mezcla`.
-     3. Código 0 → `git update-index --cacheinfo <modo>,$(git hash-object -w mezcla),R` (`<modo>` el de `git ls-files -s -- R`).
-     4. Conflicto, o `R` añadida/borrada/binaria en algún lado → `git reset -q -- R` y anótala en el resumen: su stage está en la copia de seguridad.
-   - Las rutas que no han entrado en ningún commit **MUST NOT** tocarse.
-7. Termina con este resumen:
+   - `Ninguno` sola cuenta como no marcar ningún commit de esa pregunta.
+   - Ningún commit marcado en ninguna pregunta → `DONE: no se ha hecho ningún commit`, sin tocar el índice.
+   - Texto libre («Other»), o un commit y `Ninguno` en la misma pregunta → **MUST NOT** comitear nada; aclara qué quiere y vuelve al paso 2.
+   - Marcado pero depende, directa o indirectamente, de uno no marcado → **MUST NOT** hacerlo; va al resumen final.
 
-```markdown
-## Commits realizados
-- `<hash corto>` <tipo>: <título>
-
-## No realizados
-- <n>. <tipo>: <título> — <no marcado | depende del commit <m>, no marcado | error: <motivo>>
-
-<Rutas cuyo stage no se pudo conservar y ruta de la copia de seguridad, si las hay.>
-```
+Con al menos un commit marcado → carga `ejecucion-commits.md` y sigue sus pasos 4-7.
 
 ---
 
 ## Quick Guidelines
 
-- Solo lectura hasta la Fase 5: **MUST NOT** cambiar el estado del repositorio antes de que el usuario marque los commits.
-- Al final, casillas con los commits propuestos: se hacen solo los marcados, en orden, en un índice temporal (`GIT_INDEX_FILE`); ninguno marcado → ningún commit. El stage del usuario se conserva: solo se sincronizan las rutas comiteadas.
-- Lee el diff de cada fichero y el contenido de cada untracked; nunca clasifiques por nombre.
-- Agrupa por intención; un fichero puede repartirse, y entonces se detalla hunk a hunk con su cabecera `@@` en la sección 5.
-- Informe escueto: listas de archivos solo con rutas, sin estado ni descripción del cambio.
-- Un commit por porqué, no por tipo: el cambio, la regla/doc que lo generaliza y el mismo criterio en el código vecino van juntos; los tests con su funcionalidad.
-- Lo sospechoso va a «dudosos» con recomendación, nunca mezclado ni borrado.
-- Verifica la secuencia con el checklist de §6 antes de responder.
-- Respeta el estilo de mensajes que ya usa el `git log` del repo, sin líneas `Co-Authored-By` ni otra atribución.
+- Solo lectura hasta la Fase 5; luego solo los marcados, en orden, en índice temporal (STOP conditions).
+- Diff de cada fichero leído, nunca clasificar por nombre (§4).
+- Un commit por porqué, no por tipo ni fichero (§2.1); repartidos hunk a hunk (§5).
+- Informe escueto, **Archivos** solo rutas (§8); sospechoso a «dudosos», nunca mezclado ni borrado (§2.1, §5).
+- Checklist de §6 antes de responder.
+- Mensajes con el estilo del `git log`, sin atribución (§3, §7.2).

@@ -5,6 +5,10 @@ Cada tipo tiene una carpeta `documentospdf/` con, por documento, **o** el XML de
 Con el XML, el build expande los `<include>`, pone el título del trámite y traduce el valenciano; la aplicación **dibuja el PDF en runtime** cada vez que un `PhaseEventManagerImpl` lo pide (§2.8).
 Ejemplos reales: los `*.xml` de `documentospdf/` en `src/main/java/com/educaflow/tramites/**` y `disenyo-grafico/documentos/`.
 
+## Índice
+
+§1 Conceptos · §2 Formato: §2.1–§2.4 FORMULARIO, §2.5 fragmentos, §2.6 valenciano, §2.7 `<titulo>`, §2.8 Groovy, §2.9 `visible`, §2.10 firma · §3 Anti-patrones.
+
 Hay **dos tipos de documento**, cada uno con su raíz y su XSD:
 
 | Tipo | Raíz | XSD | Qué dibuja | Formato |
@@ -12,7 +16,7 @@ Hay **dos tipos de documento**, cada uno con su raíz y su XSD:
 | **FORMULARIO** | `<documentoFormulario>` | `documentoFormulario.xsd` | Una tabla sobre una rejilla de 12 columnas: secciones, filas, campos, casillas y textos. **Bilingüe**: estampa siempre castellano y valenciano | §2 de este fichero |
 | **TEXTO** | `<documentoTexto>` | `documentoTexto.xsd` | Prosa: párrafos, listas, tablas sin bordes, cabecera de logo y título en la primera página. **Un solo idioma**, el pedido | `documentotexto.md` |
 
-**Común a los dos tipos** (documentado aquí): fragmentos `_*.xml` e `<include>` (`documentos/fragmentos.md`), el `<valenciano>` traducido del `<castellano>` (§2.6), las expresiones Groovy —`${expresion}` inline y el test P1— (§2.8), `visible`/`siOculto` (§2.9) y `campoFirma` (`documentos/campo-firma.md`).
+**Común a los dos tipos**: fragmentos `_*.xml` e `<include>` (`documentos-fragmentos.md`), el `<valenciano>` traducido del `<castellano>` (§2.6), las expresiones Groovy —`${expresion}` inline y el test P1— (§2.8), `visible`/`siOculto` (§2.9) y `campoFirma` (`documentos-campo-firma.md`).
 
 ---
 
@@ -20,8 +24,7 @@ Hay **dos tipos de documento**, cada uno con su raíz y su XSD:
 
 - El tipo lo decide el **elemento raíz** y cada raíz se valida contra **su** XSD.
   Todo XML **MUST** referenciar el suyo en la raíz con `xsi:noNamespaceSchemaLocation` por su URL de GitHub en master (la de §2.1, con el nombre del XSD que toque).
-  El build valida cada XML y aborta si no valida.
-- **CRITICAL**: cada XSD declara **su propio** `<fragmento>`; incluir un fragmento **del otro tipo** no valida y rompe el build (`documentos/fragmentos.md`).
+  El build valida cada XML y aborta si no valida; puedes adelantarlo con `xmllint --schema` contra la copia local del XSD en `../EducaFlowBuildTools`.
 - **FORMULARIO**: **una única tabla** sobre **12 columnas**, con secciones con letra automática (A, B, C…).
 - Los idiomas van **siempre** en los hijos `<valenciano>`/`<castellano>`, nunca como atributos, en los **dos** tipos.
   Un FORMULARIO estampa los dos (el castellano en cursiva); el idioma pedido → §1.1.
@@ -34,11 +37,11 @@ Hay **dos tipos de documento**, cada uno con su raíz y su XSD:
 - Carpeta `documentospdf/`: la disyuntiva XML/PDF es **por documento, no por carpeta** (pueden convivir el XML de uno con el PDF de otro).
   Con **impreso oficial**, lo habitual es **redefinirlo por XML** y guardar el original como referencia en `documentospdf/originales/`: el build solo mira lo que cuelga directamente de `documentospdf/` (una subcarpeta no interviene).
   Dejar el PDF del impreso en `documentospdf/` es la alternativa cuando debe usarse tal cual (se rellena y se aplana).
-  Los `_*.xml` son **fragmentos** (raíz `<fragmento>`) incluidos con `<include href="..."/>` (`documentos/fragmentos.md`) y no generan PDF.
+  Los `_*.xml` son **fragmentos** (raíz `<fragmento>`) incluidos con `<include href="..."/>` (`documentos-fragmentos.md`) y no generan PDF.
   **MUST NOT** convivir `aa.xml` (raíz de documento, de cualquier tipo) con `aa.pdf`: el build aborta por ambigüedad.
 - Cada documento produce una constante del enum `TipoDocumentoPdf` de la entidad (`modelo.md` §1) con la que el PhaseEventManager lo obtiene con los datos (`acciones-evento.md` §6.1).
-  Un XML se dibuja; un PDF versionado se rellena (sus campos de formulario son expresiones, §2.8) y se aplana.
-  Nombres en camelCase sin espacios ni guiones y extensión en minúsculas (`solicitudFirmada.xml` → `SOLICITUD_FIRMADA`); un nombre inválido rompe la compilación sin aviso del build.
+  Los campos de formulario de un PDF versionado son expresiones (§2.8).
+  Nombre en camelCase: ✅ `solicitudFirmada.xml` (→ `SOLICITUD_FIRMADA`); ❌ `solicitud-firmada.xml` (`SOLICITUD-FIRMADA` no compila); ❌ `solicitudFirmada.XML` (el build solo busca `*.xml`/`*.pdf`: documento muerto).
 - **CRITICAL — la carpeta MUST llamarse `documentospdf`**: en otra carpeta (`documentos/`) no hay constante en `TipoDocumentoPdf` y el documento queda muerto sin aviso.
 - Al enum de **cada** tipo se añaden los documentos de `tramites/shared/documentospdf/` (el mecanismo está activo aunque la carpeta no exista): un documento ahí aparece en el `TipoDocumentoPdf` de **todos** los tipos.
 
@@ -59,8 +62,7 @@ Hay **dos tipos de documento**, cada uno con su raíz y su XSD:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
-<documentoFormulario xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-                     xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/educaflow/EducaFlowBuildTools/master/src/main/resources/com/educaflow/common/buildtools/xml2pdf/documentoFormulario.xsd">
+<documentoFormulario xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/educaflow/EducaFlowBuildTools/master/src/main/resources/com/educaflow/common/buildtools/xml2pdf/documentoFormulario.xsd">
     <titulo>
         <valenciano>...</valenciano>
         <castellano>...</castellano>
@@ -86,9 +88,9 @@ Hay **dos tipos de documento**, cada uno con su raíz y su XSD:
 </documentoFormulario>
 ```
 
-La URL del `xsi:noNamespaceSchemaLocation` es siempre esa para un FORMULARIO, esté donde esté el fichero.
-
 ### 2.2 Elementos
+
+Atributos e hijos (fuente de verdad: `../EducaFlowBuildTools/src/main/resources/com/educaflow/common/buildtools/xml2pdf/documentoFormulario.xsd`, léelo en tiempo real):
 
 | Elemento | Genera | Atributos | Hijos |
 |---|---|---|---|
@@ -97,12 +99,12 @@ La URL del `xsi:noNamespaceSchemaLocation` es siempre esa para un FORMULARIO, es
 | `<fila>` | Una o varias líneas de la tabla | `visible` (opc.), `siOculto` (opc.) | `campo`/`check`/`texto` |
 | `<campo>` | Etiqueta bilingüe en mayúsculas + el valor de `nombreCampo` debajo | `nombreCampo`, `colspan`, `rowSpan` (opc.), `visible` (opc.), `siOculto` (opc.) | `<valenciano>` (opc.), `<castellano>` (opc.) |
 | `<check>` | Casilla (ocupa 1 columna), marcada según el `Boolean` de `nombreCampo`, + etiqueta bilingüe al lado | `nombreCampo`, `colspan`, `rowSpan` (opc.), `visible` (opc.), `siOculto` (opc.) | `<valenciano>` (opc.), `<castellano>` (opc.) |
-| `<texto>` | Párrafos bilingües sin valor propio | `colspan`, `rowSpan` (opc.), `campoFirma` (opc., `documentos/campo-firma.md`), `visible` (opc.), `siOculto` (opc.) | `<valenciano>` (opc.), `<castellano>` (opc.) |
-| `<include>` | Nada por sí mismo: se sustituye por los hijos de la raíz del fragmento `href` (`documentos/fragmentos.md`) | `href` | — |
+| `<texto>` | Párrafos bilingües sin valor propio | `colspan`, `rowSpan` (opc.), `campoFirma` (opc., `documentos-campo-firma.md`), `visible` (opc.), `siOculto` (opc.) | `<valenciano>` (opc.), `<castellano>` (opc.) |
+| `<include>` | Nada por sí mismo: se sustituye por los hijos de la raíz del fragmento `href` (`documentos-fragmentos.md`) | `href` | — |
 
 ### 2.3 Reglas
 
-- **MUST**: como máximo un `<titulo>` y, si está, es lo primero del documento (o del fragmento), también tras expandir los includes: si un fragmento lo aporta, el documento **MUST NOT** declarar otro.
+- **LIMIT**: 1 `<titulo>` (**MUST**) y, si está, es lo primero del documento (o del fragmento), también tras expandir los includes: si un fragmento lo aporta, el documento **MUST NOT** declarar otro.
 - **MUST**: los `colspan` de una `<fila>` suman **12 o un múltiplo de 12**; cada grupo de 12 es una línea y las siguientes se apilan **dentro del mismo rectángulo**.
   Un elemento **MUST NOT** cruzar el límite de 12.
   Se comprueba sobre el XML **completo**, ignorando `visible` (§2.9).
@@ -121,13 +123,13 @@ La URL del `xsi:noNamespaceSchemaLocation` es siempre esa para un FORMULARIO, es
 - ❌ `<fila>` con 8 + 8 (el segundo cruza el límite de 12).
 - ✅ `<valenciano>Periodo parcial. De ${self.horaInicio} hores a ${self.horaFin} hores</valenciano>`.
 - ❌ `${…;n}` (formato antiguo: el `;n` entra en la expresión Groovy y no se estampa el valor).
-- ✅ `<campo nombreCampo="self.x" colspan="4"><castellano>Nombre</castellano></campo>` (se traduce a "Nom" en el build); `<valenciano></valenciano>` + `<castellano>...</castellano>` (solo castellano).
+- ✅ `<campo nombreCampo="self.x" colspan="4"><castellano>Nombre</castellano></campo>` (se traduce a "Nom" en el build).
 - ❌ `<campo nombreCampo="self.x" valenciano="Nom" castellano="Nombre" colspan="4"/>` (idiomas como atributos, en cualquier elemento, formato antiguo: no valida).
 - Alternativas excluyentes con `<check>` → §2.9.
 
 ### 2.5 Fragmentos reutilizables (`_*.xml` + `<include>`)
 
-→ `documentos/fragmentos.md` (cárgalo cuando el tipo tenga más de un documento o se use o cree un fragmento).
+→ `documentos-fragmentos.md` (cárgalo cuando el tipo tenga más de un documento o se use o cree un fragmento).
 
 ### 2.6 El `<valenciano>` que falta se traduce del `<castellano>`
 
@@ -139,8 +141,7 @@ El build traduce con `apertium` el `<valenciano>` omitido (§1), **después** de
 
 ### 2.7 El `<titulo>` que falta sale del trámite
 
-Si un **FORMULARIO** no lleva `<titulo>` (ni propio ni de un fragmento), el build añade **al principio** el `<name>` del `TramiteInstance.xml` del **trámite padre**, traducido (§2.6).
-**Solo del FORMULARIO** (en TEXTO es obligatorio: `documentotexto.md` §1).
+Si un **FORMULARIO** no lleva `<titulo>` (ni propio ni de un fragmento), el build añade **al principio** el `<name>` del `TramiteInstance.xml` del **trámite padre**, traducido (§2.6); en TEXTO es obligatorio (`documentotexto.md` §1).
 
 - El `TramiteInstance.xml` se busca **subiendo por las carpetas padre** desde la del XML; **MUST** existir y tener `<name>`, o el build falla.
 - Pon `<titulo>` explícito solo cuando el documento **deba** titularse distinto del trámite.
@@ -160,7 +161,7 @@ En un TEXTO no hay `nombreCampo`: solo `${expresion}` inline, y solo se evalúan
 Vale cualquier expresión Groovy; las clases van por FQCN, sin imports (`com.educaflow.base.util.MetaFileUtil.sha256(self.justificante)`, `self.tipoPeriodo==com.educaflow.subsystem.expedientes.db.TipoPeriodo<Entidad>.PERIODO_COMPLETO`).
 Un `<check>` y un `visible` **MUST** devolver `Boolean`.
 
-**Conversión del resultado a texto**:
+**Conversión del resultado a texto** (fuente de verdad: `base/util/Convert.java` (`objectToUserString`), léelo en tiempo real):
 
 | Resultado | Se estampa |
 |---|---|
@@ -174,7 +175,7 @@ Un `<check>` y un `visible` **MUST** devolver `Boolean`.
 **CRITICAL — los fallos en runtime abortan el evento**: una expresión que revienta (relación a `null` en la cadena, método inexistente) o un `visible`/`<check>` que no devuelve `Boolean` hace que `PdfGenerator.generate` lance `RuntimeException` y el evento **no** termine, a propósito.
 **MUST NOT** taparse con `?.` ni `?: ""` por sistema: lo que puede faltar legítimamente se quita con `visible` (§2.9).
 
-→ `documentos/test-p1.md` (cárgalo cuando falle `ExpresionesDeDocumentoTest` o haya que lanzar el test P1).
+→ `documentos-test-p1.md` (cárgalo cuando falle `ExpresionesDeDocumentoTest` o haya que lanzar el test P1).
 
 ### 2.9 Visibilidad condicional (`visible` y `siOculto`)
 
@@ -212,11 +213,11 @@ Misma semántica en los dos:
 - ✅ `visible="self.presentadoEnRepresentacion" siOculto="reservar"` en la fila del representante de un impreso que debe conservar su maquetación.
 - ❌ `visible="self.tipoJornada"` (no es `Boolean`: el evento aborta).
 - ❌ `siOculto="reservar"` sin `visible` (el build aborta).
-- ❌ Un `<check nombreCampo="<cond>">` por opción con la condición repetida en los inline (`${cond ? self.fechaInicio : null}`): salen todas las líneas.
+- ❌ Un `<check nombreCampo="<cond>">` por opción con la condición repetida en los inline (`${cond ? self.fechaInicio : null}`) (salen todas las líneas).
 
 ### 2.10 El hueco de la firma (`campoFirma`)
 
-→ `documentos/campo-firma.md` (cárgalo cuando el documento lleve un hueco de firma).
+→ `documentos-campo-firma.md` (cárgalo cuando el documento lleve un hueco de firma).
 
 ---
 
@@ -229,15 +230,15 @@ Misma semántica en los dos:
 
 ## Quick Guidelines
 
-- Dos tipos por raíz: `<documentoFormulario>` (§2) y `<documentoTexto>` (`documentotexto.md`); cada uno con su XSD y su `<fragmento>`: **MUST NOT** mezclar fragmentos de tipos (§1, `documentos/fragmentos.md`).
+- Dos tipos por raíz: `<documentoFormulario>` (§2) y `<documentoTexto>` (`documentotexto.md`); cada uno con su XSD y su `<fragmento>`.
 - Idioma = el del expediente, nunca el del usuario; FORMULARIO lo ignora, TEXTO emite solo ese (§1.1).
 - Idiomas siempre como hijos `<valenciano>`/`<castellano>`; `<valenciano>` omitido = traducido, vacío = solo castellano; `${...}` y URL no se traducen; `__!!` protege una palabra (§2.6).
 - `<titulo>`: opcional en FORMULARIO (sale del `<name>` del trámite, §2.7), obligatorio en TEXTO.
-- Todo XML referencia su XSD de `EducaFlowBuildTools` por URL de GitHub en master; puedes adelantar la validación con `xmllint --schema` contra la copia local de `../EducaFlowBuildTools` (§1).
-- FORMULARIO: cada `<fila>` suma 12 o múltiplo; `colspan`/`rowSpan` con decimales, `rowSpan` es mínimo; la casilla de un `<check>` ocupa 1 columna (§2.3).
+- Todo XML referencia su XSD de `EducaFlowBuildTools` por URL de GitHub en master; validación adelantada con `xmllint` (§1).
+- FORMULARIO: cada `<fila>` suma 12 o múltiplo; `colspan`/`rowSpan` con decimales, `rowSpan` es mínimo; casilla de `<check>`: 1 columna (§2.2, §2.3).
 - `${expresion}` inline en los dos tipos, sin `;n` (§2.3, §2.4).
 - `nombreCampo` y `visible` son Groovy en runtime con `self` y `now`; P1 compila las expresiones, lo que depende de datos aborta el evento (§2.8).
 - `visible`/`siOculto` para alternativas y para no evaluar datos opcionales (§2.9).
-- `campoFirma` en `<texto>`/`<espacio>`: nombre único por quién firma, nunca con `visible`; ni municipio ni fecha junto a la firma (`documentos/campo-firma.md`).
+- `campoFirma` en `<texto>`/`<espacio>` → `documentos-campo-firma.md`.
 - `documentospdf/`: XML **o** PDF por documento; impreso oficial redefinido por XML con el original en `originales/` (§1).
-- Fragmentos `_*.xml` + `<include>` solo a nivel documento/fragmento; **MUST** extraer desde el principio toda `<seccion>` idéntica, un fragmento por bloque, nombrado por contenido (`documentos/fragmentos.md`).
+- Fragmentos `_*.xml` + `<include>`: cuándo extraerlos y cómo nombrarlos → `documentos-fragmentos.md`.

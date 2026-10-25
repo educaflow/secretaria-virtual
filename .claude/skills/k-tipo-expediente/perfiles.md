@@ -1,12 +1,12 @@
 # Perfiles: `CREADOR`, `TRAMITADOR` y `presentadoEnPapel`
 
-Complementa `SKILL.md` §2.1 (el `profile` de un `<state>`) y `vistas.md` §2 (el `profile` de un `<form>`).
+Complementa `tipo-expediente-instance.md` §2.1 (el `profile` de un `<state>`) y `vistas.md` §2 (el `profile` de un `<form>`).
 
 ## 1. Solo dos perfiles son especiales
 
 Del enum `Profile` (`subsystem/expedientes/domains/Profile.xml`), **solo `CREADOR` y `TRAMITADOR`** tienen significado propio: son las dos formas de presentar un expediente.
 
-Los demás (`COLABORADOR`, `AFECTADO`, `SECRETARIO`, `DIRECTOR`, `AUDITOR`) son etiquetas: dan el turno en un estado y eligen qué vista se pinta. **MUST NOT** darles trato particular en el código del tipo.
+Los demás valores del enum (léelos en `Profile.xml`) son etiquetas: dan el turno en un estado y eligen qué vista se pinta. **MUST NOT** darles trato particular en el código del tipo.
 
 ## 2. La equivalencia
 
@@ -16,7 +16,7 @@ presentadoEnPapel == false  ⟺  actúa el CREADOR     (presenta el expediente t
 ```
 
 - Cómo se presenta no se programa en el tipo: lo resuelve la pantalla «Nuevo expediente».
-- En el `InitialEventManagerImpl` se consulta con `expediente.getPresentadoEnPapel()`. `InitialEventContext` **no** tiene `getProfile()`.
+- En el `InitialEventManagerImpl` se consulta con `expediente.getPresentadoEnPapel()` (el código, en `phaseeventmanager.md` §2.1). `InitialEventContext` **no** tiene `getProfile()`.
 - En un `PhaseEventManagerImpl`, `eventContext.getProfile()` es el perfil con el que actúa quien dispara el evento.
 - `presentadoEnRepresentacion` es **otra cosa**: dice para quién es el expediente (`personaSolicitante` ≠ `personaInteresada`), no cómo se presentó. Solo es posible si el trámite tiene `<permitidoPresentarEnRepresentacion>true` (`k-tramite` §3).
 
@@ -27,6 +27,3 @@ presentadoEnPapel == false  ⟺  actúa el CREADOR     (presenta el expediente t
 3. En papel el `CREADOR` no interviene: el form `profile="CREADOR"` de ese estado **MUST NOT** llevar botones ni avisos para el caso en papel.
 4. Ese form `profile="TRAMITADOR"` lo ve también el `TRAMITADOR` que abre un expediente **telemático** en ese estado (p. ej. tras pedir una subsanación), donde el turno no es suyo: sus botones y su aviso de papel **MUST** llevar `showIf="presentadoEnPapel"`, y el form **MUST** llevar otro aviso con `showIf="!presentadoEnPapel"` que diga de quién está pendiente la solicitud.
 5. Papel y telemático comparten estados pero no eventos. Un `trigger*` de un solo modo lo exige con un `Preconditions.checkState(...)` en línea sobre `original.getPresentadoEnPapel()`; el que sirve a los dos decide con ese mismo valor. El camino entero: `recetas/presentacion-papel.md`.
-
-- ✅ CORRECTO: `initialEventContext.updateState(Boolean.TRUE.equals(expediente.getPresentadoEnPapel()) ? States.Entrada.PENDIENTE_DOCUMENTO_ESCANEADO : States.Entrada.ENTRADA_DATOS)`
-- ❌ INCORRECTO: `initialEventContext.getProfile()` (no existe)

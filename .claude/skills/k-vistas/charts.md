@@ -1,39 +1,46 @@
 # Vista `<chart>` — referencia
 
-`<chart>` muestra datos agregados como gráficas 2D (Apache ECharts) en pantallas de estadísticas y dashboards.
+`<chart>` muestra datos agregados como gráficas.
 No está ligada a un modelo de dominio: sus datos vienen de un `<dataset>` (por defecto `type="rpc"`, ver §*Dataset*).
-Referencia completa de atributos (`<config>`, `<actions>`): `references/charts.md`.
+Referencia completa de atributos (`<config>`, `<actions>`): `references/charts.md` (cárgalo si un atributo del `<chart>` no está aquí).
+
+## Índice
+
+- Estructura básica
+- Diferencias clave respecto a `<grid>` y `<form>`
+- Dataset: SQL, JPQL y RPC (`type="rpc"`)
+- Campos de búsqueda (`<search-fields>`)
+- `<category>` — eje X
+- `<series>` — eje Y / datos
+- Tipos de gráfica disponibles
+- Atributos del elemento `<chart>`
+- Convención de nombres
 
 ---
 
 ## Estructura básica
 
 ```xml
-<action-view name="{prefijo}.{Nombre}@{Entidad}-action" title="Título de la pantalla">
-    <view type="chart" name="{prefijo}.{Nombre}@{Entidad}-chart"/>
+<action-view name="{marcadorMódulo}.{Variante}@{Entidad}-action" title="Título de la pantalla" model="com.educaflow.subsystem.{subsistema}.db.{Entidad}">
+    <view type="chart" name="{marcadorMódulo}.{Variante}@{Entidad}-chart"/>
 </action-view>
 
-<chart name="{prefijo}.{Nombre}@{Entidad}-chart" title="Título de la gráfica">
-    <dataset type="rpc">action-{entidad}-{nombre}</dataset>
+<chart name="{marcadorMódulo}.{Variante}@{Entidad}-chart" title="Título de la gráfica">
+    <dataset type="rpc">{marcadorMódulo}.{Variante}@{Entidad}-Remote-{funcion}-action</dataset>
     <category key="_eje_x" type="text" title="Etiqueta eje X"/>
-    <series   key="_valor" type="bar"  title="Etiqueta eje Y"/>
+    <series key="_valor" type="bar" title="Etiqueta eje Y"/>
 </chart>
-
-<action-method name="action-{entidad}-{nombre}">
-    <call class="com.educaflow.subsys.{subsistema}.service.{Entidad}ChartService" method="{nombre}"/>
-</action-method>
 ```
 
-El método Java completo del servicio está en §*Dataset* → *type="rpc"*.
+El `<action-method>`, el controlador y el servicio están en §*Dataset* → *type="rpc"*.
 
 ---
 
 ## Diferencias clave respecto a `<grid>` y `<form>`
 
-- El `<action-view>` **no lleva atributo `model`**.
+- `model` → `actions.md` §"`<action-view>`".
 - La `<view>` del `<action-view>` lleva `type="chart"`, y es la única: **no** lleva `<view type="grid">` ni `<view type="form">` junto al chart.
   Si la pantalla necesita también un grid, se usan dos `<action-view>` separados.
-- Los datos salen del `<dataset>`, no de un ORM.
 
 ---
 
@@ -44,145 +51,96 @@ El `<dataset>` admite tres tipos: `sql` y `jpql` (consulta declarativa) y `rpc` 
 **REQUIRED — patrón por defecto del proyecto** (`VAR-11.1`): toda gráfica sigue `chart → <action-method> → servicio` salvo indicación expresa en contrario.
 
 - **MUST** usar `type="rpc"` en el `<dataset>`, apuntando a un `<action-method>`.
-- El `<action-method>` **MUST** limitarse a delegar en un método de servicio, que es quien obtiene y devuelve los datos.
+- El `<action-method>` llama a un método `@CallMethod` del controlador (→ `actions.md` §"`<action-method>`"), que **MUST** limitarse a delegar en un método de servicio, que es quien obtiene y devuelve los datos.
 - **MUST NOT** usar `type="sql"` ni `type="jpql"` salvo que el usuario lo pida de forma expresa.
 
-→ `ejemplos/chart-sql-jpql.md` (cárgalo cuando el usuario pida expresamente una gráfica con SQL o JPQL).
+→ `examples/chart-sql-jpql.md` (cárgalo cuando el usuario pida expresamente una gráfica con SQL o JPQL).
 
 ### type="rpc" — datos calculados por una acción Java
 
-El contenido del `<dataset>` **es el nombre de una acción Axelor** (típicamente un `<action-method>`), **no** una consulta ni un `FQN.Clase:metodo`.
-Los `search-fields` llegan en `request.getData().get("context")` y el chart pinta lo que la acción pone en `response.setData(...)`.
+El contenido del `<dataset>` **es el nombre de una acción Axelor** (un `<action-method>`), **no** una consulta ni un `FQN.Clase:metodo`.
+- ✅ `<dataset type="rpc">subsysNotificaciones.GraficaDia@Correo-Remote-graficaDia-action</dataset>`
+- ❌ `<dataset type="rpc">com.educaflow.subsystem.notificaciones.controller.CorreoController:graficaDia</dataset>` (es un `FQN:metodo`, no el nombre de una acción)
 
-Reglas del método:
+Los `search-fields` llegan en el contexto de la petición y el chart pinta lo que la acción pone en `response.setData(...)`.
 
-- Devuelve una `List<Map<String,Object>>` cuyas claves coinciden **exactamente** con los `key` de `<category>`/`<series>` (guion bajo incluido): un alias mal escrito hace que la serie salga vacía sin error.
+Reglas del método del controlador:
+
+- Lo que pasa a `actionResponse.setData(...)` (la lista que devuelve el servicio) es una `List<Map<String,Object>>` cuyas claves **MUST** coincidir con los `key` de `<category>`/`<series>` (guion bajo incluido): un alias mal escrito hace que la serie salga vacía sin error.
 - El contexto incluye además `__user__`, `__userId__`, `__userCode__`.
-- Para abortar el render y mostrar un diálogo de error: `response.setError(mensaje)` y `return`.
+- Errores de negocio (p.ej. rango de fechas inválido) → `k-sistemas/controladores.md` §"MUST NOT — usar `actionResponse.setError(String)` para errores de negocio".
 
 **1. Vista del chart** — el `<dataset>` apunta a la acción por su nombre:
 
 ```xml
-<chart name="subsysCorreos.GraficaDia@Correo-chart" title="Correos por estado (por día)" stacked="true">
+<chart name="subsysNotificaciones.GraficaDia@Correo-chart" title="Correos por estado (por día)" stacked="true">
     <search-fields>
         <field type="date" name="fechaInicial" title="Fecha inicial"/>
-        <field type="date" name="fechaFinal"   title="Fecha final"/>
+        <field type="date" name="fechaFinal" title="Fecha final"/>
     </search-fields>
-    <dataset type="rpc">action-correo-grafica-dia</dataset>
+    <dataset type="rpc">subsysNotificaciones.GraficaDia@Correo-Remote-graficaDia-action</dataset>
     <category key="_intervalo" type="date" title="Día"/>
-    <series   key="_total"     type="bar"  title="Correos" groupBy="_estado"/>
+    <series key="_total" type="bar" title="Correos" groupBy="_estado"/>
 </chart>
 ```
 
-**2. Acción que enlaza el `dataset` con el método Java:**
+**2. Acción que enlaza el `dataset` con el controlador:**
 
 ```xml
-<action-method name="action-correo-grafica-dia">
-    <call class="com.educaflow.subsys.correos.service.CorreoChartService" method="graficaDia"/>
+<action-method name="subsysNotificaciones.GraficaDia@Correo-Remote-graficaDia-action" model="com.educaflow.subsystem.notificaciones.db.Correo">
+    <call class="com.educaflow.subsystem.notificaciones.controller.CorreoController" method="graficaDia"/>
 </action-method>
 ```
 
-**3. Método Java** — lee y valida los `search-fields` desde `context` y devuelve la lista de filas:
+**3. Controlador** — lee los `search-fields` con `ActionRequestHelper.getRequestData()` (nunca con cast a `getData().get("context")`, → `k-sistemas/controladores.md`) y delega en el servicio:
 
 ```java
-package com.educaflow.subsys.correos.service;
+public class CorreoController {
 
-import com.axelor.db.JPA;
-import com.axelor.i18n.I18n;
-import com.axelor.rpc.ActionRequest;
-import com.axelor.rpc.ActionResponse;
-import jakarta.persistence.Query;
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Map;
+    @Inject
+    private CorreoChartService correoChartService;
 
-public class CorreoChartService {
-
-    @SuppressWarnings("unchecked")
-    public void graficaDia(ActionRequest request, ActionResponse response) {
-
-        Map<String, Object> ctx =
-            (Map<String, Object>) request.getData().get("context");
-
-        LocalDate fechaInicial = toDate(ctx.get("fechaInicial"));
-        LocalDate fechaFinal   = toDate(ctx.get("fechaFinal"));
-
-        // Validación de los search-fields
-        if (fechaInicial != null && fechaFinal != null
-                && fechaInicial.isAfter(fechaFinal)) {
-            response.setError(
-                I18n.get("La fecha inicial no puede ser posterior a la fecha final."));
-            return;
-        }
-
-        String sql =
-            "SELECT DATE_TRUNC('day', c.fecha_creacion) AS _intervalo, " +
-            "       c.estado                            AS _estado, " +
-            "       COUNT(*)                            AS _total " +
-            "  FROM correos_correo c " +
-            " WHERE (CAST(:fechaInicial AS date) IS NULL " +
-            "        OR c.fecha_creacion >= CAST(:fechaInicial AS date)) " +
-            "   AND (CAST(:fechaFinal AS date) IS NULL " +
-            "        OR c.fecha_creacion <= CAST(:fechaFinal AS date)) " +
-            " GROUP BY _intervalo, c.estado " +
-            " ORDER BY _intervalo";
-
-        Query q = JPA.em().createNativeQuery(sql);
-        q.setParameter("fechaInicial", fechaInicial);
-        q.setParameter("fechaFinal",   fechaFinal);
-
-        List<Object[]> rows = q.getResultList();
-        List<Map<String, Object>> data = rows.stream()
-            .map(r -> {
-                Map<String, Object> m = new java.util.HashMap<>();
-                m.put("_intervalo", r[0]);
-                m.put("_estado",    r[1]);
-                m.put("_total",     r[2]);
-                return m;
-            })
-            .toList();
-
-        response.setData(data);
-    }
-
-    private static LocalDate toDate(Object v) {
-        if (v == null || "".equals(v)) return null;
-        if (v instanceof LocalDate d) return d;
-        return LocalDate.parse(v.toString());
+    @CallMethod
+    public void graficaDia(ActionRequest actionRequest, ActionResponse actionResponse) {
+        Map<String, Object> requestData = new ActionRequestHelper<>(actionRequest).getRequestData();
+        actionResponse.setData(correoChartService.graficaDia(requestData.get("fechaInicial"), requestData.get("fechaFinal")));
     }
 }
 ```
 
-### Parámetros del dataset
+**4. Servicio** — convierte los valores del contexto, obtiene los datos y devuelve una fila por punto:
 
-Se pasan con `:nombreParam`.
-Los personalizados vienen de los `<search-fields>` o del contexto del `<action-view>`; los del sistema:
-- `:__user__` — ID del usuario autenticado (SQL) / objeto User (JPQL)
-- `:__group__` — ID del grupo del usuario
-- `:__date__` — fecha actual
-- `:id` — ID del registro padre cuando la gráfica se embebe en un formulario (ej. `self.timesheet.id = :id`)
-- `:_id` — variante de `:id` en algunos contextos (ej. `self.forecastRecap.id = :_id`)
+```java
+public class CorreoChartServiceImpl implements CorreoChartService {
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<Map<String, Object>> graficaDia(Object fechaInicialContexto, Object fechaFinalContexto) {
+        String sql = "SELECT DATE_TRUNC('day', n.fecha_creacion) AS _intervalo, n.estado AS _estado, COUNT(*) AS _total FROM notificaciones_correo c JOIN notificaciones_notificacion n ON n.id = c.id WHERE (CAST(:fechaInicial AS date) IS NULL OR n.fecha_creacion >= CAST(:fechaInicial AS date)) AND (CAST(:fechaFinal AS date) IS NULL OR n.fecha_creacion <= CAST(:fechaFinal AS date)) GROUP BY _intervalo, n.estado ORDER BY _intervalo";
+        Query query = JPA.em().createNativeQuery(sql);
+        query.setParameter("fechaInicial", toDate(fechaInicialContexto));
+        query.setParameter("fechaFinal", toDate(fechaFinalContexto));
+
+        List<Object[]> filas = query.getResultList();
+        return filas.stream().map(fila -> Map.<String, Object>of("_intervalo", fila[0], "_estado", fila[1], "_total", fila[2])).toList();
+    }
+
+    private static LocalDate toDate(Object valor) {
+        if (valor == null || "".equals(valor)) return null;
+        if (valor instanceof LocalDate fecha) return fecha;
+        return LocalDate.parse(valor.toString());
+    }
+}
+```
 
 ---
 
 ## Campos de búsqueda (`<search-fields>`)
 
-Inputs con los que el usuario filtra la gráfica; sus valores son los parámetros del dataset.
+Inputs con los que el usuario filtra la gráfica (→ §"Dataset: SQL, JPQL y RPC"); además de `date`, admite referencias:
 
 ```xml
-<chart name="..." title="...">
-    <search-fields>
-        <field type="date"      name="fromDate" title="Desde"/>
-        <field type="date"      name="toDate"   title="Hasta"/>
-        <field type="reference" name="centro"   title="Centro" target="com.educaflow.subsystem.gestioncentro.db.Centro" domain="..." x-required="true"/>
-    </search-fields>
-    <dataset type="sql">
-        <![CDATA[
-            SELECT ... FROM ... WHERE fecha BETWEEN :fromDate AND :toDate
-        ]]>
-    </dataset>
-    ...
-</chart>
+<field type="reference" name="centro" title="Centro" target="com.educaflow.subsystem.common.db.Centro" domain="..." x-required="true"/>
 ```
 
 ---
@@ -193,79 +151,52 @@ Inputs con los que el usuario filtra la gráfica; sus valores son los parámetro
 
 | Atributo | Obligatorio | Descripción |
 |----------|-------------|-------------|
-| `key`    | sí          | Alias del campo en el SELECT que actúa como eje X |
+| `key`    | sí          | Clave de la fila devuelta (en sql/jpql, alias del SELECT) que actúa como eje X |
 | `type`   | sí          | Tipo: `text`, `numeric`, `date`, `time`, `month`, `year` |
 | `title`  | no          | Etiqueta del eje X |
-
-```xml
-<category key="_sale_stage" type="text"  title="Estado"/>
-<category key="month"       type="month" title="Mes"/>
-<category key="fecha"       type="date"  title="Fecha"/>
-```
 
 ---
 
 ## `<series>` — eje Y / datos
 
+Un solo `<series>` por `<chart>`: el frontend de AOP solo pinta el primero; varias series se obtienen con `groupBy`.
+
 | Atributo    | Obligatorio | Descripción |
 |-------------|-------------|-------------|
-| `key`       | sí          | Alias del campo en el SELECT que contiene el valor numérico |
+| `key`       | sí          | Clave de la fila devuelta (en sql/jpql, alias del SELECT) que contiene el valor numérico |
 | `type`      | sí          | Tipo de gráfica (→ §*Tipos de gráfica disponibles*) |
-| `groupBy`   | no          | Alias del campo por el que agrupar series (una serie por valor distinto) |
+| `groupBy`   | no          | Clave por la que agrupar series (una serie por valor distinto) |
 | `title`     | no          | Etiqueta del eje Y o de la serie en la leyenda |
-| `side`      | no          | Lado del eje Y: `left` (default) o `right` |
 | `aggregate` | no          | Función de agregación al renderizar: `sum`, `avg`, etc. |
-
-```xml
-<series key="amount"  type="bar"  title="Importe"/>
-<series key="total"   type="line" title="Total" side="right"/>
-<series key="importe" type="bar"  title="Por estado" groupBy="_estado"/>
-```
 
 ---
 
 ## Tipos de gráfica disponibles
 
-| Tipo      | Descripción |
-|-----------|-------------|
-| `area`    | Área (línea rellena) |
-| `bar`     | Barras verticales |
-| `donut`   | Rosquilla (tarta con hueco central) |
-| `funnel`  | Embudo (pie en forma de pirámide) |
-| `gauge`   | Velocímetro |
-| `hbar`    | Barras horizontales |
-| `line`    | Líneas |
-| `pie`     | Tarta |
-| `radar`   | Radar / araña |
-| `scatter` | Dispersión |
-| `text`    | Valor único como texto (indicador) |
+`area`, `bar` (vertical), `hbar` (horizontal), `line`, `pie`, `donut`, `funnel`, `gauge`, `radar`, `scatter` y `text` (valor único como indicador).
 
 ---
 
 ## Atributos del elemento `<chart>`
 
+Además de `name` y `title`:
+
 | Atributo  | Descripción |
 |-----------|-------------|
-| `name`    | Nombre único de la gráfica |
-| `title`   | Título visible en la cabecera |
 | `stacked` | `true` para apilar las series en lugar de mostrarlas lado a lado |
 | `onInit`  | Acción o lista de acciones separadas por coma que se ejecutan al cargar; recibe el contexto de los `<search-fields>` y puede pre-rellenarlos con un `<action-record>` |
 
 ```xml
-<!-- onInit con una acción -->
-<chart name="..." title="..." onInit="action.hr.chart.set.period.last.month">
+<chart name="subsysNotificaciones.GraficaDia@Correo-chart" title="Correos por estado (por día)" onInit="subsysNotificaciones.GraficaDia@Correo-onInit-action">
+    …
+</chart>
 
-<!-- onInit con varias acciones encadenadas -->
-<chart name="..." title="..." onInit="action.crm.chart.set.date,action.chart.crm.chart.set.active.team">
+<action-group name="subsysNotificaciones.GraficaDia@Correo-onInit-action">
+    <action name="subsysNotificaciones.GraficaDia@Correo-set-fechaInicial-inicioAnyo-action"/>
+</action-group>
 
-<!-- Barras apiladas -->
-<chart name="..." title="..." stacked="true">
-```
-
-```xml
-<action-record model="com.axelor.apps.crm.db.Lead" name="action.crm.chart.set.date">
-    <field name="toDateT"   expr="eval:LocalDate.now(com.educaflow.base.util.Convert.defaultZoneId).atStartOfDay().withHour(23).withMinute(59)"/>
-    <field name="fromDateT" expr="eval:LocalDate.now(com.educaflow.base.util.Convert.defaultZoneId).withDayOfMonth(1).withMonth(1).atStartOfDay()"/>
+<action-record name="subsysNotificaciones.GraficaDia@Correo-set-fechaInicial-inicioAnyo-action" model="com.educaflow.subsystem.notificaciones.db.Correo">
+    <field name="fechaInicial" expr="eval:LocalDate.now(com.educaflow.base.util.Convert.defaultZoneId).withDayOfYear(1)"/>
 </action-record>
 ```
 
@@ -275,7 +206,6 @@ Inputs con los que el usuario filtra la gráfica; sus valores son los parámetro
 
 Misma convención general del proyecto (→ `SKILL.md` §"Nombre de las vistas y acciones") con sufijo `-chart`:
 
-- **Chart:** `{prefijo}.{Nombre}@{Entidad}-chart` (`subsysNotificaciones.EnviadosPorDia@Correo-chart`, `subsysRegistroEntradaSalida.PorTipo@Registro-chart`)
-- **Action-view:** `{prefijo}.{Nombre}@{Entidad}-action`
-- Dashlet sin entidad clara: puede usarse solo el prefijo (`subsysNotificaciones@EstadisticasCorreos-chart`)
+- **Chart:** `{marcadorMódulo}.{Variante}@{Entidad}-chart` (`subsysNotificaciones.EnviadosPorDia@Correo-chart`)
+- **Action-view:** `{marcadorMódulo}.{Variante}@{Entidad}-action`
 

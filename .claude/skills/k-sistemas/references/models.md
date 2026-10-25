@@ -1,6 +1,6 @@
 # Models
 
-## Table of Contents
+## Índice
 
 - [Definition](#definition)
   - [strategy](#strategy)
@@ -104,14 +104,9 @@ Example:
 
 The `strategy` attribute can be used on base entity only.
 
-- `SINGLE`: one table for the entire class hierarchy (default).
-- `JOINED`: a separate table for each class with only its specific fields, linked to the parent table via a Foreign Key.
-- `CLASS` (`InheritanceType.TABLE_PER_CLASS`): separate and independent table for every concrete class, each with all columns.
+`SINGLE`, `JOINED` and `CLASS` map to JPA `InheritanceType.SINGLE_TABLE`, `JOINED` and `TABLE_PER_CLASS`.
 
-> **⚠️ Choose your strategy carefully:**
->
-> - **Recommended:** `SINGLE` for simple hierarchies, `JOINED` for complex data models requiring strict data integrity.
-> - **Caution with `CLASS`:** queries on the parent entity become extremely slow as data grows (`UNION ALL`).
+> **⚠️** Avoid `CLASS`: queries on the parent entity become extremely slow as data grows (`UNION ALL`).
 
 ### persistable
 
@@ -119,24 +114,14 @@ The `persistable` attribute can be used to define a non-persistable entity class
 
 ### allocationSize
 
-→ `allocation-size.md` (cárgalo cuando configures `allocationSize` o el `INCREMENT BY` de una secuencia).
+→ `references/allocation-size.md` (cárgalo cuando configures `allocationSize` o el `INCREMENT BY` de una secuencia).
 
 ### `<module>` tag
 
 Defines package names of the generated entities and repositories:
 
 ```xml
-<!-- default behavior -->
-<module name="contact"
-  package="com.axelor.contact.db"
-  repo-package="com.axelor.contact.db.repo"
-  table-prefix="contact" />
-
-<!-- custom behavior -->
-<module name="contact"
-  package="my.models"
-  repo-package="my.repos"
-  table-prefix="my" />
+<module name="contact" package="com.axelor.contact.db" repo-package="com.axelor.contact.db.repo" table-prefix="contact" />
 ```
 
 - `name` - is required, used to group entities in a logical module
@@ -226,19 +211,13 @@ Extra attributes of non-relational fields:
 
 ```xml
 <integer name="quantity" min="1" max="100"/>
-<integer name="count"/>
 ```
 
 #### Long
 
-`<long>`: non-decimal numeric where value can't be represented by `integer` type.
+`<long>`: same `min`/`max` as `<integer>`.
 
 > **⚠️ Important:** avoid it: some DBMS (Oracle) allow only one long column per table, already used by `id`.
-
-| Attribute | Description |
-|---|---|
-| `min` | minimum value (inclusive) |
-| `max` | maximum value (inclusive) |
 
 ```xml
 <long name="counter"/>
@@ -246,12 +225,10 @@ Extra attributes of non-relational fields:
 
 #### Decimal
 
-`<decimal>`: `java.math.BigDecimal`.
+`<decimal>`: `java.math.BigDecimal`; `min`/`max` as `<integer>`, plus:
 
 | Attribute | Description |
 |---|---|
-| `min` | minimum value (inclusive) |
-| `max` | maximum value (inclusive) |
 | `precision` | precision of the decimal value (total number of digits) |
 | `scale` | scale of the decimal value (total number of digits in decimal part) |
 
@@ -308,8 +285,6 @@ The `OrderStatus` enumeration is defined in domain xml.
 <enum name="OrderStatus">
   <item name="DRAFT" />
   <item name="OPEN" />
-  <item name="CLOSED" />
-  <item name="CANCELED" />
 </enum>
 ```
 
@@ -319,8 +294,6 @@ The `OrderStatus` enumeration is defined in domain xml.
 <enum name="OrderStatus">
   <item name="DRAFT" value="draft" />
   <item name="OPEN" value="open" />
-  <item name="CLOSED" value="closed" />
-  <item name="CANCELED" value="canceled" />
 </enum>
 ```
 
@@ -330,47 +303,25 @@ The `OrderStatus` enumeration is defined in domain xml.
 <enum name="OrderStatus" numeric="true">
   <item name="DRAFT" value="1" />
   <item name="OPEN" value="2" />
-  <item name="CLOSED" value="3" />
-  <item name="CANCELED" value="4" />
 </enum>
 ```
 
-For JPQL query on `enum` fields, we must always use query parameter.
+In JPQL, `enum` fields **MUST** be compared through a query parameter.
 
 ```java
-// this is a correct way
-TypedQuery<Order> query = em.createQuery(
-  "SELECT s FROM Order s WHERE s.status = :status");
-
-query.setParameter("status", OrderStatus.OPEN);
-
-// this is a wrong way
-TypedQuery<Order> query = em.createQuery(
-  "SELECT s FROM Order s WHERE s.status = 'OPEN'");
-
-// using ADK query api
-Query<Order> q = Query.of(Order.class)
-  .filter("self.status = :status")
-  .bind("status", "OPEN");
-
-// or
-
-Query<Order> q = Query.of(Order.class)
-  .filter("self.status = :status")
-  .bind("status", OrderStatus.OPEN);
-
-// or directly as positional arguments
-Query<Order> q = Query.of(Order.class)
-  .filter("self.status = ?1 OR self.status = ?2", "DRAFT", OrderStatus.OPEN);
+// ✅
+em.createQuery("SELECT s FROM Order s WHERE s.status = :status").setParameter("status", OrderStatus.OPEN);
+// ❌ (string literal instead of a bound parameter)
+em.createQuery("SELECT s FROM Order s WHERE s.status = 'OPEN'");
+// Axelor Query API: binds accept the enum or its name
+Query.of(Order.class).filter("self.status = :status").bind("status", "OPEN");
+Query.of(Order.class).filter("self.status = ?1 OR self.status = ?2", "DRAFT", OrderStatus.OPEN);
 ```
 
 In scripting expressions, `enum` should be referenced using its type name:
 
 ```xml
-<check
-  field="confirmDate"
-  if="status == OrderStatus.OPEN &amp;&amp; confirmDate == null"
-  error="Invalid value..." />
+<check field="confirmDate" if="status == OrderStatus.OPEN &amp;&amp; confirmDate == null" error="Invalid value..." />
 ```
 
 #### Binary
@@ -390,7 +341,6 @@ Use `large` only when data is very large and needs streaming access: deleting th
 
 ```xml
 <binary name="photo" image="true" />
-<binary name="report" />
 ```
 
 #### ManyToOne
@@ -416,8 +366,7 @@ Use `large` only when data is very large and needs streaming access: deleting th
 | `ref` | name of the reference entity class (FQN if not in same package) |
 | `mappedBy` | for bidirectional fields, name of the owner side field |
 | `orphanRemoval` | specify whether to remove orphaned records if they have been removed from the relationship. |
-| `table` | specify the join table name. |
-| `column2` | name of the foreign key column in the underlying database table referring the non-owning table. |
+| `table`, `column2` | as in `<many-to-one>` |
 
 ```xml
 <!-- defined in Engine object -->
@@ -437,12 +386,10 @@ Use `large` only when data is very large and needs streaming access: deleting th
 | `mappedBy` | for bidirectional fields, name of the inverse many-to-one field |
 | `orphanRemoval` | whether to remove orphaned records (default true) |
 | `orderBy` | specify the ordering of the collection value by the given field |
-| `table` | specify the join table name. |
-| `column2` | name of the foreign key column in the underlying database table referring the non-owning table. |
+| `table`, `column2` | as in `<many-to-one>` |
 
 ```xml
 <one-to-many name="items" ref="OrderItem" mappedBy="order" />
-<one-to-many name="addresses" ref="Address" mappedBy="contact" />
 ```
 
 #### ManyToMany
@@ -454,8 +401,7 @@ Use `large` only when data is very large and needs streaming access: deleting th
 | `ref` | name of the reference entity class (FQN if not in same package) |
 | `mappedBy` | for bidirectional fields, name of the owner side field |
 | `orderBy` | specify the ordering of the collection value by the given field. |
-| `table` | specify the join table name. |
-| `column2` | name of the foreign key column in the underlying database table referring the non-owning table. |
+| `table`, `column2` | as in `<many-to-one>` |
 
 ```xml
 <many-to-many name="taxes" ref="Tax" />
@@ -512,7 +458,6 @@ By default, all reference fields, namecolumn, name, and code are automatically i
 - `name` : and optional name for the unique constraint.
 
 ```xml
-<unique-constraint columns="firstName,lastName" />
 <unique-constraint columns="firstName,lastName" name="uni_contact_first_name_last_name"/>
 ```
 
@@ -546,7 +491,7 @@ Encrypted values are longer than the plain ones: size the field to hold the encr
 ## Extra Code
 
 `<extra-imports-model>` and `<extra-code-model>` add code to the generated model class (unlike `<extra-imports>`/`<extra-code>`, which go to the repository class).
-Usage rule (only simple entity helpers, no business logic) → `../modelos.md` §"Extra code en dominio".
+Usage rule (only simple entity helpers, no business logic) → `modelos.md` §"Extra code en dominio".
 
 ```xml
 <entity name="Title">
@@ -571,7 +516,7 @@ Usage rule (only simple entity helpers, no business logic) → `../modelos.md` �
 ## Entity Listeners
 
 One or more `<entity-listener>` tags add an `@EntityListeners` annotation to the generated entity class.
-El proyecto casi nunca lo usa: → `SKILL.md`.
+The project almost never uses it: → `SKILL.md` §"`db/`".
 
 ```xml
 <entity name="Contact">
@@ -582,17 +527,4 @@ El proyecto casi nunca lo usa: → `SKILL.md`.
 
 | Attribute | Description |
 |---|---|
-| `class` | fully qualified name of the entity listener class |
-
-The listener class defines callback methods annotated with lifecycle event annotations (`@PrePersist`, `@PostPersist`, `@PreRemove`, `@PostRemove`, `@PreUpdate`, `@PostUpdate`, `@PostLoad`):
-
-```java
-public class ContactListener {
-
-  @PostPersist
-  @PostUpdate
-  private void onPostPersistOrUpdate(Contact contact) {
-    System.out.println("Contact saved");
-  }
-}
-```
+| `class` | fully qualified name of the entity listener class (with the JPA callback methods) |

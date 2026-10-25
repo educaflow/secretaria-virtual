@@ -1,13 +1,26 @@
 # Actions
 
-Each action needs a globally unique name (VAR-2.6).
+## Índice
+
+- Events
+- Context
+- Expressions
+- Built-ins variables
+- Special actions
+- Attrs Action
+- Condition Action
+- Group Action
+- Method Action
+- Record Action
+- Script Action
+- Validate Action
+- Actions & Menus
 
 ---
 
 ## Events
 
 `onNew`, `onLoad`, `onSave`, `onChange`, `onSelect` (relational fields only), `onClick`.
-Project rule (events reference an `<action-group>`) → `actions.md` §"Eventos habituales donde se usan".
 
 ---
 
@@ -86,8 +99,6 @@ Position restriction:
 - `save`, `validate` - can be used anywhere
 - `new`, `close`, `back`, `force-back`, `delete` - can be used at the end only
 
-Semantics and which one the project uses where → `actions.md` §"Acciones predefinidas del framework de Axelor".
-
 ```xml
 <form ...>
   ...
@@ -148,7 +159,6 @@ The `<action-condition>` checks the validity of a field and shows a message unde
 ```xml
 <action-condition name="check-order-dates">
   <check field="orderDate"/>
-  <check field="createDate"/>
   <check field="createDate" if="orderDate &gt; createDate" error="Order creation date is in the future."/>
 </action-condition>
 ```
@@ -227,7 +237,6 @@ The `<action-record>` constructs an object with some values.
   <field name="customer" expr="action:default-customer-record" if="!_contact"/>
   <field name="customer" expr="eval: _contact" if="_contact"/>
   <field name="orderDate" expr="eval: __date__"/>
-  <field name="createDate" expr="eval: __date__"/>
   <field name="items" expr="action:default-orderline-record"/>
 </action-record>
 ```
@@ -244,14 +253,7 @@ The `<action-record>` constructs an object with some values.
   - `if` - a groovy boolean expression against the current context
   - `copy` - if the expression return a model object, whether to copy it
 
-`expr` format:
-
-- `eval: ...` - evaluate as groovy expression
-- `call: ...` - call a given controller method
-- `action: ...` - call a given action
-- `select: ...` - execute a select query and return first matched record
-- `select[]: ...` - execute a select query and return all matched records
-- `...` - if none of the above, consider the expression as static value
+`expr` prefixes as in §"Expressions"; `select: ...` returns the first matched record and `select[]: ...` all matched records.
 
 ---
 
@@ -268,7 +270,6 @@ The `<action-validate>` validates a record: it displays a dialog or a brief noti
 ```xml
 <action-validate name="action-sale-order-validate">
   <error message="Create Date is in future." if="confirmed &amp;&amp; createDate &gt; __date__"/>
-  <error message="Order Date is in future." if="confirmed &amp;&amp; orderDate &gt; __date__"/>
   <alert message="No Sale Order Items. Would you like to continue?" if="confirmed &amp;&amp; !items"/>
 </action-validate>
 ```
@@ -313,8 +314,6 @@ The `<action-view>` opens object views and defines application menu entries.
   - `name` - context variable name
   - `expr` - context variable value expression
 
-Project usage (`<view>` order, `view-param`s the project always sets) → `actions.md` §"`<action-view>`".
-
 `<view-param>` names:
 
 - `forceEdit` - `true` to force to open in editable mode
@@ -352,11 +351,6 @@ Special context variable names:
 - `__check_version`- `true` to check record version in form view when tab is active
 
 ```xml
-<action-view name="contact.all" title="Contacts" model="com.axelor.contact.db.Contact">
-  <view type="grid" name="contact-grid"/>
-  <view type="form" name="contact-form"/>
-</action-view>
-
 <action-view name="contact.friends" title="My Friends" model="com.axelor.contact.db.Contact">
   <view type="grid" name="contact-grid"/>
   <view type="form" name="contact-form"/>
@@ -368,6 +362,5 @@ Special context variable names:
 ### Application Menu
 
 `<menuitem>` attributes, `tag-style` values and default visibility rules → `references/menu.md` §"Atributos" and §"Reglas de visibilidad".
-Project rules (files, `groups`, `order`, naming) → `menus.md`.
 
 ---

@@ -1,8 +1,12 @@
 # El modelo del tipo de expediente (`domains.xml`)
 
-Entidad JPA del expediente de esta versión: va en la **raíz de la carpeta de versión** y es una sola para todo el tipo (las fases no reparten el modelo).
+Entidad JPA del expediente de esta versión: va en la **raíz de la carpeta de versión**; **LIMIT**: exactamente 1 entidad de expediente por tipo (**MUST**).
 El esqueleto lo genera `CreateFilesTask` (→ `SKILL.md` §"3.1 Esqueletos"); tú añades los campos.
-Tipos de campo y relaciones de Axelor: `k-sistemas` (`modelos.md`); aquí solo lo específico de los tipos de expediente.
+Tipos de campo y relaciones de Axelor: `k-sistemas` (`modelos.md`).
+
+## Índice
+
+§1 Estructura fija (base `ExpedienteResoluble`, `fechaHoraPdf<X>`) · §2 Campos heredados de `Expediente` (§2.1 personas) · §3 Enums propios · §4 Campos `MetaFile` (§4.1 los comunes de `ENTRADA`/`VERIFICACION`) · §5 Checklist.
 
 ## 1. Estructura fija
 
@@ -21,7 +25,7 @@ Tipos de campo y relaciones de Axelor: `k-sistemas` (`modelos.md`); aquí solo l
 - El `name` de la entidad **MUST** ser exactamente el `code` del tipo (code del trámite + `VN`); si no, el build falla.
 - Todo tipo con las fases comunes `ENTRADA`/`VERIFICACION` **MUST** declarar `extends="ExpedienteResoluble"`; `extends="Expediente"` queda solo para los tipos sin esas fases (como `tramites/prueba/v1`).
   El esqueleto de `CreateFilesTask` ya elige la base según las fases del `TipoExpedienteInstance.xml`; con `Expediente` en un tipo con esas fases los helpers no compilan (`recetas/presentacion.md` §1.1) y los paneles `expedienteresoluble.*` se pintan vacíos (`vistas.md` §3).
-  `ExpedienteResoluble` (`tramites/shared/expedienteresoluble/domains.xml`) es la entidad base compartida; ejemplos: busca `extends="ExpedienteResoluble"` en `tramites/`.
+  `ExpedienteResoluble` (`tramites/shared/expedienteresoluble/domains.xml`; fuente de verdad: ese `domains.xml`, léelo en tiempo real) es la entidad base compartida.
   - El tipo **hereda y MUST NOT redeclarar** sus 15 campos:
     - 6 `many-to-one` a `MetaFile`: `pdfSolicitud`, `pdfSolicitudFirmada`, `pdfJustificanteRegistroEntrada`, `pdfResolucion`, `pdfResolucionFirmada`, `pdfResolucionFirmadaRegistroSalida`;
     - 6 `<datetime>` `fechaHoraPdf<X>`, uno por cada PDF anterior;
@@ -29,13 +33,11 @@ Tipos de campo y relaciones de Axelor: `k-sistemas` (`modelos.md`); aquí solo l
   - **MUST** asignar `fechaHoraPdf<X>` justo después de asignar su `pdf<X>`:
     - PDF nuevo: la hora actual; si sale de un asiento del registro, su `getFecha()`.
     - PDF que se vacía: `null`.
-    - `pdfJustificanteRegistroEntrada`: la fija ya `RegistroEntradaSalidaHelper.registroEntradaSolicitud` (`recetas/presentacion.md` §1.1).
+    - `pdfJustificanteRegistroEntrada`: la fija ya `RegistroEntradaSalidaExpedienteHelper.registroEntradaSolicitud` (`recetas/presentacion.md` §1.1).
     - `pdfSolicitudFirmada` / `pdfResolucionFirmada`: la de la **última firma del propio PDF**, que pone `FirmaExpedienteHelper.actualizarFechaHoraPdfSolicitudFirmada` / `...ResolucionFirmada` cuando el documento tiene todas sus firmas; en papel (escaneado sin firma electrónica) es el `getCreatedOn()` del `MetaFile` subido (`recetas/presentacion-papel.md`).
     - Los paneles `expedienteresoluble.ver-pdf*`/`descargar-pdf*` (`vistas-visor-pdf.md`) la pintan junto al PDF.
     - ❌ INCORRECTO: `expediente.setPdfResolucion(null);` sin `expediente.setFechaHoraPdfResolucion(null);` (el panel pinta la fecha de un PDF que ya no está)
     - ❌ INCORRECTO: un campo propio `fechaHoraPresentacion` (es `fechaHoraPdfJustificanteRegistroEntrada`, ya heredado)
-  - Los paneles `expedienteresoluble.*` exigen esa base → `vistas.md` §3.
-  - El tipo declara solo sus campos específicos.
 - La entidad del expediente **MUST** ser la **primera** `<entity>` del fichero; las auxiliares (entidades hija) van después, **MUST NOT** por delante.
   Es la que parametriza el `InitialEventManagerImpl` y los `PhaseEventManagerImpl` → test M1 (`tests.md`).
 - **MUST NOT** editar el `<extra-code-model>`: el build lo reescribe en cada compilación con el enum `TipoDocumentoPdf` (una constante por documento de `documentospdf/`) y el método `getDocumentoPdf(...)` (`acciones-evento.md` §6.1).
@@ -55,7 +57,7 @@ Tipos de campo y relaciones de Axelor: `k-sistemas` (`modelos.md`); aquí solo l
 
 ### 2.1 Las personas del expediente
 
-Los datos de una persona (nombre, apellidos, DNI, NIA, email, teléfono, dirección, municipio, CP) viven **solo** en `personaSolicitante` y `personaInteresada`.
+Los datos de una persona (nombre, apellidos, DNI, NIA, email, teléfono, dirección, municipio, CP; fuente de verdad: `subsystem/common/domains/Persona.xml`, léelo en tiempo real) viven **solo** en `personaSolicitante` y `personaInteresada`.
 
 - **MUST NOT** declarar en el `domains.xml` del tipo un campo que se llame como uno de `Persona`: lo caza el test M2.
 - Cómo nacen, según lo que eligió el usuario al crear el expediente («datos del usuario» = nombre, apellidos, DNI, email y teléfono de `User`):
@@ -98,11 +100,10 @@ field(model::getPersonaInteresada) {
 Cada PDF que el expediente guarde es un `many-to-one` a `com.axelor.meta.db.MetaFile`, con un `title` propio:
 
 ```xml
-<many-to-one name="pdfResolucion" title="Resolución" ref="com.axelor.meta.db.MetaFile" />
+<many-to-one name="pdfAnexo" title="PDF del anexo" ref="com.axelor.meta.db.MetaFile" />
 ```
 
 - Firmar un documento exige el **par** original/firmado → `recetas/firma-usuario.md` §1.2.
-- Los campos de los documentos que devuelven los registros de entrada y salida (`pdfJustificanteRegistroEntrada`, `pdfResolucionFirmadaRegistroSalida`…) se heredan de `ExpedienteResoluble` (§1).
 
 ### 4.1 Los campos comunes de las fases `ENTRADA` y `VERIFICACION`
 

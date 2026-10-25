@@ -1,53 +1,56 @@
 # Calidad de clases
 
+## Índice
+
+- SOLID
+- Composición frente a herencia
+- Clases colaboradoras
+- Coherencia entre interfaz e implementación
+- DTOs y records
+- Utilidades sin estado
+- Checklist de referencia rápida
+
+---
+
 ## SOLID
 
-- **S — SRP**: una clase debe tener una única razón para cambiar; si hace A y B, y A puede cambiar por motivos distintos a B, son dos clases.
-  - ✅ CORRECTO: un `*ServiceImpl` con una única responsabilidad (gestionar el ciclo de vida de una entidad); un algoritmo complejo y cohesivo que nada tiene que ver con ese ciclo de vida se extrae a una clase colaboradora (§"Clases colaboradoras")
-  - ❌ INCORRECTO: lógica de dominio mezclada con infraestructura (E/S, persistencia, formato de presentación) (varias razones no relacionadas para modificar el mismo fichero: dividir en clases enfocadas, cada una con un propósito único)
-  - ❌ INCORRECTO: no se puede describir el propósito de la clase en una sola frase (son dos clases)
-- **O — OCP**: no añadir `if (tipo == X)` ni `switch (tipo)` en métodos existentes para manejar nuevos casos; añadir el comportamiento con clases nuevas y composición, no con condicionales.
+- **S — SRP**:
+  - ✅ CORRECTO: un `*ServiceImpl` con una única responsabilidad (gestionar el ciclo de vida de una entidad); un algoritmo cohesivo ajeno a esa responsabilidad se extrae a una clase colaboradora aunque tenga un solo llamador (→ «Clases colaboradoras»)
+  - ❌ INCORRECTO: lógica de dominio mezclada con infraestructura (E/S, persistencia, formato de presentación), o un propósito que no cabe en una frase (dividir en clases enfocadas)
+- **O — OCP**:
   - ✅ CORRECTO: el tipo de la entidad es una jerarquía con el comportamiento en cada subclase
-  - ❌ INCORRECTO: cadenas de `switch`/`if-else` que crecen con cada caso nuevo (añadir un comportamiento nuevo obliga a modificar código existente)
-  - ❌ INCORRECTO: un `switch` sobre el tipo de una entidad para ejecutar lógica diferente (valorar si ese tipo debería ser una jerarquía con el comportamiento en cada subclase)
-- **L — LSP**: los métodos sobreescritos no deben reducir las garantías de los métodos que sobreescriben ni lanzar excepciones que la interfaz no declara; preferir interfaces a jerarquías profundas.
-  - ✅ CORRECTO: una implementación sustituye a su interfaz sin alterar el comportamiento esperado
-  - ❌ INCORRECTO: subtipos que lanzan excepciones en operaciones heredadas que el tipo base no declara (rompen la sustituibilidad)
-  - ❌ INCORRECTO: subtipos que dejan vacíos o ignoran métodos heredados (jerarquía profunda que debería ser una interfaz)
-- **I — ISP**: una interfaz no debe tener métodos que los clientes no necesitan; si tiene muchos métodos y la mayoría de clientes solo usan unos pocos, dividirla en interfaces pequeñas y específicas.
-  Qué declara una interfaz `*Service` → `k-sistemas/servicios.md` §"Estructura de la interfaz".
+  - ❌ INCORRECTO: un `switch`/`if-else` sobre el tipo de una entidad que crece con cada caso nuevo (cada tipo nuevo reabre un método que ya funcionaba)
+- **L — LSP**:
+  - ❌ INCORRECTO: subtipos que lanzan excepciones no declaradas, o dejan vacíos métodos heredados (jerarquía que debería ser una interfaz)
+- **I — ISP**: qué declara una interfaz `*Service` → `k-sistemas/servicios.md` «Estructura de la interfaz».
   - ✅ CORRECTO: una interfaz pequeña que todos sus consumidores usan entera
-  - ❌ INCORRECTO: interfaces "gordas" que obligan a implementaciones vacías (dividirla)
-  - ❌ INCORRECTO: consumidores que solo usan un subconjunto de la interfaz (dividirla)
-- **D — DIP**: los servicios siempre se inyectan como interfaz (`@Inject MiEntidadService service`), nunca como `MiEntidadServiceImpl`; el binding lo hace `ModelServiceFactory` por convención o un `AxelorModule` cuando es necesario (cableado → `[[k-guice]]`).
+  - ❌ INCORRECTO: interfaces "gordas" que obligan a implementaciones vacías o cuyos consumidores solo usan un subconjunto (dividirla)
+- **D — DIP**: los servicios siempre se inyectan como interfaz (`@Inject MiEntidadService service`), nunca como `MiEntidadServiceImpl`; quién hace el binding → `proyecto.md` «DI y módulos Guice».
   - ✅ CORRECTO: `Beans.get(MiEntidadService.class)` donde no llega la inyección (sigue resolviendo por interfaz y no cuenta como dependencia cableada)
   - ❌ INCORRECTO: `new MiEntidadServiceImpl(...)` o inyección del tipo concreto (depender de la interfaz e inyectarla)
-  - ❌ INCORRECTO: dependencias cableadas en el código en vez de inyectadas (depender de la interfaz e inyectarla)
 
 ---
 
 ## Composición frente a herencia
 
-- Prefiere tipos pequeños y enfocados que se compongan entre sí, en lugar de árboles de herencia profundos: antes de extender una clase, pregúntate si el mismo resultado se consigue delegando en un colaborador inyectado o construido.
-- Violación: una jerarquía propia de tres o más niveles creada solo para reutilizar código, o una clase base con métodos que solo usan algunas subclases.
-  Corrección: extraer el código común a una clase colaboradora y que cada clase delegue en ella.
+- Prefiere delegar en un colaborador inyectado o construido a extender una clase.
+- Violación: una jerarquía propia, creada solo para reutilizar código, con más niveles de los permitidos (**LIMIT**: 2 niveles), o una clase base con métodos que solo usan algunas subclases.
+  Corrección: extrae el código común a una clase colaboradora y que cada clase delegue en ella.
 - Las jerarquías que impone Axelor o el motor de expedientes son puntos de extensión del framework y **MUST NOT** marcarse como violación: subclases de `Expediente`, `DefaultModelService`, `PhaseEventManagerImpl`, `StateEventValidatorImpl`, `AxelorModule`.
 
 ---
 
 ## Clases colaboradoras
 
-- Si un servicio tiene un método que describe un algoritmo cohesivo y autocontenido (más de ~10 líneas de descripción funcional, o que opera sobre un subconjunto de datos bien delimitado), valorar si merece una clase colaboradora propia.
-- Criterio: la merece si **ya** lo usa, o lo va a usar en la misma iniciativa, más de un llamador; si es lógica puntual y específica del servicio, no.
-  Un cálculo con un solo llamador se queda con él → `disenyo.md` §"Dónde va un método".
-- Cuando aplica: mover el algoritmo a una nueva clase y que el servicio original delegue en ella; si la colaboradora no necesita inyección, aplicar «Utilidades sin estado».
+- Un algoritmo cohesivo y autocontenido que no es la responsabilidad del servicio (su descripción funcional pasa de 10 líneas, u opera sobre un subconjunto de datos bien delimitado) extráelo a una clase colaboradora, aunque hoy tenga un solo llamador: prevalece SRP.
+- Excepción: si es lógica puntual y específica del servicio con un solo llamador, ni previsto otro en la misma iniciativa, déjala como método privado de ese llamador; en cuanto haya un segundo llamador, actual o previsto en la misma iniciativa, extráela → `disenyo.md` «Dónde va un método: cuatro preguntas, en este orden».
+- Al extraerlo, mueve el algoritmo a la nueva clase y haz que el servicio delegue en ella; si la colaboradora no necesita inyección, aplica «Utilidades sin estado».
 
 ---
 
 ## Coherencia entre interfaz e implementación
 
-- Las firmas de los métodos declarados en la interfaz deben coincidir exactamente en nombre, parámetros y tipo de retorno con los métodos `@Override` de la implementación; cualquier divergencia es un error.
-- Corrección: alinear las firmas divergentes según la descripción funcional del método y aplicarlo en ambos sitios.
+- Las firmas de la interfaz y de los `@Override` de la implementación deben coincidir exactamente (nombre, parámetros, retorno); si divergen, alinea ambas según la descripción funcional del método.
 
 ---
 
@@ -87,7 +90,7 @@ Una clase cuyas operaciones cumplen **todas** estas condiciones no debe ser un s
 3. Sus métodos solo operan sobre sus parámetros de entrada y devuelven un resultado.
 
 - Violación: el diseño prescribe un servicio inyectable para una clase que solo hace transformaciones sobre sus argumentos (parseo, validación de formato, construcción de strings, cálculos…).
-- Corrección: convertir la clase en una utilidad con métodos `static`, siguiendo el patrón de `DniUtil`, `XMLUtil`, `TextUtil` del paquete `base/util/`; eliminar la interfaz si existe; sustituir las referencias `@Inject` por llamadas estáticas.
+- Corrección: convierte la clase en una utilidad con métodos `static`, siguiendo el patrón de `DniUtil`, `XMLUtil`, `TextUtil` del paquete `base/util/`; elimina la interfaz si existe; sustituye las referencias `@Inject` por llamadas estáticas.
 - Las utilidades se agrupan por propósito cohesivo, una clase por propósito; **MUST NOT** crear clases `Utils` cajón de sastre donde acabe cualquier método suelto sin relación con los demás.
 
 ### Los privados de una clase inyectable no se marcan `static`
@@ -104,6 +107,6 @@ Una clase cuyas operaciones cumplen **todas** estas condiciones no debe ser un s
 - [ ] ¿Se puede describir el propósito de cada clase en una sola frase?
 - [ ] ¿Está la lógica de negocio libre de infraestructura (E/S, formato, persistencia directa)?
 - [ ] ¿Se depende de interfaces inyectadas en vez de implementaciones cableadas?
-- [ ] ¿Se respetan las fronteras entre subsistemas y la cadena Controller→Service→Repository (ver `proyecto.md`)?
+- [ ] ¿Se respetan las fronteras entre subsistemas y la cadena Controller→Service→Repository (ver `proyecto.md` y `agent_docs/architecture-rules.md` «Categoría 2»)?
 - [ ] ¿Están los efectos secundarios empujados a las fronteras (ver `metodos.md`)?
 - [ ] ¿Es la lógica de negocio testeable sin montar la E/S?

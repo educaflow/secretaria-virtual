@@ -1,12 +1,24 @@
 # Vista `<tree>` — referencia
 
 `<tree>` muestra registros en niveles jerárquicos (nodos padre–hijo) y se usa donde iría un `<grid>`: pantalla principal desde menú, dashlet o vista de un `<action-view>`.
-Criterio: cuando haya que usar un grid, valorar si un tree aporta agrupación visual.
+Criterio: cuando haya que usar un grid, valora si un tree aporta agrupación visual.
+
+## Índice
+
+- Estructura básica
+- Atributos de `<tree>`
+- Elemento `<column>`
+- Elemento `<node>` y sus atributos
+- Elemento `<field>` dentro de `<node>`
+- Elemento `<button>` dentro de `<node>`
+- Integración con `<action-view>`
+- Patrones de uso habituales
+- Convención de nombres
 
 ## Estructura básica
 
 ```xml
-<tree name="{prefijo}.{Nombre}@{Entidad}-tree" title="Título" showHeader="true|false">
+<tree name="{marcadorMódulo}.{Variante}@{Entidad}-tree" title="Título" showHeader="true|false">
 
     <column name="name" />
     <column name="campo1" width="200px" title="Columna 1"/>
@@ -17,11 +29,11 @@ Criterio: cuando haya que usar un grid, valorar si un tree aporta agrupación vi
         <field name="name" as="name"/>
     </node>
 
-    <node model="com.educaflow.subsystem.xyz.db.ModeloHijo" domain="filtroJPQL" parent="campoPadre" draggable="false" onClick="prefijo.Nombre@Entidad-event-action">
+    <node model="com.educaflow.subsystem.xyz.db.ModeloHijo" domain="filtroJPQL" parent="campoPadre" draggable="false" onClick="{marcadorMódulo}.{Variante}@{Entidad}-onClick-action">
         <field name="name"/>
         <field name="campo1"/>
         <field name="campo2"/>
-        <button name="btnAccion" onClick="prefijo.Nombre@Entidad-btn-action" icon="help" help="Descripción"/>
+        <button name="btnAccion" onClick="{marcadorMódulo}.{Variante}@{Entidad}-btnAccion-action" icon="help" help="Descripción"/>
     </node>
 
 </tree>
@@ -31,9 +43,9 @@ Criterio: cuando haya que usar un grid, valorar si un tree aporta agrupación vi
 
 | Atributo     | Tipo    | Obligatorio | Descripción                                              |
 |--------------|---------|-------------|----------------------------------------------------------|
-| `name`       | string  | sí          | Nombre único de la vista (sigue convención de nombres)   |
-| `title`      | string  | sí          | Título que se muestra en la cabecera de la pantalla      |
-| `showHeader` | boolean | no          | Si se muestran las cabeceras de columna. Default: `true` |
+| `name`       | string  | sí          | Nombre único de la vista (→ Convención de nombres)       |
+| `title`      | string  | sí          | Título de la cabecera                                    |
+| `showHeader` | boolean | no          | Si se muestran las cabeceras de columna. Por defecto: `true` |
 | `groups`     | string  | no          | Grupos Axelor autorizados (separados por coma)           |
 | `css`        | string  | no          | Clases CSS adicionales                                   |
 | `width`      | string  | no          | Ancho preferido: `mini`, `mid`, `large`, px, %           |
@@ -41,13 +53,6 @@ Criterio: cuando haya que usar un grid, valorar si un tree aporta agrupación vi
 ## Elemento `<column>`
 
 Todos los nodos comparten el mismo conjunto de columnas.
-
-```xml
-<column name="name" />
-<column name="numeroExpediente" width="100px" title="Número"/>
-<column name="fechaUltimoEstado" type="date" width="100px" title="Fecha"/>
-<column name="btnNuevo" type="button" title="Nuevo expediente"/>
-```
 
 | Atributo    | Tipo   | Descripción                                                                              |
 |-------------|--------|------------------------------------------------------------------------------------------|
@@ -60,24 +65,19 @@ Todos los nodos comparten el mismo conjunto de columnas.
 | `selection` | string | Nombre de la selección para columnas de tipo `enum`                                      |
 | `widget`    | string | Widget de renderizado personalizado                                                      |
 
-`colSpan`, `multiple` y `required` están **prohibidos** en `<column>` de un tree (VAR-11.3).
+`colSpan`, `multiple` y `required` **MUST NOT** usarse en `<column>` de un tree (`VAR-11.3`).
 
 ## Elemento `<node>`
 
-Un `<node>` es un nivel del árbol.
-Se declaran de raíz a hoja: primero el raíz (sin `parent`), luego los hijos (con `parent`); puede haber más de dos niveles (VAR-11.4).
+Se declaran de raíz a hoja: primero el raíz (sin `parent`), luego los hijos (con `parent`); puede haber más de dos niveles (`VAR-11.4`).
 
 ```xml
-<node model="com.educaflow.subsystem.expedientes.db.Tramite" domain="EXISTS (SELECT 1 FROM Expediente e WHERE e.tipoExpediente.tramite=self)" orderBy="name">
-    <field name="name" as="name"/>
+<node model="com.educaflow.subsystem.common.db.TipoUsuario" domain="EXISTS (SELECT 1 FROM Tramite t WHERE t.tipoUsuario=self AND t.id IN :_tramiteIds)">
+    <field name="tituloTramites" as="name"/>
 </node>
 
-<node model="com.educaflow.subsystem.expedientes.db.Expediente" domain="abierto=true" parent="tipoExpediente.tramite" draggable="false" onClick="subsysTramitador-event-view-action">
-    <field name="name"/>
-    <field name="numeroExpediente"/>
-    <field name="createdBy"/>
-    <field name="nameState"/>
-    <field name="fechaUltimoEstado"/>
+<node model="com.educaflow.subsystem.expedientes.db.Tramite" domain="self.id IN :_tramiteIds" parent="tipoUsuario" draggable="false" onClick="sysVentanilla.ElegirTramite@AsistenteNuevoExpediente.Tramite-onClick-action">
+    <field name="name" as="name"/>
 </node>
 ```
 
@@ -95,27 +95,15 @@ Se declaran de raíz a hoja: primero el raíz (sin `parent`), luego los hijos (c
 
 ## Elemento `<field>` dentro de `<node>`
 
-```xml
-<field name="name" as="name"/>
-<field name="numeroExpediente"/>
-<field name="nameState" selection="estado-selection"/>
-```
-
 | Atributo    | Tipo   | Descripción                                                                 |
 |-------------|--------|-----------------------------------------------------------------------------|
 | `name`      | string | Nombre del campo en el modelo                                               |
 | `as`        | string | Nombre de la columna del tree a la que se mapea. Si coincide, se puede omitir |
 | `selection` | string | Nombre de la selección para renderizar el valor como etiqueta               |
 
-El nodo raíz (agrupador) normalmente solo necesita `<field name="name" as="name"/>`; el nodo hoja mapea todos los campos que corresponden a columnas del tree.
-
 ## Elemento `<button>` dentro de `<node>`
 
 Añade un botón en una `<column type="button">`: el `name` MUST coincidir con el de la columna; se declara en el nodo hoja y no en el raíz (la columna queda vacía en los agrupadores).
-
-```xml
-<button name="ayuda" onClick="sysTramites-mostrar-ayuda-action" icon="help" help="Descripción del trámite"/>
-```
 
 | Atributo  | Tipo   | Obligatorio | Descripción                                                              |
 |-----------|--------|-------------|--------------------------------------------------------------------------|
@@ -125,28 +113,30 @@ Añade un botón en una `<column type="button">`: el `name` MUST coincidir con e
 | `help`    | string | no          | Texto de tooltip que aparece al pasar el ratón                           |
 | `prompt`  | string | no          | Mensaje de confirmación antes de ejecutar la acción                      |
 
-En botones de `<node>` están **prohibidos** `iconHover`, `link`, `outline`, `size`, `showTitle`, `widget`, `css`, `height`, `width`, `depends`, `colSpan`, `colOffset`, `rowSpan` y `rowOffset`.
+En botones de `<node>` **MUST NOT** usarse `iconHover`, `link`, `outline`, `size`, `showTitle`, `widget`, `css`, `height`, `width`, `depends`, `colSpan`, `colOffset`, `rowSpan` y `rowOffset`.
 
 ## Integración con `<action-view>`
 
 ```xml
-<action-view name="subsysExpedientes.Expediente@Esperando-action" title="Expedientes esperando" model="com.educaflow.subsystem.expedientes.db.Expediente">
-    <view type="tree" name="subsysExpedientes.Expediente@Esperando-tree"/>
-    <context name="_profile" expr="TRAMITADOR"/>
+<action-view name="sysVentanilla.ElegirTramite@AsistenteNuevoExpediente.Tramite-action" title="Trámite" model="com.educaflow.system.ventanilla.db.AsistenteNuevoExpediente">
+    <view type="tree" name="sysVentanilla.ElegirTramite@AsistenteNuevoExpediente.Tramite-tree"/>
+    <context name="_centroId" expr="eval: centro?.id"/>
+    <context name="_hayQueElegirCentro" expr="eval: hayQueElegirCentro"/>
+    <context name="_presentadoEnPapel" expr="eval: presentadoEnPapel"/>
+    <context name="_tramiteIds" expr="eval: tramitesDisponibles?.collect{it.id}"/>
 </action-view>
 ```
 
-- `model` puede omitirse si el tree tiene nodos de distintos modelos.
-- `home="true"` hace que la vista sea la pantalla de inicio al entrar al menú.
+- `model` → `actions.md` §"`<action-view>`", aunque el tree tenga nodos de distintos modelos.
+- Los ejemplos de tree salen de `ventanilla`, exenta de las `VAR-*`.
+- `home="true"` en el `<action-view>` permite usarla como acción de inicio (home action).
 - Los `<context>` del action-view y los `<search-fields>` de un dashlet llegan a los `domain` de los nodos como `:nombreParam`.
 
 ## Patrones de uso habituales
 
-→ `ejemplos/tree-patrones.md` (cárgalo cuando escribas el XML de un `<tree>` y necesites un ejemplo completo: dos niveles, columnas de botones, parámetros de búsqueda).
+→ `examples/tree-patrones.md` (cárgalo cuando escribas el XML de un `<tree>` y necesites un ejemplo completo: dos niveles, columnas de botones, parámetros de búsqueda).
 
 ## Convención de nombres
 
-Convención general → `SKILL.md` §"Nombre de las vistas y acciones"; el tree lleva sufijo `-tree` (`{Prefijo}.{Variante}@{Entidad}-tree`, p.ej. `subsysX.Esperando@Solicitud-tree`) y su action-view `-action`.
-Tree de sistema sin jerarquía de entidad: `sysTramites-nuevo-tree`.
-
-> **Nota:** los ejemplos `subsysExpedientes.*` usan **a propósito** el formato legado `{Entidad}@{Variante}` (expedientes no se ha migrado): **no los tomes como plantilla**; fuera de expedientes se aplica `{Prefijo}.{Variante}@{Entidad}-tree`.
+Convención general → `SKILL.md` §"Nombre de las vistas y acciones"; el tree lleva sufijo `-tree` (`{marcadorMódulo}.{Variante}@{Entidad}-tree`, p.ej. `sysVentanilla.ElegirTramite@AsistenteNuevoExpediente.Tramite-tree`) y su action-view `-action`.
+El `onClick` de un `<node>` o de un `<button>` apunta a un `<action-group>` `{contexto}-onClick-action` / `{contexto}-{botón}-action` (`VAR-4.1`), p.ej. `sysVentanilla.ElegirTramite@AsistenteNuevoExpediente.Tramite-onClick-action`.

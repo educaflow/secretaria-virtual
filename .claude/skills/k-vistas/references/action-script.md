@@ -6,21 +6,13 @@ The `<action-script>` is a controller method written in a scripting language.
 <action-script name="create.invoice" model="com.axelor.sale.db.Order"> <!-- 1 --> <!-- 2 -->
   <script language="js" transactional="true"> <!-- 3 --> <!-- 4 -->
   <![CDATA[
-  var req = $request; <!-- 5 -->
-  var res = $response; <!-- 6 -->
+  var req = $request;
+  var res = $response;
   var so = req.context;
   var invoice = new Invoice();
   invoice.date = so.confirmDate;
-  // prepare invoice lines from sale order
-  //TODO: invoice.invoiceLines = listOf(...);
-
-  // if you want to save invoice
-  //invoice.saleOrder = em.find(Order.class, so.id);
-  //return $em.persist(invoice);
-
   res.setValue('invoice', invoice);
   res.setReadonly('customer', true);
-  // and so on...
   ]]>
   </script>
 </action-script>
@@ -30,7 +22,6 @@ The `<action-script>` is a controller method written in a scripting language.
 2. the name of the context model
 3. scripting language to use (required, currently `js` and `groovy` only)
 4. whether the code is transactional
-5–6. `$request` / `$response`: see the table.
 
 Variables in the script context:
 
@@ -60,7 +51,6 @@ Custom models example:
 
     hello.world = world;  <!-- 5 -->
 
-    // return as response values
     $response.values = hello;
 
   ]]>

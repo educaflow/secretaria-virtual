@@ -2,18 +2,25 @@
 
 Catálogo de `developer-reduce-crap`.
 Aplica primero las baratas y locales; la 9 (trocear) solo cuando el método hace cosas independientes.
+Antes de usar Guava (`Preconditions`, `Strings`), comprueba que `com.google.common` ya se importa en `src/main/java`.
+
+## Índice
+
+- Cómo cuenta JaCoCo
+- §1 Guardas → librería · §2 Valor por defecto · §3 Booleano redundante · §4 Cadenas
+- §5 `switch` → tabla · §6 Validaciones → datos + bucle · §7 Bucles → Stream · §8 `equals`/`hashCode`
+- §9 Extraer método · §10 Predicado con nombre · §11 Ramas muertas · §12 Kotlin
 
 ## Cómo cuenta JaCoCo
 
 - Suma 1 cada `if`, `&&`, `||`, `?:` (ternario), `case`, `for`/`while`/`do`.
 - `catch` **no** suma.
 - En Kotlin suman `?.`, `?:` (elvis), `!!` y cada rama de `when`.
-- Una lambda es un método sintético aparte (`lambda$<metodo>$N` en Java, `<metodo>$lambda$N[$M…]` en Kotlin), con su propia fila en el CSV: su CC sale del método, pero también tiene que quedar ≤ umbral.
-- **MUST**: ninguna técnica se da por buena hasta ver la bajada en `build/reports/crap/crap.csv`.
+- Una lambda saca su CC del método, pero es un método aparte que también cuenta (nombres y umbral → `principios.md` §1).
 
 ## 1. Guardas que lanzan excepción → llamada a librería
 
-Solo para asserts de la aplicación (lo que "nunca debería darse"), **nunca** para validaciones que el usuario pueda corregir. Guava está en el classpath.
+Solo para asserts de la aplicación (lo que "nunca debería darse"), **nunca** para validaciones que el usuario pueda corregir (`BusinessMessages`, `BusinessException`), ni al revés.
 
 - ❌ INCORRECTO (2 ramas):
   ```java
@@ -79,13 +86,12 @@ Solo para asserts de la aplicación (lo que "nunca debería darse"), **nunca** p
 
 ## 7. Bucles con `if` de filtrado o búsqueda → Stream API
 
-- ❌ INCORRECTO:
+- ❌ INCORRECTO (2 ramas):
   ```java
   for (Item i : items) { if (i.getId().equals(id)) { return i; } }
   return null;
   ```
 - ✅ CORRECTO: `return items.stream().filter(i -> i.getId().equals(id)).findFirst().orElse(null);`
-- Para borrar: `items.removeIf(i -> i.getId().equals(id));`
 
 ## 8. `equals`/`hashCode` a mano
 
@@ -95,22 +101,21 @@ Solo para asserts de la aplicación (lo que "nunca debería darse"), **nunca** p
 
 ## 9. Extraer método
 
-Solo cuando el método hace **varias cosas claramente independientes** (preparar datos, validar, construir el resultado…); la CC se reparte y cada trozo se prueba aislado.
+Solo cuando el método hace **varias cosas claramente independientes**; extraer a métodos o lambdas un trozo sin sentido propio es trampa (→ `principios.md` §3).
 
 - ✅ CORRECTO: `copyMapToEntity` → `copiarEscalares(...)`, `copiarColecciones(...)`, `copiarReferencias(...)`, cada uno con un nombre que dice qué hace.
 - ❌ INCORRECTO: partir un bucle en `parte1()`/`parte2()` que solo tienen sentido juntos (esconde la CC sin bajar el riesgo).
-- Los métodos extraídos son `private` (o package-private si hace falta probarlos); la firma del original **no** cambia.
+- Los métodos extraídos son `private` (o package-private si hace falta probarlos); firma del original → `principios.md` §3.
 
 ## 10. Condición compuesta → predicado con nombre
 
-- ❌ INCORRECTO: `if (f != null && f.getCertificado() != null && !f.getCertificado().isCaducado() && f.isValida())`
+- ❌ INCORRECTO: `if (f != null && f.getCertificado() != null && !f.getCertificado().isCaducado() && f.isValida())` (4 ramas e intención oculta)
 - ✅ CORRECTO: `if (esFirmaVigente(f))`, con `esFirmaVigente` probado por separado.
 
 ## 11. Aplanar y quitar ramas muertas
 
 - Borra condiciones imposibles y comprobaciones que ya garantiza el tipo o el llamante (tras confirmarlo con `ide_find_references`).
-- ❌ INCORRECTO: `if (x != null)` justo después de `Objects.requireNonNull(x)`.
-- ❌ INCORRECTO: quitar una rama "muerta" sin comprobar que ningún llamante puede llegar a ella.
+- ❌ INCORRECTO: `if (x != null)` justo después de `Objects.requireNonNull(x)` (rama muerta: nunca es null).
 
 ## 12. Kotlin
 

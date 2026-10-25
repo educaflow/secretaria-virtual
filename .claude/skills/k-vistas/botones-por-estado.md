@@ -1,6 +1,6 @@
 # Botones condicionales por estado (showIf en botones)
 
-Un botón oculto con `showIf` reserva sus columnas → `forms.md` §"CRÍTICO: Campos condicionales y el problema de los huecos en el grid".
+Un botón oculto con `showIf` reserva sus columnas → `maquetacion-ascii-layout.md` §"CRITICAL: Campos condicionales y el problema de los huecos en el grid".
 
 - **MUST** (`VAR-7.5`): si el `buttons-panel` tiene botones con `showIf` (salvo la excepción), agrupa los botones de cada estado en un **panel anidado por estado**, con el `showIf` en el panel y los botones sin `showIf`.
 - Los `showIf` de los paneles de estado **MUST** ser mutuamente excluyentes y cubrir entre todos los estados del form.

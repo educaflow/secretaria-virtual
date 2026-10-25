@@ -3,14 +3,18 @@
 Clase Kotlin (interfaz marcadora `StateEventValidator`) con un método por cada pareja (estado, evento) que declara sus reglas de validación.
 Ejemplos con el trámite inventado `MiTramite` (`SKILL.md`); uno de verdad: el `StateEventValidatorImpl.kt` de cualquier fase bajo `src/main/java/com/educaflow/tramites/`.
 
-**Hay uno por fase**, en `<vN>/<fase en minúsculas>/StateEventValidatorImpl.kt`, y cubre **solo las parejas (estado, evento) de los estados de su propia fase**: las reglas de un evento son las del estado **desde el que** se dispara.
+**LIMIT**: exactamente 1 por fase (**MUST**), en `<vN>/<fase en minúsculas>/StateEventValidatorImpl.kt`, y cubre **solo las parejas (estado, evento) de los estados de su propia fase**: las reglas de un evento son las del estado **desde el que** se dispara.
+
+## Índice
+
+§1 Validar y whitelist · §2 Anatomía y nombres · §3 Catálogo de reglas del DSL (§3.1 `Lambda`/`ifLambda`, §3.2 fases comunes) · §4 Firma por el usuario · §5 Tests · §6 Anti-patrones.
 
 ## 1. CRITICAL: doble función — validar Y whitelist de campos
 
 Los campos con reglas definen **qué propiedades puede enviar el cliente en ese evento**: lo que no aparece en el `rules { }` no se copia del request (defensa de mass-assignment, `k-secure-coding`).
 
 - Un evento sin datos **MUST** tener igualmente su método con `rules { }` vacío.
-- En un evento de sistema (`SKILL.md` §2.1) el `requestData` lo monta el servidor (`eventos-sistema.md`): sus campos **MUST** llevar `+Required()`; si no trae ninguno, `rules { }` vacío.
+- En un evento de sistema (`tipo-expediente-instance.md` §2.1) el `requestData` lo monta el servidor (`eventos-sistema.md`): sus campos **MUST** llevar `+Required()`; si no trae ninguno, `rules { }` vacío.
 - Un campo sin restricciones que debe llegar del cliente necesita igualmente su `field` (aunque sea sin reglas); si no, se ignora en silencio.
 - **MUST NOT** dar reglas a campos que rellena el servidor (PDFs generados, resguardos, año…): el cliente podría dictarlos.
 
@@ -69,7 +73,7 @@ Tentaciones de predicado y la genérica que ya lo hace:
 | «no posterior a hoy» / «no anterior a hoy» | `PastOrToday()` / `FutureOrToday()` |
 | «fin posterior a inicio» (fechas, horas, importes…) | `GreaterThan(model::getInicio)` |
 | «dentro de un rango», también de fechas | `MinValue(...)` / `MaxValue(...)` |
-| «solo si el enum vale X» (`necesitaX`) | `ifValueIn(model::getEnum, listOf(...))`, salvo que la función ya exista porque la usa también un `trigger*` (`SKILL.md` §1.7) |
+| «solo si el enum vale X» (`necesitaX`) | `ifValueIn(model::getEnum, listOf(...))`, salvo que la función ya exista porque la usa también un `trigger*` (`code-util.md`) |
 
 - Las reglas de comparación (`GreaterThan`…), de fecha (`Past*`/`Future*`) y de rango (`MinValue`/`MaxValue`) dan por válido un valor nulo y un «otro campo» nulo (la obligatoriedad la pone `Required`): **MUST NOT** anidar `ifLambda(util::tieneX)` como guarda delante de ellas.
 
@@ -77,7 +81,7 @@ Tentaciones de predicado y la genérica que ya lo hace:
 |---|---|
 | `Required()` | Campo obligatorio |
 | `Pattern("^...$")` | Regex sobre el valor |
-| `MinValue(v)` / `MaxValue(v)` | Rango sobre cualquier `Comparable` (enteros, decimales, fechas, horas); admite expresiones: `MaxValue(LocalDate.now(Convert.defaultZoneId).year)`, `MinValue(LocalDate.now(Convert.defaultZoneId).minusYears(1))` |
+| `MinValue(v)` / `MaxValue(v)` | Rango sobre cualquier `Comparable` (enteros, decimales, fechas, horas); admite expresiones: `MaxValue(LocalDate.now(Convert.defaultZoneId).year)` |
 | `MinLength(n)` / `MaxLength(n)` | Longitud de texto |
 | `GreaterThan(model::getOtroCampo)` / `GreaterThanOrEqual` / `LessThan` / `LessThanOrEqual` | Comparación con otro campo `Comparable` del modelo |
 | `EqualTo(model::getOtroCampo)` / `NotEqualTo(model::getOtroCampo)` | Igualdad con otro campo del modelo |
@@ -99,7 +103,7 @@ La **fuente de verdad** es el paquete `...validation.rules` (un `*Rules.kt` por 
 
 ### 3.1 Comprobaciones propias del tipo: `Lambda` e `ifLambda`
 
-Una comprobación propia del tipo que **ninguna regla del catálogo cubre** (consulta a BD, cálculo, cruce de campos no simple) **no es una regla nueva**: es una función estática `boolean` de `<Code>Util` (`SKILL.md` §1.7) declarada con:
+Una comprobación propia del tipo que **ninguna regla del catálogo cubre** (consulta a BD, cálculo, cruce de campos no simple) **no es una regla nueva**: es una función estática `boolean` de `<Code>Util` (`code-util.md`) declarada con:
 
 | | Qué hace | Cuándo |
 |---|---|---|
@@ -126,8 +130,7 @@ field(model::getMotivoRechazo) {
 - ✅ CORRECTO: `+Lambda(util::sinOtraSolicitudEnCurso, "...")` (consulta a BD).
 - ❌ INCORRECTO: `+Lambda(util::tieneFechaInicio, "Debe indicar la fecha")` (es `Required()`).
 - ❌ INCORRECTO: `+ifLambda(util::tieneFechaFin) { +ifLambda(util::tieneFechaInicio) { +Lambda(util::fechaFinPosteriorAFechaInicio, "...") } }` (es `+GreaterThan(model::getFechaInicio)`).
-- El mensaje va en el validador, no en la función: la función devuelve `boolean`.
-- Si a la función le falta un dato que fija el servidor, `IllegalStateException`, no `true` en silencio → `SKILL.md` §1.7.
+- El mensaje va en el validador y la función devuelve `boolean`; si le falta un dato que fija el servidor, `IllegalStateException`, no `true` en silencio → `code-util.md`.
 
 ### 3.2 Reglas de las fases comunes
 
@@ -135,20 +138,18 @@ field(model::getMotivoRechazo) {
 
 ## 4. Firma de un documento por el usuario
 
-Las reglas del evento que presenta un documento firmado por el usuario (`ifSituacionFirma`, `ClaveCertificadoValida`, `FirmaPdf`) → `recetas/firma-usuario.md` §1.4; **MUST** seguirla entera: dos `field(...)` con dos ramas complementarias.
+Las reglas del evento que presenta un documento firmado por el usuario (`ifSituacionFirma`, `ClaveCertificadoValida`, `FirmaPdf`) → `recetas/firma-usuario.md` §1.4; **MUST** seguirla entera.
 
 ## 5. Los tests que comprueban el validator
 
-Qué exige cada test (V0–V2) → `tests.md`; el mensaje de fallo trae el código del método que falta.
+Qué exige cada test (V0–V2) y qué hacer al cambiar estados o eventos del XML o mover un estado de fase → `tests.md`; el mensaje de fallo trae el código del método que falta.
 
 - Se cuenta por **pareja**, no por evento: un evento declarado en tres estados son **tres** métodos, aunque en el `PhaseEventManagerImpl` sea un único `trigger`.
 - **MUST NOT** escribir el método de `DELETE` (no valida ni copia campos).
-- Al añadir, quitar o renombrar estados o eventos en el XML, actualiza los métodos según digan los tests; si **mueves un estado de fase**, sus métodos se mudan de fichero con el mismo nombre.
 
 ## 6. Anti-patrones
 
-- **MUST NOT** poner lógica de negocio (transiciones, generación de PDF…): es del PhaseEventManager; aquí solo restricciones sobre los datos de entrada.
-- **MUST NOT** dar reglas a campos que rellena el servidor (§1).
+- **MUST NOT** poner lógica de negocio (transiciones, generación de PDF…): es del PhaseEventManager.
 - **MUST NOT** confiar en `readonly`/`showIf`/`hidden` de la vista como defensa: la única frontera real es esta whitelist (`k-secure-coding`).
-- **MUST NOT** factorizar los `getForState<Estado>InEvent<Evento>` comunes a una superclase compartida entre fases o versiones → `tests.md`.
-- **MUST NOT** crear una `ValidationRule` en la carpeta de la versión: función `boolean` en `<Code>Util` + `Lambda`/`ifLambda` (§3.1); solo es regla nueva si ninguna combinación lo consigue (§3) y la comparten varios tipos, y entonces vive en `tramites/shared/` (`tramites/shared/CLAUDE.md`) o en el catálogo base.
+- Superclase compartida para los `getForState<Estado>InEvent<Evento>` → prohibida, `tests.md`.
+- **MUST NOT** crear una `ValidationRule` en la carpeta de la versión: función `boolean` en `<Code>Util` + `Lambda`/`ifLambda` (§3.1); solo es regla nueva si ninguna combinación lo consigue (§3) y la comparten varios tipos (**LIMIT**: ≥2 tipos), y entonces vive en `tramites/shared/` (`tramites/shared/CLAUDE.md`) o en el catálogo base.

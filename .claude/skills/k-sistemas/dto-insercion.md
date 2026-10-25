@@ -23,12 +23,16 @@ La interfaz declara la acción **y su validador**:
 ```java
 public interface MiEntidadService extends ModelService<MiEntidad> {
     MiEntidad insert(MiEntidadInsertDTO dto);
+
+
     Optional<BusinessMessages> validateInsert(MiEntidadInsertDTO dto);
 }
 ```
 
-La implementación aplica validate + throw con el validador de **esta** acción (`validateInsert(dto)`), construye la entidad y persiste con `repository.save()`.
-`validateInsert(MiEntidadInsertDTO)` y `validateInsert(MiEntidad)` son overloads distintos, ambos en la interfaz y en la impl; el de entidad **no** corre aquí.
+- La implementación aplica validate + throw con el validador de **esta** acción (`validateInsert(dto)`).
+- `validateInsert(MiEntidadInsertDTO)` y `validateInsert(MiEntidad)` son overloads distintos y el de entidad **no** corre aquí.
+- El de DTO se declara en la interfaz y se implementa en la impl; el de entidad se hereda de `ModelService<T>` sin redeclararlo y solo se sobrescribe en la impl si cambia algo (→ `servicios.md` §"Estructura de la interfaz").
+- `validateInsert(dto)` sigue el patrón de errores de negocio de `servicios.md` (acumula en `BusinessMessages` y devuelve `Optional`).
 
 ```java
 @Override
@@ -40,12 +44,5 @@ public MiEntidad insert(MiEntidadInsertDTO dto) {
     entidad.setRelacion(dto.relacion());
     // ...
     return repository.save(entidad);
-}
-
-@Override
-public Optional<BusinessMessages> validateInsert(MiEntidadInsertDTO dto) {
-    BusinessMessages messages = new BusinessMessages();
-    // Validaciones específicas del DTO (formato, presencia de campos no nullables, etc.)
-    return messages.isValid() ? Optional.empty() : Optional.of(messages);
 }
 ```

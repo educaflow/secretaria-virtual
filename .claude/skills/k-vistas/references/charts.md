@@ -2,13 +2,20 @@
 
 The chart view shows data as 2D graphs and is powered by [Apache ECharts](https://echarts.apache.org/).
 
+## Índice
+
+- Chart types
+- Config
+- Colors
+- Actions
+
 ```xml
-<chart name="chart.sales.per.month" title="Sales per month"> <!-- 1 -->
-  <search-fields> <!-- 2 -->
+<chart name="chart.sales.per.month" title="Sales per month">
+  <search-fields>
      <field type="datetime" name="fromDateTime" title="From Date"/>
      <field type="datetime" name="toDateTime" title="To Date"/>
   </search-fields>
-  <dataset type="jpql"> <!-- 3 -->
+  <dataset type="jpql">
   <![CDATA[
   SELECT
       SUM(self.totalAmount) AS amount,
@@ -29,24 +36,18 @@ The chart view shows data as 2D graphs and is powered by [Apache ECharts](https:
       month
   ]]>
   </dataset>
-  <category key="month" type="month"/> <!-- 4 -->
-  <series key="amount" groupBy="customer" type="bar"/> <!-- 5 -->
+  <category key="month" type="month"/>
+  <series key="amount" groupBy="customer" type="bar"/>
 </chart>
 ```
 
-1. chart view
-2. search fields (the input values can be used as query params)
-3. data source (jpql, sql or rpc)
-4. category axis
-5. series
-
+`<search-fields>` values can be used as query params; the `<dataset>` type is `jpql`, `sql` or `rpc`.
 The chart view is not bound to any object: it depends on the dataset; the optional `<search-fields>` also give context to rpc calls.
 
 ## Chart types
 
 Supported `type` values and the attributes of `<chart>`, `<category>` and `<series>` → `charts.md` §"Tipos de gráfica disponibles", §"Atributos del elemento `<chart>`", §"`<category>` — eje X" and §"`<series>` — eje Y / datos".
 
-- `<series>` - for the moment only one series is allowed
 - `<config>` - custom configuration data: `name` (configuration item) and `value`
 - `<actions>` - add actions on chart menu
 
@@ -74,19 +75,8 @@ Not all config values apply to every chart type:
 
 ```xml
 <chart ...>
-  ...
-  ...
-  <!-- named and/or colors -->
-  <config name="colors" value="red,green" />
-  <config name="colors" value="#f44336,#4caf50" />
-  <config name="colors" value="#f44336,green" />
-
-  <!-- or pre-defined palette name -->
-  <config name="colors" value="roma" />
-
-  <!-- with custom shades -->
+  <config name="colors" value="#f44336,green" /> <!-- or a palette name: value="roma" -->
   <config name="shades" value="10" />
-
 </chart>
 ```
 
@@ -103,10 +93,6 @@ Actions on the chart menu (gear icon):
   </actions>
 </chart>
 ```
-
-- `name` : name of the action
-- `title` : title of the button displayed on chart menu
-- `action` : action to execute
 
 `<actions>` must have at least one `<action>`.
 The action gets in context the chart name (`_chart`), its dataset (`_data`), the dashlet action (`_domainAction`), the parent context (`_parent`), the `<search-fields>` values and the signal (`_signal`, the action name):

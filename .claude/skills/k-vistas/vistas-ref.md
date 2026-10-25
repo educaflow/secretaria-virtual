@@ -1,6 +1,6 @@
 # Vistas de referencia: fichero `Ref-{Entidad}.xml`
 
-Van **siempre** en un fichero separado `views/Ref-{Entidad}.xml`; grid y form comparten contexto, así que hay **un solo** `<?sv-view?>`:
+Las vistas de referencia **MUST** ir en un fichero separado `views/Ref-{Entidad}.xml`; grid y form comparten contexto, así que hay **un solo** `<?sv-view?>`:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -14,7 +14,7 @@ Van **siempre** en un fichero separado `views/Ref-{Entidad}.xml`; grid y form co
 
     <form name="subsysSistemaEducativo.Ref@Ciclo-form" title="Ciclo" model="com.educaflow.subsystem.sistemaeducativo.db.Ciclo" width="large" canAttach="false" canBack="false" canDelete="false" canNew="false" canSave="false" canMore="false">
         <panel name="Ciclo" title="">
-            <field name="name"               colSpan="6" readonly="true"/>
+            <field name="name" colSpan="6" readonly="true"/>
             <field name="familiaProfesional" colSpan="6" readonly="true"/>
         </panel>
         <panel name="buttons-panel" title="" colSpan="12" showFrame="false">
@@ -36,6 +36,7 @@ Van **siempre** en un fichero separado `views/Ref-{Entidad}.xml`; grid y form co
 </object-views>
 ```
 
-- `Ref@…-grid` respecto al `Main@…-grid`: `canNew="false"`; `canViewOnClick="true"` en lugar de `canEditOnClick="true"` (al hacer clic se abre el `Ref@…-form`); sin `newButtonTitle`, `allowSearchFields`, `canAdvanceSearch` ni `canRefresh`, solo los atributos necesarios.
+- ❌ el `Ref@…-grid` y el `Ref@…-form` dentro de `views/Main-Ciclo.xml` (van en su propio `Ref-Ciclo.xml`); un `<?sv-view?>` por vista (grid y form comparten uno solo); `Ref@…-form` sin `buttons-panel` (no hay forma de salir, `VAR-6.1`)
+- `Ref@…-grid` respecto al `Main@…-grid`: `canNew="false"`; `canViewOnClick="true"` en lugar de `canEditOnClick="true"` (al hacer clic se abre el `Ref@…-form`); sin `newButtonTitle`, `allowSearchFields`, `canAdvanceSearch` ni `canRefresh`; los canónicos de `VAR-5.1` se mantienen.
 - `Ref@…-form`: sin `canBackOnSave` (no es un form de edición); todos los campos con `readonly="true"` (`VAR-5.2`); las cinco PI aunque estén vacías → `SKILL.md` §"Marcadores de bloque y sección (Processing Instructions)".
 - `Ref@…-form` MUST llevar un `buttons-panel` con un único botón **Salir** (`btnCancel`, `outline="true"`) que dispare un `action-group` con `<action name="close"/>`; su colocación (`colSpan="2" colOffset="10"`) → `forms.md` §"Botones principales y secundarios".

@@ -15,5 +15,5 @@
 | **R1** | Que no se referencia la clase `States` de otro tipo o de otra versión |
 | **T1** | Que el `<defaultTipoExpediente>` apunta al **nombre de una carpeta** de versión que existe |
 | **X1–X3** | Que hay un `<form state>` genérico por estado, un `<form state profile>` en cada estado con perfil y eventos, y ningún `(state, profile)` duplicado |
-| **Y1–Y4** | Que todo botón del footer es un evento de su estado o uno común, que todo evento tiene botón, que todo `onClick` incluye `subsysTramitador-event-action` y que todo botón lleva `colSpan="3"` |
+| **Y1–Y4** | Que todo botón del footer es un evento de su estado o uno común, que todo evento tiene botón, que todo `onClick` incluye `subsysTramitador-event-action` y que todo botón lleva `colSpan="2"` si su título (sin `__!!`) tiene ≤ 15 caracteres y `colSpan="3"` si tiene más |
 | **P1** | Que toda expresión Groovy de los `documentospdf/` (cada `nombreCampo`, cada `${expresion}` inline y cada `visible`, leídas del XML resuelto que deja el build) **compila** con `@TypeChecked` contra la entidad del tipo (`self`) y `now: LocalDateTime`: propiedades existentes, FQCN que resuelven, sintaxis válida. No ve lo que depende de los datos (relación a `null` en la cadena, patrón de fecha) |

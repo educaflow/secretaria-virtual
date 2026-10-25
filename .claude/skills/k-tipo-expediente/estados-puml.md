@@ -2,11 +2,10 @@
 
 Dibuja la máquina antes de escribir el XML.
 **MUST** existir en la raíz de la versión y nombrar exactamente los estados del XML (tests D1–D3): es el único sitio donde se ve la máquina entera.
-El build renderiza el `.png`.
 
 - Los estados de cada fase van **anidados en un estado compuesto** que representa la fase.
 - **MUST** declarar cada estado con el alias `<FASE>_<ESTADO>` y usar el alias en las transiciones: el identificador es global y dos estados homónimos de fases distintas se fundirían.
-- Inicial: `[*] --> <FASE>_<INICIAL>`, uno por cada estado en que pueda nacer el expediente, con guarda si depende de algo (`: [presentadoEnPapel=true]`).
+- Inicial: `[*] --> <FASE>_<INICIAL>` (**LIMIT**: 1 transición inicial por estado en que pueda nacer el expediente), con guarda si depende de algo (`: [presentadoEnPapel=true]`).
 - Transición: `A --> B : EVENTO`, con guarda si es condicional (`RESOLVER[tipoResolucion=ACEPTAR]`). Los eventos de sistema, igual, con una `note` que diga que los dispara el servidor.
 - **MUST NOT** marcar los terminales con `--> [*]`: se anotan `<alias> : closed`. `[*]` como destino significa borrado (`DELETE`).
 
@@ -22,6 +21,7 @@ state VERIFICACION {
 state RESOLUCION {
     state "PENDIENTE_RESOLUCION" as RESOLUCION_PENDIENTE_RESOLUCION
     state "ACEPTADO" as RESOLUCION_ACEPTADO
+    state "RECHAZADO" as RESOLUCION_RECHAZADO
 }
 ' Las dos fases comunes: este bloque es igual en todos los tipos
 [*] --> ENTRADA_ENTRADA_DATOS : [presentadoEnPapel=false]
@@ -39,7 +39,9 @@ VERIFICACION_PENDIENTE_VERIFICACION --> ENTRADA_ENTRADA_DATOS : VERIFICAR[result
 VERIFICACION_PENDIENTE_VERIFICACION --> ENTRADA_PENDIENTE_DOCUMENTO_ESCANEADO : VERIFICAR[resultadoVerificacion=SUBSANAR, presentadoEnPapel=true]
 ' Lo propio del tipo
 RESOLUCION_PENDIENTE_RESOLUCION --> RESOLUCION_ACEPTADO : RESOLVER[tipoResolucion=ACEPTAR]
+RESOLUCION_PENDIENTE_RESOLUCION --> RESOLUCION_RECHAZADO : RESOLVER[tipoResolucion=RECHAZAR]
 RESOLUCION_ACEPTADO : closed
+RESOLUCION_RECHAZADO : closed
 ```
 
 - ❌ INCORRECTO: `state ENTRADA_DATOS` y `[*] --> ENTRADA_DATOS` (sin alias: colisiona con el mismo estado de otra fase)

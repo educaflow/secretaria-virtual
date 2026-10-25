@@ -17,7 +17,6 @@
 | hidden | Si se oculta |
 | tag | Etiqueta estática sobre el menuitem |
 | tag-count | Usa como etiqueta el conteo de registros de la acción |
-| tag-count-hide-at-zero | Oculta la etiqueta cuando vale 0 (fork de AOP de EducaFlow) → `menus.md` §"Contadores (`tag-count`)" |
 | tag-get | Método que devuelve el valor de la etiqueta |
 | tag-style | Estilo de la etiqueta: `default`, `important`, `success`, `warning`, `inverse`, `info` |
 
@@ -30,11 +29,8 @@
 
 ```xml
 <!-- Menú raíz -->
-<menuitem name="subsysFirma-menuitem" title="Firmar documentos" groups="admins" order="550"/>
+<menuitem name="menu-sales" title="Sales" groups="admins" order="10"/>
 
-<!-- Entradas hijo con acción -->
-<menuitem name="subsysFirma-pendiente-menuitem" parent="subsysFirma-menuitem" title="Pendientes" action="subsysFirma.Pendiente@TareaFirma-action" groups="admins" order="1"/>
-
-<!-- Entrada con tag dinámico -->
-<menuitem name="subsysFirma-pendiente-menuitem" parent="subsysFirma-menuitem" title="Pendientes" action="subsysFirma.Pendiente@TareaFirma-action" tag-count="true" tag-style="warning" order="1"/>
+<!-- Entrada hijo con acción y tag dinámico -->
+<menuitem name="menu-sales-orders" parent="menu-sales" title="Orders" action="sale.orders" tag-count="true" tag-style="warning"/>
 ```

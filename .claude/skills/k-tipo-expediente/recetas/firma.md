@@ -16,40 +16,40 @@ Dónde cae la firma dentro del PDF: §4, igual en las tres.
 
 ## 1. El usuario firma al presentar (en servidor o con AutoFirma)
 
-→ `recetas/firma-usuario.md` (cárgalo cuando el usuario firme un documento al presentar, en servidor o con AutoFirma).
+→ `recetas/firma-usuario.md`.
 
 ## 2. El centro firma un documento que emite (sello: director, secretario…)
-
-Solo trigger: el servidor firma con el certificado del centro, sin intervención del usuario.
 
 ```java
 /** El campoFirma del hueco de la firma del director en documentospdf/resolucion.xml. */
 private static final String CAMPO_FIRMA_RESOLUCION = "firmaDirector";
 
 @Inject
-AlmacenClaveResolver almacenClaveResolver;
+ModelServiceFactory modelServiceFactory;
 ...
-DocumentoPdf resolucionFirmada = resolucion.firmar(almacenClaveResolver.getDirector(expediente.getCentro()), new CampoFirma(CAMPO_FIRMA_RESOLUCION));
+CertificadoDigitalService certificadoDigitalService = (CertificadoDigitalService) modelServiceFactory.resolve(CertificadoDigital.class);
+AlmacenClave almacenClaveDirector = certificadoDigitalService.getByCentroCargo(expediente.getCentro(), CargoCodigo.DIRECTOR);
+DocumentoPdf resolucionFirmada = resolucion.firmar(almacenClaveDirector, new CampoFirma(CAMPO_FIRMA_RESOLUCION));
 ```
 
-- `AlmacenClaveResolver` (inyectado): `getDirector(centro)`, `getSecretario(centro)`, `getByDNI(dni)`, `getDummy()` (pruebas).
-- `CampoFirma` dice dónde se firma (§4) y es un builder: `setMensaje/setMotivo/setFontSize/setNumeroPagina/setImage/setFechaFirma`.
+- El certificado del centro sale de `CertificadoDigitalService.getByCentroCargo(centro, cargo)` (fuente de verdad: `subsystem/criptografia/service/CertificadoDigitalService.java`, léela en tiempo real).
+- `CampoFirma` dice dónde se firma (§4) y es un builder (`setMensaje`, `setNumeroPagina`…; fuente de verdad: `base/infrastructure/pdf/CampoFirma.java`).
 - El resultado es un `DocumentoPdf`; guardarlo en la entidad o registrarlo de salida: `acciones-evento.md` §6.1 y §6.3.
 
 ## 3. Poner un documento a firmar a otro usuario (`TareaFirma`, subsistema Firmas)
 
-→ `recetas/firma-tarea-firma.md` (cárgalo cuando el tipo ponga un documento a firmar a otro usuario o se muevan carpetas con firmas en marcha).
+→ `recetas/firma-tarea-firma.md` (también si se mueven carpetas con firmas en marcha).
 
 ## 4. Dónde cae la firma dentro del PDF
 
-**MUST** usarse la primera forma siempre que el PDF tenga un campo de firma vacío para esa firma.
+**MUST** firmarse por el nombre del campo de firma siempre que el PDF tenga uno vacío para esa firma.
+Fuente de verdad de las firmas de API: `subsystem/criptografia/service/FirmaEnServidorService.java`, `tramites/shared/firma/FirmaClienteController.java` y `subsystem/firmas/service/TareaFirmaInsertDTO.java` (léelas en tiempo real).
 
-| Forma | Cuándo | En el servidor | Con AutoFirma (`<action-method>`) |
+| Forma | Cuándo | En el servidor (`FirmaEnServidorService.firmar(dni, clave, original, campoFirma)`) | Con AutoFirma (`<action-method>`) |
 |---|---|---|---|
-| Por el **nombre de un campo de firma vacío** del PDF | Documento generado de un XML con `campoFirma` (`documentos/campo-firma.md`), o PDF versionado que ya trae el campo | `new CampoFirma("firmaSolicitante")` · `firmarEnServidor(dni, situacion, clave, original, "firmaSolicitante")` | `firmarDocumentoEnCampo(id, origen, destino, "firmaSolicitante")` |
-| En un **rectángulo** de una página | El PDF no tiene campo de firma para esa firma (un PDF versionado sin campos, un documento que sube el usuario) | `new CampoFirma(new Rectangulo(x, y, ancho, alto)).setNumeroPagina(n)` · `firmarEnServidor(dni, situacion, clave, original, rectangulo, pagina)` | `firmarDocumento(id, origen, destino, x, y, ancho, alto, pagina)` |
+| Por el **nombre de un campo de firma vacío** del PDF | Documento generado de un XML con `campoFirma` (`documentos-campo-firma.md`), o PDF versionado que ya trae el campo | `new CampoFirma("firmaSolicitante")` | `firmarDocumentoEnCampo(id, origen, destino, "firmaSolicitante")` |
+| En un **rectángulo** de una página | El PDF no tiene campo de firma para esa firma (un PDF versionado sin campos, un documento que sube el usuario) | `new CampoFirma(new Rectangulo(x, y, ancho, alto)).setNumeroPagina(n)` | `firmarDocumento(id, origen, destino, x, y, ancho, alto, pagina)` |
 
-- Con el nombre del campo, página y recuadro son los del campo.
 - Firmar en un campo que no existe, o ya firmado, lanza `RuntimeException` y aborta el evento.
 - **MUST NOT** firmar en un rectángulo medido a mano un documento generado de un XML: su contenido se desplaza con los datos.
 - El rectángulo va en puntos PDF desde la esquina inferior izquierda; sin `setNumeroPagina`, la última página.

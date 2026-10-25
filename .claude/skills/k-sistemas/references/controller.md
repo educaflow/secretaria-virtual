@@ -5,7 +5,7 @@
 - Qué hace (y no hace) un controlador → `controladores.md` §"MUST NOT — lógica de negocio, I/O o acceso a BD en el controlador".
 - Tipos de método (`ActionRequest`/`ActionResponse` o forma libre), `asType`, `setFlash` → `controladores.md` §"Estructura del controlador"; `@CallMethod` obligatorio → §"Reglas del controlador".
 
-### Response Signals
+## Response Signals
 
 `ActionResponse.setSignal(signal, data)` envía una señal arbitraria al cliente. Las de interés:
 
@@ -17,9 +17,9 @@
 
 Cerrar el form tras persistir: `force-back`, no `back` → `controladores.md` §"Reglas del controlador".
 
-### Llamar al controlador desde XML
+## Llamar al controlador desde XML
 
-Desde `<action-method>` → `action-method.md`. Desde un atributo de evento de la vista, el formato es:
+Desde `<action-method>` → `k-vistas` `references/actions.md` §"Method Action". Desde un atributo de evento de la vista, el formato es:
 
 ```text
 <fqcn>:<method>[(var1,var2[,...])]

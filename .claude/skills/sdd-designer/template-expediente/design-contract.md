@@ -540,7 +540,7 @@ Vocabulario de acciones (uno por línea; el diseño usa esta notación, no códi
 | Acción | Notación | Efecto |
 |---|---|---|
 | Generar PDF | `GENERAR_PDF(<DOC>)` | `expediente.getDocumentoPdf(<Entidad>.TipoDocumentoPdf.<DOC>)` |
-| Firmar en servidor | `FIRMAR_SERVIDOR(cargo=<DIRECTOR\|SECRETARIO\|DNI:<expr>\|DUMMY>, campo=<constante>, [motivo=…], [mensaje=…])` | `documentoPdf.firmar(almacenClaveResolver.get<Cargo>(<centro>), new CampoFirma(<constante>)…)` |
+| Firmar en servidor | `FIRMAR_SERVIDOR(cargo=<DIRECTOR\|SECRETARIO\|DNI:<expr>\|DUMMY>, campo=<constante>, [motivo=…], [mensaje=…])` | `documentoPdf.firmar(certificadoDigitalService.getByCentroCargo(<centro>, CargoCodigo.<CARGO>), new CampoFirma(<constante>)…)` |
 | Materializar | `CREAR_METAFILE → <campo>` | `MetaFileHelper.createMetaFile(<documentoPdf>)` y `expediente.set<Campo>(…)` |
 | Registro de entrada | `REGISTRO_ENTRADA(documento=<campo>, anexos=[<campo>,…]) → <campo>` | `eventContext.createRegistroEntrada(…)`; el `<campo>` destino recibe `registro.getDocumentoResguardoPresentacion()` |
 | Registro de salida | `REGISTRO_SALIDA(documento=<campo>, anexos=[<campo>,…]) → <campo>` | `eventContext.createRegistroSalida(…)`; el `<campo>` destino recibe `registro.getDocumento()` |

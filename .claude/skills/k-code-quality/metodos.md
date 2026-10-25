@@ -1,11 +1,27 @@
 # Calidad de métodos
 
+## Índice
+
+- Descomposición de métodos (historia entera en el público, trocear por cosa, pocos casos)
+- ¿Hace falta el método?
+- Extraer solo lo que aporta
+- Responsabilidad única
+- Cálculo puro y efectos secundarios
+- Nombrado de métodos
+- Tamaño y número de parámetros
+- Complejidad ciclomática y CRAP
+- Operaciones sobre colecciones
+- La guarda de cortesía
+
+---
+
 ## Descomposición de métodos
 
-Cuando un método tiene N ≥ 2 pasos o responsabilidades distintas (validar, parsear, extraer, verificar, procesar, construir…) deben existir N métodos privados con nombres descriptivos — uno por paso.
-Enumerar los pasos como puntos numerados en el comentario del método público no es suficiente.
-Cada privado se nombra con verbo de acción del dominio (ver «Nombrado de métodos»).
-Un paso que ya es **una única llamada con nombre** (a un servicio, a un colaborador, a una utilidad) ya está extraído y no cuenta para esta regla (ver «Extraer solo lo que aporta»).
+Cuando un método tiene N ≥ 2 pasos o responsabilidades distintas (validar, parsear, extraer, verificar, procesar, construir…):
+- Crea N métodos privados con nombres descriptivos, uno por paso.
+- No basta con enumerar los pasos como puntos numerados en el comentario del método público.
+- Nombra cada privado con verbo de acción del dominio (ver «Nombrado de métodos»).
+- No cuentes un paso que ya es **una única llamada con nombre** (a un servicio, a un colaborador, a una utilidad): ya está extraído (ver «Extraer solo lo que aporta»).
 
 ### El método público cuenta la historia entera
 
@@ -20,7 +36,7 @@ Cuando el método hace lo mismo para varias **cosas** (varios formatos, varios d
 ### Pocos casos: un método lineal por caso
 
 Antes de abstraer, cuenta cuántos casos puede haber **en el dominio real**, no en teoría.
-Si son pocos (**LIMIT**: hasta ~4), un método lineal por caso con algo de repetición es la forma correcta: se lee de arriba abajo y un LLM no se salta ninguno al cambiarlos.
+Si son pocos (**LIMIT**: 4), un método lineal por caso con algo de repetición es la forma correcta: se lee de arriba abajo y un LLM no se salta ninguno al cambiarlos.
 **MUST NOT** introducirse un genérico (`<T extends …>`), una interfaz, un parámetro de tipo función ni un bucle sobre una lista de casos para evitar repetir una llamada de dos o tres líneas en dos o tres sitios.
 
 - ✅ CORRECTO: `exportarPdf(...)` y `exportarCsv(...)`, cada uno con su create → rellenar → insert, llamados uno tras otro desde el público
@@ -41,7 +57,7 @@ Si CPD marca una repetición, es una de estas dos cosas:
 
 Un javadoc que diga «escrito en línea CPD rompería el build» es la señal de que el método no debía existir.
 
-- ❌ INCORRECTO: `static boolean estaEn(Expediente expediente, State estado)` en un helper de `tramites/shared`, cuando el motor ya tenía `ExpedienteUtil.getState(expediente)`
+- ❌ INCORRECTO: `static boolean estaEn(Expediente expediente, State estado)` en un helper de `tramites/shared`, cuando el motor ya tenía `ExpedienteUtil.getState(expediente)` (el dueño ya lo expone: dos formas de hacer lo mismo)
 - ✅ CORRECTO: `ExpedienteUtil.getState(original) == States.Entrada.ENTRADA_DATOS` en línea en el `triggerBack`
 
 ---
@@ -62,7 +78,7 @@ Se extrae cuando el método nuevo cumple al menos una:
 - Una expresión que es un **idioma del proyecto**: la que se escribe igual en todo el código y cualquier desarrollador reconoce; que se repita no la convierte en duplicación (p. ej. resolver el `ModelService` → `proyecto.md`, «Controladores Axelor»).
 - Una condición o guarda de **una línea** cuyo nombre no dice más que el propio código, aunque se repita en varios métodos o clases.
 - Un genérico o un parámetro de tipo función para no repetir una llamada corta → «Pocos casos: un método lineal por caso».
-- Un `fireActionRule_` (o cualquier privado) que solo existe para compartir el **cuerpo** de una acción entre dos acciones de un `*ServiceImpl`, o un helper con lambda en el que las acciones delegan su esqueleto: cada acción escribe el suyo aunque se repita (`[[k-validaciones]]` `reglas-negocio.md` §1.0).
+- Un `fireActionRule_` (o cualquier privado) que solo existe para compartir el **cuerpo** de una acción entre dos acciones de un `*ServiceImpl`, o un helper con lambda en el que las acciones delegan su esqueleto: cada acción escribe el suyo aunque se repita (`k-validaciones` `reglas-negocio.md` §1.0).
 - Un método que envuelve una consulta que el dueño del concepto ya ofrece con otro nombre → «¿Hace falta el método?».
 
 **MUST** comprobar cómo resuelven lo mismo las clases hermanas antes de dar a un código una forma distinta: la coherencia con el resto del proyecto gana a la preferencia genérica de estilo.
@@ -85,10 +101,9 @@ Un método público no debe mezclar acciones que pertenezcan a capas o entidades
 
 ## Cálculo puro y efectos secundarios
 
-Separa el cálculo puro de los efectos secundarios: un método que en el mismo cuerpo calcula el resultado y además lo persiste, envía el correo o escribe el fichero no deja ejercitar el cálculo por separado.
-Puro es lo que recibe por parámetro todo lo que necesita y devuelve el resultado sin modificar estado externo (cálculos, transformaciones, validaciones, reglas de negocio); impuro, repositorios y BD, ficheros, red y correo, logging y métricas.
+Separa el cálculo puro de los efectos secundarios (BD, ficheros, red, correo, logging): un método no calcula el resultado y además lo persiste, envía o escribe en el mismo cuerpo.
 
-- Corrección: extraer el cálculo a un método privado —o a una clase colaboradora— que recibe los datos ya leídos y devuelve el resultado; el llamante hace la E/S antes y después.
+- Corrección: extrae el cálculo a un método privado —o a una clase colaboradora— que recibe los datos ya leídos y devuelve el resultado; el llamante hace la E/S antes y después.
 - La fecha/hora actual queda **fuera** de esta regla: llamar a `LocalDateTime.now(Convert.defaultZoneId)` allí donde se necesita es correcto (→ `proyecto.md`, «Zona horaria») y **MUST NOT** marcarse como violación; no se inyecta reloj ni se pasa la hora como parámetro.
 - Las integraciones externas (firma, correo, PDF, importación de ficheros) viven en clases frontera pequeñas y con nombre explícito, en el borde del subsistema, no repartidas por la lógica de negocio.
 
@@ -99,23 +114,19 @@ Puro es lo que recibe por parámetro todo lo que necesita y devuelve el resultad
 Los métodos se nombran por **qué hacen** en el dominio del problema, no por cómo están organizados ni por su posición en el flujo.
 
 - ✅ CORRECTO: `validarContraXSD`, `extraerAtributosCentro`, `resolverCentroDelExpediente`, `generarPDF`
-- ❌ INCORRECTO: `procesarPaso2`, `paso1` (posición en el flujo, no qué hace)
-- ❌ INCORRECTO: `doWork`, `ejecutarLogica`, `manejar`, `helper`, `metodo` (no dicen nada del dominio)
+- ❌ INCORRECTO: `procesarPaso2`, `doWork`, `ejecutarLogica`, `helper` (posición en el flujo o nada del dominio)
 
-Un método tiene **un único nivel de abstracción**: si mezcla orquestación de alto nivel con detalle (manipulación de strings, bucles sobre bytes), extraer los detalles a métodos privados.
+Un método tiene **un único nivel de abstracción**: si mezcla orquestación de alto nivel con detalle (manipulación de strings, bucles sobre bytes), extrae los detalles a métodos privados.
 
 ---
 
 ## Tamaño y número de parámetros
 
-Más de ~20 líneas de implementación o ~10 de descripción funcional → valorar clase colaboradora (→ `clases.md`, «Clases colaboradoras»).
+**LIMIT**: 20 líneas de implementación por método; si lo supera, valora una clase colaboradora (umbral de descripción funcional y criterio → `clases.md` «Clases colaboradoras»).
 
-Número de parámetros:
-- 0–2 → ideal.
-- 3 → aceptable.
-- Más de 3 → demasiadas responsabilidades, o agruparlos en un objeto si están justificados (→ `clases.md`, DTOs).
+**LIMIT**: 3 parámetros (lo ideal, 0–2); con más, el método tiene demasiadas responsabilidades o hay que agruparlos en un objeto si están justificados (→ `clases.md` «DTOs y records»).
 
-No usar parámetros booleanos que cambien el comportamiento del método: dos booleanos equivalen a cuatro métodos distintos mezclados en uno.
+No uses parámetros booleanos que cambien el comportamiento del método.
 
 ---
 
@@ -132,7 +143,7 @@ No usar parámetros booleanos que cambien el comportamiento del método: dos boo
 
 ## Operaciones sobre colecciones
 
-Usar la API de streams para cualquier operación sobre una colección (filtrar, transformar, agrupar, reducir, buscar, contar); un bucle que «recorre», «acumula los que cumplen» o «busca el elemento que…» es una violación.
+Usa la API de streams para cualquier operación sobre una colección (filtrar, transformar, agrupar, reducir, buscar, contar); un bucle que «recorre», «acumula los que cumplen» o «busca el elemento que…» es una violación.
 Si la colección ya tiene un método directo (`getFirst`, `getLast`, `contains`, `isEmpty`, `size`), se llama a ese método: un stream no es señal de calidad.
 Si lo que el stream recalcula es una propiedad que la colección debería tener siempre (un orden), la propiedad va al modelo (→ `proyecto.md`, «Las invariantes del modelo se declaran en el modelo»).
 

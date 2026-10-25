@@ -18,11 +18,10 @@ Es parte de la fase común, no una variante opcional.
     </include-panels>
     <footer>
         <buttons-left>
-            <button name="DELETE" colSpan="3" css="btn-danger" outline="true" icon="trash" title="Borrar el expediente"
-                    onClick="subsysTramitador-event-action" prompt="¿Está seguro que desea borrar el expediente?"/>
+            <button name="DELETE" colSpan="3" css="btn-danger" outline="true" icon="trash" title="Borrar el expediente" onClick="subsysTramitador-event-action" prompt="¿Está seguro que desea borrar el expediente?"/>
         </buttons-left>
         <buttons-right>
-            <button name="CONTINUAR" colSpan="3" title="Siguiente" onClick="subsysTramitador-event-action"/>
+            <button name="CONTINUAR" colSpan="2" title="Siguiente" onClick="subsysTramitador-event-action"/>
         </buttons-right>
     </footer>
 </form>
@@ -30,7 +29,7 @@ Es parte de la fase común, no una variante opcional.
 <form state="ENTRADA_DATOS" profile="TRAMITADOR" onLoad="subsysExpedientes-persona-interesada-onLoad-action">
     <include-panels>
         -expedienteresoluble.subsanacion
-        datos-interesado-editable
+        datos-interesado
         datos-solicitud
         justificante-upload
         -presentadoenpapel.solicitud-escaneada-readonly
@@ -43,12 +42,10 @@ Es parte de la fase común, no una variante opcional.
 
     <footer>
         <buttons-left>
-            <button name="DELETE" colSpan="3" showIf="presentadoEnPapel" .../>
-            <button name="BACK" showIf="presentadoEnPapel" colSpan="3" outline="true" title="Atrás" onClick="subsysTramitador-event-action"/>
+            <button name="BACK" showIf="presentadoEnPapel" colSpan="2" outline="true" title="Atrás" onClick="subsysTramitador-event-action"/>
         </buttons-left>
         <buttons-right>
-            <button name="GUARDAR_DATOS" showIf="presentadoEnPapel" colSpan="3" title="Presentar la solicitud" onClick="subsysTramitador-event-action"
-                    prompt="Va a presentar la solicitud entregada en papel. Una vez presentada no podrá modificarla"/>
+            <button name="GUARDAR_DATOS" showIf="presentadoEnPapel" colSpan="3" title="Presentar la solicitud" onClick="subsysTramitador-event-action" prompt="Va a presentar la solicitud entregada en papel. Una vez presentada no podrá modificarla"/>
         </buttons-right>
     </footer>
 </form>
@@ -71,6 +68,5 @@ public void triggerContinuar(MiTramiteV1 exp, MiTramiteV1 original, EventContext
 ```
 
 - `fechaHoraPdfSolicitudFirmada` = `getCreatedOn()` del escaneado (`actualizarFechaHoraPdfSolicitudFirmada` lanza `IllegalStateException` sin firmas) → `modelo.md` §"1. Estructura fija".
-  Si se resube tras `BACK`, `CONTINUAR` la recalcula.
 - `PENDIENTE_DOCUMENTO_ESCANEADO` lleva además su form genérico (solo `EXIT` y `avisoEstadoExpediente`).
 - Título de `GUARDAR_DATOS`: «Siguiente» en el form `CREADOR`; «Presentar la solicitud» con `prompt` en el `TRAMITADOR`, que es quien presenta.

@@ -1,18 +1,21 @@
 # Las vistas del tipo de expediente (`views.xml`)
 
-**CRITICAL**: las vistas de los tipos de expediente **NO siguen `k-vistas` ni `view-rules.md`** (están excluidas, tampoco sus tests): formato propio que el preprocesador de EducaFlowBuildTools (`viewProcessorTask`) convierte en vistas Axelor en el build.
+**CRITICAL**: las vistas de los tipos de expediente **NO siguen `k-vistas` ni `view-rules.md`** (están excluidas, tampoco sus tests): formato propio que el preprocesador de EducaFlowBuildTools (`viewProcessorTask`) convierte en vistas Axelor en el build (fuente de verdad: `../EducaFlowBuildTools/src/main/java/com/educaflow/common/buildtools/viewprocessor/`, sobre todo `ViewFilePreprocesor.java` y `PanelFinder.java`; léelo en tiempo real).
 Los ejemplos usan el trámite inventado `MiTramite` (`SKILL.md`).
+
+## Índice
+
+§1 Form plantilla y forms de estado · §2 Dos forms por estado · §3 `<include-panels>` (§3.1 personas, §3.2 fases comunes) · §4 `<footer>` · §5 Herencia de atributos · §6 Contenido Axelor adicional (§6.1 `avisoEstadoExpediente`, §6.2 campos ocultos, §6.3 `RadioSelect`) · §7 Gemelos `-readonly` · §8 Maestro-detalle · §9 Visor de PDF · §10 Comprobaciones del build · §11 Anti-patrones.
 
 ## 1. Las dos piezas, en dos sitios distintos
 
 1. **Un form plantilla** (Axelor normal) `exp-<Code>-Templates`: **almacén de paneles con nombre**, nunca se muestra tal cual; sus atributos (`model`, `width`, `groups`…) se heredan y sus paneles se copian a las vistas finales.
-   Va en el **`views.xml` de la raíz de la versión**, uno por tipo (**MUST NOT** duplicarlo en las carpetas de fase); ahí caben también los grids y forms auxiliares de las entidades hija (§8).
+   Va en el **`views.xml` de la raíz de la versión** (**LIMIT**: 1 por tipo; **MUST NOT** duplicarlo en las carpetas de fase).
 2. **Un form por estado (y opcionalmente perfil)** con los tags custom `<form state=...>`, `<include-panels>` y `<footer>`, en el **`views.xml` de la carpeta de su fase** (**MUST NOT** en la raíz de la versión).
 
 ```xml
 <!-- <vN>/views.xml -->
-<form name="exp-MiTramiteV1-Templates" width="large" title="..."
-      model="com.educaflow.subsystem.expedientes.db.MiTramiteV1" groups="admins,users">
+<form name="exp-MiTramiteV1-Templates" width="large" title="..." model="com.educaflow.subsystem.expedientes.db.MiTramiteV1" groups="admins,users">
     <panel name="datos-solicitud" title="Datos de la solicitud"> ... </panel>
     <panel name="justificante-upload" title="Adjuntar justificante"> ... </panel>
     ...
@@ -30,11 +33,10 @@ Los ejemplos usan el trámite inventado `MiTramite` (`SKILL.md`).
     </include-panels>
     <footer>
         <buttons-left>
-            <button name="DELETE" colSpan="3" css="btn-danger" outline="true" icon="trash" title="Borrar el expediente"
-                    onClick="subsysTramitador-event-action" prompt="¿Está seguro que desea borrar el expediente?"/>
+            <button name="DELETE" colSpan="3" css="btn-danger" outline="true" icon="trash" title="Borrar el expediente" onClick="subsysTramitador-event-action" prompt="¿Está seguro que desea borrar el expediente?"/>
         </buttons-left>
         <buttons-right>
-            <button name="GUARDAR_DATOS" colSpan="3" title="Siguiente" onClick="subsysTramitador-event-action"/>
+            <button name="GUARDAR_DATOS" colSpan="2" title="Siguiente" onClick="subsysTramitador-event-action"/>
         </buttons-right>
     </footer>
 </form>
@@ -67,7 +69,7 @@ Los ejemplos usan el trámite inventado `MiTramite` (`SKILL.md`).
      - **MUST**: si los paneles de esa subcarpeta usan campos de una entidad base, el tipo **MUST** heredar de ella (`expedienteresoluble.*` exige `extends="ExpedienteResoluble"`); si no, pinta campos vacíos y el build no avisa.
        Cómo se organiza `shared`: `SKILL.md` §1.8.
   3. Nombre **simple** → primero el form plantilla local; si no está, el `common-template-views.xml` de la RAÍZ de `tramites/shared`.
-     Un panel local con el mismo nombre que uno global lo **sobreescribe en silencio** (cabecera y footer incluidos): **MUST NOT** hacerlo salvo a propósito, y nunca con los de las fases comunes (`vistas-fases-comunes.md`).
+     Un panel local con el mismo nombre que uno del `common-template-views.xml` de la raíz lo **sobreescribe en silencio**: **MUST NOT** hacerlo salvo a propósito (los `subsysExpedientes*` y los punteados, como los de las fases comunes, no se pueden sobreescribir).
 - Por defecto se antepone la cabecera global `subsysExpedientes-template-header-panel` (fase, estado, a quién le toca, historial), sin declarar nada.
   - `header="false"` en `<include-panels>` la quita.
   - **CRITICAL**: el atributo es `header`, NO `includeHeader` (se **ignora en silencio**); solo `true`/`false`.
@@ -86,21 +88,24 @@ Los ejemplos usan el trámite inventado `MiTramite` (`SKILL.md`).
 ## 4. `<footer>`
 
 - Se sustituye por el panel global `subsysExpedientes-template-footer-panel` (pinta los errores de validación) con tus botones dentro de `<buttons-left>`/`<buttons-right>`.
-- **El `name` de cada botón es el evento que dispara**; todos usan `onClick="subsysTramitador-event-action"`.
-  Solo llevan botón los eventos de `events` y los comunes (los de `systemEvents` no: `SKILL.md` §2.1).
+- **El `name` de cada botón es el evento que dispara**; todos usan `onClick="subsysTramitador-event-action"` (test Y3).
+  Solo llevan botón los eventos de `events` del estado y los comunes: un evento de `systemEvents` **MUST NOT** tenerlo (test Y1).
+  Cada evento de `events` **MUST** tener botón en alguno de los forms del estado (test Y2); a los de `systemEvents` no se les exige.
   Admiten atributos Axelor normales (`title`, `colSpan`, `prompt`, `css`, `outline`, `icon`).
-- **MUST**: todo botón de `<buttons-left>` y `<buttons-right>` lleva `colSpan="3"`, sea cual sea su texto (test Y4).
-  - ✅ CORRECTO: `<button name="EXIT" colSpan="3" title="Salir" onClick="subsysTramitador-event-action"/>`
-  - ❌ INCORRECTO: `<button name="EXIT" colSpan="2" .../>` o sin `colSpan`
+- **MUST**: el `colSpan` de todo botón de `<buttons-left>` y `<buttons-right>` sale de su `title` en castellano sin el sufijo `__!!` (test Y4):
+  `colSpan="2"` si tiene ≤ 15 caracteres; `colSpan="3"` si tiene más.
+  - ✅ CORRECTO: `<button name="EXIT" colSpan="2" title="Salir" .../>` (5 caracteres) y `<button name="PRESENTAR" colSpan="3" title="Presentar la solicitud" .../>` (22)
+  - ❌ INCORRECTO: `<button name="EXIT" colSpan="3" title="Salir" .../>`, `colSpan="2"` con `title="Borrar el expediente"` (20) o sin `colSpan` (falla el test Y4)
+  - Al cambiar el `title` de un botón, revisa su `colSpan`.
 - Cada lado es un panel sin marco de 6 columnas: un lado no desplaza al otro.
-- **MUST**: en cada lado solo se ve **un** botón a la vez; varios solo si sus `showIf`/`hideIf` son excluyentes (`showIf="situacionFirma=='SIN_CERTIFICADO'"` y `showIf="firmaEnServidor"`).
+- **LIMIT**: 1 botón visible a la vez en cada lado (**MUST**); varios solo si sus `showIf`/`hideIf` son excluyentes (`showIf="situacionFirma=='SIN_CERTIFICADO'"` y `showIf="firmaEnServidor"`).
 - No escribas `colOffset` en los botones de la derecha (se asigna `6 − colSpan`); los de la izquierda no llevan cálculo.
 - `EXIT` y `DELETE` responden con `refresh-app`.
 - Tras el footer de un `<form state=...>` se añade siempre `subsysExpedientes-template-notas-panel`: no se declara ni se incluye (se oculta al creador salvo en papel).
   - El `<footer>` de un form que no es de estado (entidad hija, §8) no lo lleva.
   - Desde un `trigger*` una nota se añade con `ExpedienteNotasUtil.addNote(expediente, mensaje)` (`subsystem/expedientes/util`): es para quienes tramitan; lo que deba ver el creador va en un campo propio del tipo.
 
-Las dos únicas acciones del motor que usa un `views.xml`:
+Las dos únicas acciones del motor que usa un `views.xml` (declaradas en `subsystem/tramitador/controller/actions-tramitador.xml`, léelo en tiempo real):
 
 | Acción | Se usa en |
 |---|---|
@@ -117,9 +122,15 @@ Las dos únicas acciones del motor que usa un `views.xml`:
 Un form de estado puede llevar paneles Axelor normales entre `</include-panels>` y `<footer>`.
 Caso típico: un `<panel showFrame="false">` con un único `<help variant="info">`: instrucciones en el form del perfil que actúa (nombre libre); `avisoEstadoExpediente` en el de solo `EXIT` (§6.1).
 
+La pantalla del estado en que el usuario firma y presenta (panel `firma.firma-solicitud`, su `onLoad` y los dos botones `PRESENTAR`): `recetas/firma-usuario.md` §1.3.
+
+Los `<field>` de la plantilla admiten los atributos Axelor normales (enumerados: §6.3).
+Las `action-record`/`action-method` propias se declaran en el `views.xml` de la fase cuyo form incluye el panel, no en el de la raíz: así copiar la fase se las lleva junto a su botón.
+
 ### 6.1 Panel `avisoEstadoExpediente`: obligatorio en todo form de solo `EXIT`
 
-- **MUST** llevar `<panel name="avisoEstadoExpediente" colSpan="12" showFrame="false">` con un único `<help variant="info">`, entre `</include-panels>` y `<footer>`, en todo form cuyo único botón es `EXIT` (genéricos y de perfil).
+- **MUST** llevar `<panel name="avisoEstadoExpediente" colSpan="12" showFrame="false">` entre `</include-panels>` y `<footer>`, en todo form cuyo único botón es `EXIT` (genéricos y de perfil).
+- **LIMIT**: exactamente 1 `<help variant="info">` en el panel (**MUST**).
 - El texto **MUST** decir **qué está pendiente y de quién** ("La resolución está pendiente de la firma del director").
   **MUST NOT** repetir el nombre de la fase o del estado: ya los pinta la cabecera (§3).
 - En un estado final dice que el expediente está cerrado y con qué resultado ("El expediente está cerrado: la anulación ha sido aceptada").
@@ -141,22 +152,17 @@ Caso típico: un `<panel showFrame="false">` con un único `<help variant="info"
     <footer>
         <buttons-left/>
         <buttons-right>
-            <button name="EXIT" colSpan="3" title="Salir" onClick="subsysTramitador-event-action"/>
+            <button name="EXIT" colSpan="2" title="Salir" onClick="subsysTramitador-event-action"/>
         </buttons-right>
     </footer>
 </form>
 ```
 
-❌ Incorrecto: el mismo form sin el panel, con `name="avisoPendienteVerificacionGenerica"` (nombre propio), o con el texto "Estado: PENDIENTE_VERIFICACION" (repite la cabecera).
-
-La pantalla del estado en que el usuario firma y presenta (panel `firma.firma-solicitud`, su `onLoad` y los dos botones `PRESENTAR`): `recetas/firma-usuario.md` §1.3.
-
-Los `<field>` de la plantilla admiten los atributos Axelor normales (`widget="RadioSelect"` con `x-direction` §6.3, `showIf`/`hideIf`, `widget="binary-link"` con `x-accept=".pdf"`, `<help variant="info">` condicionales, y en referencias `grid-view`/`form-view`/`domain`/`onChange`).
-Las `action-record`/`action-method` propias se declaran en el `views.xml` de la fase cuyo form incluye el panel, no en el de la raíz.
+❌ Incorrecto: el texto "Estado: PENDIENTE_VERIFICACION" (repite la cabecera y no dice qué está pendiente ni de quién).
 
 ### 6.2 Un campo que solo aparece en una condición necesita su `<field hidden="true"/>`
 
-- **MUST** declarar `<field name="<campo>" hidden="true"/>` en el **mismo panel** que nombra el campo en un `showIf`/`hideIf`/`readonlyIf`/`requiredIf`, si ese panel no lo pinta ya: sin él llega `undefined` y la condición evalúa a falso **sin aviso**.
+- **MUST** declarar `<field name="<campo>" hidden="true"/>` en **algún panel del form** que nombre el campo en un `showIf`/`hideIf`/`readonlyIf`/`requiredIf`, si ningún panel de ese form lo pinta ya: sin él llega `undefined` y la condición evalúa a falso **sin aviso**.
 - Colócalo donde no descuadre la rejilla: un campo oculto ocupa su hueco.
 
 - ✅ CORRECTO:
@@ -166,7 +172,6 @@ Las `action-record`/`action-method` propias se declaran en el `views.xml` de la 
       <field name="motivoRechazo" colSpan="12" readonly="true" showIf="tipoResolucion=='RECHAZAR'"/>
   </panel>
   ```
-- ❌ INCORRECTO: el mismo panel sin el `<field name="tipoResolucion" hidden="true" …/>` (`motivoRechazo` no se ve nunca).
 - ❌ INCORRECTO: confiar en que `tipoResolucion` ya lo pinta el panel `resolucion` (no se incluye en los forms de los estados finales).
 
 ### 6.3 Campos de tipo enumerado: `RadioSelect`
@@ -186,16 +191,17 @@ La convención de `k-vistas` (`forms.md`, «Campos de tipo enumerado: `RadioSele
 
 Si la versión de solo lectura de un panel necesita **otro layout**, declara en la plantilla un **panel gemelo** con sufijo `-readonly` y sus fields `readonly="true"`, y elige por estado cuál se incluye (`datos-solicitud` en edición, `datos-solicitud-readonly` en lectura).
 
-- `-panel` → mismo layout, fields readonly. `panel-readonly` → layout propio de lectura.
 - El gemelo se incluye normalmente también con `-` (`-datos-solicitud-readonly`).
 
 ## 8. Maestro-detalle: entidades hija
 
 1. En el form plantilla, un `<panel-related name="..." field="<campo one-to-many>" grid-view="..." form-view="..."/>` con nombre, incluible por estado como cualquier panel.
-2. El grid y el form del hijo van en el `views.xml` de la **raíz de la versión** como vistas Axelor normales, convención `exp-<Code>-<EntidadHija>-grid` / `-form`.
+2. El grid y el form del hijo van en el `views.xml` de la **raíz de la versión** como vistas Axelor normales, convención `exp-<Code>-<EntidadHija>-grid` / `-form`:
+   - ✅ `exp-PruebaV1-FormacionCentroTrabajo-grid`
+   - ❌ `formacionCentroTrabajo-grid` (los nombres de vista de Axelor son globales: chocaría con la del mismo hijo en otra versión o tipo)
 3. El form del hijo puede usar `<include-panels header="false">` y **`<footer/>` vacío**: los hijos no disparan eventos.
 4. Validación del hijo: `onValidate="subsysTramitador-validate-on-save-child-action"` en el form del hijo (aplica las reglas anidadas del validador del estado actual sobre el one-to-many).
-5. Varios form-view del mismo hijo: un `panel-related` con nombre distinto por combinación, y cada estado incluye el suyo.
+5. Varios form-view del mismo hijo: **LIMIT**: 1 `panel-related` con nombre distinto por combinación de form-view, y cada estado incluye el suyo.
 
 ## 9. Patrón: visor de PDF embebido
 
@@ -203,13 +209,15 @@ Si la versión de solo lectura de un panel necesita **otro layout**, declara en 
 
 ## 10. Comprobaciones del build y trampas
 
-- **MUST** haber exactamente un form plantilla que case con `exp-<Code>-Templates` en el `views.xml` de la raíz de la versión: dos o más → error; **cero** → error al preprocesar cualquier fase.
+- **LIMIT**: exactamente 1 form plantilla (**MUST**) que case con `exp-<Code>-Templates` en el `views.xml` de la raíz de la versión: dos o más → error; **cero** → error al preprocesar cualquier fase.
   El `<Code>` no puede llevar guiones ni underscores.
+  - ✅ CORRECTO: `exp-MiTramiteV1-Templates`
+  - ❌ INCORRECTO: `exp-Mi_Tramite-V1-Templates` (lleva guiones o underscores en el `<Code>`)
 - El `<Code>` de ese form plantilla **MUST** ser el del **propio tipo** (caza el `<Code>` sin actualizar al duplicar una versión, `recetas/versionado.md`).
 - La carpeta de un `views.xml` con `<form state=...>` **MUST** corresponder a una fase declarada (nombre en minúsculas); si no, el build dice qué fases hay.
-- **CRITICAL — un `<object-views>` sin ningún elemento hijo tumba el arranque** y el build **no lo detecta**; los comentarios no cuentan: si una fase se queda sin forms, borra su `views.xml`.
+- **CRITICAL — un `<object-views>` sin ningún elemento hijo tumba el arranque** y el build **no lo detecta**; los comentarios no cuentan (el `views.xml` de una fase nunca se queda sin forms: cada estado tiene el suyo, §2).
 
 ## 11. Anti-patrones
 
 - **MUST NOT** confiar en `readonly`/`showIf` como seguridad → `validator.md` §"Anti-patrones" (`k-secure-coding`).
-- Los demás, en su sitio: formato excluido de `view-rules.md` (cabecera), plantilla duplicada (§1), panel local con nombre global y panel de entidad base no heredada (§3).
+- Los demás, en su sitio: formato excluido de `view-rules.md` (cabecera), plantilla duplicada (§1), panel local con el nombre de uno de la raíz de `shared` y panel de entidad base no heredada (§3).

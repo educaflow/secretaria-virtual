@@ -26,7 +26,7 @@ Te llegan en el prompt:
 3. Por cada check de tipo `juicio` cuya columna «Aplica a» encaje con `tipo_skill` y con las carpetas que tiene el skill, lee los ficheros de `ficheros` y decide PASS o FAIL.
 4. Clasifica cada FAIL por la columna «Si falla» de su check:
    - `corregir` → bloque `BLOCKING`;
-   - `UNCLEAR` → línea `UNCLEAR`;
+   - `UNCLEAR` → línea `UNCLEAR`, salvo que en ese caso el arreglo sea único y mecánico (`checks.md` §1): entonces bloque `BLOCKING`;
    - `informe` → línea `INFORME`.
 5. Descarta los FAIL que contradigan `decisiones_tomadas` o que ya estén en `unclear_apartados`.
 
@@ -47,7 +47,7 @@ BEGIN:----
 SEVERIDAD: BLOCKING
 FICHERO: <ruta relativa a la carpeta del skill>
 REGLA: k-skill CHK-<ID>
-<qué incumple y dónde; para un check script, la línea FAIL del script>
+<qué incumple y dónde; para un check script, la línea FAIL del script; si se arregla moviendo o renombrando, la ruta de destino exacta>
 END:----
 ```
 

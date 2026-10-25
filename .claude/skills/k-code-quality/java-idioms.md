@@ -4,9 +4,8 @@
 
 - Todo método que puede no devolver un resultado debe devolver `Optional<T>`, no `T`.
 - La señal es cualquiera de estas: condición documentada, nombre del método (`findBy*`, `buscar*`, `get*IfExists`, `resolver*`), o semántica implícita (busca entre colecciones un elemento que puede no existir).
-- Usar `Optional.empty()` en el caso vacío.
-  Los métodos llamantes usan `map`, `flatMap`, `orElse`, `orElseThrow` o `ifPresent` — nunca `get()` sin `isPresent()` previo.
-- No usar `Optional` como campo de entidad JPA, como parámetro de método ni dentro de colecciones.
+- Los métodos llamantes usan `map`, `flatMap`, `orElse`, `orElseThrow` o `ifPresent` — nunca `get()` sin `isPresent()` previo.
+- No uses `Optional` como campo de entidad JPA, como parámetro de método ni dentro de colecciones.
 
 ---
 
@@ -27,7 +26,7 @@ Los parámetros obligatorios (constructores, compact constructors de records, fa
 
 ## TextUtil.isNullOrBlank para las guardas
 
-Cuando un `String` que falta **no** es un error sino un caso del negocio (→ `metodos.md` §"La guarda de cortesía"), se comprueba con `TextUtil.isNullOrBlank(texto)` (`com.educaflow.base.util`).
+Cuando un `String` que falta **no** es un error sino un caso del negocio (→ `metodos.md` «La guarda de cortesía»), se comprueba con `TextUtil.isNullOrBlank(texto)` (`com.educaflow.base.util`).
 **MUST NOT** escribirse a mano `texto == null || texto.isBlank()`: son dos ramas de CC y un idioma que el proyecto ya tiene.
 
 - ✅ CORRECTO: `if (TextUtil.isNullOrBlank(email)) { return; }`
@@ -38,14 +37,9 @@ Cuando un `String` que falta **no** es un error sino un caso del negocio (→ `m
 
 ## Records para datos inmutables
 
-Cuando se necesita un objeto que transporta datos sin comportamiento (DTO de entrada, resultado compuesto, parámetros agrupados), usar un `record` Java.
-Cuándo se justifica agrupar (umbral de campos) → `clases.md` §"DTOs y records".
-
-```java
-record DatosFirma(Partner firmante, List<MetaFile> documentos, String motivoFirma) {}
-```
-
-No usar records para: entidades JPA (que extienden `Model`), objetos con estado mutable, clases que necesitan herencia de implementación.
+Cuando se necesita un objeto que transporta datos sin comportamiento (DTO de entrada, resultado compuesto, parámetros agrupados), usa un `record` Java.
+Cuándo se justifica agrupar (umbral de campos) → `clases.md` «DTOs y records».
+No uses records para: entidades JPA (que extienden `Model`), objetos con estado mutable, clases que necesitan herencia de implementación.
 
 ---
 
@@ -53,5 +47,5 @@ No usar records para: entidades JPA (que extienden `Model`), objetos con estado 
 
 - **MUST** usar pattern matching en `instanceof` (`if (obj instanceof String s)`), nunca el cast explícito.
 - **MUST** usar switch expression (`case X -> …`) cuando el resultado del `switch` es un valor.
-- `var` solo cuando el tipo se lee en la propia línea (`var lista = new ArrayList<MetaFile>();`); **MUST NOT** usarse como campo de instancia ni cuando el tipo no es obvio.
+- `var` solo cuando el tipo se lee en la propia línea (`var lista = new ArrayList<MetaFile>();`); **MUST NOT** usarse cuando el tipo no es obvio.
 - Colección que no se modifica tras crearse → `List.of`/`Map.of`/`Set.of`; si hay que modificarla, `new ArrayList<>(List.of(...))`.

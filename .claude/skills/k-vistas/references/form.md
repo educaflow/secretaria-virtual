@@ -2,6 +2,15 @@
 
 The form view shows a single record. Modes: `readonly` (field values as html text) and `editable` (field editors).
 
+## Índice
+
+- Panels
+- Panel Widgets
+- Dummy fields
+- Field editor
+- Field viewer
+- Field tooltip
+
 ```xml
 <form name="contact-form" title="Contact" model="com.axelor.contact.db.Contact"> <!-- 1 -->
   <panel name="overviewPanel" title="Overview"> <!-- 2 -->
@@ -20,30 +29,17 @@ The form view shows a single record. Modes: `readonly` (field values as html tex
       </>
       ]]></viewer>
     </field>
-    <field name="phone">
-      <viewer><![CDATA[
-        <>
-          <a href={`tel:${phone}`}>{phone}</a>
-        </>
-      ]]></viewer>
-    </field>
   </panel>
   <panel name="aboutMePanel" title="About me">
       <field name="notes" showTitle="false" colSpan="12"/>
   </panel>
   <panel-related name="addressesPanel" field="addresses"> <!-- 6 -->
       <field name="street"/>
-      <field name="area"/>
       <field name="city"/>
-      <field name="state"/>
-      <field name="zip"/>
-      <field name="country"/>
   </panel-related>
   <panel name="sidebarPanel" sidebar="true"> <!-- 7 -->
     <field name="createdOn"/>
     <field name="createdBy"/>
-    <field name="updatedOn"/>
-    <field name="updatedBy"/>
   </panel-side>
 </form>
 ```
@@ -118,12 +114,6 @@ Responsive layout of 12 columns: the first 8 hold the main panels and the last 4
 | `collapseIf` | specify a boolean expression to collapse/expend this panel |
 | `help` | help text displayed on mouse hover |
 
-```xml
-<panel title="Overview">
-  <!-- widgets -->
-</panel-tabs>
-```
-
 ### Panel Tabs
 
 Other panels shown as notebook tabs. All `panel` attributes except `itemSpan`, `title` and `showTitle`.
@@ -145,7 +135,6 @@ Child panels placed one by one. All `panel` attributes except `itemSpan`, `title
 <panel-stack showIf="color">
   <panel title="Page 1" showIf="color == 'black'"/>
   <panel title="Page 2" showIf="color == 'white'"/>
-  <panel title="Page 3" showIf="color == 'gray'"/>
 </panel-stack>
 ```
 
@@ -169,12 +158,6 @@ Grid widget for o2m/m2m fields, shown below the normal panels. All `panel` and `
 
 > **⚠️ Important:** With `canMove`, sequencing is done on field specified by `orderBy`, and it must be only one integer field. If not specified, not sequencing is done.
 > On one-to-many/many-to-many grids, `orderBy` is required with `canMove`, except for dummy fields.
-
-```xml
-<panel-related field="addresses">
-  <!-- grid widgets -->
-</panel-related>
-```
 
 > **Note:** See widgets [Tags](widgets.md#tags), [MasterDetail](widgets.md#masterdetail), [Expandable](widgets.md#expandable) and [TreeGrid](widgets.md#treegrid) for usage and available widget attributes.
 
@@ -255,11 +238,6 @@ Legacy way: `$` prefix on the field name (deprecated, scheduled to be removed). 
 - server side: set the value with the `$` prefix, read it without it.
 - client side: always access it with the `$` prefix.
 
-```xml
-<field name="some" x-dirty="false"/>
-<field name="$another" type="integer"/>
-```
-
 ---
 
 ## Field editor
@@ -291,7 +269,6 @@ Custom editor with an `<editor>` child element on a field.
     <field name="email" />
     <field name="primary" widget="toggle" x-icon="star" x-icon-active="star-fill" x-exclusive="true" />
     <field name="optOut" widget="toggle" x-icon="ban" />
-    <field name="invalid" widget="toggle" x-icon="exclamation-circle-fill" />
   </editor>
 </field>
 ```
@@ -333,15 +310,6 @@ Custom template with a `<viewer>` child element on a field.
   <viewer depends="fullName,email"><![CDATA[
     <>
       <a href=`mailto:${email}`>{email}</a>
-    </>
-  ]]></viewer>
-</field>
-
-<!-- customer viewer on a one-to-many field -->
-<field name="emails">
-  <viewer><![CDATA[
-    <>
-      <a href={`mailto:${email}`}>{email}</a>
     </>
   ]]></viewer>
 </field>

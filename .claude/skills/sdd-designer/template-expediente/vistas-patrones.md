@@ -42,7 +42,7 @@ La pieza 2:
           method='firmarDocumentoEnCampo(id,"<campoOrigen>","<campoDestino>","<campoFirma>")'/>
 </action-method>
 
-<button name="<EVENTO>" colSpan="3" title="…"
+<button name="<EVENTO>" colSpan="<2|3>" title="…"
         onClick="serial:exp-<Entidad>-<accion>-action,subsysTramitador-event-action"/>
 ```
 

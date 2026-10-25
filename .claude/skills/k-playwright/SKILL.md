@@ -1,43 +1,28 @@
 ---
 name: k-playwright
-description: Testing E2E con Playwright en la secretaría virtual — guía de las dos integraciones disponibles para Claude (Playwright Test Agents vía MCP con los subagentes planner/generator/healer, y Playwright Agent CLI vía comandos shell), referencia de comandos, convenciones del proyecto sobre estructura de tests, y criterio de cuándo usar cada herramienta.
+description: Testing E2E con Playwright en la secretaría virtual — las dos integraciones disponibles para Claude (Playwright Test Agents vía MCP con los subagentes planner/generator/healer, y Playwright Agent CLI vía comandos shell), las convenciones del proyecto sobre dónde van y cómo se llaman los `.desc.md`/`.spec.ts`, y el criterio de cuándo usar cada herramienta. Úsalo al crear, ejecutar o arreglar tests E2E, al verificar una pantalla de la app en el navegador o al dudar dónde va o cómo se llama un test.
 ---
 
-# k-playwright — Testing E2E en la secretaría virtual
+# k-playwright
 
-Este skill documenta cómo se hacen tests end-to-end de la aplicación con **Playwright** y las dos formas que tiene Claude Code de pilotarlo en este proyecto.
+Cubre cómo se hacen los tests end-to-end de la aplicación con **Playwright** y las dos formas que tiene Claude Code de pilotarlo; lo cargan `sdd-create-tests-e2e`, `sdd-debug-with-test-e2e-desc` y `developer-repair-e2e-tests`.
 
-## Ficheros de este skill
+## Índice
 
-| Fichero | Contenido |
-|---------|-----------|
-| `test-agents.md` | Los **Playwright Test Agents** (vía MCP): subagentes `planner`, `generator`, `healer` instalados en `.claude/agents/`. Flujo plan → test → heal. |
-| `agent-cli.md` | La **Playwright Agent CLI** (`playwright-cli`): comandos shell para pilotar el navegador desde Bash. Más barato en tokens, headless por defecto. |
-| `conventions.md` | Convenciones del proyecto: estructura `src/test/e2e/<capa>/<sistema>/` espejo del código (pares descripción/test emparejados por nombre base, `AAAA.desc.md` ↔ `AAAA.spec.ts`; `.plan.md` deprecado), helper `_support/auth.ts`, `seed.spec.ts`, baseURL, login común. |
-| `when-to-use.md` | Criterio de decisión: cuándo usar Test Agents, cuándo Agent CLI, cuándo no testear con Playwright. |
+| Fichero | Qué contiene | Cuándo cargarlo |
+|---|---|---|
+| `test-agents.md` | Los **Playwright Test Agents** (vía MCP): subagentes `planner`, `generator`, `healer` de `.claude/agents/`; flujo plan → test → heal. | «Crear tests de la pantalla X» (planner + generator) o «los tests fallan» (healer). |
+| `agent-cli.md` | La **Playwright Agent CLI** (`playwright-cli`): pilotar el navegador desde Bash, headless y barato en tokens. | «Abre la app y comprueba Y». |
+| `conventions.md` | Convenciones del proyecto: carpeta de `src/test/e2e/` espejo de la ruta del código (`system`, `subsystem`, `tramites`), pares `<base>.desc.md` ↔ `<base>.spec.ts`, helper `_support/auth.ts`, `seed.spec.ts`, URLs, ejecución y arranque de la app. | «¿Dónde va este fichero / cómo se llama?» y al escribir o ejecutar un test. |
+| `when-to-use.md` | Criterio de decisión: cuándo Test Agents, cuándo Agent CLI, cuándo `npx playwright test` directo. | Duda sobre qué herramienta usar. |
 
 ## Contexto rápido
 
-La aplicación es una secretaría virtual sobre Axelor 8.1 que se sirve por defecto en `http://localhost:<APP_PORT>/` (`APP_PORT` de `ports.env` del worktree, 8080 si no existe; ver `agent_docs/deploy.md`). La ruta de login es `http://localhost:<APP_PORT>/#/login`.
+URL base y login de la app → `conventions.md` §«URLs».
 
-Hay **dos integraciones de Playwright con Claude Code** instaladas en este repo:
+Las dos integraciones (Test Agents y Agent CLI) ya están instaladas (→ `test-agents.md` §«Infraestructura instalada» y `agent-cli.md` §«Comandos»).
 
-1. **Playwright Test Agents (MCP)** — ya instalados. Tres subagentes especializados que producen y mantienen una suite de tests `.spec.ts`. Idóneo para construir cobertura E2E estructurada.
-2. **Playwright Agent CLI** — ya instalado (binario `playwright-cli`; sus docs de comandos están en el skill `playwright-cli`, distinto de éste). Comandos shell para pilotar el navegador durante tareas de coding generales (verificar una UI, depurar un bug, **no escribir tests** — no genera `.spec.ts`).
-
-Ambas conviven sin conflicto. La elección depende de la tarea — ver `when-to-use.md`.
-
-## Punto de entrada
-
-Si la tarea es:
-
-- **"Crear tests de la pantalla X"** → `test-agents.md` (planner + generator).
-- **"Los tests fallan"** → `test-agents.md` (healer).
-- **"Abre la app y comprueba Y"** → `agent-cli.md`.
-- **"¿Dónde va este fichero / cómo se llama?"** → `conventions.md`.
-- **Duda sobre qué herramienta usar** → `when-to-use.md`.
-
-## Documentación oficial
-
-- Playwright Test Agents: https://playwright.dev/docs/test-agents
-- Playwright Agent CLI: https://playwright.dev/agent-cli/introduction
+- Antes de elegir herramienta, lee `when-to-use.md`.
+- Al lanzar planner, generator o healer, lee `test-agents.md`.
+- Al pilotar el navegador con `playwright-cli`, lee `agent-cli.md`.
+- Al decidir dónde va o cómo se llama un test, o al escribirlo o ejecutarlo, lee `conventions.md`.

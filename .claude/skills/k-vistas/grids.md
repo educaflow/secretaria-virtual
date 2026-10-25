@@ -1,14 +1,12 @@
-# Qué es un grid en Axelor
-
-Vista tabular (`<grid>`) que lista registros de un modelo; cada columna es un `<field>` y las acciones rápidas, `<button>`.
+# Grids (`<grid>`) en el proyecto
 
 ## Ejemplo de grid
 
 ```xml
-<grid name="subsysSistemaEducativo.Main@Ciclo.Curso-grid" model="com.educaflow.subsystem.sistemaeducativo.db.Curso" canNew="true" newButtonTitle="Añadir un nuevo ciclo" allowSearchFields="true" orderBy="name" canEditOnClick="true" canAdvanceSearch="false" canRefresh="false" editable="false" edit-icon="false" x-selector="none" canEdit="false" canDelete="false" canSave="false" title="">
+<grid name="subsysSistemaEducativo.Main@Ciclo.Curso-grid" model="com.educaflow.subsystem.sistemaeducativo.db.Curso" canNew="true" newButtonTitle="Añadir un nuevo curso" allowSearchFields="true" orderBy="name" canEditOnClick="true" canAdvanceSearch="false" canRefresh="false" editable="false" edit-icon="false" x-selector="none" canEdit="false" canDelete="false" canSave="false" title="">
     <field name="code" width="150px" />
     <field name="name" width="200px" title="Nombre" />
-    <field name="leyEducativa"   />
+    <field name="leyEducativa"/>
 </grid>
 ```
 
@@ -19,6 +17,8 @@ Vista tabular (`<grid>`) que lista registros de un modelo; cada columna es un `<
   - Se pueden editar desde el grid → `canEditOnClick="true"` sin `canViewOnClick`; solo ver → `canViewOnClick="true"` sin `canEditOnClick`; con `action` → ninguno de los dos (`VAR-8.1`, ver «Clic sobre la fila»).
   - `allowSearchFields` normalmente `true`; puede ser `false`.
   - `orderBy` normalmente `name`; puede ser otro campo relevante (p.ej. una fecha).
+  - `Ref@…-grid` → `vistas-ref.md`.
+- **MUST NOT** poner el atributo `archived` en un `<grid>`; bórralo si existe (`VAR-5.1`).
 
 ## Clic sobre la fila: `action` y `actionSignal`
 
@@ -31,13 +31,11 @@ Un grid con `action` **MUST NOT** declarar `canViewOnClick` ni `canEditOnClick`:
 | `actionSignal` | Valor de `_signal` en el contexto de esa acción. Si se omite, es el `name` del grid |
 
 ```xml
-<grid name="sysVentanilla.Main@Tramite-grid" model="com.educaflow.subsystem.expedientes.db.Tramite" title="" orderBy="name" allowSearchFields="true" action="sysVentanilla.Main@Tramite-seleccionar-action" canAdvanceSearch="false" canRefresh="false" canNew="false" editable="false" edit-icon="false" x-selector="none" canEdit="false" canDelete="false" canSave="false">
+<grid name="sysVentanilla.Main@Tramite-grid" model="com.educaflow.subsystem.expedientes.db.Tramite" title="" orderBy="name" allowSearchFields="true" action="sysVentanilla.Main@Tramite-Remote-seleccionar-action" canAdvanceSearch="false" canRefresh="false" canNew="false" editable="false" edit-icon="false" x-selector="none" canEdit="false" canDelete="false" canSave="false">
     <field name="name"/>
 </grid>
 ```
 
-- ✅ `<grid action="…-seleccionar-action">` **sin** `canEditOnClick` ni `canViewOnClick`.
-- ❌ `<grid action="…-seleccionar-action" canViewOnClick="true">` (declaración muerta).
 - ❌ grid **sin** `action` y sin `canEditOnClick`/`canViewOnClick` (fila muerta).
 
 ## Mensaje de ayuda (`<help>`)
@@ -52,7 +50,6 @@ Un grid con `action` **MUST NOT** declarar `canViewOnClick` ni `canEditOnClick`:
 </grid>
 ```
 
-- ✅ `<help>...</help>` como primer hijo de `<grid>`.
 - ❌ atributo `help="..."` en `<grid>` (`help` como atributo solo existe en los campos).
 
 ## Nombre de los grids
@@ -61,20 +58,20 @@ Un grid con `action` **MUST NOT** declarar `canViewOnClick` ni `canEditOnClick`:
 
 Marcador de módulo, separadores y obligatoriedad de la convención → `SKILL.md` §"Nombre de las vistas y acciones" y §"Marcador de módulo".
 
-| Caso                       | Patrón                                                          | Ejemplo                                                |
-|----------------------------|-----------------------------------------------------------------|--------------------------------------------------------|
-| Grid principal             | `subsys{Subsistema}.Main@{Entidad}-grid`                        | `subsysSistemaEducativo.Main@Ciclo-grid`               |
-| Grid de busqueda           | `subsys{Subsistema}.Ref@{Entidad}-grid`                      | `subsysSistemaEducativo.Ref@Ciclo-grid`             |
-| Grid con nombre            | `subsys{Subsistema}.{Variante}@{Entidad}-grid`                    | `subsysSistemaEducativo.Pendiente@Ciclo-grid`          |
-| Entidad anidada            | `subsys{Subsistema}.Main@{EntidadPadre}.{EntidadHija}-grid`     | `subsysSistemaEducativo.Main@Ciclo.Curso-grid`         |
-| Entidad anidada con estado | `subsys{Subsistema}.{Variante}@{EntidadPadre}.{EntidadHija}-grid` | `subsysSistemaEducativo.Pendiente@Ciclo.Curso-grid`    |
+| Caso                             | Patrón                                                          | Ejemplo                                             |
+|----------------------------------|-----------------------------------------------------------------|-----------------------------------------------------|
+| Grid principal                   | `{marcadorMódulo}.Main@{Entidad}-grid`                          | `subsysSistemaEducativo.Main@Ciclo-grid`            |
+| Grid de búsqueda                 | `{marcadorMódulo}.Ref@{Entidad}-grid`                           | `subsysSistemaEducativo.Ref@Ciclo-grid`             |
+| Grid con nombre                  | `{marcadorMódulo}.{Variante}@{Entidad}-grid`                    | `subsysSistemaEducativo.Pendiente@Ciclo-grid`       |
+| Entidad anidada                  | `{marcadorMódulo}.Main@{EntidadPadre}.{EntidadHija}-grid`       | `subsysSistemaEducativo.Main@Ciclo.Curso-grid`      |
+| Entidad anidada de otra pantalla | `{marcadorMódulo}.{Variante}@{EntidadPadre}.{EntidadHija}-grid` | `subsysSistemaEducativo.Pendiente@Ciclo.Curso-grid` |
 
 ## Field
 
 - `name`: atributo del modelo. Obligatorio.
-- `width`: cualquier unidad CSS (`px`, `em`, `%`). Opcional pero recomendable; sin `width` la columna se ajusta al contenido, lo normal en textos largos (p.ej. el nombre).
+- `width`: opcional pero recomendable; sin `width` la columna se ajusta al contenido, lo normal en textos largos (p.ej. el nombre).
 - `title`: opcional; por defecto, el título del atributo del modelo.
 
 ## Referencia
 
-Atributos y elementos completos → `references/grid.md`.
+Atributos y elementos completos → `references/grid.md` (cárgalo si un atributo del `<grid>` no está aquí).

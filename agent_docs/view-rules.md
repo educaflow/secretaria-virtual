@@ -45,7 +45,7 @@ Vocabulario común para leer las reglas, del fichero a la PI:
 
   - **`contexto`** = `{marcadorCapa}{Módulo}.{Variante}@{Entidad}[.{EntidadDetalle}…]`.
   Es la clave que **identifica el bloque/pantalla**: todos los `name` con el mismo contexto forman un bloque (ver «Bloque» más abajo). Sus partes:
-    - **marcador de capa**: `sys` (sistema) o `subsys` (subsistema) pegado al nombre del módulo/carpeta → `subsysCorreos`, `subsysFirma`, `sysActas`.
+    - **marcador de capa**: `sys` (sistema) o `subsys` (subsistema) pegado al nombre del módulo/carpeta → `subsysNotificaciones`, `subsysFirmas`, `sysActas`.
     - **`Variante`** (entre el marcador de módulo y el `@`, p.ej. `Main`, `Mis`, `Centro`, `Pendiente`, `Ref`).
     Dice **para qué sirve el bloque** y así distingue **las variantes de la misma entidad**: `Correo` tiene las variantes `Main` (administración), `Mis` (mis correos) y `Centro`; `TareaFirma` tiene `Pendiente`, `Firmado`, `Rechazado`, `Todos`.
     Cada variante vive en su propio fichero. Variante especial `Ref` (grid + form) → vistas de referencia.
@@ -61,9 +61,9 @@ Vocabulario común para leer las reglas, del fichero a la PI:
 
 | `name`                                                     | contexto                            | marcadorCapa | Módulo          | Variante | Entidad  | EntidadDetalle | descripcion          | tipo     |
 |------------------------------------------------------------|-------------------------------------|--------------|-----------------|----------|----------|----------------|----------------------|----------|
-| `subsysCorreos.Main@Correo-grid`                           | `subsysCorreos.Main@Correo`         | `subsys`     | `Correos`       | `Main`   | `Correo` | —              | —                    | `grid`   |
-| `subsysCorreos.Main@Correo.Adjunto-form`                   | `subsysCorreos.Main@Correo.Adjunto` | `subsys`     | `Correos`       | `Main`   | `Correo` | `Adjunto`      | —                    | `form`   |
-| `subsysCorreos.Main@Correo-btnSave-action`                 | `subsysCorreos.Main@Correo`         | `subsys`     | `Correos`       | `Main`   | `Correo` | —              | `btnSave`            | `action` |
+| `subsysNotificaciones.Main@Notificacion-grid`                     | `subsysNotificaciones.Main@Notificacion`   | `subsys`     | `Notificaciones`| `Main`   | `Notificacion` | —              | —                    | `grid`   |
+| `subsysNotificaciones.Main@Correo.Adjunto-form`                   | `subsysNotificaciones.Main@Correo.Adjunto` | `subsys`     | `Notificaciones`| `Main`   | `Correo` | `Adjunto`      | —                    | `form`   |
+| `subsysNotificaciones.Main@Correo-btnSave-action`                 | `subsysNotificaciones.Main@Correo`         | `subsys`     | `Notificaciones`| `Main`   | `Correo` | —              | `btnSave`            | `action` |
 | `sysGestionCentro.Cargos@Centro-form`                      | `sysGestionCentro.Cargos@Centro`    | `sys`        | `GestionCentro` | `Cargos` | `Centro` | —              | —                    | `form`   |
 | `sysGestionCentro.Cargos@Centro-set-cargo-director-action` | `sysGestionCentro.Cargos@Centro`    | `sys`        | `GestionCentro` | `Cargos` | `Centro` | —              | `set-cargo-director` | `action` |
 
@@ -196,19 +196,19 @@ o un tercer fichero de menús (`menus-sistemaEducativo.xml`, `secretariavirtual/
   Exenciones: acciones globales/predefinidas sin `@` (`VAR-2.5`) y nombres Axelor adaptados (p.ej. `user-preferences-form`).
     (Los nombres `exp-` del framework de expedientes no necesitan exención: viven en paquetes exentos, fuera del sujeto.)
 
-**Correcto** ✅ — en `subsystem/correos/views/Main-Correo.xml`, todos los `name` empiezan por `subsysCorreos.Main@Correo`:
+**Correcto** ✅ — en `subsystem/notificaciones/views/Main-Correo.xml`, todos los `name` empiezan por `subsysNotificaciones.Main@Correo`:
 ```xml
-<grid         name="subsysCorreos.Main@Correo-grid" .../>
-<form         name="subsysCorreos.Main@Correo.Adjunto-form" .../>   <!-- detalle: extiende con .Adjunto -->
-<action-group name="subsysCorreos.Main@Correo-btnSave-action" .../>
+<form         name="subsysNotificaciones.Main@Correo-form" .../>
+<form         name="subsysNotificaciones.Main@Correo.Adjunto-form" .../>   <!-- detalle: extiende con .Adjunto -->
+<action-group name="subsysNotificaciones.Main@Correo-btnSave-action" .../>
 ```
-**Incorrecto** ❌ — en ese mismo `subsystem/correos/views/Main-Correo.xml`:
+**Incorrecto** ❌ — en ese mismo `subsystem/notificaciones/views/Main-Correo.xml`:
 ```xml
-<grid name="correos.Main@Correo-grid" .../>              <!-- falta el marcadorCapa `subsys` -->
-<grid name="sysCorreos.Main@Correo-grid" .../>           <!-- marcadorCapa `sys` en un subsistema -->
-<form name="subsysNotificaciones.Main@Correo-form" .../> <!-- Módulo no casa con la carpeta `correos` -->
-<form name="subsysCorreos.Mis@Correo-form" .../>         <!-- Variante `Mis` no casa con el fichero `Main-…` -->
-<grid name="subsysCorreos.Main@Mensaje-grid" .../>       <!-- Entidad no casa con el fichero `…-Correo` -->
+<form name="notificaciones.Main@Correo-form" .../>       <!-- falta el marcadorCapa `subsys` -->
+<form name="sysNotificaciones.Main@Correo-form" .../>    <!-- marcadorCapa `sys` en un subsistema -->
+<form name="subsysFirmas.Main@Correo-form" .../>         <!-- Módulo no casa con la carpeta `notificaciones` -->
+<form name="subsysNotificaciones.Mis@Correo-form" .../>  <!-- Variante `Mis` no casa con el fichero `Main-…` -->
+<form name="subsysNotificaciones.Main@Mensaje-form" .../><!-- Entidad no casa con el fichero `…-Correo` -->
 ```
 
 ## VAR-2.2 — El `name` dice el tipo y el rol del elemento
@@ -224,14 +224,14 @@ o un tercer fichero de menús (`menus-sistemaEducativo.xml`, `secretariavirtual/
 
 **Correcto** ✅
 ```xml
-<grid             name="subsysCorreos.Main@Correo-grid" .../>
-<action-view      name="subsysCorreos.Main@Correo-action" .../>
-<action-group     name="subsysCorreos.Main@Correo-btnSave-action"/>
-<action-group     name="subsysCorreos.Main@Correo.Adjunto-onNew-action"/>
+<grid             name="subsysNotificaciones.Main@Notificacion-grid" .../>
+<action-view      name="subsysNotificaciones.Main@Notificacion-action" .../>
+<action-group     name="subsysNotificaciones.Main@Correo-btnSave-action"/>
+<action-group     name="subsysNotificaciones.Main@Correo.Adjunto-onNew-action"/>
 <action-group     name="…Main@LeyEducativa-Local-validateSave-action"/>   <!-- grupo que combina validaciones -->
-<action-condition name="subsysCorreos.Main@Correo-Local-validateSave-action"/>
-<action-method    name="subsysCorreos.Main@Correo-Remote-reenviar-action"/>
-<action-record    name="subsysCorreos.Main@Correo.Adjunto-set-correo-parent-action"/>
+<action-condition name="subsysNotificaciones.Main@Correo-Local-validateSave-action"/>
+<action-method    name="subsysNotificaciones.Main@Correo-Remote-reenviar-action"/>
+<action-record    name="subsysNotificaciones.Main@Correo.Adjunto-set-correo-parent-action"/>
 ```
 **Incorrecto** ❌ — `<grid name="Main@…-form">` (grid con tipo `form`); `<form name="Main@…">` (sin tipo); `<action-group name="Main@…-btnSave">` (acción sin `-action`); `<action-group name="…@Correo-guardar-action">` (sin marcador `btn`/`on`/`Local-`); `<action-method name="…@Correo-Local-reenviar-action">` (remota marcada como `Local-`)
 
@@ -248,12 +248,12 @@ o un tercer fichero de menús (`menus-sistemaEducativo.xml`, `secretariavirtual/
 
 **Correcto** ✅
 ```xml
-<grid name="subsysCorreos.Main@Correo-grid" model="com.educaflow.subsystem.correos.db.Correo"/>
-<form name="subsysCorreos.Main@Correo.Adjunto-form" model="com.educaflow.subsystem.correos.db.Adjunto"/>
+<form name="subsysNotificaciones.Main@Correo-form" model="com.educaflow.subsystem.notificaciones.db.Correo"/>
+<form name="subsysNotificaciones.Main@Correo.Adjunto-form" model="com.educaflow.subsystem.notificaciones.db.Adjunto"/>
 ```
 **Incorrecto** ❌
 ```xml
-<grid name="subsysCorreos.Main@Mensaje-grid" model="com.educaflow.subsystem.correos.db.Correo"/>
+<form name="subsysNotificaciones.Main@Mensaje-form" model="com.educaflow.subsystem.notificaciones.db.Correo"/>
 ```
 
 ## VAR-2.4 — Coherencia acción↔método en `action-method`
@@ -265,8 +265,8 @@ o un tercer fichero de menús (`menus-sistemaEducativo.xml`, `secretariavirtual/
 
 **Correcto** ✅
 ```xml
-<action-method name="subsysCorreos.Main@Correo-Remote-reenviar-action">
-    <call class="…CorreoController" method="reenviar"/>
+<action-method name="subsysNotificaciones.Main@Correo-Remote-reenviar-action">
+    <call class="…NotificacionController" method="reenviar"/>
 </action-method>
 ```
 **Incorrecto** ❌ — mismo `name` `…-Remote-reenviar-action` pero `<call … method="enviar"/>`
@@ -288,12 +288,12 @@ o un tercer fichero de menús (`menus-sistemaEducativo.xml`, `secretariavirtual/
 ```xml
 <!-- Redeclarar la global -->
 <action-method name="remote-validationSave-action" model="…db.Correo">
-    <call class="…CorreoController" method="validationSave"/>
+    <call class="…NotificacionController" method="validationSave"/>
 </action-method>
 
 <!-- Variante por entidad que reexpone la validación global -->
-<action-method name="subsysCorreos.Main@Correo-Remote-validateSave-action">
-    <call class="…CorreoController" method="validationSave"/>
+<action-method name="subsysNotificaciones.Main@Correo-Remote-validateSave-action">
+    <call class="…NotificacionController" method="validationSave"/>
 </action-method>
 ```
 
@@ -306,8 +306,8 @@ o un tercer fichero de menús (`menus-sistemaEducativo.xml`, `secretariavirtual/
   Sujeto: el conjunto de todos los `name` de hijos directos de `<object-views>` de todos los ficheros del ámbito (incluido `menus.xml`).
   Condición: no hay dos elementos con el mismo `name`.
 
-**Correcto** ✅ — `subsysCorreos.Main@Correo-grid` declarado una sola vez en todo el proyecto.
-**Incorrecto** ❌ — dos `<action-group name="subsysCorreos.Main@Correo-btnSave-action">` (aunque sea en ficheros distintos).
+**Correcto** ✅ — `subsysNotificaciones.Main@Correo-form` declarado una sola vez en todo el proyecto.
+**Incorrecto** ❌ — dos `<action-group name="subsysNotificaciones.Main@Correo-btnSave-action">` (aunque sea en ficheros distintos).
 
 ---
 
@@ -386,14 +386,14 @@ Los `Ref-*.xml` **no son especiales**: sus bloques llevan también las cinco PI 
 **Correcto** ✅
 ```xml
 <?sv-primary-actions?>
-<action-group name="subsysCorreos.Main@Correo-btnSave-action">…</action-group>
-<action-group name="subsysCorreos.Main@Correo.Adjunto-onNew-action">…</action-group>
+<action-group name="subsysNotificaciones.Main@Correo-btnSave-action">…</action-group>
+<action-group name="subsysNotificaciones.Main@Correo.Adjunto-onNew-action">…</action-group>
 <?sv-validations?>
-<action-condition name="subsysCorreos.Main@Correo-Local-validateSave-action">…</action-condition>
+<action-condition name="subsysNotificaciones.Main@Correo-Local-validateSave-action">…</action-condition>
 <?sv-rules?>
 <action-record name="subsysSistemaEducativo.Main@Ciclo.Curso-set-ciclo-parent-action" …/>
 <?sv-remotes?>
-<action-method name="subsysCorreos.Main@Correo-Remote-reenviar-action">…</action-method>
+<action-method name="subsysNotificaciones.Main@Correo-Remote-reenviar-action">…</action-method>
 ```
 **Incorrecto** ❌ — un `<action-method>` bajo `<?sv-primary-actions?>` (va bajo `<?sv-remotes?>`); un `<action-group name="…-Local-validateSave-action">` bajo `<?sv-primary-actions?>` (va bajo `<?sv-validations?>`); un `<action-record>` bajo `<?sv-validations?>` (va bajo `<?sv-rules?>`).
 
@@ -531,14 +531,14 @@ Las categorías siguientes contienen las reglas **estructurales** de cada tipo d
 
 **Correcto** ✅
 ```xml
-<form name="subsysCorreos.Main@Correo-form" canAttach="false" canBack="false" canDelete="false"
+<form name="subsysNotificaciones.Main@Correo-form" canAttach="false" canBack="false" canDelete="false"
       canNew="false" canSave="false" canMore="false" canBackOnSave="true">
 <grid name="subsysSistemaEducativo.Main@Ciclo-grid" title="" orderBy="name"
       editable="false" edit-icon="false" x-selector="none"
       canEdit="false" canDelete="false" canSave="false"
       canAdvanceSearch="false" canRefresh="false" canNew="true" newButtonTitle="Añadir un nuevo ciclo">
 <panel-related name="adjuntos" field="adjuntos" title="Adjuntos"
-    grid-view="subsysCorreos.Main@Correo.Adjunto-grid" form-view="subsysCorreos.Main@Correo.Adjunto-form"
+    grid-view="subsysNotificaciones.Main@Correo.Adjunto-grid" form-view="subsysNotificaciones.Main@Correo.Adjunto-form"
     colSpan="12" newButtonTitle="Añadir adjunto" showFooter="false" canEdit="false" canRemove="false" forceEdit="true"/>
 <panel name="buttons-panel" title="" colSpan="12" showFrame="false">
     <button name="btnDelete" title="Borrar" onClick="Main@…-btnDelete-action"
@@ -649,12 +649,12 @@ Los atributos canónicos del form, el `buttons-panel` y el `panel-related` los f
 
 **Correcto** ✅
 ```xml
-<form name="…Main@Correo.Adjunto-form" onNew="subsysCorreos.Main@Correo.Adjunto-onNew-action" …>
+<form name="…Main@Correo.Adjunto-form" onNew="subsysNotificaciones.Main@Correo.Adjunto-onNew-action" …>
     <!-- … -->
     <field name="correo" showIf="false"/>
 </form>
-<action-group name="subsysCorreos.Main@Correo.Adjunto-onNew-action">
-    <action name="subsysCorreos.Main@Correo.Adjunto-set-correo-parent-action"/>
+<action-group name="subsysNotificaciones.Main@Correo.Adjunto-onNew-action">
+    <action name="subsysNotificaciones.Main@Correo.Adjunto-set-correo-parent-action"/>
 </action-group>
 ```
 **Incorrecto** ❌ — el form de detalle sin atributo `onNew`; cuyo grupo `onNew` no incluye el `set-{campoPadre}-parent-action`; o con el campo padre visible (`<field name="correo"/>` sin `showIf="false"`) o ausente.
@@ -765,7 +765,7 @@ Las secuencias de los botones estándar (`btnSave`/`btnDelete`/`btnCancel`) depe
     (b) el `name` del botón **empieza por** `btn{X}` (la descripción del segmento canónico);
     (c) si el `onClick` lleva prefijo `serial:`, **cada** segmento anterior resuelve también a un `<action-group>` cuyo `name` empieza por `{contexto}-btn{X}-` (mismo botón; descripción `btn{X}-{sufijo}`), de modo que todos los grupos encadenados quedan atados al botón.
 
-**Correcto** ✅ — `<button name="btnSave" onClick="subsysCorreos.Main@Correo-btnSave-action"/>`;
+**Correcto** ✅ — `<button name="btnSave" onClick="subsysNotificaciones.Main@Correo-btnSave-action"/>`;
   `<button name="btnCancelAlta" onClick="…-btnCancel-action"/>` y `<button name="btnCancelSalir" onClick="…-btnCancel-action"/>` (gemelos que comparten grupo);
   `<button name="btnPaso2FirmarGuardar" onClick="serial:…-btnPaso2FirmarGuardar-firmarConAutoFirma-action,…-btnPaso2FirmarGuardar-action"/>` (serial: el intermedio y el canónico son ambos `<action-group>` con el prefijo `btnPaso2FirmarGuardar` del botón)
 **Incorrecto** ❌ — `<button name="btnSave" onClick="guardar"/>` (sin contexto); `<button name="btnSave" onClick="…-btnDelete-action"/>` (el nombre del botón no empieza por `btnDelete`); en el form del bloque `…Main@Ciclo.Curso`, un `<button name="btnSave" onClick="…Main@Ciclo-btnSave-action"/>` (contexto de otro bloque); un `serial:` cuyo segmento intermedio apunta directamente a un `<action-method>` (`…-Remote-…-action`) en vez de a un `<action-group>`, o a un grupo cuyo `name` no empieza por el `btn{X}` del segmento canónico
@@ -794,22 +794,32 @@ Las secuencias de los botones estándar (`btnSave`/`btnDelete`/`btnCancel`) depe
 **Correcto** ✅
 ```xml
 <!-- maestro -->
-<action-group name="subsysCorreos.Main@Correo-btnSave-action">
-    <action name="subsysCorreos.Main@Correo-Local-validateSave-action"/>
+<action-group name="subsysSistemaEducativo.Main@Ciclo-btnSave-action">
     <action name="remote-validationSave-action"/>
     <action name="save"/>
     <action name="force-back"/>
 </action-group>
-<action-group name="subsysCorreos.Main@Correo-btnDelete-action">
+<action-group name="subsysSistemaEducativo.Main@Ciclo-btnDelete-action">
     <action name="remote-validationDelete-action"/>
     <action name="delete"/>
 </action-group>
-<action-group name="subsysCorreos.Main@Correo-btnCancel-action">
+<action-group name="subsysSistemaEducativo.Main@Ciclo-btnCancel-action">
     <action name="back"/>
 </action-group>
+<!-- maestro abierto por código -->
+<action-group name="subsysNotificaciones.Main@Correo-btnSave-action">
+    <action name="subsysNotificaciones.Main@Correo-Local-validateSave-action"/>
+    <action name="remote-validationSave-action"/>
+    <action name="save"/>
+    <action name="remote-refreshTab-action"/>
+    <action name="close"/>
+</action-group>
+<action-group name="subsysNotificaciones.Main@Correo-btnCancel-action">
+    <action name="close"/>
+</action-group>
 <!-- detalle -->
-<action-group name="subsysCorreos.Main@Correo.Adjunto-btnSave-action">
-    <action name="subsysCorreos.Main@Correo.Adjunto-Local-validateSave-action"/>
+<action-group name="subsysNotificaciones.Main@Correo.Adjunto-btnSave-action">
+    <action name="subsysNotificaciones.Main@Correo.Adjunto-Local-validateSave-action"/>
     <action name="save-modal"/>
 </action-group>
 ```
@@ -827,7 +837,7 @@ Las secuencias de los botones estándar (`btnSave`/`btnDelete`/`btnCancel`) depe
   Ningún `Remote-…-action` propio.
 
 **Correcto** ✅ — el btnSave usa `<action name="save"/>` (acción predefinida)
-**Incorrecto** ❌ — el btnSave usa `<action name="subsysCorreos.Main@Correo-Remote-guardar-action"/>` que persiste en el controlador
+**Incorrecto** ❌ — el btnSave usa `<action name="subsysNotificaciones.Main@Correo-Remote-guardar-action"/>` que persiste en el controlador
 
 ## VAR-7.4 — `Remote-validate{Op}` inmediatamente antes de `Remote-{Op}`
 **Decisión.**
@@ -845,12 +855,12 @@ Las secuencias de los botones estándar (`btnSave`/`btnDelete`/`btnCancel`) depe
 
 **Correcto** ✅
 ```xml
-<action-group name="subsysCorreos.Main@Correo-btnReenviar-action">
-    <action name="subsysCorreos.Main@Correo-Remote-validateReenviar-action"/>
-    <action name="subsysCorreos.Main@Correo-Remote-reenviar-action"/>
+<action-group name="subsysNotificaciones.Main@Correo-btnReenviar-action">
+    <action name="subsysNotificaciones.Main@Correo-Remote-validateReenviar-action"/>
+    <action name="subsysNotificaciones.Main@Correo-Remote-reenviar-action"/>
 </action-group>
 ```
-**Incorrecto** ❌ — el grupo invoca `…-Remote-reenviar-action` y el fichero no declara `…-Remote-validateReenviar-action` aunque `CorreoController` tiene `validateReenviar`; o la declara pero el grupo no la incluye justo antes, o intercala otra acción entre ambas.
+**Incorrecto** ❌ — el grupo invoca `…-Remote-reenviar-action` y el fichero no declara `…-Remote-validateReenviar-action` aunque `NotificacionController` tiene `validateReenviar`; o la declara pero el grupo no la incluye justo antes, o intercala otra acción entre ambas.
 
 ## VAR-7.5 — Botones condicionales en paneles de estado, no gemelos en panel plano
 **Decisión.**
@@ -962,9 +972,9 @@ Los atributos canónicos de todo grid los fija `VAR-5.1` (y los de la clase refe
 
 **Correcto** ✅
 ```xml
-<action-view name="subsysCorreos.Main@Correo-action" model="…db.Correo">
-    <view type="grid" name="subsysCorreos.Main@Correo-grid"/>
-    <view type="form" name="subsysCorreos.Main@Correo-form"/>
+<action-view name="subsysSistemaEducativo.Main@Ciclo-action" model="…db.Ciclo">
+    <view type="grid" name="subsysSistemaEducativo.Main@Ciclo-grid"/>
+    <view type="form" name="subsysSistemaEducativo.Main@Ciclo-form"/>
 </action-view>
 ```
 **Incorrecto** ❌ — el `<view type="form">` declarado antes que el `<view type="grid">`; o el `<action-view>` sin atributo `model`.
@@ -1113,7 +1123,7 @@ Sin sujetos fuera de los paquetes exentos hoy → catalogadas, no testeadas.
 **Correcto** ✅
 ```xml
 <chart name="Main@…-chart" title="Correos por estado">
-    <dataset type="rpc">subsysCorreos.Main@Correo-Remote-datosPorEstado-action</dataset>
+    <dataset type="rpc">subsysNotificaciones.Main@Correo-Remote-datosPorEstado-action</dataset>
 </chart>
 ```
 **Incorrecto** ❌ — `<dataset type="jpql">select count(c) from Correo c …</dataset>`

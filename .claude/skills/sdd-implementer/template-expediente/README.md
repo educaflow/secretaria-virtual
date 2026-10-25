@@ -204,5 +204,5 @@ Son `k-tramite`, `k-tipo-expediente`, `k-validaciones`, `k-secure-coding`, `k-i1
 - **CRITICAL — la fuente de verdad sigue siendo el diseño.** Otro trámite enseña **cómo se escribe**, nunca **qué hay que escribir**: **MUST NOT** copiarse de él un campo, estado, evento, panel, botón, documento ni regla de validación que el `design.md` de esta iniciativa no declare (lo reporta `build-conformidad.md` §5).
 - Diseños de otras iniciativas → `SKILL.md` §2.1.
 
-- ✅ CORRECTO: mirar un `PhaseEventManagerImpl` existente para ver cómo se escribe una llamada a `almacenClaveResolver` y replicar **la forma**, con el cargo, el rectángulo y el documento que dice **este** diseño.
+- ✅ CORRECTO: mirar un `PhaseEventManagerImpl` existente para ver cómo se escribe una llamada a `CertificadoDigitalService.getByCentroCargo` y replicar **la forma**, con el cargo, el rectángulo y el documento que dice **este** diseño.
 - ❌ INCORRECTO: copiar de él un `trigger<Evento>` entero, o añadir un campo o un botón «porque el otro trámite lo tiene» sin que este diseño lo declare.

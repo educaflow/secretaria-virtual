@@ -1,6 +1,6 @@
 # 3.2 Paneles comunes de las fases `ENTRADA` y `VERIFICACION`
 
-Los paneles de las dos fases comunes (`SKILL.md` §1.2) se incluyen con nombre punteado desde `tramites/shared`:
+Los paneles de las dos fases comunes (`SKILL.md` §1.2) se incluyen con nombre punteado desde `tramites/shared` (fuente de verdad: sus `common-template-views.xml`, léelo en tiempo real):
 
 - `presentadoenpapel/common-template-views.xml`: la solicitud escaneada.
 - `expedienteresoluble/common-template-views.xml`: la verificación y los visores/descargas de los PDF (`vistas-visor-pdf.md`); **solo** desde un tipo con `extends="ExpedienteResoluble"` (`vistas.md` §3).

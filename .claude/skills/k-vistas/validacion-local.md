@@ -13,7 +13,6 @@ El `<action-group>` del botón referencia siempre `Local-validateSave-action`; l
 ```xml
 <action-condition name="subsysSistemaEducativo.Main@LeyEducativa-Local-validateSave-action">
     <check field="name" if="name == null" error="El nombre es obligatorio"/>
-    <check field="code" if="code == null" error="El código es obligatorio"/>
 </action-condition>
 ```
 
@@ -37,5 +36,5 @@ El `<action-group>` del botón referencia siempre `Local-validateSave-action`; l
 ```
 
 Sub-nombres del Caso 2: `Local-{validacion}-{subPropósito}-action`, donde `{subPropósito}` describe **qué se valida**, no el tipo XML.
-- ✅ `Local-validateSave-requiredFields-action`, `Local-validateSave-dateRange-action`
-- ❌ `Local-validateSave-condition-action`, `Local-validateSave-validate-action`
+- ✅ `Local-validateSave-requiredFields-action`
+- ❌ `Local-validateSave-condition-action`, `Local-validateSave-validate-action` (nombran el tipo XML, no qué se valida)

@@ -2,6 +2,12 @@
 
 An _extension view_ alters a form or grid view: same `name`, a unique `id`, and `extension="true"`.
 
+## Índice
+
+- Example
+- Tags
+- Positioning
+
 ## Example
 
 ```xml
@@ -57,23 +63,11 @@ One or more `<extend>` tags, each with one or more operations among `insert`, `r
 
 | Attribute | Description |
 |---|---|
-| `target` | [XPath expression](https://www.w3.org/TR/1999/REC-xpath-19991116/) to select the target element of the extension operation (extend operation is performed on the first match only) |
+| `target` | XPath expression to select the target element of the extension operation (extend operation is performed on the first match only) |
 | `if-feature` | name of a feature and only apply this extension if this feature is enabled _(optional)_ |
 | `if-module` | name of a module and only apply this extension if this module is installed _(optional)_ |
 
-`if-feature` works with a class extending `com.axelor.app.AppConfig`, specified by `application.config-provider` in `axelor-config.properties`:
-
-```java
-import com.axelor.app.AppConfig;
-
-public class AppService implements AppConfig {
-
-  @Override
-  public boolean hasFeature(String featureName) {
-    // Return whether the feature is enabled.
-  }
-}
-```
+`if-feature` works with a class implementing `com.axelor.app.AppConfig` (its `boolean hasFeature(String featureName)` says whether the feature is enabled), specified by `application.config-provider` in `axelor-config.properties`.
 
 ### insert
 
@@ -89,12 +83,6 @@ Insert elements at a position relative to the target element.
 
 Replace the target element by the specified elements; with no elements, the target element is removed.
 Only one `replace` operation may be applied to one target element.
-
-```xml
-<replace>
-  <!-- Elements to replace the target element with -->
-</replace>
-```
 
 ### move
 
