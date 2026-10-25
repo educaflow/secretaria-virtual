@@ -31,6 +31,8 @@ Y además que cuando se notifique por correo o sms, etc que no se genere la noti
 Al subir el pdf de la solicitud en un tramite entregado en papel. se necesita la fechaHoraPdfSolicitudFirmada y esa no se puede saber ya que realmente es la fecha en la que se presentó el papel y no la fecha en la que se sube el PDF.
 Por lo que  al entregar en papel tiene que poder el usuario (será un administrativo) establecer el valor de  fechaHoraPdfSolicitudFirmada
 
+Que en la lista de TareaFirma se vea el booleano de firma rápida y que en el grid haya un botón para firmar todos los que estén en firmaRapida=true
+
 
  ## PENDIENTE (importante) — el endpoint REST automático se salta el tramitador
 
@@ -51,3 +53,6 @@ Por lo que  al entregar en papel tiene que poder el usuario (será un administra
  - `FormacionCentroTrabajo` no tiene `ModelService` ni hereda de `Expediente`, y `auth-expedientes.xml` le concede `create`/`write`/`remove` sin `condition`: sigue en allow-all.
  - Los permisos de las subclases se conceden sin `condition` (p. ej. `PruebaV1.all`) y `AuthSecurity` **no recorre superclases**, así que no heredan las condiciones de los permisos de `Expediente`.
    Y como los genera el build por cada tipo de expediente, un trámite nuevo nace con el agujero abierto sin que nadie tenga que escribir nada: la solución **MUST** decidirse en el generador (`createdatainittipoexpediente`), no tipo a tipo.
+
+
+
