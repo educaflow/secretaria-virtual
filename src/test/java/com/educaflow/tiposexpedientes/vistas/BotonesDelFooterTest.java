@@ -44,8 +44,9 @@ import java.util.Set;
  * reparto normal es que los eventos vayan en la vista del perfil dueño y la genérica lleve solo
  * {@code EXIT}, pero un estado sin perfil (que lo hay) tiene que poder llevarlos en la genérica.
  *
- * <p>Además todos los botones miden lo mismo (Y4): {@code colSpan="3"}, para que la barra de botones
- * sea igual en todos los trámites.
+ * <p>Además el ancho de cada botón depende solo de su texto (Y4), para que la barra de botones sea
+ * igual en todos los trámites: {@code colSpan="2"} si su {@code title} en castellano, sin el sufijo
+ * {@code __!!}, tiene como mucho 15 caracteres, y {@code colSpan="3"} si tiene más.
  *
  * <p>Los eventos comunes de {@link CommonEvent} son legales en cualquier estado sin declararlos —el
  * runtime los atiende gratis—, así que Y1 los admite siempre. La lista se deriva del enum, no se
@@ -63,9 +64,6 @@ class BotonesDelFooterTest {
      * botones del footer.
      */
     private static final String ACCION_EVENTO = "subsysTramitador-event-action";
-
-    /** El ancho de todos los botones del footer (Y4). */
-    private static final String COL_SPAN = "3";
 
     /** Prefijo de Axelor para encadenar acciones en un mismo onClick. */
     private static final String PREFIJO_SERIAL = "serial:";
@@ -143,13 +141,7 @@ class BotonesDelFooterTest {
                         continue;
                     }
 
-                    violaciones.add(new Violacion(TiposExpediente.nombre(fase), ViewsDeFase.fichero(fase),
-                            "el estado '" + state.getName() + "' declara el evento '" + evento + "' y ningún"
-                            + " form suyo tiene un botón que lo dispare, así que el usuario no puede llegar a"
-                            + " él (aunque su trigger" + upperCamel(evento) + " exista, por la regla E1)."
-                            + " Añade al form " + dondeVaElBoton(state) + ":\n"
-                            + "                <button name=\"" + evento + "\" colSpan=\"" + COL_SPAN + "\" title=\"" + evento
-                            + "\" onClick=\"" + ACCION_EVENTO + "\"/>"));
+                    violaciones.add(new Violacion(TiposExpediente.nombre(fase), ViewsDeFase.fichero(fase), "el estado '" + state.getName() + "' declara el evento '" + evento + "' y ningún form suyo tiene un botón que lo dispare, así que el usuario no puede llegar a él (aunque su trigger" + upperCamel(evento) + " exista, por la regla E1). Añade al form " + dondeVaElBoton(state) + ":\n                <button name=\"" + evento + "\" colSpan=\"" + FormDeEstado.Boton.colSpanEsperado(evento) + "\" title=\"" + evento + "\" onClick=\"" + ACCION_EVENTO + "\"/>"));
                 }
             }
         }
@@ -189,33 +181,31 @@ class BotonesDelFooterTest {
     }
 
     // -----------------------------------------------------------------------------------------
-    // Y4 — todos los botones miden lo mismo
+    // Y4 — el ancho de cada botón depende de la longitud de su título
     // -----------------------------------------------------------------------------------------
 
     @Test
-    @DisplayName("Y4: cada botón del footer lleva colSpan=\"3\"")
-    void y4_cadaBotonLlevaColSpan3() {
+    @DisplayName("Y4: cada botón del footer lleva colSpan=\"2\" si su título tiene como mucho 15 caracteres y colSpan=\"3\" si tiene más")
+    void y4_cadaBotonLlevaElColSpanDeSuTitulo() {
         List<Violacion> violaciones = new ArrayList<>();
 
         for (Fase fase : TiposExpediente.todasLasFases()) {
             for (FormDeEstado form : ViewsDeFase.forms(fase)) {
                 for (FormDeEstado.Boton boton : form.botones()) {
-                    if (boton.colSpan().equals(COL_SPAN)) {
+                    String esperado = FormDeEstado.Boton.colSpanEsperado(boton.title());
+                    if (boton.colSpan().equals(esperado)) {
                         continue;
                     }
 
-                    String tiene = boton.colSpan().isEmpty() ? "no tiene colSpan"
-                            : ("tiene colSpan=\"" + boton.colSpan() + "\"");
-                    violaciones.add(new Violacion(TiposExpediente.nombre(fase), ViewsDeFase.fichero(fase),
-                            form + ": el botón '" + boton.name() + "' " + tiene + ". Ponle colSpan=\""
-                            + COL_SPAN + "\""));
+                    String tiene = boton.colSpan().isEmpty() ? "no tiene colSpan" : ("tiene colSpan=\"" + boton.colSpan() + "\"");
+                    int longitud = FormDeEstado.Boton.tituloVisible(boton.title()).length();
+                    String porque = (longitud <= FormDeEstado.Boton.LONGITUD_MAXIMA_TITULO_ESTRECHO) ? "como mucho" : "más de";
+                    violaciones.add(new Violacion(TiposExpediente.nombre(fase), ViewsDeFase.fichero(fase), form + ": el botón '" + boton.name() + "' " + tiene + ". Ponle colSpan=\"" + esperado + "\", porque su título \"" + boton.title() + "\" tiene " + longitud + " caracteres sin el sufijo " + FormDeEstado.Boton.SUFIJO_NO_TRADUCIR + " (" + porque + " " + FormDeEstado.Boton.LONGITUD_MAXIMA_TITULO_ESTRECHO + ")"));
                 }
             }
         }
 
-        Violacion.assertNone("[Y4] Todo botón de <buttons-left> y <buttons-right> del <footer> de un form de"
-                + " estado debe llevar colSpan=\"" + COL_SPAN + "\", para que todos los botones de todos los"
-                + " trámites midan lo mismo.", violaciones);
+        Violacion.assertNone("[Y4] Todo botón de <buttons-left> y <buttons-right> del <footer> de un form de estado debe llevar colSpan=\"" + FormDeEstado.Boton.COL_SPAN_ESTRECHO + "\" si su title en castellano, sin el sufijo " + FormDeEstado.Boton.SUFIJO_NO_TRADUCIR + ", tiene como mucho " + FormDeEstado.Boton.LONGITUD_MAXIMA_TITULO_ESTRECHO + " caracteres, y colSpan=\"" + FormDeEstado.Boton.COL_SPAN_ANCHO + "\" si tiene más, para que el ancho de un botón dependa solo de su texto en todos los trámites.", violaciones);
     }
 
     // -----------------------------------------------------------------------------------------

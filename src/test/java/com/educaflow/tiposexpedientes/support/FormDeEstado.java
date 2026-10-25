@@ -17,10 +17,37 @@ public record FormDeEstado(Fase fase, Path fichero, String state, String profile
 
     /**
      * Un botón del {@code <footer>}. Su {@code name} <b>es</b> el evento que dispara y su
-     * {@code onClick} la acción que lo lleva al servidor. El {@code colSpan} es el literal del
-     * atributo, o "" si no está.
+     * {@code onClick} la acción que lo lleva al servidor. El {@code title} y el {@code colSpan} son
+     * los literales de sus atributos, o "" si no están.
      */
-    public record Boton(String name, String onClick, String colSpan) {}
+    public record Boton(String name, String title, String onClick, String colSpan) {
+
+        /** Sufijo que marca una palabra que no se traduce: el script de i18n lo quita al mostrarla. */
+        public static final String SUFIJO_NO_TRADUCIR = "__!!";
+
+        /** El título más largo que cabe en un botón estrecho (regla Y4). */
+        public static final int LONGITUD_MAXIMA_TITULO_ESTRECHO = 15;
+
+        /** El {@code colSpan} de un botón cuyo título cabe en {@link #LONGITUD_MAXIMA_TITULO_ESTRECHO}. */
+        public static final String COL_SPAN_ESTRECHO = "2";
+
+        /** El {@code colSpan} de un botón cuyo título no cabe en {@link #LONGITUD_MAXIMA_TITULO_ESTRECHO}. */
+        public static final String COL_SPAN_ANCHO = "3";
+
+        /** El título tal como lo ve el usuario en castellano: sin los sufijos {@code __!!}. */
+        public static String tituloVisible(String title) {
+            return title.replace(SUFIJO_NO_TRADUCIR, "");
+        }
+
+        /**
+         * El {@code colSpan} que exige la regla Y4 para un botón con ese {@code title}: estrecho si el
+         * título visible tiene como mucho {@link #LONGITUD_MAXIMA_TITULO_ESTRECHO} caracteres, ancho si
+         * tiene más.
+         */
+        public static String colSpanEsperado(String title) {
+            return (tituloVisible(title).length() <= LONGITUD_MAXIMA_TITULO_ESTRECHO) ? COL_SPAN_ESTRECHO : COL_SPAN_ANCHO;
+        }
+    }
 
     /** El form de reserva, sin perfil: al que cae el runtime cuando no existe el del perfil actuante. */
     public boolean esGenerico() {
