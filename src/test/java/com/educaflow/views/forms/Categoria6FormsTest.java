@@ -308,7 +308,7 @@ class Categoria6FormsTest {
             if ("true".equals(attr(e, "readonly"))) {
                 return true;
             }
-            if (e == form) {
+            if (e.isSameNode(form)) {
                 break;
             }
         }
