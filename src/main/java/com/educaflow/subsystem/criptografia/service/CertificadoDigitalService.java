@@ -16,7 +16,8 @@ public interface CertificadoDigitalService extends ModelService<CertificadoDigit
     SituacionFirma getSituacionFirmaByDni(String dni);
     boolean isClaveCertificadoCorrecta(String dni, String clave);
     DatosTitular getDatosTitularByDni(String dni);
-    AlmacenClave getByCentroCargo(Centro centro, CargoCodigo cargo);
+    AlmacenClave getAlmacenClaveByCentroCargo(Centro centro, CargoCodigo cargo);
+    AlmacenClave getAlmacenClaveSedeElectronica(Centro centro);
 
 
     Optional<BusinessMessages> validateGetAlmacenClaveByDni(String dni);
@@ -24,6 +25,6 @@ public interface CertificadoDigitalService extends ModelService<CertificadoDigit
     Optional<BusinessMessages> validateGetSituacionFirmaByDni(String dni);
     Optional<BusinessMessages> validateIsClaveCertificadoCorrecta(String dni, String clave);
     Optional<BusinessMessages> validateGetDatosTitularByDni(String dni);
-    Optional<BusinessMessages> validateGetByCentroCargo(Centro centro, CargoCodigo cargo);
-
+    Optional<BusinessMessages> validateGetAlmacenClaveByCentroCargo(Centro centro, CargoCodigo cargo);
+    Optional<BusinessMessages> validateGetAlmacenClaveSedeElectronica(Centro centro);
 }

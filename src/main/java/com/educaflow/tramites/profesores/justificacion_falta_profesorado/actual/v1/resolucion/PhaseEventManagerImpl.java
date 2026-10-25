@@ -96,7 +96,7 @@ public class PhaseEventManagerImpl extends PhaseEventManager<JustificacionFaltaP
 
         DocumentoPdf resolucion = justificacionFaltaProfesorado.getDocumentoPdf(JustificacionFaltaProfesoradoV1.TipoDocumentoPdf.RESOLUCION);
         CertificadoDigitalService certificadoDigitalService = (CertificadoDigitalService) modelServiceFactory.resolve(CertificadoDigital.class);
-        AlmacenClave almacenClaveDirector = certificadoDigitalService.getByCentroCargo(justificacionFaltaProfesorado.getCentro(), CargoCodigo.DIRECTOR);
+        AlmacenClave almacenClaveDirector = certificadoDigitalService.getAlmacenClaveByCentroCargo(justificacionFaltaProfesorado.getCentro(), CargoCodigo.DIRECTOR);
         DocumentoPdf resolucionFirmada = resolucion.firmar(almacenClaveDirector, new CampoFirma(CAMPO_FIRMA_RESOLUCION));
         MetaFile pdfResolucionFirmada = MetaFileHelper.createMetaFile(resolucionFirmada);
 

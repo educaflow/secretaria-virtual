@@ -16,7 +16,6 @@ import com.educaflow.base.util.MetaFileUtil;
 import com.educaflow.base.util.TokenUtil;
 import com.educaflow.subsystem.common.db.Centro;
 import com.axelor.db.modelservice.ModelServiceFactory;
-import com.educaflow.subsystem.common.db.CargoCodigo;
 import com.educaflow.subsystem.criptografia.db.CertificadoDigital;
 import com.educaflow.subsystem.criptografia.service.CertificadoDigitalService;
 import com.educaflow.subsystem.registroentradasalida.controller.RegistroSalidaController;
@@ -69,7 +68,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -109,7 +107,7 @@ class RegistroSalidaServiceImplTest {
         when(modelServiceFactory.resolve(CertificadoDigital.class)).thenReturn(certificadoDigitalService);
         setField(service, "numeradorRepository", Mockito.mock(NumeradorRepository.class));
         setField(service, "modelServiceFactory", modelServiceFactory);
-        when(certificadoDigitalService.getByCentroCargo(any(), eq(CargoCodigo.SECRETARIO))).thenAnswer(invocation -> new AlmacenClaveFichero(getClass().getResourceAsStream(FILE_CERTIFICADO), PASSWORD_CERTIFICADO));
+        when(certificadoDigitalService.getAlmacenClaveSedeElectronica(any())).thenAnswer(invocation -> new AlmacenClaveFichero(getClass().getResourceAsStream(FILE_CERTIFICADO), PASSWORD_CERTIFICADO));
 
         centro = new Centro();
         centro.setCode("46019660");

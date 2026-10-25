@@ -2,7 +2,6 @@ package com.educaflow.subsystem.registroentradasalida.service.impl;
 
 import com.axelor.db.modelservice.ModelServiceFactory;
 import com.educaflow.base.util.Idioma;
-import com.educaflow.subsystem.common.db.CargoCodigo;
 import com.educaflow.subsystem.criptografia.db.CertificadoDigital;
 import com.educaflow.subsystem.criptografia.service.CertificadoDigitalService;
 import com.axelor.db.Repository;
@@ -40,7 +39,7 @@ public class RegistroEntradaServiceImpl extends DefaultModelService<RegistroEntr
     private static final Logger log = LoggerFactory.getLogger(RegistroEntradaServiceImpl.class);
 
     /** El {@code campoFirma} del hueco de la firma del secretario en {@code documentospdf/registro_entrada_plantilla.xml}. */
-    private static final String CAMPO_FIRMA_REGISTRO_ENTRADA = "firmaSecretario";
+    private static final String CAMPO_FIRMA_REGISTRO_ENTRADA = "firmaSedeEctronica";
 
     @Inject
     NumeradorRepository numeradorRepository;
@@ -90,7 +89,7 @@ public class RegistroEntradaServiceImpl extends DefaultModelService<RegistroEntr
         );
         DocumentoPdf primeraPaginaRegistroEntrada=getPrimeraPaginaRegistroEntrada( datosRegistroEntradaPdf);
         DocumentoPdf documentoPdfFinal=primeraPaginaRegistroEntrada.anyadirDocumentoPdf(documentoPdfEntrada);
-        DocumentoPdf documentoPdfFinalFirmado=firmarPorSecretario(documentoPdfFinal, registroEntradaInsertDTO.centro());
+        DocumentoPdf documentoPdfFinalFirmado= firmarPorSedeElectronica(documentoPdfFinal, registroEntradaInsertDTO.centro());
         MetaFile metaFilePdfFinal= MetaFileHelper.createMetaFile(documentoPdfFinalFirmado);
 
         documentoOriginalFirmado.setFileName(getNombreDocumentoOriginalFirmado(datosRegistroEntradaPdf));
@@ -164,9 +163,9 @@ public class RegistroEntradaServiceImpl extends DefaultModelService<RegistroEntr
         return numeroRegistro;
     }
 
-    private DocumentoPdf firmarPorSecretario(DocumentoPdf documentoPdf,Centro centro) {
+    private DocumentoPdf firmarPorSedeElectronica(DocumentoPdf documentoPdf, Centro centro) {
         CertificadoDigitalService certificadoDigitalService = (CertificadoDigitalService) modelServiceFactory.resolve(CertificadoDigital.class);
-        AlmacenClave almacenClave= certificadoDigitalService.getByCentroCargo(centro, CargoCodigo.SECRETARIO);
+        AlmacenClave almacenClave= certificadoDigitalService.getAlmacenClaveSedeElectronica(centro);
         CampoFirma campoFirma=new CampoFirma(CAMPO_FIRMA_REGISTRO_ENTRADA);
 
         DocumentoPdf documentoPdfFirmado=documentoPdf.firmar(almacenClave,campoFirma);

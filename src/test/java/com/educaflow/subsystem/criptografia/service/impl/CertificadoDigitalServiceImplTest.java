@@ -1288,23 +1288,34 @@ class CertificadoDigitalServiceImplTest {
     /* ------------------------------------------------------------------ */
 
     @Test
-    void getByCentroCargo_usuarioDelCargoConCertificadoHabilitado_devuelveSuAlmacenClave() {
+    void getAlmacenClaveByCentroCargo_usuarioDelCargoConCertificadoHabilitado_devuelveSuAlmacenClave() {
         Centro centro = new Centro();
         stubUsuarioConCargo(centro, CargoCodigo.DIRECTOR, DNI);
         stubCertificadoHabilitado(DNI, certificadoDispositivoPkcs11());
 
-        AlmacenClave almacenClave = service.getByCentroCargo(centro, CargoCodigo.DIRECTOR);
+        AlmacenClave almacenClave = service.getAlmacenClaveByCentroCargo(centro, CargoCodigo.DIRECTOR);
 
         assertInstanceOf(AlmacenClaveDispositivo.class, almacenClave);
     }
 
     @Test
-    void getByCentroCargo_usuarioDelCargoSinCertificadoHabilitado_lanzaIllegalStateException() {
+    void getAlmacenClaveByCentroCargo_usuarioDelCargoSinCertificadoHabilitado_lanzaIllegalStateException() {
         Centro centro = new Centro();
         stubUsuarioConCargo(centro, CargoCodigo.SECRETARIO, DNI);
         stubCertificadoHabilitado(DNI, null);
 
-        assertThrows(IllegalStateException.class, () -> service.getByCentroCargo(centro, CargoCodigo.SECRETARIO));
+        assertThrows(IllegalStateException.class, () -> service.getAlmacenClaveByCentroCargo(centro, CargoCodigo.SECRETARIO));
+    }
+
+    @Test
+    void getAlmacenClaveSedeElectronica_secretarioDelCentroConCertificadoHabilitado_devuelveSuAlmacenClave() {
+        Centro centro = new Centro();
+        stubUsuarioConCargo(centro, CargoCodigo.SECRETARIO, DNI);
+        stubCertificadoHabilitado(DNI, certificadoDispositivoPkcs11());
+
+        AlmacenClave almacenClave = service.getAlmacenClaveSedeElectronica(centro);
+
+        assertInstanceOf(AlmacenClaveDispositivo.class, almacenClave);
     }
 
     private void stubUsuarioConCargo(Centro centro, CargoCodigo cargo, String dni) {

@@ -176,14 +176,23 @@ public class CertificadoDigitalServiceImpl extends DefaultModelService<Certifica
     }
 
     @Override
-    public AlmacenClave getByCentroCargo(Centro centro, CargoCodigo cargo) {
-        validateGetByCentroCargo(centro, cargo).ifPresent(BusinessMessages::throwIfInvalid);
+    public AlmacenClave getAlmacenClaveByCentroCargo(Centro centro, CargoCodigo cargo) {
+        validateGetAlmacenClaveByCentroCargo(centro, cargo).ifPresent(BusinessMessages::throwIfInvalid);
 
         UserService userService = (UserService) modelServiceFactory.resolve(User.class);
         User user = userService.getByCentroAndCargo(centro, cargo);
 
         return getAlmacenClaveByDni(user.getDni()).orElseThrow(() -> new IllegalStateException("El usuario con el cargo " + cargo + " del centro id=" + centro.getId() + " no tiene certificado digital"));
     }
+
+    @Override
+    public AlmacenClave getAlmacenClaveSedeElectronica(Centro centro) {
+        validateGetAlmacenClaveSedeElectronica(centro).ifPresent(BusinessMessages::throwIfInvalid);
+
+        return this.getAlmacenClaveByCentroCargo(centro, CargoCodigo.SECRETARIO);
+    }
+
+
 
     /**************************************************************************************/
     /******************************* Métodos de Validación ********************************/
@@ -364,10 +373,14 @@ public class CertificadoDigitalServiceImpl extends DefaultModelService<Certifica
      * ya detecta {@code UserService.getByCentroAndCargo}.
      */
     @Override
-    public Optional<BusinessMessages> validateGetByCentroCargo(Centro centro, CargoCodigo cargo) {
+    public Optional<BusinessMessages> validateGetAlmacenClaveByCentroCargo(Centro centro, CargoCodigo cargo) {
         return Optional.empty();
     }
 
+    @Override
+    public Optional<BusinessMessages> validateGetAlmacenClaveSedeElectronica(Centro centro) {
+        return Optional.empty();
+    }
     /************************************************************************************/
     /********************************* AllowProperties **********************************/
     /************************************************************************************/

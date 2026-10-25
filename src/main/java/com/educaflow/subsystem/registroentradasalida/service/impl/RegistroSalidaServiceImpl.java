@@ -1,7 +1,6 @@
 package com.educaflow.subsystem.registroentradasalida.service.impl;
 
 import com.axelor.db.modelservice.ModelServiceFactory;
-import com.educaflow.subsystem.common.db.CargoCodigo;
 import com.educaflow.subsystem.criptografia.db.CertificadoDigital;
 import com.educaflow.subsystem.criptografia.service.CertificadoDigitalService;
 import com.axelor.app.AppSettings;
@@ -76,10 +75,8 @@ public class RegistroSalidaServiceImpl extends DefaultModelService<RegistroSalid
         String asunto= registroSalidaInsertDTO.asunto();
         Centro centro= registroSalidaInsertDTO.centro();
         String numeroRegistro=getNumeroRegistro(centro,ahora);
-        CertificadoDigitalService certificadoDigitalService = (CertificadoDigitalService) modelServiceFactory.resolve(CertificadoDigital.class);
-        AlmacenClave almacenClave= certificadoDigitalService.getByCentroCargo(centro, CargoCodigo.SECRETARIO);
         String csv= TokenUtil.generateCodigoSeguroVerificacion();
-        MetaFile documento=firmarRegistroSalidaPorSecretario(MetaFileHelper.getDocumentoPdf(documentoOriginal),almacenClave,numeroRegistro,csv);
+        MetaFile documento= firmarRegistroSalidaPorSedeElectronica(MetaFileHelper.getDocumentoPdf(documentoOriginal), centro, numeroRegistro,csv);
 
         RegistroSalida registroSalida=new RegistroSalida();
         registroSalida.setAsunto(asunto);
@@ -205,7 +202,10 @@ public class RegistroSalidaServiceImpl extends DefaultModelService<RegistroSalid
         return numeroRegistro;
     }
 
-    private MetaFile firmarRegistroSalidaPorSecretario(DocumentoPdf documentoPdf, AlmacenClave almacenClave , String numeroRegistro, String csv) {
+    private MetaFile firmarRegistroSalidaPorSedeElectronica(DocumentoPdf documentoPdf, Centro centro, String numeroRegistro, String csv) {
+        CertificadoDigitalService certificadoDigitalService = (CertificadoDigitalService) modelServiceFactory.resolve(CertificadoDigital.class);
+        AlmacenClave almacenClave= certificadoDigitalService.getAlmacenClaveSedeElectronica(centro);
+
         CampoFirma campoFirma=new CampoFirma(getRectanguloFirma(documentoPdf)).setNumeroPagina(1).setFontSize(FONT_SIZE_FIRMA)
                 .setMensaje("Nº Reg Salida:\n"+numeroRegistro).setImage(QrUtil.generarPng(getUrlDescarga(csv)), PosicionImagen.ARRIBA)
                 .setMotivo("Firma del Registro de Salida Nº "+numeroRegistro);

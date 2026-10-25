@@ -80,9 +80,9 @@
     <espacio alto="14.76"/>
 
     <parrafo negrita="true" mayusculas="true" alineamiento="izquierda">
-        <valenciano>Signat pel secretari del centre docent</valenciano>
-        <castellano>Firmado por el secretario del centro docente</castellano>
+        <valenciano>Signat</valenciano>
+        <castellano>Firmado</castellano>
     </parrafo>
-    <espacio alto="88.56" campoFirma="firmaSecretario"/>
+    <espacio alto="88.56" campoFirma="firmaSedeEctronica"/>
 
 </documentoTexto>
