@@ -84,7 +84,6 @@
 
         <footer>
             <buttons-left>
-                <button name="DELETE" showIf="presentadoEnPapel" colSpan="3" css="btn-danger" outline="true" title="Borrar el expediente"  icon="trash"  onClick="subsysTramitador-event-action" prompt="¿Está seguro que desea borrar el expediente?"/>
                 <button name="BACK" showIf="presentadoEnPapel" colSpan="2" outline="true" title="Atrás" onClick="subsysTramitador-event-action"/>
             </buttons-left>
             <buttons-right>
