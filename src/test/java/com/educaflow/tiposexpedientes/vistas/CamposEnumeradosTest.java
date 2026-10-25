@@ -5,6 +5,7 @@ import com.educaflow.tiposexpedientes.support.DomainsDelTipo;
 import com.educaflow.tiposexpedientes.support.EnumeradosDeDominio;
 import com.educaflow.tiposexpedientes.support.TiposExpediente;
 import com.educaflow.tiposexpedientes.support.Violacion;
+import com.google.common.base.Splitter;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.w3c.dom.Document;
@@ -24,6 +25,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
@@ -77,6 +79,7 @@ class CamposEnumeradosTest {
 
     /** Hasta este número de valores el enumerado se pinta en horizontal; con más, en vertical. */
     private static final int MAXIMO_VALORES_EN_HORIZONTAL = 4;
+    private static final Splitter ESPACIOS = Splitter.on(Pattern.compile("\\s+")).omitEmptyStrings();
 
     // -----------------------------------------------------------------------------------------
     // W1 — ningún campo usa SwitchSelect
@@ -211,10 +214,10 @@ class CamposEnumeradosTest {
             if ("true".equals(attr(elemento, "readonly"))) {
                 return true;
             }
-            if (elemento == campo.form()) {
+            if (elemento.isSameNode(campo.form())) {
                 break;
             }
-            if (elemento.getParentNode() == campo.form()) {
+            if (elemento.getParentNode().isSameNode(campo.form())) {
                 panelDePlantilla = elemento;
             }
         }
@@ -234,7 +237,7 @@ class CamposEnumeradosTest {
                 continue;
             }
             for (Element includePanels : byTag(fichero.documento(), "include-panels")) {
-                for (String linea : includePanels.getTextContent().trim().split("\\s+")) {
+                for (String linea : ESPACIOS.split(includePanels.getTextContent())) {
                     if (linea.equals(nombre)) {
                         return false;
                     }
