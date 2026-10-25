@@ -11,13 +11,7 @@ Datos de la persona o entidad interesada (Lo correcto)
 
 Dades de la persona representant / Datos de la persona representante
 
-incluir el nombre de la conselleria en los documentos. que se añada al centro
 
-Añadir `sudo apt install libxml2-utils` tambien en el imagen de despliegue.
-
-
-
-Que que los xml y xsd se queden en el war; realmente debería quedarse todo incluido los PDF o los odt porque no pasa nada
 
 Usar pnpm para instalar las dependencias de node pero tan aqui como en el script de despliegue
 
