@@ -33,6 +33,7 @@ Por lo que  al entregar en papel tiene que poder el usuario (será un administra
 
 Que en la lista de TareaFirma se vea el booleano de firma rápida y que en el grid haya un botón para firmar todos los que estén en firmaRapida=true
 
+cambiar el botón "Atrás" por "Volver", porque así los botones son siempre un verbo y no un adverbio, y es más claro para el usuario. Y debería añadirse a un skills para que lo revise.
 
  ## PENDIENTE (importante) — el endpoint REST automático se salta el tramitador
 
