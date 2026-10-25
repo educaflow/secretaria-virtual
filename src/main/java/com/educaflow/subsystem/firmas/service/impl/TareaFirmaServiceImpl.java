@@ -111,7 +111,7 @@ public class TareaFirmaServiceImpl extends DefaultModelService<TareaFirma> imple
             tareaFirma.setFechaResolucion(LocalDateTime.now(Convert.defaultZoneId));
             repository.save(tareaFirma);
 
-            return fireActionRule_NotificarFirmaResuelta(tareaFirma);
+            return notificarFirmaResuelta(tareaFirma);
         });
 
         if (falloAviso.isPresent()) {
@@ -131,7 +131,7 @@ public class TareaFirmaServiceImpl extends DefaultModelService<TareaFirma> imple
             tareaFirma.setFechaResolucion(LocalDateTime.now(Convert.defaultZoneId));
             repository.save(tareaFirma);
 
-            return fireActionRule_NotificarFirmaResuelta(tareaFirma);
+            return notificarFirmaResuelta(tareaFirma);
         });
 
         if (falloAviso.isPresent()) {
@@ -155,7 +155,7 @@ public class TareaFirmaServiceImpl extends DefaultModelService<TareaFirma> imple
             tareaFirma.setFechaResolucion(LocalDateTime.now(Convert.defaultZoneId));
             repository.save(tareaFirma);
 
-            return fireActionRule_NotificarFirmaResuelta(tareaFirma);
+            return notificarFirmaResuelta(tareaFirma);
         });
 
         if (falloAviso.isPresent()) {
@@ -348,6 +348,10 @@ public class TareaFirmaServiceImpl extends DefaultModelService<TareaFirma> imple
     /********************************** Action Rules ***********************************/
     /***********************************************************************************/
 
+    /***********************************************************************************/
+    /********************************* Otras funciones *********************************/
+    /***********************************************************************************/
+
     /**
      * La regla de negocio de resolver una tarea: se avisa a quien la puso a firmar.
      * Si el aviso falla no lanza: devuelve la causa y marca la transacción para que se deshaga, y la acción deja la
@@ -355,7 +359,7 @@ public class TareaFirmaServiceImpl extends DefaultModelService<TareaFirma> imple
      * excepción propia.
      */
     @SuppressWarnings("unchecked")
-    private Optional<Exception> fireActionRule_NotificarFirmaResuelta(TareaFirma tareaFirma) {
+    private Optional<Exception> notificarFirmaResuelta(TareaFirma tareaFirma) {
         try {
             Class<? extends TareaFirmaNotifier> firmaNotifierClass = (Class<? extends TareaFirmaNotifier>) Class.forName(tareaFirma.getFqcnFirmaNotifier());
             TareaFirmaNotifier tareaFirmaNotifier = Beans.get(firmaNotifierClass);
@@ -375,10 +379,6 @@ public class TareaFirmaServiceImpl extends DefaultModelService<TareaFirma> imple
             return Optional.of(e);
         }
     }
-
-    /***********************************************************************************/
-    /********************************* Otras funciones *********************************/
-    /***********************************************************************************/
 
     /**
      * Mecánica de fallo del software, no una regla de negocio: en el negocio una tarea solo se firma o se rechaza.
