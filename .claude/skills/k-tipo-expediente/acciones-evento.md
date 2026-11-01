@@ -60,17 +60,17 @@ Se guarda en la entidad el **resguardo de presentación** sellado, fechado con e
 
 **MUST** avisar al solicitante de todo registro de entrada: un `trigger*` que llame a `createRegistroEntrada` directamente **MUST** llamar justo después a `NotificacionesExpedienteHelper.notificarRegistroEntrada` (`@Inject`; fuente de verdad: `tramites/shared/notificaciones/NotificacionesExpedienteHelper.java`, léelo en tiempo real), que manda el resguardo por correo y el número por SMS y omite sin abortar el canal que falte.
 
-La solicitud de la fase `ENTRADA` usa `RegistroEntradaSalidaExpedienteHelper.registroEntradaSolicitud(...)` → `recetas/presentacion.md` §5.3.
+La solicitud de la fase `ENTRADA` usa `RegistroEntradaSalidaExpedienteHelper.registroEntradaSolicitudYNotificar(...)` → `recetas/presentacion.md` §5.3.
 
 ## 6.3 Registro de salida (la administración emite un documento)
 
 ```java
 expediente.setPdfResolucionFirmada(pdfResolucionFirmada);
 firmaExpedienteHelper.actualizarFechaHoraPdfResolucionFirmada(expediente);
-registroEntradaSalidaExpedienteHelper.registroSalidaResolucion(expediente, List.of(), eventContext);
+registroEntradaSalidaExpedienteHelper.registroSalidaResolucionYNotificar(expediente, List.of(), eventContext);
 ```
 
-`registroSalidaResolucion` (`@Inject`; fuente de verdad: `tramites/shared/registro/RegistroEntradaSalidaExpedienteHelper.java`, léelo en tiempo real) llama a `eventContext.createRegistroSalida(pdfResolucionFirmada, anexos)`, guarda el **documento registrado** (`getDocumento()`) en `pdfResolucionFirmadaRegistroSalida` con la fecha del asiento y avisa al solicitante.
+`registroSalidaResolucionYNotificar` (`@Inject`; fuente de verdad: `tramites/shared/registro/RegistroEntradaSalidaExpedienteHelper.java`, léelo en tiempo real) llama a `eventContext.createRegistroSalida(pdfResolucionFirmada, anexos)`, guarda el **documento registrado** (`getDocumento()`) en `pdfResolucionFirmadaRegistroSalida` con la fecha del asiento y avisa al solicitante.
 La fecha de la firma la pone antes el tipo con `actualizarFechaHoraPdfResolucionFirmada` (`recetas/firma-tarea-firma.md` §3.4).
 
 **MUST** avisar al solicitante de todo registro de salida: un `trigger*` que llame a `createRegistroSalida` directamente **MUST** llamar justo después a `NotificacionesExpedienteHelper.notificarRegistroSalida` (`tramites/shared/notificaciones`, `@Inject`), que manda el documento por correo y el número por SMS y omite sin abortar el canal que falte.

@@ -47,12 +47,11 @@ Si son pocos (**LIMIT**: 4), un método lineal por caso con algo de repetición 
 ## ¿Hace falta el método?
 
 Antes de escribir un método, **MUST** preguntarse si el **dueño del concepto** ya lo expone, aunque con otro nombre: la clase que define ese concepto (el motor para los estados, `DocumentoPdf` para las firmas de un PDF) es donde se busca primero.
-Escribir uno nuevo cuando el dueño ya lo tiene deja dos formas de hacer lo mismo.
 
 **MUST NOT** crearse un método para que CPD no rompa el build.
 Si CPD marca una repetición, es una de estas dos cosas:
 
-- Una **decisión repetida** de verdad: se extrae a su dueño (→ `disenyo.md`, «Dónde va un método»).
+- Una **decisión repetida** de verdad: se extrae a su dueño (→ `k-code-quality-disenyo` `disenyo.md`, «Dónde va un método»).
 - Un **idioma del proyecto** (una guarda, una comparación que se escribe igual en todas partes): se deja en línea y la repetición se declara deliberada con `// CPD-OFF` … `// CPD-ON`.
 
 Un javadoc que diga «escrito en línea CPD rompería el build» es la señal de que el método no debía existir.
@@ -64,7 +63,7 @@ Un javadoc que diga «escrito en línea CPD rompería el build» es la señal de
 
 ## Extraer solo lo que aporta
 
-Un método privado se justifica por lo que **nombra u oculta**, no por existir: al revisar, «podría extraerse» no es un defecto.
+Un privado se justifica por lo que **nombra u oculta**: al revisar, «podría extraerse» no es un defecto.
 
 Se extrae cuando el método nuevo cumple al menos una:
 
@@ -75,7 +74,7 @@ Se extrae cuando el método nuevo cumple al menos una:
 **MUST NOT** extraerse:
 
 - Un método cuyo cuerpo es una única llamada que solo reenvía sus parámetros.
-- Una expresión que es un **idioma del proyecto**: la que se escribe igual en todo el código y cualquier desarrollador reconoce; que se repita no la convierte en duplicación (p. ej. resolver el `ModelService` → `proyecto.md`, «Controladores Axelor»).
+- Una expresión que es un **idioma del proyecto**: la que se escribe igual en todo el código y cualquier desarrollador reconoce; que se repita no la convierte en duplicación (p. ej. resolver el `ModelService` → `k-code-quality-proyecto` `proyecto.md`, «Controladores Axelor»).
 - Una condición o guarda de **una línea** cuyo nombre no dice más que el propio código, aunque se repita en varios métodos o clases.
 - Un genérico o un parámetro de tipo función para no repetir una llamada corta → «Pocos casos: un método lineal por caso».
 - Un `fireActionRule_` (o cualquier privado) que solo existe para compartir el **cuerpo** de una acción entre dos acciones de un `*ServiceImpl`, o un helper con lambda en el que las acciones delegan su esqueleto: cada acción escribe el suyo aunque se repita (`k-validaciones` `reglas-negocio.md` §1.0).
@@ -91,20 +90,20 @@ Se extrae cuando el método nuevo cumple al menos una:
 
 ## Responsabilidad única
 
-Un método público no debe mezclar acciones que pertenezcan a capas o entidades diferentes («valida el fichero», «persiste la tarea», «actualiza usuarios registrados») sin delegación explícita.
+Un método público no debe mezclar acciones de capas o entidades diferentes sin delegación explícita.
 
-- Si la mezcla es entre entidades distintas → clase colaboradora, o un paso con nombre por entidad llamado desde el público.
-- Si es dentro de la misma entidad → métodos privados.
+- Entre entidades distintas → clase colaboradora, o un paso con nombre por entidad llamado desde el público.
+- Dentro de la misma entidad → métodos privados.
 - En los dos casos el público sigue llamando a cada paso (→ «El método público cuenta la historia entera»).
 
 ---
 
 ## Cálculo puro y efectos secundarios
 
-Separa el cálculo puro de los efectos secundarios (BD, ficheros, red, correo, logging): un método no calcula el resultado y además lo persiste, envía o escribe en el mismo cuerpo.
+Separa el cálculo puro de los efectos secundarios (BD, ficheros, red, correo, logging): un método no calcula y además persiste, envía o escribe en el mismo cuerpo.
 
-- Corrección: extrae el cálculo a un método privado —o a una clase colaboradora— que recibe los datos ya leídos y devuelve el resultado; el llamante hace la E/S antes y después.
-- La fecha/hora actual queda **fuera** de esta regla: llamar a `LocalDateTime.now(Convert.defaultZoneId)` allí donde se necesita es correcto (→ `proyecto.md`, «Zona horaria») y **MUST NOT** marcarse como violación; no se inyecta reloj ni se pasa la hora como parámetro.
+- Corrección: extrae el cálculo a un privado —o a una clase colaboradora— que recibe los datos ya leídos y devuelve el resultado; el llamante hace la E/S antes y después.
+- La fecha/hora actual queda **fuera** de esta regla: llamar a `LocalDateTime.now(Convert.defaultZoneId)` allí donde se necesita es correcto (→ `k-code-quality-proyecto` `proyecto.md`, «Zona horaria») y **MUST NOT** marcarse como violación; no se inyecta reloj ni se pasa la hora como parámetro.
 - Las integraciones externas (firma, correo, PDF, importación de ficheros) viven en clases frontera pequeñas y con nombre explícito, en el borde del subsistema, no repartidas por la lógica de negocio.
 
 ---
@@ -113,10 +112,10 @@ Separa el cálculo puro de los efectos secundarios (BD, ficheros, red, correo, l
 
 Los métodos se nombran por **qué hacen** en el dominio del problema, no por cómo están organizados ni por su posición en el flujo.
 
-- ✅ CORRECTO: `validarContraXSD`, `extraerAtributosCentro`, `resolverCentroDelExpediente`, `generarPDF`
-- ❌ INCORRECTO: `procesarPaso2`, `doWork`, `ejecutarLogica`, `helper` (posición en el flujo o nada del dominio)
+- ✅ CORRECTO: `validarContraXSD`, `resolverCentroDelExpediente`
+- ❌ INCORRECTO: `procesarPaso2`, `doWork`, `helper` (posición en el flujo o nada del dominio)
 
-Un método tiene **un único nivel de abstracción**: si mezcla orquestación de alto nivel con detalle (manipulación de strings, bucles sobre bytes), extrae los detalles a métodos privados.
+Un método tiene **un único nivel de abstracción**: los detalles (strings, bucles sobre bytes) se extraen a privados.
 
 ---
 
@@ -143,9 +142,9 @@ No uses parámetros booleanos que cambien el comportamiento del método.
 
 ## Operaciones sobre colecciones
 
-Usa la API de streams para cualquier operación sobre una colección (filtrar, transformar, agrupar, reducir, buscar, contar); un bucle que «recorre», «acumula los que cumplen» o «busca el elemento que…» es una violación.
-Si la colección ya tiene un método directo (`getFirst`, `getLast`, `contains`, `isEmpty`, `size`), se llama a ese método: un stream no es señal de calidad.
-Si lo que el stream recalcula es una propiedad que la colección debería tener siempre (un orden), la propiedad va al modelo (→ `proyecto.md`, «Las invariantes del modelo se declaran en el modelo»).
+Usa la API de streams para cualquier operación sobre una colección (filtrar, transformar, agrupar, reducir, buscar, contar); un bucle que recorre, acumula o busca es una violación.
+Si la colección ya tiene un método directo (`getFirst`, `getLast`, `contains`, `isEmpty`, `size`), se llama a ese.
+Si lo que el stream recalcula es una propiedad que la colección debería tener siempre (un orden), la propiedad va al modelo (→ `k-code-quality-proyecto` `proyecto.md`, «Las invariantes del modelo se declaran en el modelo»).
 
 ---
 
@@ -154,10 +153,9 @@ Si lo que el stream recalcula es una propiedad que la colección debería tener 
 Cuando una acción es una **cortesía** que no se hace si falta un dato (no hay destino configurado, no hay nada que adjuntar), la decisión de no hacerla es una **condición explícita sobre ese dato**, al principio del método, con `return` temprano: la regla se lee donde se declara.
 
 - **MUST** leer el dato **una vez** a una variable local y reutilizarla en la guarda y en el uso: **MUST NOT** repetir la misma cadena de getters dos veces.
-- Un `String` se comprueba con `TextUtil.isNullOrBlank` (→ `java-idioms.md`).
+- Un `String` se comprueba con `TextUtil.isNullOrBlank` (→ `k-code-quality-estilo` `java-idioms.md`).
 - **MUST NOT** loguear el camino de la guarda: que el dato falte es un caso normal del negocio, no un incidente.
-- **MUST NOT** sustituirla por capturar el resultado de `validate*` del servicio (→ `disenyo.md`, «La validación del servicio no es control de flujo»).
+- **MUST NOT** sustituirla por capturar el resultado de `validate*` del servicio (→ `k-code-quality-disenyo` `disenyo.md`, «La validación del servicio no es control de flujo»).
 
 - ✅ CORRECTO: `String urlWebhook = integracion.getUrlWebhook(); if (TextUtil.isNullOrBlank(urlWebhook)) { return; } … peticion.setUrl(urlWebhook);`
 - ❌ INCORRECTO: `if (TextUtil.isNullOrBlank(integracion.getUrlWebhook())) { return; } … peticion.setUrl(integracion.getUrlWebhook());` (lee el dato dos veces)
-- ❌ INCORRECTO: `if (…) { log.info("No se llama al webhook…"); return; }` (loguea un camino normal del negocio)

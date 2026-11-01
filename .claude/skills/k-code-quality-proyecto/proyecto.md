@@ -2,7 +2,6 @@
 
 ## Índice
 
-- Formato de código: una unidad sintáctica por línea
 - Controladores Axelor
 - Fronteras entre subsistemas
 - Capa de servicio
@@ -13,54 +12,9 @@
 
 ---
 
-## Formato de código: una unidad sintáctica por línea
-
-En todo el código que se escriba o edite —XML (`domains.xml`, `views.xml`, `menus.xml`, `TipoExpedienteInstance.xml`, etc.) o Java/Kotlin— **cada unidad sintáctica va completa en una sola línea, aunque la línea quede muy larga**:
-
-- XML: cada etiqueta completa en una sola línea, con **todos sus atributos en esa misma línea**; **MUST NOT** partir los atributos en líneas separadas.
-- Java/Kotlin: cada sentencia o declaración en una sola línea; **MUST NOT** partir los parámetros o argumentos en líneas separadas.
-
-Motivo: se trabaja con un monitor de 27" y una etiqueta/sentencia por línea permite ver de un vistazo la estructura del fichero completo.
-
-**MUST NOT** reescribir ni reformatear ficheros existentes solo para aplicar esta regla: se aplica al código nuevo o a la etiqueta/sentencia que de verdad se toca, no de forma retrospectiva.
-
-XML (`com.educaflow.subsystem.notificaciones.domains.Notificacion.xml`):
-
-❌ (atributos partidos en dos líneas):
-```xml
-<string name="name" title="Motivo" required="true"
-        help="Texto interno que explica de qué va la notificación; no lo ve el destinatario"/>
-```
-✅:
-```xml
-<string name="name" title="Motivo" required="true" help="Texto interno que explica de qué va la notificación; no lo ve el destinatario" />
-```
-
-Java:
-
-❌ `com.educaflow.subsystem.registroentradasalida.service.impl.RegistroEntradaServiceImpl` (constructor partido en una línea por argumento):
-```java
-DatosRegistroEntradaPdf datosRegistroEntradaPdf=new DatosRegistroEntradaPdf(
-        registroEntradaInsertDTO.centro(),
-        registroEntradaInsertDTO.solicitante(),
-        registroEntradaInsertDTO.interesado(),
-        registroEntradaInsertDTO.numeroExpediente(),
-        registroEntradaInsertDTO.asunto(),
-        ahora,
-        numeroRegistro,
-        Idioma.deCodigo(registroEntradaInsertDTO.idioma())
-);
-```
-✅:
-```java
-DatosRegistroEntradaPdf datosRegistroEntradaPdf = new DatosRegistroEntradaPdf(registroEntradaInsertDTO.centro(), registroEntradaInsertDTO.solicitante(), registroEntradaInsertDTO.interesado(), registroEntradaInsertDTO.numeroExpediente(), registroEntradaInsertDTO.asunto(), ahora, numeroRegistro, Idioma.deCodigo(registroEntradaInsertDTO.idioma()));
-```
-
----
-
 ## Controladores Axelor
 
-- Resolver el `ModelService` en una variable local al principio de **cada método que lo usa**: `final MiEntidadService miEntidadService = (MiEntidadService) modelServiceFactory.resolve(MiEntidad.class);`. Es un idioma del proyecto: **MUST NOT** envolverse en un método privado `getMiEntidadService()` ni guardarse en un campo (ver `metodos.md`, «Extraer solo lo que aporta»).
+- Resolver el `ModelService` en una variable local al principio de **cada método que lo usa**: `final MiEntidadService miEntidadService = (MiEntidadService) modelServiceFactory.resolve(MiEntidad.class);`. Es un idioma del proyecto: **MUST NOT** envolverse en un método privado `getMiEntidadService()` ni guardarse en un campo (ver `k-code-quality-estructura` `metodos.md`, «Extraer solo lo que aporta»).
 - Nombres de los parámetros de `@CallMethod`, delegación en el servicio, `ActionRequestHelper<T>` y de dónde sale el `AllowProperties` → `k-sistemas` `controladores.md`; elección entre `createAllowProperties`/`createAllowAllProperties`/`createDenyAllProperties` → `k-secure-coding` §3.
 
 ---
@@ -93,7 +47,7 @@ El propietario expone en su servicio los métodos de consulta y de mutación que
 ## Las invariantes del modelo se declaran en el modelo
 
 Una propiedad que el código necesita siempre de una colección o de un campo (un orden, una unicidad, un valor por defecto) **MUST** garantizarla el `domains.xml`, y el código la da por hecha.
-**MUST NOT** recalcularla en cada punto de uso: cada copia es una decisión con varios dueños (ver `disenyo.md`).
+**MUST NOT** recalcularla en cada punto de uso: cada copia es una decisión con varios dueños (ver `k-code-quality-disenyo` `disenyo.md`).
 
 La prueba: si **nunca** se quiere la colección sin esa propiedad, la propiedad es del modelo.
 

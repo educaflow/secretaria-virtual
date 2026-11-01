@@ -143,7 +143,7 @@ public void triggerFirmar(MiTramiteV1 expediente, MiTramiteV1 original, EventCon
     MetaFile resolucionFirmada = MetaFileUtil.cloneMetaFile(expediente.getPdfResolucionFirmada());
     expediente.setPdfResolucionFirmada(resolucionFirmada);
     firmaExpedienteHelper.actualizarFechaHoraPdfResolucionFirmada(expediente);
-    registroEntradaSalidaExpedienteHelper.registroSalidaResolucion(expediente, List.of(), eventContext);
+    registroEntradaSalidaExpedienteHelper.registroSalidaResolucionYNotificar(expediente, List.of(), eventContext);
 
     expediente.setPdfResolucion(null);
     expediente.setFechaHoraPdfResolucion(null);

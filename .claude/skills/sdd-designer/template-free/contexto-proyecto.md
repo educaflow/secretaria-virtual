@@ -6,7 +6,7 @@ Lo carga el **diseñador**; cada **crítico** solo lo que declare su fila (§2.9
 
 ### 4.1 Skills técnicos
 
-- **Siempre** `k-code-quality` (en su `tests.md`, tests sin copiar los valores del código) y `k-secure-coding`.
+- **Siempre** `k-code-quality` (en `k-code-quality-tests`, tests sin copiar los valores del código) y `k-secure-coding`.
 - **Según lo que la feature toque** («Contexto y alcance» de la spec, confirmado explorando §4.2): `k-sistemas` (servicios, controladores, modelos), `k-vistas` (vistas, menús, acciones), `k-validaciones` (reglas), `k-guice` (DI no trivial), `k-scheduler` (jobs), `k-datainit` (datos iniciales), `k-i18n` (textos), `k-tramite`/`k-tipo-expediente` (si roza un trámite, con la prohibición de §4.2 sobre el motor).
 - **MUST NOT** cargar `k-seguridad` (OBSOLETO → `CLAUDE.md` del proyecto: roles/permisos en `src/main/java/com/educaflow/subsystem/security/`).
 - **MUST NOT** cargar todos «por si acaso»: solo los necesarios, **anotando en `decisiones.md`** cuáles y por qué (el crítico `skills` lo contrasta).

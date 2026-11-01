@@ -14,7 +14,7 @@ Orden test → pieza → `decomposition.md` §2.
 
 | Tipo | Descripción de entrada | Código de salida | Skills de la tarea |
 |---|---|---|---|
-| Tests unitarios | `design/test-unit-desc.md`, sección `## Clase: <FQN>` | `src/test/java/com/educaflow/<paquete-de-la-clase>/<Clase>Test.java` (el `Fichero de test` que declara la sección) | `k-code-quality` (sobre todo su `tests.md`) y los skills de dominio de la pieza |
+| Tests unitarios | `design/test-unit-desc.md`, sección `## Clase: <FQN>` | `src/test/java/com/educaflow/<paquete-de-la-clase>/<Clase>Test.java` (el `Fichero de test` que declara la sección) | `k-code-quality` (sobre todo `k-code-quality-tests`) y los skills de dominio de la pieza |
 
 El paquete del test **MUST** reflejar el de la clase que prueba.
 

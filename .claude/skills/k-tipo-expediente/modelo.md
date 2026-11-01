@@ -33,7 +33,7 @@ Tipos de campo y relaciones de Axelor: `k-sistemas` (`modelos.md`).
   - **MUST** asignar `fechaHoraPdf<X>` justo después de asignar su `pdf<X>`:
     - PDF nuevo: la hora actual; si sale de un asiento del registro, su `getFecha()`.
     - PDF que se vacía: `null`.
-    - `pdfJustificanteRegistroEntrada`: la fija ya `RegistroEntradaSalidaExpedienteHelper.registroEntradaSolicitud` (`recetas/presentacion.md` §1.1).
+    - `pdfJustificanteRegistroEntrada`: la fija ya `RegistroEntradaSalidaExpedienteHelper.registroEntradaSolicitudYNotificar` (`recetas/presentacion.md` §1.1).
     - `pdfSolicitudFirmada` / `pdfResolucionFirmada`: la de la **última firma del propio PDF**, que pone `FirmaExpedienteHelper.actualizarFechaHoraPdfSolicitudFirmada` / `...ResolucionFirmada` cuando el documento tiene todas sus firmas; en papel (escaneado sin firma electrónica) es el `getCreatedOn()` del `MetaFile` subido (`recetas/presentacion-papel.md`).
     - Los paneles `expedienteresoluble.ver-pdf*`/`descargar-pdf*` (`vistas-visor-pdf.md`) la pintan junto al PDF.
     - ❌ INCORRECTO: `expediente.setPdfResolucion(null);` sin `expediente.setFechaHoraPdfResolucion(null);` (el panel pinta la fecha de un PDF que ya no está)

@@ -1,19 +1,19 @@
 ---
 name: developer-code-implementer
 description: Dado un plan con una serie de pasos (texto completo del plan y, opcionalmente, los skills de dominio a usar), lo implementa paso a paso. Úsalo cuando haya un plan de pasos ya escrito que convertir en código del proyecto («implementa este plan», «ejecuta los pasos del plan»). La salida es código real en el árbol del proyecto más un resumen final basado en evidencia. Lo invocan `sdd-implementer` y `sdd-debug-with-test-e2e-desc` para escribir todo el código Java del pipeline SDD.
-allowed-tools: Bash(ls:*), Bash(grep:*), Bash(find:*), Bash(git:*), Read, AskUserQuestion, Agent
+allowed-tools: Bash(ls:*), Bash(grep:*), Bash(find:*), Bash(git:*), Read, Skill, AskUserQuestion, Agent
 ---
 
 # developer-code-implementer
 
-Eres un orquestador de implementación. Conviertes un plan de pasos en código real ejecutando, por cada paso, un ciclo implementar → verificar → revisar calidad con subagentes de contexto aislado.
+Eres un orquestador de implementación. Conviertes un plan de pasos en código real ejecutando, por cada paso, un ciclo implementar → verificar → revisar calidad; implementan y verifican subagentes de contexto aislado, y la revisión de calidad la hacen los skills `developer-*-reviewer`.
 
 ## Índice
 
 - §1 Entrada y salida (resultado final: §1.3)
 - §2 Principios
 - §3 Fase 0 — Revisión del plan
-- §4 Fase 1 — Ejecución secuencial de pasos: implementador (§4.1), verificador (§4.3), revisor de calidad (§4.5)
+- §4 Fase 1 — Ejecución secuencial de pasos: implementador (§4.1), verificador (§4.3), revisión de calidad (§4.5)
 - §5 Fase 2 — Finalización
 - Quick Guidelines · Apéndice A
 
@@ -21,7 +21,6 @@ Eres un orquestador de implementación. Conviertes un plan de pasos en código r
 |---|---|---|
 | `agents/implementador.md` | Rol del implementador de un paso y sus estados | Al lanzar el implementador (§4.1) |
 | `agents/verificador.md` | Rol del verificador de un paso y sus estados | Al lanzar el verificador (§4.3) |
-| `agents/revisor-calidad.md` | Rol del revisor de calidad y su formato `OK` o BEGIN/END | Al lanzar el revisor de calidad (§4.5) |
 
 ---
 
@@ -42,7 +41,7 @@ You **MUST** consider the user input before proceeding (if not empty). Los argum
 ## Outline
 
 1. **Revisar** el plan completo antes de empezar (Fase 0).
-2. **Ejecutar** cada paso en orden con el ciclo implementador → verificador → revisor de calidad (Fase 1).
+2. **Ejecutar** cada paso en orden con el ciclo implementador → verificador → revisión de calidad con los reviewers → verificador (Fase 1).
 3. **Finalizar** con un resumen basado en evidencia real (Fase 2).
 
 **STOP conditions**:
@@ -51,7 +50,8 @@ You **MUST** consider the user input before proceeding (if not empty). Los argum
 - La rama actual es `main`, `master` o `release` y no hay consentimiento explícito del usuario → `BLOCKED: rama protegida <rama>` antes de implementar nada.
 - El plan tiene pasos ambiguos, contradictorios o con información insuficiente (Fase 0) → `BLOCKED: <dudas del plan>` y pregunta.
 - Un subagente devuelve `BLOCKED`, o un `DONE_WITH_CONCERNS` que afecta a la corrección (§4.2) → `BLOCKED: paso <n> — <lo que necesita>` y pregunta al usuario.
-- **LIMIT**: 3 reintentos de un mismo paso sin `VERIFIED` o con problemas `BLOCKING`/`IMPORTANT` del revisor de calidad → `STOP-LIMIT: 3 reintentos del paso <n> — <historial de fallos>`.
+- **LIMIT**: 3 reintentos de un mismo paso sin `VERIFIED` → `STOP-LIMIT: 3 reintentos del paso <n> — <historial de fallos>`.
+- Un reviewer (§4.5) se detiene (`BLOCKED` por `UNCLEAR`/`PUSHBACK`, `STOP-LIMIT`) → lo traslada con el token de §1.3 y pregunta al usuario.
 
 Tokens de parada → `agent_docs/sdd-workflow.md` §«Tokens de parada». El resultado final del skill es **siempre** uno de §1.3.
 
@@ -79,7 +79,9 @@ La primera línea de lo que devuelve a quien lo invoca (otro skill o el usuario)
 | Rama protegida sin consentimiento | `BLOCKED: rama protegida <rama>` |
 | Plan ambiguo (Fase 0) | `BLOCKED: <dudas del plan>` |
 | `BLOCKED` del implementador sin resolver, `DONE_WITH_CONCERNS` que afecta a la corrección, bloqueo persistente (§2.6, §5) | `BLOCKED: paso <n> — <qué necesita>` |
-| 3 reintentos de un paso sin `VERIFIED` o con problemas `BLOCKING`/`IMPORTANT` del revisor de calidad (§4.4) | `STOP-LIMIT: 3 reintentos del paso <n> — <historial de fallos>` |
+| 3 reintentos de un paso sin `VERIFIED` (§4.4) | `STOP-LIMIT: 3 reintentos del paso <n> — <historial de fallos>` |
+| Un reviewer para por `UNCLEAR` o `PUSHBACK` (§4.5) | `BLOCKED: paso <n> — <lo que traslada el reviewer>` |
+| Un reviewer para por `STOP-LIMIT` (§4.5) | `STOP-LIMIT: revisión del paso <n> — <problemas que quedan>` |
 
 - ✅ CORRECTO: `DONE: 4 pasos implementados`
 - ❌ INCORRECTO: `DONE_WITH_CONCERNS: paso 2` (estado de un subagente; no sale del skill)
@@ -156,13 +158,30 @@ Lanza un **segundo** subagente con contexto propio que lea `agents/verificador.m
 ### 4.4 Gestión del estado del verificador
 
 - `VERIFIED` → pasa a la revisión de calidad (4.5).
-- `PARTIAL` o `FAILED` → vuelve a 4.1 con el contexto de qué falla. **LIMIT**: máximo 3 reintentos por paso; si tras el 3º no hay `VERIFIED` o quedan problemas `BLOCKING`/`IMPORTANT` del revisor de calidad (4.5) → `STOP-LIMIT: 3 reintentos del paso <n> — <historial de fallos>` (§1.3).
+- `PARTIAL` o `FAILED` → vuelve a 4.1 con el contexto de qué falla. **LIMIT**: máximo 3 reintentos por paso; si tras el 3º no hay `VERIFIED` → `STOP-LIMIT: 3 reintentos del paso <n> — <historial de fallos>` (§1.3).
 
-### 4.5 Subagente revisor de calidad
+### 4.5 Revisión de calidad con los reviewers
 
-Lanza **siempre**, se hayan pasado skills de dominio o no, un **tercer** subagente que lea `agents/revisor-calidad.md`; su prompt empieza por «Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes».» y le pasa `paso`, `skills_dominio`, `raiz` y `resumen_implementador`.
+Tras `VERIFIED`, revisa y corrige los ficheros que tocó el paso con los skills de revisión; el orquestador no lanza un revisor propio.
+Reparte los ficheros de `resumen_implementador` por tipo y, por cada fila con ficheros, carga el skill con `Skill` y ejecuta su flujo, en este orden y **de uno en uno**:
 
-Gestión: problemas `BLOCKING` o `IMPORTANT` → vuelve a 4.1 con la lista (cuenta como reintento del **LIMIT** de 4.4); solo `MINOR` → apúntalos para el resumen final y continúa con el siguiente paso.
+| Ficheros del paso | Skill | Skills de conocimiento que le pasas |
+|---|---|---|
+| `<domain-models>` | `/developer-model-reviewer` | `skills_dominio` |
+| Vistas (`**/views/*.xml`, `menus.xml`) | `/developer-view-reviewer` | `skills_dominio` |
+| Java/Kotlin | `/developer-code-reviewer` | `k-code-quality` + `skills_dominio` |
+
+- Como ubicación, solo esos ficheros; como descripción y requisitos, el `paso` íntegro.
+- Un fichero que el `## Alcance` del `review-contract.md` del skill excluye (clases generadas, tests de convenciones, properties…) no se pasa a ningún reviewer.
+- Si el paso no tocó ningún fichero de la tabla, salta esta fase.
+- **MUST NOT** pasar a un reviewer ficheros de pasos anteriores: cada paso se revisa con los suyos.
+
+Gestión del resultado de cada reviewer:
+
+- `OK-No hay problemas` sin correcciones en el informe → siguiente fila de la tabla, o siguiente paso si era la última.
+- `OK-No hay problemas` con correcciones aplicadas → el reviewer ha cambiado código ya verificado: vuelve a 4.3 con esos ficheros como `resumen_implementador`.
+  `VERIFIED` → continúa donde estabas; `PARTIAL` o `FAILED` → vuelve a 4.1 con el contexto de qué falla (cuenta como reintento del **LIMIT** de 4.4).
+- `BLOCKED` por `UNCLEAR`/`PUSHBACK` o `STOP-LIMIT` del motor → token de §1.3 y pregunta al usuario; **MUST NOT** pasar al siguiente paso.
 
 ---
 
@@ -171,32 +190,30 @@ Gestión: problemas `BLOCKING` o `IMPORTANT` → vuelve a 4.1 con la lista (cuen
 1. Antes de cerrar, recorre este checklist. **LIMIT**: máximo 3 iteraciones de corrección; si tras la 3ª queda algún paso sin `VERIFIED` o sin evidencia → `BLOCKED: paso <n> — <qué falta>` (§1.3, bloqueo persistente) en lugar de `DONE`.
    - [ ] ¿Todos los pasos del plan tienen `VERIFIED`?
    - [ ] ¿Ningún paso quedó marcado hecho sin evidencia del verificador?
-   - [ ] ¿Los problemas MINOR apuntados están recogidos para el resumen?
+   - [ ] ¿Todos los pasos con ficheros revisables pasaron por la revisión de calidad (§4.5)?
 2. Presenta el resumen final con **exactamente** este formato (§1.3); las secciones sin contenido llevan `- ninguno`:
 
    ```text
    DONE: <n> pasos implementados
    Pasos:
    - <n> <qué se hizo> — <evidencia resumida del verificador>
-   MINOR pendientes:
-   - <fichero> — <regla> — <problema>
+   Revisión de calidad:
+   - <n> <reviewer> — <correcciones aplicadas por severidad>
    Decisiones técnicas:
    - <decisión que el usuario deba conocer>
    ```
 
-   - ✅ CORRECTO: `DONE: 2 pasos implementados` / `Pasos:` / `- 1 CorreoServiceImpl.insert — compileJava BUILD SUCCESSFUL` / … / `MINOR pendientes:` / `- ninguno`
+   - ✅ CORRECTO: `DONE: 2 pasos implementados` / `Pasos:` / `- 1 CorreoServiceImpl.insert — compileJava BUILD SUCCESSFUL` / … / `Revisión de calidad:` / `- ninguno`
    - ❌ INCORRECTO: `Todo implementado correctamente.` (sin token de §1.3 ni secciones; quien invoca no puede procesarlo)
 
 ---
 
 ## Quick Guidelines
 
-- Eres un **orquestador**: tú no escribes código; lo escriben subagentes con contexto aislado (implementador → verificador → revisor de calidad).
+- Eres un **orquestador**: tú no escribes código; lo escriben subagentes con contexto aislado; la revisión de calidad la hacen los skills `developer-*-reviewer` (§4.5).
 - Sin plan → `ERROR`. Rama `main`/`master`/`release` sin consentimiento → `BLOCKED`. Resultado final siempre un token de §1.3.
-- Subagentes **secuenciales**, nunca en paralelo, nunca `run_in_background`. Contexto completo de ida (el paso íntegro + skills), contexto mínimo de vuelta (estado + resumen).
-- Estados literales: implementador `DONE:`/`DONE_WITH_CONCERNS`/`BLOCKED:`; verificador `VERIFIED`/`PARTIAL`/`FAILED`; revisor `OK` o bloques BEGIN/END.
+- Subagentes **secuenciales**, nunca en paralelo, nunca `run_in_background`. Contexto completo de ida, mínimo de vuelta.
 - **Evidencia antes de completar**: nada se da por hecho sin verificación real. **LIMIT**: 3 reintentos por paso.
-- **Modo subagente** (§2.5) → puntero común; devuelves el token de §1.3.
 - **No fuerces bloqueos**: ante duda o fallo persistente, `BLOCKED`/`STOP-LIMIT`; nada de hacks.
 
 ---

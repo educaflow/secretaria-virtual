@@ -14,7 +14,14 @@ Tu trabajo es comprobar el alcance, delegar en el motor con el contrato de esta 
 
 | Fichero | Qué contiene | Cuándo cargarlo |
 |---|---|---|
-| `review-contract.md` | Qué se revisa: alcance, skills obligatorios, ejes, pasos y clasificación (lo consume el motor) | En la Fase 0 para comprobar el `## Alcance`, y en la Fase 1 para pasarlo al motor |
+| `review-contract.md` | Qué se revisa: alcance, skills obligatorios, ejes, pasos, clasificación y lentes con sus réplicas (lo consume el motor) | En la Fase 0 para comprobar el `## Alcance` y las `## Lentes`, y en la Fase 1 para pasarlo al motor |
+| `agents/estructura.md` | Rol de la lente de `k-code-quality-estructura` | Lo lee la lente que lanza el revisor del motor en la Fase 1; en la Fase 0 solo se comprueba que existe |
+| `agents/estilo.md` | Rol de la lente de `k-code-quality-estilo` | Lo lee la lente que lanza el revisor del motor en la Fase 1; en la Fase 0 solo se comprueba que existe |
+| `agents/formato.md` | Rol de la lente de `k-code-quality-formato` | Lo lee la lente que lanza el revisor del motor en la Fase 1; en la Fase 0 solo se comprueba que existe |
+| `agents/proyecto.md` | Rol de la lente de `k-code-quality-proyecto` | Lo lee la lente que lanza el revisor del motor en la Fase 1; en la Fase 0 solo se comprueba que existe |
+| `agents/tests.md` | Rol de la lente de `k-code-quality-tests` | Lo lee la lente que lanza el revisor del motor en la Fase 1; en la Fase 0 solo se comprueba que existe |
+| `agents/disenyo.md` | Rol de la lente de `k-code-quality-disenyo` | Lo lee la lente que lanza el revisor del motor en la Fase 1; en la Fase 0 solo se comprueba que existe |
+| `agents/refactor.md` | Rol de la lente de `k-code-quality-refactor` | Lo lee la lente que lanza el revisor del motor en la Fase 1; en la Fase 0 solo se comprueba que existe |
 
 ---
 
@@ -42,6 +49,7 @@ You **MUST** consider the user input before proceeding (if not empty). Los argum
 
 - No se indica ningún skill de conocimiento → `ERROR: falta el skill a usar`.
 - No se indica la ubicación del código → `ERROR: falta el código a revisar`.
+- Entre los skills está `k-code-quality` y hay un skill `k-code-quality-*` sin agente en `agents/`, un agente sin skill o un skill sin fila en la tabla `## Lentes` de `review-contract.md` → `ERROR: lentes desincronizadas: <skills sin agente> / <agentes sin skill> / <skills sin fila en ## Lentes>`, sin revisar con una cobertura parcial.
 - La ubicación no encaja en el `## Alcance` de `review-contract.md` → `ERROR: <ubicación fuera del alcance>` y remite **al destino que esa sección indique para ese caso concreto**, aplicando la exclusión **más específica** que case; si esa sección no da destino → `ERROR: <sin revisor para este fichero>`, sin remitir. **MUST NOT** deducir el destino por tu cuenta ni tomarlo de las menciones orientativas del `description`: el `## Alcance` es la única fuente.
 - El motor se detiene (`BLOCKED` por `UNCLEAR`/`PUSHBACK`, `STOP-LIMIT`…) → traslada su parada tal cual al usuario; **MUST NOT** continuar por tu cuenta.
 - Modo subagente → `agent_docs/sdd-workflow.md` §«Modo subagente».
@@ -56,15 +64,21 @@ Los argumentos de `## User Input`, todos por el prompt: este skill no auto-detec
 
 ### 1.2 Salida
 
-- El código corregido en su ubicación (lo escriben los subagentes correctores del motor).
-- El **informe final** del motor, más lo que añada la sección `## Informe` del contrato.
+- El código corregido en su ubicación (lo escriben los correctores del motor) y el **informe final** del motor, más lo que añada la sección `## Informe` del contrato.
 - Este skill **no escribe artefactos propios** en disco.
 
 ---
 
 ## 2. Fase 0 — Validar argumentos y alcance
 
-Aplica en orden las tres primeras STOP conditions: skills, ubicación y `## Alcance` de `review-contract.md`.
+Aplica en orden las STOP conditions de skills, ubicación y `## Alcance` de `review-contract.md`.
+Si `k-code-quality` está entre los skills, comprueba además la sincronía de lentes:
+
+1. `ls -d .claude/skills/k-code-quality-*` → los sufijos de los skills.
+2. `ls .claude/skills/developer-code-reviewer/agents` → los nombres de los agentes sin `.md`.
+3. Cada sufijo debe tener su agente y cada agente su skill.
+4. Cada sufijo debe tener su fila en la tabla `## Lentes` del contrato.
+5. Si falla 3 o 4, `ERROR` (STOP condition).
 
 ---
 
@@ -74,10 +88,15 @@ Aplica en orden las tres primeras STOP conditions: skills, ubicación y `## Alca
 2. Ejecuta su flujo con estos argumentos:
    - `--contract=.claude/skills/developer-code-reviewer/review-contract.md`
    - la ubicación del código,
-   - los skills de conocimiento que indicó el usuario (el motor añadirá los obligatorios del contrato),
+   - los skills de conocimiento que indicó el usuario (el motor añadirá los obligatorios del contrato y compondrá las lentes de `## Lentes`),
    - la descripción/requisitos, si los hay.
-3. **MUST NOT** revisar, corregir ni editar ficheros tú mismo: todo lo hacen los subagentes del motor.
-4. **MUST NOT** alterar el flujo del motor (fases, tokens, límites): lo específico de este skill vive en el contrato, no aquí.
+3. Las lentes que el revisor del motor lanza son `agents/estructura.md`, `agents/estilo.md`, `agents/formato.md`, `agents/proyecto.md`, `agents/tests.md`, `agents/disenyo.md` y `agents/refactor.md`.
+   - Las lanza el revisor del motor, no este skill, cuando se cumple la condición de su fila en la tabla `## Lentes` de `review-contract.md` (no copies la tabla aquí).
+   - Entradas de cada lente: `skill`, `ubicacion`, `alcance`, `pasos_revisor` y `clasificacion_especifica`.
+   - Modelo: `agents/estilo.md` y `agents/formato.md` con `model: haiku`; el resto con el modelo principal.
+   - Réplicas: las fija la columna `Réplicas` del contrato; el consenso entre réplicas y los falsadores de los hallazgos disputados los ejecuta el motor (`.claude/skills/skill-orquestador-reviewer/consenso.md` y su falsador), no este skill.
+4. **MUST NOT** revisar, corregir ni editar ficheros tú mismo: todo lo hacen los subagentes del motor.
+5. **MUST NOT** alterar el flujo del motor (fases, tokens, límites): lo específico de este skill vive en el contrato, no aquí.
 
 ---
 
@@ -89,7 +108,6 @@ Presenta el informe que devuelve el motor sin reinterpretarlo. **MUST NOT** afir
 
 ## Quick Guidelines
 
-- Alcance: **código Java/Kotlin**. Qué queda fuera y a dónde remitir cada caso lo dice el `## Alcance` de `review-contract.md`, que es la única fuente.
-- El bucle no vive aquí: lo aporta `/skill-orquestador-reviewer`. Lo que se revisa vive en `review-contract.md`. **MUST NOT** duplicar ninguno de los dos en este fichero.
-- Sin skills de conocimiento o sin ubicación → **ERROR**. Aquí el criterio lo aporta el usuario, no una lista fija.
+- Alcance: **código Java/Kotlin**; el `## Alcance` de `review-contract.md` es la única fuente de qué queda fuera y a dónde remitir.
+- El bucle vive en `/skill-orquestador-reviewer` y lo que se revisa en `review-contract.md`: **MUST NOT** duplicar ninguno de los dos en este fichero.
 - **MUST NOT** editar ficheros tú mismo ni continuar cuando el motor para por `UNCLEAR`, `PUSHBACK` o **LIMIT**.

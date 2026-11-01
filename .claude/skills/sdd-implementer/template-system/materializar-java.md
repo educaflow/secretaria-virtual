@@ -8,7 +8,7 @@ El implementador **MUST NOT** escribir Java directamente: toda la implementació
 2. Invoca `developer-code-implementer` con el `<texto del prompt>` de la tarea **verbatim**, añadiéndole:
    - que los XML de dominios/vistas/menús ya están colocados en `src/main/...` y son contrato fijo (`implementation.md` §4): no los regenera ni edita;
    - la superficie cerrada (§2.1), incluido el tratamiento del delta en `Acción: Modificar`;
-   - que **MUST** aplicar `k-code-quality/comentarios.md` (sin comentarios salvo el *por qué* que leerlo no revela; los separadores de bloque se conservan);
+   - que **MUST** aplicar `k-code-quality-estilo/comentarios.md` (sin comentarios salvo el *por qué* que leerlo no revela; los separadores de bloque se conservan);
    - que pare y reporte ante cualquier bloqueo (`tokens-bloqueo.md`).
 
 ### 2.1 Superficie cerrada — implementar solo lo que la tarea lista

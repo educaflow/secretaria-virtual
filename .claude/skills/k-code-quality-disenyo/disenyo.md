@@ -42,7 +42,7 @@ Corrección: el dueño expone un método y los demás lo llaman; la vista recibe
 Dónde va un método **MUST** decidirlo **quién es dueño del concepto** que expresa o **quién toma la decisión** que encarna, nunca de qué objeto lee los datos ni dónde había ya un helper a mano.
 La primera pregunta que responde «sí» decide.
 
-1. **¿Ya existe?** → `metodos.md`, «¿Hace falta el método?».
+1. **¿Ya existe?** → `k-code-quality-estructura` `metodos.md`, «¿Hace falta el método?».
 2. **¿Es la identidad o una primitiva de un concepto que ya tiene dueño?**
    Va con el dueño, aunque hoy solo la llame un trámite.
    **Prueba:** cualquier llamador la querría exactamente igual; no cabe una variante.
@@ -69,15 +69,15 @@ La **condición** de cuándo aplica una regla va en la **rama** que la envuelve,
 Se reconoce porque para saber cuándo actúa una regla hay que abrir su clase.
 Dentro de la rama, reglas tontas que dan por hecho que están en su caso.
 
-- ❌ INCORRECTO: `field(x) { +ReglaQueMiraLaSituacionPorDentro() }` (la condición no se ve; el lector no sabe cuándo aplica)
-- ✅ CORRECTO: `field(x) { +ifSituacion({ it.isEnServidor() }) { +ReglaTonta() } }` (la condición se lee donde se declara)
+- ❌ INCORRECTO: `field(x) { +ReglaQueMiraLaSituacionPorDentro() }` (la condición no se ve: para saber cuándo actúa hay que abrir su clase)
+- ✅ CORRECTO: `field(x) { +ifSituacion({ it.isEnServidor() }) { +ReglaTonta() } }`
 
 ---
 
 ## El retorno defensivo que delega
 
 Una pieza **MUST** ser **total dentro de su rama**: para cada entrada que le llega, o la acepta con motivo o la rechaza con motivo.
-Se reconoce por un `return null` / `return true` «por si acaso» ante un caso que no sabe tratar (sin DNI no puede comprobar la firma, y devuelve válido): un hueco que confía en que otra pieza lo tape.
+Se reconoce por un `return null` / `return true` «por si acaso» ante un caso que no sabe tratar: un hueco que confía en que otra pieza lo tape.
 Corrección:
 - Si falta lo que necesita, **falla** con un mensaje que lo diga.
 - Si el caso no le corresponde, es la rama quien la excluye, no ella.
@@ -86,7 +86,7 @@ Corrección:
 - ❌ INCORRECTO: `if (dni.isNullOrBlank()) return null` dentro de `FirmaPdf` (delega en que alguien haya comprobado antes el DNI)
 - ✅ CORRECTO: `if (dni.isNullOrBlank()) return error("no se puede comprobar la firma sin DNI")` (total: sin DNI nunca puede dar válido)
 
-**No confundir con la guarda de cortesía** (`metodos.md`): el retorno defensivo responde «válido» a algo que **no ha podido comprobar**; la guarda de cortesía responde «no aplica» a algo que **sí ha comprobado** (sin destino configurado no hay envío).
+**No confundir con la guarda de cortesía** (`k-code-quality-estructura` `metodos.md`): el retorno defensivo responde «válido» a algo que **no ha podido comprobar**; la guarda de cortesía responde «no aplica» a algo que **sí ha comprobado** (sin destino configurado no hay envío).
 
 ---
 
@@ -95,11 +95,11 @@ Corrección:
 Los `validate*` de un `*Service` existen para la **pantalla**: en código del programador (un `trigger*`, un helper, un proceso) nadie corrige nada en caliente.
 
 - **MUST NOT** capturarse el `Optional<BusinessMessages>` de un `validate*` para loguear y seguir adelante: convierte un error de programación en un silencio.
-- Si el código sabe que en algún caso la acción **no procede**, la condición se escribe como guarda explícita sobre el dato (`metodos.md`, «La guarda de cortesía»), no como «si no valida, no lo hago».
+- Si el código sabe que en algún caso la acción **no procede**, la condición se escribe como guarda explícita sobre el dato (`k-code-quality-estructura` `metodos.md`, «La guarda de cortesía»), no como «si no valida, no lo hago».
 - Lo que pase la guarda **MUST** insertarse directamente; si entonces el servicio rechaza la entidad, **MUST** propagarse como `RuntimeException` para que se vea.
 
-- ❌ INCORRECTO: `Optional<BusinessMessages> errores = service.validateInsert(entidad); if (errores.isPresent()) { log.info(…); return; } service.insert(entidad);` (la regla de cuándo no se inserta vive en otra clase y el fallo real se traga)
-- ✅ CORRECTO: `if (TextUtil.isNullOrBlank(destino)) { return; } … service.insert(entidad);` (la regla se lee aquí; cualquier otro fallo revienta)
+- ❌ INCORRECTO: `Optional<BusinessMessages> errores = service.validateInsert(entidad); if (errores.isPresent()) { log.info(…); return; } service.insert(entidad);` (la regla de cuándo no se inserta vive en otra clase)
+- ✅ CORRECTO: `if (TextUtil.isNullOrBlank(destino)) { return; } … service.insert(entidad);` (cualquier otro fallo revienta)
 
 ---
 
@@ -107,7 +107,7 @@ Los `validate*` de un `*Service` existen para la **pantalla**: en código del pr
 
 Si una pieza tiene que saber qué hace otra para comportarse (se calla para no duplicar el mensaje de la otra, o da por hecho que la otra ya se ejecutó), **son un solo concepto partido en dos** y **MUST** fundirse.
 
-- ❌ INCORRECTO: `ClaveRequerida` y `ClaveCorrecta` por separado, donde la segunda tiene un `if` especial para no repetir el mensaje de la primera (quien las usa tiene que acordarse de poner las dos y en ese orden)
+- ❌ INCORRECTO: `ClaveRequerida` y `ClaveCorrecta` por separado (la segunda tiene un `if` especial para no repetir el mensaje de la primera)
 - ✅ CORRECTO: una única `ClaveValida` que decide en un solo sitio si la clave hace falta y si es correcta
 
 ---

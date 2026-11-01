@@ -3,7 +3,7 @@
 ## Optional en lugar de null
 
 - Todo método que puede no devolver un resultado debe devolver `Optional<T>`, no `T`.
-- La señal es cualquiera de estas: condición documentada, nombre del método (`findBy*`, `buscar*`, `get*IfExists`, `resolver*`), o semántica implícita (busca entre colecciones un elemento que puede no existir).
+- Señal: condición documentada, nombre del método (`findBy*`, `buscar*`, `get*IfExists`, `resolver*`) o búsqueda de un elemento que puede no existir.
 - Los métodos llamantes usan `map`, `flatMap`, `orElse`, `orElseThrow` o `ifPresent` — nunca `get()` sin `isPresent()` previo.
 - No uses `Optional` como campo de entidad JPA, como parámetro de método ni dentro de colecciones.
 
@@ -17,28 +17,27 @@ Los parámetros obligatorios (constructores, compact constructors de records, fa
 - Parámetro `String` → **MUST** usar `TextUtil.requireNonBlank(obj, "<obj> no puede ser null ni blank")` (`com.educaflow.base.util`), que además rechaza `""` y solo espacios.
   **MUST NOT** usar `Objects.requireNonNull` con un `String`: deja pasar `""` y `" "`.
 
+**MUST NOT** comprobarlos con un `if` a mano (reimplementa `requireNonBlank` y añade ramas a la CC).
+
 - ✅ CORRECTO: `TextUtil.requireNonBlank(authToken, "authToken no puede ser null ni blank");`
-- ✅ CORRECTO: `this.modelLoader = Objects.requireNonNull(modelLoader, "modelLoader no puede ser null");`
 - ❌ INCORRECTO: `Objects.requireNonNull(authToken, "authToken no puede ser null");` (es un `String`: acepta `""` y `" "`)
-- ❌ INCORRECTO: `if (authToken == null || authToken.isBlank()) { throw new IllegalArgumentException(...); }` (reimplementa a mano `requireNonBlank` y añade ramas a la CC)
 
 ---
 
 ## TextUtil.isNullOrBlank para las guardas
 
-Cuando un `String` que falta **no** es un error sino un caso del negocio (→ `metodos.md` «La guarda de cortesía»), se comprueba con `TextUtil.isNullOrBlank(texto)` (`com.educaflow.base.util`).
-**MUST NOT** escribirse a mano `texto == null || texto.isBlank()`: son dos ramas de CC y un idioma que el proyecto ya tiene.
+Cuando un `String` que falta **no** es un error sino un caso del negocio (→ `k-code-quality-estructura` `metodos.md` «La guarda de cortesía»), se comprueba con `TextUtil.isNullOrBlank(texto)` (`com.educaflow.base.util`).
+**MUST NOT** escribirse a mano `texto == null || texto.isBlank()` (dos ramas de CC) ni comprobar solo `texto == null` (deja pasar `""` y `" "`).
 
 - ✅ CORRECTO: `if (TextUtil.isNullOrBlank(email)) { return; }`
-- ❌ INCORRECTO: `if (email == null || email.isBlank()) { return; }` (reimplementa `isNullOrBlank` y suma CC)
-- ❌ INCORRECTO: `if (email == null) { return; }` (deja pasar `""` y `" "`)
+- ❌ INCORRECTO: `if (email == null || email.isBlank()) { return; }`
 
 ---
 
 ## Records para datos inmutables
 
 Cuando se necesita un objeto que transporta datos sin comportamiento (DTO de entrada, resultado compuesto, parámetros agrupados), usa un `record` Java.
-Cuándo se justifica agrupar (umbral de campos) → `clases.md` «DTOs y records».
+Cuándo se justifica agrupar (umbral de campos) → `k-code-quality-estructura` `clases.md` «DTOs y records».
 No uses records para: entidades JPA (que extienden `Model`), objetos con estado mutable, clases que necesitan herencia de implementación.
 
 ---

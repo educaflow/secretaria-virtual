@@ -6,7 +6,7 @@ Es parte de la fase común, no una variante opcional.
 1. Nace en `PENDIENTE_DOCUMENTO_ESCANEADO` cuando `presentadoEnPapel` es `true` (`recetas/presentacion.md` §2).
 2. Ahí el `TRAMITADOR` sube el escaneado con el panel común `presentadoenpapel.solicitud-escaneada-upload`; `CONTINUAR` exige PDF y pasa a `ENTRADA_DATOS`.
 3. En `ENTRADA_DATOS` copia los datos con el form `profile="TRAMITADOR"`, incluidas las personas, que en papel nacen vacías (`modelo.md` §2.1); `BACK` vuelve al escaneado.
-4. `GUARDAR_DATOS` registra directamente con `registroEntradaSolicitud(...)` (`recetas/presentacion.md` §4.3): sin `PENDIENTE_PRESENTACION` ni firma.
+4. `GUARDAR_DATOS` registra directamente con `registroEntradaSolicitudYNotificar(...)` (`recetas/presentacion.md` §4.3): sin `PENDIENTE_PRESENTACION` ni firma.
 5. Eventos de un solo modo: `Preconditions.checkState(...)` en línea → `perfiles.md` §"3. Qué implica al escribir el tipo".
 
 ```xml

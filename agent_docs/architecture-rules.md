@@ -459,7 +459,7 @@ Solo se incluyen reglas genéricas **seguras** para este proyecto (ver la lista 
 
 ### C29 — La zona horaria es siempre `Convert.defaultZoneId`, nunca la de la JVM
 
-**Contexto.** La zona de la JVM no es la de los centros: en un contenedor suele ser UTC y desplaza las fechas cerca de medianoche. La zona de la aplicación es la constante `Convert.defaultZoneId` (skill `k-code-quality`, `proyecto.md`, «Zona horaria»).
+**Contexto.** La zona de la JVM no es la de los centros: en un contenedor suele ser UTC y desplaza las fechas cerca de medianoche. La zona de la aplicación es la constante `Convert.defaultZoneId` (skill `k-code-quality-proyecto`, `proyecto.md`, «Zona horaria»).
 
 **Decisión.** Toda fecha/hora «actual» y toda conversión entre un instante y una fecha/hora local se hace con `Convert.defaultZoneId`.
 
@@ -469,7 +469,7 @@ Solo se incluyen reglas genéricas **seguras** para este proyecto (ver la lista 
 - Exenciones: la clase `com.educaflow.base.util.Convert`, dueña de la constante.
 - Mensaje: `La zona horaria de la aplicación es Convert.defaultZoneId: usar now(Convert.defaultZoneId) / atZone(Convert.defaultZoneId) en vez de la zona de la JVM`.
 
-**Cumplimiento.** ⚠️ cumplimiento previsible. Las expresiones `eval:` de las vistas XML no son bytecode y quedan fuera: en ellas la misma regla la recoge el skill `k-code-quality`.
+**Cumplimiento.** ⚠️ cumplimiento previsible. Las expresiones `eval:` de las vistas XML no son bytecode y quedan fuera: en ellas la misma regla la recoge el skill `k-code-quality-proyecto`.
 
 ---
 

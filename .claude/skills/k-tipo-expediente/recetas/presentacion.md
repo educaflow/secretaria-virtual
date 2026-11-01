@@ -68,7 +68,7 @@ Dependencias:
 
 `RegistroEntradaSalidaExpedienteHelper` (`tramites/shared/registro/`) y `FirmaExpedienteHelper` (`tramites/shared/firma/`) reciben un `ExpedienteResoluble` y usan sus getters y setters: el tipo **MUST** extender de ella (§1).
 
-- `registroEntradaSolicitud` (fuente de verdad: `tramites/shared/registro/RegistroEntradaSalidaExpedienteHelper.java` y `tramites/shared/notificaciones/NotificacionesExpedienteHelper.java`, léelos en tiempo real):
+- `registroEntradaSolicitudYNotificar` (fuente de verdad: `tramites/shared/registro/RegistroEntradaSalidaExpedienteHelper.java` y `tramites/shared/notificaciones/NotificacionesExpedienteHelper.java`, léelos en tiempo real):
   - fija `fechaHoraPdfJustificanteRegistroEntrada` con la fecha del asiento;
   - avisa al solicitante con `NotificacionesExpedienteHelper.notificarRegistroEntrada` (→ `acciones-evento.md` §6.2);
   - vacía `resultadoVerificacion` y `textoSubsanacion` (la subsanación pedida queda atendida al volver a presentar).
@@ -163,7 +163,7 @@ public void triggerGuardarDatos(MiTramiteV1 exp, MiTramiteV1 original, EventCont
     exp.setFechaHoraPdfSolicitud(LocalDateTime.now(Convert.defaultZoneId));
 
     if (Boolean.TRUE.equals(original.getPresentadoEnPapel())) {
-        registroEntradaSalidaExpedienteHelper.registroEntradaSolicitud(exp, List.of(exp.getJustificante()), eventContext);
+        registroEntradaSalidaExpedienteHelper.registroEntradaSolicitudYNotificar(exp, List.of(exp.getJustificante()), eventContext);
         eventContext.updateState(States.Verificacion.PENDIENTE_VERIFICACION);
     } else {
         exp.setPdfSolicitudFirmada(null);
@@ -174,7 +174,7 @@ public void triggerGuardarDatos(MiTramiteV1 exp, MiTramiteV1 original, EventCont
 
 @WhenEvent
 public void triggerDelete(MiTramiteV1 exp, MiTramiteV1 original, EventContext eventContext) throws BusinessException {
-    MiTramiteV1Util.exigeSerElCreador(exp, "Solo puede borrar sus propias solicitudes");
+    ControlAccesoExpediente.exigeSerElCreador(exp, "Solo puede borrar sus propias solicitudes");
 }
 ```
 
@@ -211,11 +211,11 @@ public void triggerPresentar(MiTramiteV1 exp, MiTramiteV1 original, EventContext
         Preconditions.checkState(Boolean.TRUE.equals(original.getPresentadoEnPapel()) == false, "El expediente %s (presentadoEnPapel=%s) no puede disparar este evento desde el estado '%s/%s'.", original.getNumeroExpediente(), original.getPresentadoEnPapel(), original.getCodePhase(), original.getCodeState());
 
         // 1. Firma (recetas/firma-usuario.md §1.5)
-        firmaExpedienteHelper.firmarSolicitudEnServidor(SecurityUtil.getUser().getDni(), exp, CAMPO_FIRMA_SOLICITUD);
+        firmaExpedienteHelper.firmarSolicitudEnServidorSiCorresponde(SecurityUtil.getUser().getDni(), exp, CAMPO_FIRMA_SOLICITUD);
         firmaExpedienteHelper.actualizarFechaHoraPdfSolicitudFirmada(exp);
 
         // 2. Registro de entrada del documento firmado + los anexos, resguardo y subsanación atendida
-        registroEntradaSalidaExpedienteHelper.registroEntradaSolicitud(exp, List.of(exp.getJustificante()), eventContext);
+        registroEntradaSalidaExpedienteHelper.registroEntradaSolicitudYNotificar(exp, List.of(exp.getJustificante()), eventContext);
 
         // 3. Transición: siempre a la verificación
         eventContext.updateState(States.Verificacion.PENDIENTE_VERIFICACION);
@@ -238,8 +238,8 @@ public void triggerBack(MiTramiteV1 exp, MiTramiteV1 original, EventContext even
 }
 ```
 
-1. **Firma** (`firmarSolicitudEnServidor` + `actualizarFechaHoraPdfSolicitudFirmada`, `claveCertificado` a `null` en el `finally` y en `triggerBack`) → `recetas/firma-usuario.md` §1.5.
-2. **`registroEntradaSolicitud(expediente, anexos, eventContext)`**: `eventContext.createRegistroEntrada(pdfSolicitudFirmada, anexos)` (`phaseeventmanager.md` §3), guarda el resguardo (`getDocumentoResguardoPresentacion()`) en `pdfJustificanteRegistroEntrada` y hace lo de §1.1.
+1. **Firma** (`firmarSolicitudEnServidorSiCorresponde` + `actualizarFechaHoraPdfSolicitudFirmada`, `claveCertificado` a `null` en el `finally` y en `triggerBack`) → `recetas/firma-usuario.md` §1.5.
+2. **`registroEntradaSolicitudYNotificar(expediente, anexos, eventContext)`**: `eventContext.createRegistroEntrada(pdfSolicitudFirmada, anexos)` (`phaseeventmanager.md` §3), guarda el resguardo (`getDocumentoResguardoPresentacion()`) en `pdfJustificanteRegistroEntrada` y hace lo de §1.1.
 3. **Transición** con el `States` del tipo: el código común no puede nombrar los estados de cada tipo.
 4. `Preconditions.checkState(...)` en línea (**MUST NOT** extraerse a una función: no dice más que el código): `PRESENTAR` es solo del telemático → `perfiles.md` §"3. Qué implica al escribir el tipo".
 5. `triggerBack` decide con `ExpedienteUtil.getState(original) == …`, no con `switch` → `phaseeventmanager.md` §"5. Patrones de transición".
@@ -247,9 +247,9 @@ public void triggerBack(MiTramiteV1 exp, MiTramiteV1 original, EventContext even
 
 Restricciones de `createRegistroEntrada` (uno por evento, PDF no nulo, anexos con `fileName`) → `phaseeventmanager.md` §"3. API de `EventContext`". No hay `BusinessException` que capturar: sus fallos son de programación, no del usuario.
 
-- ✅ CORRECTO: `registroEntradaSalidaExpedienteHelper.registroEntradaSolicitud(exp, List.of(exp.getJustificante()), eventContext)` (sin anexos: `List.of()`)
-- ❌ INCORRECTO: `eventContext.createRegistroEntrada(exp.getPdfSolicitudFirmada(), ...)` + `exp.setPdfJustificanteRegistroEntrada(...)` a mano en el trigger (es lo que hace `registroEntradaSolicitud`; CPD rompe el build y se olvida vaciar la subsanación)
-- ❌ INCORRECTO: dejar en `pdfSolicitudFirmada` el `pdfSolicitud` sin firmar antes de `registroEntradaSolicitud` (registra el original sin firmar)
+- ✅ CORRECTO: `registroEntradaSalidaExpedienteHelper.registroEntradaSolicitudYNotificar(exp, List.of(exp.getJustificante()), eventContext)` (sin anexos: `List.of()`)
+- ❌ INCORRECTO: `eventContext.createRegistroEntrada(exp.getPdfSolicitudFirmada(), ...)` + `exp.setPdfJustificanteRegistroEntrada(...)` a mano en el trigger (es lo que hace `registroEntradaSolicitudYNotificar`; CPD rompe el build y se olvida vaciar la subsanación)
+- ❌ INCORRECTO: dejar en `pdfSolicitudFirmada` el `pdfSolicitud` sin firmar antes de `registroEntradaSolicitudYNotificar` (registra el original sin firmar)
 - ❌ INCORRECTO: resolver `RegistroEntradaService` con `modelServiceFactory` desde el trigger (ya lo hace `EventContext`, que además rellena solicitante, interesado y asunto)
 
 ### 5.4 Por qué la presentación no tiene vuelta atrás
@@ -328,7 +328,7 @@ public void triggerVerificar(MiTramiteV1 exp, MiTramiteV1 original, EventContext
 ```
 
 - `notificarSubsanacion(expediente, textoSubsanacion)` avisa a `personaSolicitante` por correo y SMS.
-- Con `SUBSANAR`, `resultadoVerificacion` y `textoSubsanacion` **se conservan** (los enseña `-expedienteresoluble.subsanacion` en `ENTRADA`) hasta que `registroEntradaSolicitud` los vacía al volver a presentar (§1.1).
+- Con `SUBSANAR`, `resultadoVerificacion` y `textoSubsanacion` **se conservan** (los enseña `-expedienteresoluble.subsanacion` en `ENTRADA`) hasta que `registroEntradaSolicitudYNotificar` los vacía al volver a presentar (§1.1).
 - El `switch` **MUST** quedarse en cada tipo: el destino de `CORRECTO` es un estado de su fase propia (§5.3 punto 3).
 - `fechaVerificacion` la fija este trigger (`modelo.md` §1); las guardas van al principio → `motor.md`.
 
@@ -345,4 +345,4 @@ public void triggerVerificar(MiTramiteV1 exp, MiTramiteV1 original, EventContext
 
 ## 8. Anti-patrones
 
-- **MUST NOT** guardar `getDocumentoOriginalFirmado()` como resguardo: el resguardo es `getDocumentoResguardoPresentacion()`, y ya lo guarda `registroEntradaSolicitud`.
+- **MUST NOT** guardar `getDocumentoOriginalFirmado()` como resguardo: el resguardo es `getDocumentoResguardoPresentacion()`, y ya lo guarda `registroEntradaSolicitudYNotificar`.

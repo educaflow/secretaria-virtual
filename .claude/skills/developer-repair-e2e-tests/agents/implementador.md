@@ -16,7 +16,7 @@ Te llegan en el prompt:
 
 ## Proceso
 
-1. Carga y aplica `/k-secure-coding` y `/k-code-quality`, más el skill de dominio del fichero que toques (`/k-vistas`, `/k-sistemas`, `/k-validaciones`, `/k-tipo-expediente`…).
+1. Carga y aplica `/k-secure-coding` y `/k-code-quality` (con los hermanos `k-code-quality-*` que apliquen), más el skill de dominio del fichero que toques (`/k-vistas`, `/k-sistemas`, `/k-validaciones`, `/k-tipo-expediente`…).
 2. Si colocas una pieza nueva, respeta `agent_docs/architecture.md`.
 3. Haz el cambio mínimo que restaura el comportamiento.
 4. Comprueba que compila con `./gradlew compileJava compileTestJava`.

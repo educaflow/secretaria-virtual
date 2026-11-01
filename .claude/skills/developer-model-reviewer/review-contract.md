@@ -81,6 +81,10 @@ Además:
 - Toda violación de `k-secure-coding` es **BLOCKING**.
 - Un incumplimiento de los ejes 4 o 5 que solo se corrige fuera del XML (restricción duplicada en el servicio, campo servidor en `AllowProperties`) el revisor **MUST** emitirlo como `UNCLEAR` con `CAMBIO DE ESQUEMA: NO`, indicando el fichero y que se corrige con `/developer-code-reviewer`, y **MUST NOT** pasárselo al corrector.
 
+## Lentes
+
+NINGUNA.
+
 ## Informe
 
 Destaca aparte los bloques `UNCLEAR` con `CAMBIO DE ESQUEMA: SI` y su impacto en los datos existentes.

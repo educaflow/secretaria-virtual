@@ -92,6 +92,10 @@ Los fallos se leen en `build/test-results/test/*.xml`. Clasifica cada fallo apli
   - ❌ INCORRECTO: «El campo `estado` es inseguro.» (sin elemento de servidor ni siguiente paso)
 - Si además la vista tiene un defecto propio y corregible en el XML (p. ej. expone un campo que no pinta nada en ese formulario), eso **sí** va aparte con su severidad normal: son dos hallazgos distintos.
 
+## Lentes
+
+NINGUNA.
+
 ## Informe
 
 NADA

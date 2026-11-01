@@ -21,7 +21,7 @@ Inclúyele además estas notas:
 - `import` de `States` de la propia versión → `tests-existentes.md` §2.2 R1.
 - **MUST NOT** usarse `System.out`: logger slf4j.
 - Los errores de negocio se lanzan como `BusinessException`.
-- **Comentarios**: **MUST** aplicarse `k-code-quality/comentarios.md` (sin comentarios salvo el *por qué*; los separadores de bloque se conservan).
+- **Comentarios**: **MUST** aplicarse `k-code-quality-estilo/comentarios.md` (sin comentarios salvo el *por qué*; los separadores de bloque se conservan).
 - Parar y reportar ante cualquier bloqueo, sin adivinar → `../prompts/implementador.md`.
 
 ### 4.1 Traducir el estado de `developer-code-implementer`

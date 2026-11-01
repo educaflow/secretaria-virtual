@@ -21,7 +21,7 @@ El subagente `test-unitarios` escribe `design/test-unit-desc.md`: la **descripci
 - **MUST NOT** escribir código Java: ni `@Test`, ni imports, ni cuerpos. **Solo descripción.**
 - Cada test: **Nombre** (`metodo_condicion_resultadoEsperado`), **Tipo** (`happy` | `error` | `borde`), **Verifica** (los `REQ-NNN` que ejerce, o `—`), **Arrange** (entrada, colaboradores mockeados y qué devuelve cada stub), **Act**, **Assert** (retorno, **excepción + mensaje exacto** de la spec, o `verify(...)`).
 - **MUST** cubrir por método con lógica: camino feliz, **una rama por cada requisito/condición** que aplica, y bordes (nulos, vacíos, límites como «500 caracteres»).
-- **CRITICAL**: el valor esperado (mensaje, límite, orden) sale de la **spec**, no de «lo que devolverá el método» → `k-code-quality/tests.md`.
+- **CRITICAL**: el valor esperado (mensaje, límite, orden) sale de la **spec**, no de «lo que devolverá el método» → `k-code-quality-tests/tests.md`.
 
 - ✅ CORRECTO: `insert_textoVacio_lanzaExcepcion` — error — Verifica `REQ-003`; Arrange: aviso con texto `""`; mock `SecurityUtil.getUser()` → admin; Act: `insert(aviso)`; Assert: lanza `ValidationException` con «El texto del aviso es obligatorio».
 - ❌ INCORRECTO: pegar `@Test void x(){…}` (la fase solo describe, sin código), o un test sin `Assert` con el mensaje exacto (el valor esperado MUST salir de la spec).

@@ -45,6 +45,6 @@ Trampas que bajan la métrica sin bajar el riesgo; **MUST NOT**:
 
 ## 4. Skills que se cargan
 
-- `/k-code-quality` → **siempre** que se refactorice.
+- `/k-code-quality` (y el hermano `k-code-quality-*` que toque) → **siempre** que se refactorice.
 - `/k-secure-coding` → si el método está en una entidad, un servicio o un controlador.
 - `/k-tipo-expediente` → si el fichero está bajo una carpeta de versión de un trámite (`tramites/<tramite>/<vN>/`).

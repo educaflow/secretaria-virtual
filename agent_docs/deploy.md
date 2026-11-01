@@ -114,7 +114,7 @@ fi
 - Va enganchada a `check`, así que **`./run.sh` falla si hay duplicados**: el error lista cada uno como `ruta:líneas` y el detalle con los fragmentos está en `build/reports/cpd/cpd.md`.
 - No cuenta lo repetido entre versiones (`vN`) del mismo trámite, que se copian a propósito.
 - Un duplicado se arregla **extrayendo el código común** en su sitio (lo compartido por trámites va a `tramites/shared`, no al motor → `CLAUDE.md` §«Arquitectura»).
-  Los comentarios `// CPD-OFF` … `// CPD-ON` son solo para una duplicación deliberada (cuándo → `k-code-quality/metodos.md`).
+  Los comentarios `// CPD-OFF` … `// CPD-ON` son solo para una duplicación deliberada (cuándo → `k-code-quality-estructura/metodos.md`).
 
 ### Diagramas PlantUML (`GenerateDocs`)
 
