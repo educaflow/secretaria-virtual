@@ -104,7 +104,9 @@ class StateEventValidatorImpl: StateEventValidator {
                 }
             }
             field(model::getJustificante) {
-                +Required()
+                +ifLambda(util::necesitaJustificante) {
+                    +Required()
+                }
                 +FileType(listOf("image/png","image/jpeg","image/gif","application/pdf"))
                 +FileMaxSize(5, SizeUnit.MB)
             }

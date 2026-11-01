@@ -13,6 +13,9 @@ import com.educaflow.subsystem.registroentradasalida.db.RegistroEntrada;
 import com.educaflow.subsystem.registroentradasalida.db.RegistroSalida;
 import com.google.inject.Inject;
 
+import java.util.Arrays;
+
+/** Los {@code notificar*} solo se pueden llamar desde un {@code trigger*}: enlazan el último historial del expediente, que es el del estado desde el que se disparó el evento solo mientras el Tramitador no haya añadido el del estado nuevo. */
 public class NotificacionesExpedienteHelper {
 
     @Inject
@@ -62,12 +65,12 @@ public class NotificacionesExpedienteHelper {
         correo.setPara(para);
         correo.setAsunto(aviso.asunto());
         correo.setCuerpo(aviso.cuerpo());
-        for (MetaFile documentoAdjunto : documentosAdjuntos) {
+        Arrays.stream(documentosAdjuntos).map(documentoAdjunto -> {
             Adjunto adjunto = new Adjunto();
             adjunto.setNombreFichero(documentoAdjunto.getFileName());
             adjunto.setContenido(documentoAdjunto);
-            correo.addAdjunto(adjunto);
-        }
+            return adjunto;
+        }).forEach(correo::addAdjunto);
 
         correoService.insert(correo);
     }
@@ -92,7 +95,6 @@ public class NotificacionesExpedienteHelper {
         Persona solicitante = expediente.getPersonaSolicitante();
 
         notificacion.setName(aviso.motivo());
-        // Se llama desde un trigger*, antes de que el Tramitador añada el historial del estado nuevo: el último es el del estado desde el que se ha disparado el evento.
         notificacion.setHistorialEstado(expediente.getHistorialEstados().getLast());
         notificacion.setDniDestinatario(solicitante.getDni());
         notificacion.setNombre(solicitante.getNombre());

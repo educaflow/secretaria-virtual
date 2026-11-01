@@ -14,6 +14,16 @@ public final class CertificadoDigitalHelper {
     }
 
 
+    public static String mensajeClaveRequerida(SituacionFirma situacionFirma) {
+        Objects.requireNonNull(situacionFirma, "situacionFirma no puede ser null");
+
+        return switch (situacionFirma) {
+            case DISPOSITIVO_SIN_PIN -> I18n.get("El PIN es obligatorio");
+            case FICHERO_SIN_CLAVE -> I18n.get("La contraseña es obligatoria");
+            case SIN_DNI, SIN_CERTIFICADO, DISPOSITIVO_CON_PIN, FICHERO_CON_CLAVE -> throw new IllegalStateException("La situación de firma " + situacionFirma + " no necesita clave ni PIN");
+        };
+    }
+
     public static String motivoClaveErronea(SituacionFirma situacionFirma) {
         Objects.requireNonNull(situacionFirma, "situacionFirma no puede ser null");
 

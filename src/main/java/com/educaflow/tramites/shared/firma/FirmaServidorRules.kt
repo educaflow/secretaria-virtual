@@ -12,28 +12,7 @@ import com.educaflow.subsystem.criptografia.service.CertificadoDigitalService
 import com.educaflow.subsystem.criptografia.service.SituacionFirma
 import com.educaflow.subsystem.criptografia.util.CertificadoDigitalHelper
 
-/*
- * Reglas del DSL de validación que gobiernan la firma en el servidor de los documentos de un expediente.
- *
- * La situación de firma se recalcula siempre del DNI del usuario autenticado: nunca se lee del formulario.
- * Qué rama aplica lo decide el validador con `ifSituacionFirma`; las reglas no vuelven a preguntar la
- * situación por dentro para decidir si actúan, así que cada una solo es válida dentro de la rama que le
- * corresponde y no devuelve «válido» por si acaso confiando en que otra regla tape el caso.
- *
- * Uso en un `StateEventValidatorImpl`:
- *
- *     field(model::getClaveCertificado) {
- *         +ifSituacionFirma({ it.isFirmaEnServidor() }) {
- *             +ClaveCertificadoValida()
- *         }
- *     }
- *     field(model::getPdfSolicitudFirmado) {
- *         +ifSituacionFirma({ !it.isFirmaEnServidor() }) {
- *             +Required()
- *             +FirmaPdf(model::getPdfSolicitud)
- *         }
- *     }
- */
+// Cada regla solo es válida dentro de la rama de `ifSituacionFirma` que le corresponde: no devuelve «válido» confiando en que otra regla tape el caso.
 
 private fun dniUsuarioAutenticado(): String? {
     return SecurityUtil.getUser()?.dni
@@ -57,7 +36,7 @@ data class ClaveCertificadoValida(val mensaje: String = "No es posible firmar la
 
         val clave = value as? String
         if (situacionFirma.isNecesitaClaveOPin && clave.isNullOrBlank()) {
-            return BusinessMessages.single(mensajeClaveRequerida(situacionFirma))
+            return BusinessMessages.single(CertificadoDigitalHelper.mensajeClaveRequerida(situacionFirma))
         }
 
         if (certificadoDigitalService().isClaveCertificadoCorrecta(dniUsuarioAutenticado(), clave) == false) {
@@ -65,14 +44,6 @@ data class ClaveCertificadoValida(val mensaje: String = "No es posible firmar la
         }
 
         return null
-    }
-
-    private fun mensajeClaveRequerida(situacionFirma: SituacionFirma): String {
-        return when (situacionFirma) {
-            SituacionFirma.DISPOSITIVO_SIN_PIN -> I18n.get("El PIN es obligatorio")
-            SituacionFirma.FICHERO_SIN_CLAVE -> I18n.get("La contraseña es obligatoria")
-            else -> throw IllegalStateException("La situación de firma " + situacionFirma + " no necesita clave ni PIN")
-        }
     }
 }
 

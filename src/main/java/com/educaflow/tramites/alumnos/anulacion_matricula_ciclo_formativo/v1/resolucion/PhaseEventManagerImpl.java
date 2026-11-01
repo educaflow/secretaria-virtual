@@ -18,16 +18,13 @@ import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.PhaseEventMan
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.WhenEvent;
 import com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1.AnulacionMatriculaCicloFormativoV1Util;
 import com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1.States;
+import com.educaflow.tramites.shared.controlacceso.ControlAccesoExpediente;
 
 import com.google.inject.Inject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 
-/**
- * La secretaría propone la resolución. Al resolver se genera y se pone a firmar, primero al secretario y después
- * al director, en su bandeja de firmas: eso ya es la fase FIRMA.
- */
 public class PhaseEventManagerImpl extends PhaseEventManager<AnulacionMatriculaCicloFormativoV1> {
 
     private final AnulacionMatriculaCicloFormativoV1Repository repository;
@@ -43,23 +40,18 @@ public class PhaseEventManagerImpl extends PhaseEventManager<AnulacionMatriculaC
     }
 
 
-    /** La secretaría vuelve a la verificación: todavía no ha enviado nada a la firma. */
     @WhenEvent
     public void triggerBack(AnulacionMatriculaCicloFormativoV1 expediente, AnulacionMatriculaCicloFormativoV1 original, EventContext eventContext) throws BusinessException {
-        AnulacionMatriculaCicloFormativoV1Util.exigePertenecerAlCentroDelExpediente(expediente, "Solo puede resolver solicitudes de su propio centro");
-        AnulacionMatriculaCicloFormativoV1Util.exigeOstentarElPerfilDelEstado(expediente, "Solo la secretaría del centro puede resolver esta solicitud");
+        ControlAccesoExpediente.exigePertenecerAlCentroDelExpediente(expediente, "Solo puede resolver solicitudes de su propio centro");
+        ControlAccesoExpediente.exigeOstentarElPerfilDelEstado(expediente, "Solo la secretaría del centro puede resolver esta solicitud");
 
         eventContext.updateState(States.Verificacion.PENDIENTE_VERIFICACION);
     }
 
-    /**
-     * La secretaría acepta o rechaza la anulación: se genera la resolución y se le pone a firmar al secretario.
-     * Cuando la firme, la fase FIRMA se la pondrá a firmar al director.
-     */
     @WhenEvent
     public void triggerResolver(AnulacionMatriculaCicloFormativoV1 expediente, AnulacionMatriculaCicloFormativoV1 original, EventContext eventContext) throws BusinessException {
-        AnulacionMatriculaCicloFormativoV1Util.exigePertenecerAlCentroDelExpediente(expediente, "Solo puede resolver solicitudes de su propio centro");
-        AnulacionMatriculaCicloFormativoV1Util.exigeOstentarElPerfilDelEstado(expediente, "Solo la secretaría del centro puede resolver esta solicitud");
+        ControlAccesoExpediente.exigePertenecerAlCentroDelExpediente(expediente, "Solo puede resolver solicitudes de su propio centro");
+        ControlAccesoExpediente.exigeOstentarElPerfilDelEstado(expediente, "Solo la secretaría del centro puede resolver esta solicitud");
         UserService userService = (UserService) modelServiceFactory.resolve(User.class);
         User secretario = userService.getByCentroAndCargo(expediente.getCentro(), CargoCodigo.SECRETARIO);
         // El director no firma hasta que firme el secretario, pero se exige ya: si faltara, el evento fallaría

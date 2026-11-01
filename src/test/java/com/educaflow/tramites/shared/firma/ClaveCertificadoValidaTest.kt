@@ -55,6 +55,7 @@ class ClaveCertificadoValidaTest {
         beans!!.`when`<ModelServiceFactory> { Beans.get(ModelServiceFactory::class.java) }.thenReturn(modelServiceFactory)
         helper = Mockito.mockStatic(CertificadoDigitalHelper::class.java, lenient)
         helper!!.`when`<String> { CertificadoDigitalHelper.motivoClaveErronea(any()) }.thenReturn("motivo")
+        helper!!.`when`<String> { CertificadoDigitalHelper.mensajeClaveRequerida(any()) }.thenCallRealMethod()
     }
 
     @AfterEach

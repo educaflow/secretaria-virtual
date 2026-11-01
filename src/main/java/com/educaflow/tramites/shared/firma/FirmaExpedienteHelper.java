@@ -26,12 +26,12 @@ public class FirmaExpedienteHelper {
     private ModelServiceFactory modelServiceFactory;
 
 
-    public void firmarSolicitudEnServidor(String dniFirmante, ExpedienteResoluble expediente, String nombreCampoFirma) {
+    public void firmarSolicitudEnServidorSiCorresponde(String dniFirmante, ExpedienteResoluble expediente, String nombreCampoFirma) {
         firmarEnServidor(dniFirmante, expediente.getClaveCertificado(), expediente.getPdfSolicitud(), nombreCampoFirma).ifPresent(expediente::setPdfSolicitudFirmada);
     }
 
 
-    public void firmarResolucionEnServidor(String dniFirmante, ExpedienteResoluble expediente, String nombreCampoFirma) {
+    public void firmarResolucionEnServidorSiCorresponde(String dniFirmante, ExpedienteResoluble expediente, String nombreCampoFirma) {
         firmarEnServidor(dniFirmante, expediente.getClaveCertificado(), expediente.getPdfResolucion(), nombreCampoFirma).ifPresent(expediente::setPdfResolucionFirmada);
     }
 

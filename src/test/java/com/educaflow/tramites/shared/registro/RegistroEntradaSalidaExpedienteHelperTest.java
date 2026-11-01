@@ -36,7 +36,7 @@ class RegistroEntradaSalidaExpedienteHelperTest {
     private final ExpedienteResoluble expediente = new ExpedienteResoluble();
 
     @Test
-    void registroEntradaSolicitud_registraLaSolicitudFirmadaGuardaElResguardoConSuFechaAvisaAlSolicitanteYBorraLaSubsanacion() throws BusinessException {
+    void registroEntradaSolicitudYNotificar_registraLaSolicitudFirmadaGuardaElResguardoConSuFechaAvisaAlSolicitanteYBorraLaSubsanacion() throws BusinessException {
         MetaFile anexo = new MetaFile();
         MetaFile resguardo = new MetaFile();
         RegistroEntrada registroEntrada = new RegistroEntrada();
@@ -52,7 +52,7 @@ class RegistroEntradaSalidaExpedienteHelperTest {
         EventContext eventContext = mock(EventContext.class);
         when(eventContext.createRegistroEntrada(pdfSolicitudFirmada, List.of(anexo))).thenReturn(registroEntrada);
 
-        registroEntradaSalidaExpedienteHelper.registroEntradaSolicitud(expediente, List.of(anexo), eventContext);
+        registroEntradaSalidaExpedienteHelper.registroEntradaSolicitudYNotificar(expediente, List.of(anexo), eventContext);
 
         assertAll(
                 () -> assertSame(resguardo, expediente.getPdfJustificanteRegistroEntrada()),
@@ -65,7 +65,7 @@ class RegistroEntradaSalidaExpedienteHelperTest {
     }
 
     @Test
-    void registroSalidaResolucion_registraLaResolucionFirmadaGuardaElDocumentoRegistradoConSuFechaYAvisaAlSolicitante() throws BusinessException {
+    void registroSalidaResolucionYNotificar_registraLaResolucionFirmadaGuardaElDocumentoRegistradoConSuFechaYAvisaAlSolicitante() throws BusinessException {
         MetaFile anexo = new MetaFile();
         MetaFile documentoRegistrado = new MetaFile();
         RegistroSalida registroSalida = new RegistroSalida();
@@ -79,7 +79,7 @@ class RegistroEntradaSalidaExpedienteHelperTest {
         EventContext eventContext = mock(EventContext.class);
         when(eventContext.createRegistroSalida(pdfResolucionFirmada, List.of(anexo))).thenReturn(registroSalida);
 
-        registroEntradaSalidaExpedienteHelper.registroSalidaResolucion(expediente, List.of(anexo), eventContext);
+        registroEntradaSalidaExpedienteHelper.registroSalidaResolucionYNotificar(expediente, List.of(anexo), eventContext);
 
         assertAll(
                 () -> assertSame(documentoRegistrado, expediente.getPdfResolucionFirmadaRegistroSalida()),

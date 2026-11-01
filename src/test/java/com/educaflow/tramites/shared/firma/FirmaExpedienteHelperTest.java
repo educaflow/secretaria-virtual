@@ -86,12 +86,12 @@ class FirmaExpedienteHelperTest {
     }
 
     @Test
-    void firmarSolicitudEnServidor_firmaEnServidor_dejaLaSolicitudFirmadaEnSuCampoSinTocarLaOriginal() {
+    void firmarSolicitudEnServidorSiCorresponde_firmaEnServidor_dejaLaSolicitudFirmadaEnSuCampoSinTocarLaOriginal() {
         expediente.setPdfSolicitud(pdfOriginalMetaFile);
         expediente.setClaveCertificado(CLAVE);
         stubFirmaEnServidor();
 
-        firmaExpedienteHelper.firmarSolicitudEnServidor(DNI, expediente, CAMPO_FIRMA);
+        firmaExpedienteHelper.firmarSolicitudEnServidorSiCorresponde(DNI, expediente, CAMPO_FIRMA);
 
         assertAll(
                 () -> assertSame(pdfFirmadoMetaFile, expediente.getPdfSolicitudFirmada()),
@@ -100,13 +100,13 @@ class FirmaExpedienteHelperTest {
     }
 
     @Test
-    void firmarSolicitudEnServidor_firmaConAutoFirma_noTocaLaSolicitudQueYaLlegoFirmada() {
+    void firmarSolicitudEnServidorSiCorresponde_firmaConAutoFirma_noTocaLaSolicitudQueYaLlegoFirmada() {
         MetaFile firmadaEnElEquipoDelUsuario = new MetaFile();
         expediente.setPdfSolicitud(pdfOriginalMetaFile);
         expediente.setPdfSolicitudFirmada(firmadaEnElEquipoDelUsuario);
         stubSituacionFirma(SituacionFirma.SIN_CERTIFICADO);
 
-        firmaExpedienteHelper.firmarSolicitudEnServidor(DNI, expediente, CAMPO_FIRMA);
+        firmaExpedienteHelper.firmarSolicitudEnServidorSiCorresponde(DNI, expediente, CAMPO_FIRMA);
 
         assertAll(
                 () -> assertSame(firmadaEnElEquipoDelUsuario, expediente.getPdfSolicitudFirmada()),
@@ -115,12 +115,12 @@ class FirmaExpedienteHelperTest {
     }
 
     @Test
-    void firmarResolucionEnServidor_firmaEnServidor_dejaLaResolucionFirmadaEnSuCampoSinTocarLaOriginal() {
+    void firmarResolucionEnServidorSiCorresponde_firmaEnServidor_dejaLaResolucionFirmadaEnSuCampoSinTocarLaOriginal() {
         expediente.setPdfResolucion(pdfOriginalMetaFile);
         expediente.setClaveCertificado(CLAVE);
         stubFirmaEnServidor();
 
-        firmaExpedienteHelper.firmarResolucionEnServidor(DNI, expediente, CAMPO_FIRMA);
+        firmaExpedienteHelper.firmarResolucionEnServidorSiCorresponde(DNI, expediente, CAMPO_FIRMA);
 
         assertAll(
                 () -> assertSame(pdfFirmadoMetaFile, expediente.getPdfResolucionFirmada()),
@@ -128,11 +128,11 @@ class FirmaExpedienteHelperTest {
     }
 
     @Test
-    void firmarResolucionEnServidor_firmaConAutoFirma_noTocaNada() {
+    void firmarResolucionEnServidorSiCorresponde_firmaConAutoFirma_noTocaNada() {
         expediente.setPdfResolucion(pdfOriginalMetaFile);
         stubSituacionFirma(SituacionFirma.SIN_CERTIFICADO);
 
-        firmaExpedienteHelper.firmarResolucionEnServidor(DNI, expediente, CAMPO_FIRMA);
+        firmaExpedienteHelper.firmarResolucionEnServidorSiCorresponde(DNI, expediente, CAMPO_FIRMA);
 
         assertAll(
                 () -> assertNull(expediente.getPdfResolucionFirmada()),

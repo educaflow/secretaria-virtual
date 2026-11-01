@@ -27,7 +27,7 @@ import com.google.inject.Inject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.List;
+import java.util.Optional;
 
 
 public class PhaseEventManagerImpl extends PhaseEventManager<JustificacionFaltaProfesoradoV1> {
@@ -62,7 +62,6 @@ public class PhaseEventManagerImpl extends PhaseEventManager<JustificacionFaltaP
     public void triggerResolver(JustificacionFaltaProfesoradoV1 justificacionFaltaProfesorado, JustificacionFaltaProfesoradoV1 original, EventContext eventContext) throws BusinessException {
         TipoResolucionJustificacionFaltaProfesoradoV1 tipoResolucion = justificacionFaltaProfesorado.getTipoResolucion();
         String motivoDevolucion= justificacionFaltaProfesorado.getMotivoDevolucion();
-        String motivoRechazo= justificacionFaltaProfesorado.getMotivoRechazo();
 
         switch (tipoResolucion) {
             case ACEPTAR -> {
@@ -90,10 +89,7 @@ public class PhaseEventManagerImpl extends PhaseEventManager<JustificacionFaltaP
         }
     }
 
-    /** Genera la resolución, la firma con el certificado de la dirección del centro, la registra de salida y se la envía al solicitante. */
     private void emitirResolucion(JustificacionFaltaProfesoradoV1 justificacionFaltaProfesorado, EventContext eventContext) throws BusinessException {
-        justificacionFaltaProfesorado.setMotivoDevolucion(null);
-
         DocumentoPdf resolucion = justificacionFaltaProfesorado.getDocumentoPdf(JustificacionFaltaProfesoradoV1.TipoDocumentoPdf.RESOLUCION);
         CertificadoDigitalService certificadoDigitalService = (CertificadoDigitalService) modelServiceFactory.resolve(CertificadoDigital.class);
         AlmacenClave almacenClaveDirector = certificadoDigitalService.getAlmacenClaveByCentroCargo(justificacionFaltaProfesorado.getCentro(), CargoCodigo.DIRECTOR);
@@ -102,7 +98,7 @@ public class PhaseEventManagerImpl extends PhaseEventManager<JustificacionFaltaP
 
         justificacionFaltaProfesorado.setPdfResolucionFirmada(pdfResolucionFirmada);
         firmaExpedienteHelper.actualizarFechaHoraPdfResolucionFirmada(justificacionFaltaProfesorado);
-        registroEntradaSalidaExpedienteHelper.registroSalidaResolucion(justificacionFaltaProfesorado, List.of(justificacionFaltaProfesorado.getJustificante()), eventContext);
+        registroEntradaSalidaExpedienteHelper.registroSalidaResolucionYNotificar(justificacionFaltaProfesorado, Optional.ofNullable(justificacionFaltaProfesorado.getJustificante()).stream().toList(), eventContext);
     }
 
 

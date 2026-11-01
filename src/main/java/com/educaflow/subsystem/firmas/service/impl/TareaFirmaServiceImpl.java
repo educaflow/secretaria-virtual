@@ -265,12 +265,8 @@ public class TareaFirmaServiceImpl extends DefaultModelService<TareaFirma> imple
             businessMessages.add(new BusinessMessage(I18n.get("No es posible firmar en el servidor porque no tiene un certificado digital dado de alta")));
         }
 
-        if (situacionFirma == SituacionFirma.DISPOSITIVO_SIN_PIN && TextUtil.isNullOrBlank(claveCertificado)) {
-            businessMessages.add(new BusinessMessage(I18n.get("El PIN es obligatorio")));
-        }
-
-        if (situacionFirma == SituacionFirma.FICHERO_SIN_CLAVE && TextUtil.isNullOrBlank(claveCertificado)) {
-            businessMessages.add(new BusinessMessage(I18n.get("La contraseña es obligatoria")));
+        if (situacionFirma.isNecesitaClaveOPin() && TextUtil.isNullOrBlank(claveCertificado)) {
+            businessMessages.add(new BusinessMessage(CertificadoDigitalHelper.mensajeClaveRequerida(situacionFirma)));
         }
 
         if (tareaFirma.getDocumentosFirma() == null || tareaFirma.getDocumentosFirma().isEmpty()) {

@@ -28,11 +28,9 @@ public class PhaseEventManagerImpl extends PhaseEventManager<PruebaV1> {
 
     @WhenEvent
     public void triggerDelete(PruebaV1 prueba, PruebaV1 original, EventContext eventContext) throws BusinessException {
-        //eventContext.updateState(States.Recepcion.);
     }
     @WhenEvent
     public void triggerPresentar(PruebaV1 prueba, PruebaV1 original, EventContext eventContext) throws BusinessException {
-        //eventContext.updateState(States.Recepcion.);
     }
 
 

@@ -11,6 +11,7 @@ import com.educaflow.base.infrastructure.validation.messages.BusinessException;
 import com.educaflow.base.util.SecurityUtil;
 import com.educaflow.tramites.profesores.justificacion_falta_profesorado.actual.v1.JustificacionFaltaProfesoradoV1Util;
 import com.educaflow.tramites.profesores.justificacion_falta_profesorado.actual.v1.States;
+import com.educaflow.tramites.shared.controlacceso.ControlAccesoExpediente;
 import com.educaflow.tramites.shared.firma.FirmaExpedienteHelper;
 import com.educaflow.subsystem.tramitador.tramitacion.util.ExpedienteUtil;
 import com.educaflow.tramites.shared.registro.RegistroEntradaSalidaExpedienteHelper;
@@ -21,7 +22,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.LocalDateTime;
-import java.util.List;
+import java.util.stream.Stream;
 
 
 public class PhaseEventManagerImpl extends PhaseEventManager<JustificacionFaltaProfesoradoV1> {
@@ -52,10 +53,9 @@ public class PhaseEventManagerImpl extends PhaseEventManager<JustificacionFaltaP
 
     @WhenEvent
     public void triggerDelete(JustificacionFaltaProfesoradoV1 justificacionFaltaProfesorado, JustificacionFaltaProfesoradoV1 original, EventContext eventContext) throws BusinessException {
-        JustificacionFaltaProfesoradoV1Util.exigeSerElCreador(justificacionFaltaProfesorado, "Solo puede borrar sus propias solicitudes");
+        ControlAccesoExpediente.exigeSerElCreador(justificacionFaltaProfesorado, "Solo puede borrar sus propias solicitudes");
     }
 
-    /** Solo en papel: adjuntada la solicitud escaneada, se pasa a copiar sus datos. */
     @WhenEvent
     public void triggerContinuar(JustificacionFaltaProfesoradoV1 justificacionFaltaProfesorado, JustificacionFaltaProfesoradoV1 original, EventContext eventContext) throws BusinessException {
         Preconditions.checkState(Boolean.TRUE.equals(original.getPresentadoEnPapel()), "El expediente %s (presentadoEnPapel=%s) no puede disparar este evento desde el estado '%s/%s'.", original.getNumeroExpediente(), original.getPresentadoEnPapel(), original.getCodePhase(), original.getCodeState());
@@ -65,19 +65,15 @@ public class PhaseEventManagerImpl extends PhaseEventManager<JustificacionFaltaP
         eventContext.updateState(States.Entrada.ENTRADA_DATOS);
     }
 
-    /**
-     * Genera la solicitud con los datos tecleados. Telemáticamente el profesor tiene que firmarla; en papel ya
-     * la firmó a mano quien la entregó, así que se presenta con el escaneado.
-     */
     @WhenEvent
     public void triggerGuardarDatos(JustificacionFaltaProfesoradoV1 justificacionFaltaProfesorado, JustificacionFaltaProfesoradoV1 original, EventContext eventContext) throws BusinessException {
-        JustificacionFaltaProfesoradoV1Util.exigeSerElCreador(justificacionFaltaProfesorado, "Solo puede modificar sus propias solicitudes");
+        ControlAccesoExpediente.exigeSerElCreador(justificacionFaltaProfesorado, "Solo puede modificar sus propias solicitudes");
 
         borrarPeriodoQueNoPideElTipoDeJornada(justificacionFaltaProfesorado);
         generarSolicitud(justificacionFaltaProfesorado);
 
         if (Boolean.TRUE.equals(original.getPresentadoEnPapel())) {
-            registroEntradaSalidaExpedienteHelper.registroEntradaSolicitud(justificacionFaltaProfesorado, List.of(justificacionFaltaProfesorado.getJustificante()), eventContext);
+            registroEntradaSalidaExpedienteHelper.registroEntradaSolicitudYNotificar(justificacionFaltaProfesorado, Stream.ofNullable(justificacionFaltaProfesorado.getJustificante()).toList(), eventContext);
             eventContext.updateState(States.Verificacion.PENDIENTE_VERIFICACION);
         } else {
             justificacionFaltaProfesorado.setPdfSolicitudFirmada(null);
@@ -86,7 +82,7 @@ public class PhaseEventManagerImpl extends PhaseEventManager<JustificacionFaltaP
         }
     }
 
-    private static void borrarPeriodoQueNoPideElTipoDeJornada(JustificacionFaltaProfesoradoV1 justificacionFaltaProfesorado) {
+    private void borrarPeriodoQueNoPideElTipoDeJornada(JustificacionFaltaProfesoradoV1 justificacionFaltaProfesorado) {
         if (JustificacionFaltaProfesoradoV1Util.necesitaFechaFin(justificacionFaltaProfesorado) == false) {
             justificacionFaltaProfesorado.setFechaFin(null);
         }
@@ -99,7 +95,7 @@ public class PhaseEventManagerImpl extends PhaseEventManager<JustificacionFaltaP
     }
 
     /** La solicitud lleva detrás el justificante, para que lo que se firma y se registra sea un único documento. */
-    private static void generarSolicitud(JustificacionFaltaProfesoradoV1 justificacionFaltaProfesorado) {
+    private void generarSolicitud(JustificacionFaltaProfesoradoV1 justificacionFaltaProfesorado) {
         DocumentoPdf solicitudPdf = justificacionFaltaProfesorado.getDocumentoPdf(JustificacionFaltaProfesoradoV1.TipoDocumentoPdf.SOLICITUD);
         MetaFile justificante = justificacionFaltaProfesorado.getJustificante();
         if (justificante != null) {
@@ -110,15 +106,11 @@ public class PhaseEventManagerImpl extends PhaseEventManager<JustificacionFaltaP
         justificacionFaltaProfesorado.setFechaHoraPdfSolicitud(LocalDateTime.now(Convert.defaultZoneId));
     }
 
-    /**
-     * Lo disparan dos estados: PENDIENTE_PRESENTACION vuelve a los datos, y ENTRADA_DATOS (solo en papel) vuelve
-     * al escaneado para cambiarlo.
-     */
     @WhenEvent
     public void triggerBack(JustificacionFaltaProfesoradoV1 justificacionFaltaProfesorado, JustificacionFaltaProfesoradoV1 original, EventContext eventContext) throws BusinessException {
         justificacionFaltaProfesorado.setClaveCertificado(null);
 
-        JustificacionFaltaProfesoradoV1Util.exigeSerElCreador(justificacionFaltaProfesorado, "Solo puede volver atrás en sus propias solicitudes");
+        ControlAccesoExpediente.exigeSerElCreador(justificacionFaltaProfesorado, "Solo puede volver atrás en sus propias solicitudes");
 
         if (ExpedienteUtil.getState(original) == States.Entrada.ENTRADA_DATOS) {
             Preconditions.checkState(Boolean.TRUE.equals(original.getPresentadoEnPapel()), "El expediente %s (presentadoEnPapel=%s) no puede disparar este evento desde el estado '%s/%s'.", original.getNumeroExpediente(), original.getPresentadoEnPapel(), original.getCodePhase(), original.getCodeState());
@@ -128,19 +120,18 @@ public class PhaseEventManagerImpl extends PhaseEventManager<JustificacionFaltaP
         }
     }
 
-    /** Solo telemáticamente: el profesor firma la solicitud generada. En papel se presenta en GUARDAR_DATOS. */
     @WhenEvent
-    public void triggerPresentar(JustificacionFaltaProfesoradoV1 exp, JustificacionFaltaProfesoradoV1 original, EventContext eventContext) throws BusinessException {
+    public void triggerPresentar(JustificacionFaltaProfesoradoV1 justificacionFaltaProfesorado, JustificacionFaltaProfesoradoV1 original, EventContext eventContext) throws BusinessException {
         try {
-            JustificacionFaltaProfesoradoV1Util.exigeSerElCreador(exp, "Solo puede presentar sus propias solicitudes");
+            ControlAccesoExpediente.exigeSerElCreador(justificacionFaltaProfesorado, "Solo puede presentar sus propias solicitudes");
             Preconditions.checkState(Boolean.TRUE.equals(original.getPresentadoEnPapel()) == false, "El expediente %s (presentadoEnPapel=%s) no puede disparar este evento desde el estado '%s/%s'.", original.getNumeroExpediente(), original.getPresentadoEnPapel(), original.getCodePhase(), original.getCodeState());
-            firmaExpedienteHelper.firmarSolicitudEnServidor(SecurityUtil.getUser().getDni(), exp, CAMPO_FIRMA_SOLICITUD);
-            firmaExpedienteHelper.actualizarFechaHoraPdfSolicitudFirmada(exp);
+            firmaExpedienteHelper.firmarSolicitudEnServidorSiCorresponde(SecurityUtil.getUser().getDni(), justificacionFaltaProfesorado, CAMPO_FIRMA_SOLICITUD);
+            firmaExpedienteHelper.actualizarFechaHoraPdfSolicitudFirmada(justificacionFaltaProfesorado);
 
-            registroEntradaSalidaExpedienteHelper.registroEntradaSolicitud(exp, List.of(exp.getJustificante()), eventContext);
+            registroEntradaSalidaExpedienteHelper.registroEntradaSolicitudYNotificar(justificacionFaltaProfesorado, Stream.ofNullable(justificacionFaltaProfesorado.getJustificante()).toList(), eventContext);
             eventContext.updateState(States.Verificacion.PENDIENTE_VERIFICACION);
         } finally {
-            exp.setClaveCertificado(null);
+            justificacionFaltaProfesorado.setClaveCertificado(null);
         }
     }
 

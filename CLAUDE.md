@@ -44,6 +44,7 @@ Los skills se agrupan en **cinco familias por prefijo** (las reglas de autoría 
 - `git-*` → **action**: operaciones sobre el repositorio Git (p.ej. `git-commit-planner`).
 
 Qué skill usar para cada parte de Axelor (su `description` dice el resto):
+- calidad del código (métodos, clases, estilo, formato, convenciones Axelor, tests, diseño) → `k-code-quality` (paraguas) y sus hermanos `k-code-quality-*`; crear o borrar uno **MUST** ir con su agente en `developer-code-reviewer/agents/`
 - vistas, menús (`menus.md`) y acciones de vista (`actions.md`) → `k-vistas`
 - sistemas y subsistemas, modelos (`modelos.md`) y controladores (`controladores.md`) → `k-sistemas`
 - datos iniciales (`data-init`) → `k-datainit`: consúltalo siempre que un sistema/subsistema necesite datos iniciales obligatorios
@@ -89,7 +90,7 @@ Se decide **al diseñar**: antes de colocar cualquier pieza nueva en el motor le
 ## Formato de código
 
 En todo código XML o Java/Kotlin que se escriba o edite, **cada etiqueta/sentencia va completa en una sola línea** con todos sus atributos/parámetros, aunque quede muy larga; **MUST NOT** reformatear ficheros existentes solo para aplicarla.
-Regla completa y ejemplos: skill `k-code-quality`, fichero `proyecto.md`.
+Regla completa y ejemplos: skill `k-code-quality-formato`, fichero `formato.md`.
 
 ## Markdown
 **MUST NOT** cortar el texto a una anchura fija (80, 100 columnas…).

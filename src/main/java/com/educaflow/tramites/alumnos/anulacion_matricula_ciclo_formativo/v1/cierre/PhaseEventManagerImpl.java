@@ -11,7 +11,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 
-/** Los estados finales: la anulación aceptada o rechazada, con la resolución ya firmada y registrada de salida. */
 public class PhaseEventManagerImpl extends PhaseEventManager<AnulacionMatriculaCicloFormativoV1> {
 
     private final AnulacionMatriculaCicloFormativoV1Repository repository;

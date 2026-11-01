@@ -9,8 +9,8 @@ import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.EventContext;
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.OnEnterState;
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.PhaseEventManager;
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.WhenEvent;
-import com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1.AnulacionMatriculaCicloFormativoV1Util;
 import com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1.States;
+import com.educaflow.tramites.shared.controlacceso.ControlAccesoExpediente;
 import com.educaflow.tramites.shared.notificaciones.NotificacionesExpedienteHelper;
 
 import com.google.inject.Inject;
@@ -35,14 +35,10 @@ public class PhaseEventManagerImpl extends PhaseEventManager<AnulacionMatriculaC
     }
 
 
-    /**
-     * La secretaría comprueba la solicitud: si está correcta pasa a resolverla; si no, vuelve al alumno para
-     * que la subsane y la presente otra vez. Aquí no se acepta ni se rechaza la anulación.
-     */
     @WhenEvent
     public void triggerVerificar(AnulacionMatriculaCicloFormativoV1 expediente, AnulacionMatriculaCicloFormativoV1 original, EventContext eventContext) throws BusinessException {
-        AnulacionMatriculaCicloFormativoV1Util.exigePertenecerAlCentroDelExpediente(expediente, "Solo puede verificar solicitudes de su propio centro");
-        AnulacionMatriculaCicloFormativoV1Util.exigeOstentarElPerfilDelEstado(expediente, "Solo la secretaría del centro puede verificar esta solicitud");
+        ControlAccesoExpediente.exigePertenecerAlCentroDelExpediente(expediente, "Solo puede verificar solicitudes de su propio centro");
+        ControlAccesoExpediente.exigeOstentarElPerfilDelEstado(expediente, "Solo la secretaría del centro puede verificar esta solicitud");
 
         expediente.setFechaVerificacion(LocalDate.now(Convert.defaultZoneId));
 

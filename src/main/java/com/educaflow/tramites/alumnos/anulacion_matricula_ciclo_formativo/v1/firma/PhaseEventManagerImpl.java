@@ -8,6 +8,7 @@ import com.axelor.meta.db.MetaFile;
 import com.educaflow.base.util.Convert;
 import com.educaflow.base.infrastructure.validation.messages.BusinessException;
 import com.educaflow.base.util.MetaFileUtil;
+import com.educaflow.base.util.TextUtil;
 import com.educaflow.subsystem.common.db.CargoCodigo;
 import com.educaflow.subsystem.expedientes.db.AnulacionMatriculaCicloFormativoV1;
 import com.educaflow.subsystem.expedientes.db.TipoResolucionAnulacionMatriculaCicloFormativoV1;
@@ -22,6 +23,7 @@ import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.OnEnterState;
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.PhaseEventManager;
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.State;
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.WhenEvent;
+import com.educaflow.subsystem.tramitador.tramitacion.util.ExpedienteUtil;
 import com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1.AnulacionMatriculaCicloFormativoV1Util;
 import com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1.States;
 
@@ -37,12 +39,6 @@ import java.util.List;
 import java.util.Map;
 
 
-/**
- * La resolución la firman, en este orden, el secretario y el director, cada uno en su bandeja de firmas. Por eso
- * esta clase es además el {@link TareaFirmaNotifier} de las dos tareas de firma: cuando el firmante firma o
- * rechaza, el subsistema de firmas llama a {@link #notify} y este dispara el evento de sistema que mueve el
- * expediente. Los dos estados de espera comparten los eventos {@code FIRMAR} y {@code RECHAZAR_FIRMA}.
- */
 public class PhaseEventManagerImpl extends PhaseEventManager<AnulacionMatriculaCicloFormativoV1> implements TareaFirmaNotifier {
 
     // Los dos eventos de sistema (systemEvents) de PENDIENTE_FIRMA_SECRETARIO y PENDIENTE_FIRMA_DIRECTOR.
@@ -71,15 +67,9 @@ public class PhaseEventManagerImpl extends PhaseEventManager<AnulacionMatriculaC
     }
 
 
-    /**
-     * Evento de sistema: el firmante del estado actual ha firmado la resolución en su bandeja de firmas. La
-     * resolución firmada llega ya copiada en el expediente, del {@code requestData} de {@link #notify}. Si ha
-     * firmado el secretario, se le pone a firmar al director; si ha firmado el director, se registra de salida y
-     * el expediente se cierra.
-     */
     @WhenEvent
     public void triggerFirmar(AnulacionMatriculaCicloFormativoV1 expediente, AnulacionMatriculaCicloFormativoV1 original, EventContext eventContext) throws BusinessException {
-        State estado = getEstado(original);
+        State estado = ExpedienteUtil.getState(original);
 
         switch (estado) {
             case States.Firma.PENDIENTE_FIRMA_SECRETARIO -> ponerAFirmarAlDirector(expediente, eventContext);
@@ -89,11 +79,6 @@ public class PhaseEventManagerImpl extends PhaseEventManager<AnulacionMatriculaC
         }
     }
 
-    /**
-     * Evento de sistema: el secretario o el director ha rechazado firmar la resolución. El expediente vuelve a la
-     * secretaría para que decida otra vez; el motivo ya está en las notas del expediente, donde lo deja
-     * {@link #notify}.
-     */
     @WhenEvent
     public void triggerRechazarFirma(AnulacionMatriculaCicloFormativoV1 expediente, AnulacionMatriculaCicloFormativoV1 original, EventContext eventContext) throws BusinessException {
         expediente.setPdfResolucion(null);
@@ -124,7 +109,7 @@ public class PhaseEventManagerImpl extends PhaseEventManager<AnulacionMatriculaC
         MetaFile resolucionFirmada = MetaFileUtil.cloneMetaFile(expediente.getPdfResolucionFirmada());
         expediente.setPdfResolucionFirmada(resolucionFirmada);
         firmaExpedienteHelper.actualizarFechaHoraPdfResolucionFirmada(expediente);
-        registroEntradaSalidaExpedienteHelper.registroSalidaResolucion(expediente, List.of(), eventContext);
+        registroEntradaSalidaExpedienteHelper.registroSalidaResolucionYNotificar(expediente, List.of(), eventContext);
 
         expediente.setPdfResolucion(null);
         expediente.setFechaHoraPdfResolucion(null);
@@ -137,21 +122,14 @@ public class PhaseEventManagerImpl extends PhaseEventManager<AnulacionMatriculaC
         }
     }
 
-    /**
-     * El secretario o el director ha firmado o rechazado la resolución en su bandeja de firmas. Hace de controlador
-     * del tramitador: de la tarea de firma saca el expediente (de la {@link ReferenciaEstadoExpediente} que
-     * {@link AnulacionMatriculaCicloFormativoV1Util#ponerResolucionAFirmar} guardó en la tarea al crearla), el
-     * evento de sistema y el {@code requestData}, y dispara el evento con el perfil del estado en que espera.
-     * El {@code EventContext} lleva el {@code uidEstado} de cuando se puso a firmar, como lo lleva la pantalla, para
-     * que el tramitador rechace la firma si el expediente ya ha seguido adelante.
-     */
+    /** El EventContext lleva el uidEstado de cuando se puso a firmar, como la pantalla, para que el tramitador rechace la firma si el expediente ya ha seguido adelante. */
     @Override
     public void notify(TareaFirma tareaFirma, Object callBackData) {
         ReferenciaEstadoExpediente referenciaEstadoExpediente = (ReferenciaEstadoExpediente) callBackData;
         AnulacionMatriculaCicloFormativoV1 expediente = getExpedienteDeLaTareaFirma(tareaFirma, referenciaEstadoExpediente);
         String evento = getEventoDeSistema(tareaFirma);
         Map<String, Object> requestData = getRequestData(tareaFirma);
-        EventContext eventContext = new EventContext(expediente, getEstado(expediente).getProfile(), referenciaEstadoExpediente.getUidEstado(), modelServiceFactory);
+        EventContext eventContext = new EventContext(expediente, ExpedienteUtil.getState(expediente).getProfile(), referenciaEstadoExpediente.getUidEstado(), modelServiceFactory);
 
         if (tareaFirma.getEstadoTareaFirma() == EstadoTareaFirma.RECHAZADO) {
             ExpedienteNotasUtil.addNote(expediente, I18n.get("Rechazo firmar la resolución: %s").formatted(getMotivoRechazoFirma(tareaFirma)));
@@ -163,12 +141,6 @@ public class PhaseEventManagerImpl extends PhaseEventManager<AnulacionMatriculaC
             throw new IllegalStateException("No se ha podido disparar el evento " + evento + " del expediente "
                     + expediente.getNumeroExpediente() + ": " + ex.getBusinessMessages(), ex);
         }
-    }
-
-    private static State getEstado(AnulacionMatriculaCicloFormativoV1 expediente) {
-        return States.INSTANCE.getState(expediente.getCodePhase(), expediente.getCodeState())
-                .orElseThrow(() -> new IllegalStateException("El expediente " + expediente.getNumeroExpediente() + " está en el estado '"
-                        + expediente.getCodePhase() + "/" + expediente.getCodeState() + "', que no existe en este tipo de expediente."));
     }
 
     private AnulacionMatriculaCicloFormativoV1 getExpedienteDeLaTareaFirma(TareaFirma tareaFirma, ReferenciaEstadoExpediente callBackData) {
@@ -185,26 +157,26 @@ public class PhaseEventManagerImpl extends PhaseEventManager<AnulacionMatriculaC
      * petición: cada referencia es un mapa con su id. Solo entra en el expediente lo que declara el validador
      * de ese evento.
      */
-    private static Map<String, Object> getRequestData(TareaFirma tareaFirma) {
+    private Map<String, Object> getRequestData(TareaFirma tareaFirma) {
         if (tareaFirma.getEstadoTareaFirma() != EstadoTareaFirma.FIRMADO) {
             return Map.of();
         }
 
-        MetaFile resolucionFirmada = tareaFirma.getDocumentosFirma().get(0).getDocumentoFirmado();
+        MetaFile resolucionFirmada = tareaFirma.getDocumentosFirma().getFirst().getDocumentoFirmado();
 
         return Map.of("pdfResolucionFirmada", Map.of("id", resolucionFirmada.getId()));
     }
 
-    private static String getMotivoRechazoFirma(TareaFirma tareaFirma) {
+    private String getMotivoRechazoFirma(TareaFirma tareaFirma) {
         String motivoRechazoFirma = tareaFirma.getMotivoRechazo();
-        if (motivoRechazoFirma == null || motivoRechazoFirma.isBlank()) {
+        if (TextUtil.isNullOrBlank(motivoRechazoFirma)) {
             motivoRechazoFirma = I18n.get("Se ha rechazado firmar la resolución sin indicar el motivo");
         }
 
         return motivoRechazoFirma;
     }
 
-    private static String getEventoDeSistema(TareaFirma tareaFirma) {
+    private String getEventoDeSistema(TareaFirma tareaFirma) {
         return switch (tareaFirma.getEstadoTareaFirma()) {
             case FIRMADO -> EVENTO_FIRMAR;
             case RECHAZADO -> EVENTO_RECHAZAR_FIRMA;

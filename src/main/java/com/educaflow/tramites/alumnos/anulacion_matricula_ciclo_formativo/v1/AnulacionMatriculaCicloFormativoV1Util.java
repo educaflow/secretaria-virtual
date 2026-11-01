@@ -6,25 +6,16 @@ import com.axelor.db.JpaRepository;
 import com.axelor.db.modelservice.ModelServiceFactory;
 import com.axelor.i18n.I18n;
 import com.axelor.inject.Beans;
-import com.educaflow.base.infrastructure.validation.messages.BusinessException;
 import com.educaflow.base.util.DniUtil;
-import com.educaflow.base.util.SecurityUtil;
 import com.educaflow.base.util.TextUtil;
-import com.educaflow.subsystem.common.db.Centro;
 import com.educaflow.subsystem.common.db.Persona;
 import com.educaflow.subsystem.expedientes.db.AnulacionMatriculaCicloFormativoV1;
-import com.educaflow.subsystem.expedientes.db.Profile;
 import com.educaflow.subsystem.firmas.db.TareaFirma;
 import com.educaflow.subsystem.firmas.service.TareaFirmaInsertDTO;
 import com.educaflow.subsystem.firmas.service.TareaFirmaService;
-import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.State;
-import com.educaflow.subsystem.security.service.PerfilesUsuarioService;
 import com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1.firma.PhaseEventManagerImpl;
 
 import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
 
 public final class AnulacionMatriculaCicloFormativoV1Util {
 
@@ -75,12 +66,11 @@ public final class AnulacionMatriculaCicloFormativoV1Util {
 
     public static boolean sinOtraSolicitudEnCursoParaElMismoCiclo(AnulacionMatriculaCicloFormativoV1 expediente) {
         String cursoAcademico = expediente.getCursoAcademico();
-        // Sin auto-flush: cuando la regla corre, el expediente gestionado ya lleva copiados los datos
-        // del cliente todavía sin validar, y un flush de esta consulta sobre su misma tabla los
-        // persistiría aunque la validación acabe fallando.
+        // Sin auto-flush: cuando la regla corre, el expediente gestionado ya lleva copiados los datos del cliente todavía sin validar,
+        // y un flush de esta consulta sobre su misma tabla los persistiría aunque la validación acabe fallando.
+        // Se filtra por el alumno y no por quien registra: quien registra solicitudes en papel lo hace para muchos alumnos.
         long otrasSolicitudesEnCurso = JpaRepository.of(AnulacionMatriculaCicloFormativoV1.class).all()
                 .autoFlush(false)
-                // Por el alumno y no por quien registra: quien registra solicitudes en papel lo hace para muchos alumnos.
                 .filter("self.abierto = true AND self.personaInteresada.dni = :dni AND self.ciclo = :ciclo "
                         + "AND self.cursoAcademico = :curso AND self.id <> :id")
                 .bind("dni", expediente.getPersonaInteresada().getDni())
@@ -102,11 +92,7 @@ public final class AnulacionMatriculaCicloFormativoV1Util {
     // El campoFirma del hueco que documentospdf/resolucion.xml deja bajo «El director / la directora».
     public static final String CAMPO_FIRMA_DIRECTOR = "firmaDirector";
 
-    /**
-     * Pone {@code pdfResolucion} a firmar a {@code firmante} en su bandeja de firmas, en el hueco {@code campoFirma}.
-     * Cuando firme o rechace, el subsistema de firmas llama al notify del PhaseEventManagerImpl de la fase FIRMA,
-     * que recupera el expediente del {@code callBackData} ({@link ReferenciaEstadoExpediente}).
-     */
+    /** Cuando firme o rechace, el subsistema de firmas llama al notify del PhaseEventManagerImpl de la fase FIRMA, que recupera el expediente del {@code callBackData} ({@link ReferenciaEstadoExpediente}). */
     public static void ponerResolucionAFirmar(AnulacionMatriculaCicloFormativoV1 expediente, User firmante, String campoFirma) {
         TareaFirmaService tareaFirmaService = (TareaFirmaService) Beans.get(ModelServiceFactory.class).resolve(TareaFirma.class);
         tareaFirmaService.insert(new TareaFirmaInsertDTO(
@@ -117,58 +103,6 @@ public final class AnulacionMatriculaCicloFormativoV1Util {
                 campoFirma,
                 PhaseEventManagerImpl.class,
                 ReferenciaEstadoExpediente.of(expediente)));
-    }
-
-    /* ------------------------------------------------------------------ */
-    /* Control de acceso                                                  */
-    /* ------------------------------------------------------------------ */
-
-    public static void exigeSerElCreador(AnulacionMatriculaCicloFormativoV1 expediente, String mensaje) throws BusinessException {
-        User creador = expediente.getUsuarioRegistrador();
-        if (creador == null) {
-            throw new IllegalStateException("El expediente " + expediente.getNumeroExpediente() + " no tiene usuario registrador: lo fija el Tramitador al dar de alta el expediente");
-        }
-        User usuarioAutenticado = Objects.requireNonNull(SecurityUtil.getUser(), "No hay usuario autenticado: el Tramitador solo dispara eventos de un usuario autenticado");
-
-        if (creador.getId().equals(usuarioAutenticado.getId()) == false) {
-            throw new BusinessException(I18n.get(mensaje));
-        }
-    }
-
-    public static void exigePertenecerAlCentroDelExpediente(AnulacionMatriculaCicloFormativoV1 expediente, String mensaje) throws BusinessException {
-        Centro centroExpediente = expediente.getCentro();
-        if (centroExpediente == null) {
-            throw new IllegalStateException("El expediente " + expediente.getNumeroExpediente() + " no tiene centro: lo fija el Tramitador al dar de alta el expediente");
-        }
-        User usuarioAutenticado = Objects.requireNonNull(SecurityUtil.getUser(), "No hay usuario autenticado: el Tramitador solo dispara eventos de un usuario autenticado");
-
-        if (usuarioAutenticado.getCentroUsuario(centroExpediente) == null) {
-            throw new BusinessException(I18n.get(mensaje));
-        }
-    }
-
-    // TramitadorService.validatePerfilDelEstado deja pasar al administrador en cualquier estado (le atribuye
-    // todos los perfiles): esta guarda es la misma exigencia del motor, sin esa exención.
-    public static void exigeOstentarElPerfilDelEstado(AnulacionMatriculaCicloFormativoV1 expediente, String mensaje) throws BusinessException {
-        Optional<State> estado = States.INSTANCE.getState(expediente.getCodePhase(), expediente.getCodeState());
-
-        if (estado.isEmpty()) {
-            throw new IllegalStateException("El expediente está en el estado '" + expediente.getCodePhase()
-                    + "/" + expediente.getCodeState() + "', que no existe en este tipo de expediente.");
-        }
-
-        Profile perfilDelEstado = estado.get().getProfile();
-
-        if (perfilDelEstado == null) {
-            return;
-        }
-
-        Set<Profile> perfilesDelUsuario = Beans.get(PerfilesUsuarioService.class)
-                .getPerfilesSobreExpediente(expediente, SecurityUtil.getUser());
-
-        if (perfilesDelUsuario.contains(perfilDelEstado) == false) {
-            throw new BusinessException(I18n.get(mensaje));
-        }
     }
 
 }

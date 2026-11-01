@@ -27,15 +27,12 @@ public class PhaseEventManagerImpl extends PhaseEventManager<PruebaV1> {
 
     @WhenEvent
     public void triggerSubsanar(PruebaV1 prueba, PruebaV1 original, EventContext eventContext) throws BusinessException {
-        //eventContext.updateState(States.Tramitacion.);
     }
     @WhenEvent
     public void triggerAceptar(PruebaV1 prueba, PruebaV1 original, EventContext eventContext) throws BusinessException {
-        //eventContext.updateState(States.Tramitacion.);
     }
     @WhenEvent
     public void triggerRechazar(PruebaV1 prueba, PruebaV1 original, EventContext eventContext) throws BusinessException {
-        //eventContext.updateState(States.Tramitacion.);
     }
 
 

@@ -1,12 +1,7 @@
 package com.educaflow.tramites.profesores.justificacion_falta_profesorado.actual.v1;
 
-import com.axelor.auth.db.User;
-import com.axelor.i18n.I18n;
-import com.educaflow.base.infrastructure.validation.messages.BusinessException;
-import com.educaflow.base.util.SecurityUtil;
 import com.educaflow.subsystem.expedientes.db.JustificacionFaltaProfesoradoV1;
-
-import java.util.Objects;
+import com.educaflow.subsystem.expedientes.db.MotivoFaltaJustificacionFaltaProfesoradoV1;
 
 public final class JustificacionFaltaProfesoradoV1Util {
 
@@ -43,19 +38,17 @@ public final class JustificacionFaltaProfesoradoV1Util {
     }
 
     /* ------------------------------------------------------------------ */
-    /* Control de acceso                                                  */
+    /* Cuándo hace falta justificante                                     */
     /* ------------------------------------------------------------------ */
 
-    public static void exigeSerElCreador(JustificacionFaltaProfesoradoV1 expediente, String mensaje) throws BusinessException {
-        User creador = expediente.getUsuarioRegistrador();
-        if (creador == null) {
-            throw new IllegalStateException("El expediente " + expediente.getNumeroExpediente() + " no tiene usuario registrador: lo fija el Tramitador al dar de alta el expediente");
-        }
-        User usuarioAutenticado = Objects.requireNonNull(SecurityUtil.getUser(), "No hay usuario autenticado: el Tramitador solo dispara eventos de un usuario autenticado");
-
-        if (creador.getId().equals(usuarioAutenticado.getId()) == false) {
-            throw new BusinessException(I18n.get(mensaje));
-        }
+    // Una baja por enfermedad común de un solo día no se justifica con documento; cualquier otro caso sí.
+    public static boolean necesitaJustificante(JustificacionFaltaProfesoradoV1 expediente) {
+        boolean faltaDeUnSoloDia = switch (expediente.getTipoJornadaFalta()) {
+            case null -> false;
+            case UN_DIA_COMPLETO, UNAS_HORAS_UN_DIA -> true;
+            case VARIOS_DIAS_COMPLETOS, VARIOS_DIAS_PRIMERO_PARCIAL -> false;
+        };
+        return !(expediente.getMotivoFalta() == MotivoFaltaJustificacionFaltaProfesoradoV1.ENFERMEDAD_COMUN && faltaDeUnSoloDia);
     }
 
 }

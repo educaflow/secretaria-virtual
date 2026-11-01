@@ -34,10 +34,6 @@ public class PhaseEventManagerImpl extends PhaseEventManager<JustificacionFaltaP
     }
 
 
-    /**
-     * La jefatura de estudios comprueba la solicitud: si está correcta pasa a la dirección, que es quien la
-     * resuelve; si no, vuelve al profesor para que la subsane y la presente otra vez.
-     */
     @WhenEvent
     public void triggerVerificar(JustificacionFaltaProfesoradoV1 justificacionFaltaProfesorado, JustificacionFaltaProfesoradoV1 original, EventContext eventContext) throws BusinessException {
         // Lo que la dirección devolvió queda atendido con esta verificación, sea cual sea su resultado.
@@ -54,7 +50,6 @@ public class PhaseEventManagerImpl extends PhaseEventManager<JustificacionFaltaP
             case SUBSANAR -> {
                 notificacionesExpedienteHelper.notificarSubsanacion(justificacionFaltaProfesorado, justificacionFaltaProfesorado.getTextoSubsanacion());
 
-                // En papel la persona entregará una solicitud nueva: se vuelve a empezar por el escaneado.
                 if (Boolean.TRUE.equals(original.getPresentadoEnPapel())) {
                     eventContext.updateState(States.Entrada.PENDIENTE_DOCUMENTO_ESCANEADO);
                 } else {
