@@ -23,8 +23,8 @@ El registro de entrada asienta el documento **firmado por el usuario** (`Registr
 Dependencias:
 
 - El registro lo crea `EventContext` contra `subsystem/registroentradasalida` (`phaseeventmanager.md` §3): no hay que inyectar ni resolver nada del registro en el trámite.
-- Lo común está en `tramites/shared/registro/` (`RegistroEntradaSalidaExpedienteHelper`), `tramites/shared/firma/` (`FirmaExpedienteHelper`) y `tramites/shared/notificaciones/` (`NotificacionesExpedienteHelper`); los paneles, en los `common-template-views.xml` de `tramites/shared` (`vistas-fases-comunes.md`).
-- **MUST NOT** copiar esa lógica al tipo → `SKILL.md` §"1.2 Fases". El tipo escribe solo lo de esta receta, incluidas las reglas de validación, que van en su validador (`validator-fases-comunes.md`).
+- La mecánica común está en los actos de `tramites/actos/` (`RegistroActos`, `FirmaActos`, `DocumentosActos`, `NotificacionActos`, `ControlAccesoActos`; catálogo en `actos.md`); los paneles, en los `common-template-views.xml` de `tramites/shared` (`vistas-fases-comunes.md`).
+- **MUST NOT** copiar esa mecánica al tipo → `SKILL.md` §"1.2 Fases". El tipo escribe solo lo de esta receta, incluidas las reglas de validación, que van en su validador (`validator-fases-comunes.md`).
 
 ## 0. La máquina de estados
 
@@ -59,24 +59,24 @@ Dependencias:
 5. **Verificación** (`resultadoVerificacion`, enum compartido `ResultadoVerificacion` con `CORRECTO`/`SUBSANAR`, y `textoSubsanacion`).
 
 - 3, 4 y 5 son los **campos comunes** de `ExpedienteResoluble`, que paneles y código común nombran tal cual; **MUST NOT** redeclararlos → `modelo.md` §"4.1 Los campos comunes".
-- `personaSolicitante`, `personaInteresada`, `numeroExpediente`, `centro` y `claveCertificado` heredados de `Expediente`; **MUST NOT** redeclararlos → `modelo.md` §"2. Campos heredados". Son los que lee `createRegistroEntrada` (§5.3).
+- `personaSolicitante`, `personaInteresada`, `numeroExpediente`, `centro` y `claveCertificado` heredados de `Expediente`; **MUST NOT** redeclararlos → `modelo.md` §"2. Campos heredados". Son los que lee `RegistroActos.registrarEntradaSolicitud` (§5.3).
 
 - ✅ CORRECTO: `<entity name="MiTramiteV1" extends="ExpedienteResoluble">` sin ninguno de los cinco campos comunes
 - ❌ INCORRECTO: `<entity name="MiTramiteV1" extends="Expediente">` (el trigger no compila → §1.1)
 
-### 1.1 El código común trabaja con `ExpedienteResoluble`
+### 1.1 Los actos trabajan con `ExpedienteResoluble`
 
-`RegistroEntradaSalidaExpedienteHelper` (`tramites/shared/registro/`) y `FirmaExpedienteHelper` (`tramites/shared/firma/`) reciben un `ExpedienteResoluble` y usan sus getters y setters: el tipo **MUST** extender de ella (§1).
+Los actos de `tramites/actos/` (`actos.md`) reciben un `ExpedienteResoluble` y usan sus getters y setters: el tipo **MUST** extender de ella (§1).
 
-- `registroEntradaSolicitudYNotificar` (fuente de verdad: `tramites/shared/registro/RegistroEntradaSalidaExpedienteHelper.java` y `tramites/shared/notificaciones/NotificacionesExpedienteHelper.java`, léelos en tiempo real):
-  - fija `fechaHoraPdfJustificanteRegistroEntrada` con la fecha del asiento;
-  - avisa al solicitante con `NotificacionesExpedienteHelper.notificarRegistroEntrada` (→ `acciones-evento.md` §6.2);
+- `RegistroActos.registrarEntradaSolicitud` (fuente de verdad: `tramites/actos/RegistroActos.java`, léelo en tiempo real):
+  - asienta `pdfSolicitudFirmada` y guarda el resguardo en `pdfJustificanteRegistroEntrada`, con `fechaHoraPdfJustificanteRegistroEntrada` = la fecha del asiento;
+  - avisa al solicitante (resguardo por correo y número por SMS; omite sin abortar el canal que falte);
   - vacía `resultadoVerificacion` y `textoSubsanacion` (la subsanación pedida queda atendida al volver a presentar).
-- `fechaHoraPdfSolicitudFirmada` no es la del asiento → `modelo.md` §"1. Estructura fija" (telemático: última firma del PDF, §5.3; papel: `getCreatedOn()` del escaneado, `recetas/presentacion-papel.md`).
+- `fechaHoraPdfSolicitudFirmada` no es la del asiento → `modelo.md` §"1. Estructura fija" (telemático: la pone `FirmaActos.firmarSolicitud`, última firma del PDF, §5.3; papel: `DocumentosActos.fecharSolicitudEscaneada`, `recetas/presentacion-papel.md`).
 
 ## 2. Evento inicial (`InitialEventManagerImpl`)
 
-- `createRegistroEntrada` compone solicitante e interesado del asiento (`nombre + " " + apellidos` y `dni`) con `personaSolicitante` y `personaInteresada`, que rellena el motor; el `InitialEventManagerImpl` **MUST NOT** tocarlas → `phaseeventmanager.md` §"2.1 El alta".
+- `EventContext.createRegistroEntrada` (que llama `RegistroActos`) compone solicitante e interesado del asiento (`nombre + " " + apellidos` y `dni`) con `personaSolicitante` y `personaInteresada`, que rellena el motor; el `InitialEventManagerImpl` **MUST NOT** tocarlas → `phaseeventmanager.md` §"2.1 El alta".
 - Las personas que nacen vacías (representación: `personaInteresada`) se piden y validan en la entrada de datos → `modelo.md` §"2.1 Las personas del expediente" (panel `solicitanteinteresada.persona-interesada` + su `onLoad`, `vistas-personas.md`).
 - Estado inicial según `presentadoEnPapel` → `perfiles.md` §"3. Qué implica al escribir el tipo".
 
@@ -154,35 +154,38 @@ fun getForStateEntradaDatosInEventBack(): BeanValidationRules = rules { }
 
 ```java
 @Inject
-RegistroEntradaSalidaExpedienteHelper registroEntradaSalidaExpedienteHelper;
+RegistroActos registroActos;
+@Inject
+DocumentosActos documentosActos;
+@Inject
+ControlAccesoActos controlAccesoActos;
 
 @WhenEvent
 public void triggerGuardarDatos(MiTramiteV1 exp, MiTramiteV1 original, EventContext eventContext) throws BusinessException {
+    controlAccesoActos.exigeSerElCreador(exp, "Solo puede modificar sus propias solicitudes");
+
     DocumentoPdf solicitudPdf = exp.getDocumentoPdf(MiTramiteV1.TipoDocumentoPdf.SOLICITUD);
-    exp.setPdfSolicitud(MetaFileHelper.createMetaFile(solicitudPdf));
-    exp.setFechaHoraPdfSolicitud(LocalDateTime.now(Convert.defaultZoneId));
+    documentosActos.generarSolicitud(exp, solicitudPdf);
 
     if (Boolean.TRUE.equals(original.getPresentadoEnPapel())) {
-        registroEntradaSalidaExpedienteHelper.registroEntradaSolicitudYNotificar(exp, List.of(exp.getJustificante()), eventContext);
+        registroActos.registrarEntradaSolicitud(exp, List.of(exp.getJustificante()), eventContext);
         eventContext.updateState(States.Verificacion.PENDIENTE_VERIFICACION);
     } else {
-        exp.setPdfSolicitudFirmada(null);
-        exp.setFechaHoraPdfSolicitudFirmada(null);
+        documentosActos.descartarSolicitudFirmada(exp);
         eventContext.updateState(States.Entrada.PENDIENTE_PRESENTACION);
     }
 }
 
 @WhenEvent
 public void triggerDelete(MiTramiteV1 exp, MiTramiteV1 original, EventContext eventContext) throws BusinessException {
-    ControlAccesoExpediente.exigeSerElCreador(exp, "Solo puede borrar sus propias solicitudes");
+    controlAccesoActos.exigeSerElCreador(exp, "Solo puede borrar sus propias solicitudes");
 }
 ```
 
-- Generar el PDF → `acciones-evento.md` §6.1.
-- Telemáticamente **MUST NOT** crear aquí el registro ni registrar `pdfSolicitud`: el asiento lleva el documento firmado, y aún no está firmado ni visto.
-- Cada `pdf<X>` va con su `fechaHoraPdf<X>` → `modelo.md` §1.
-- Telemáticamente **MUST** vaciar `pdfSolicitudFirmada`: tras `BACK` o subsanación el firmado anterior ya no vale (`FirmaPdf` lo rechazaría contra el nuevo original).
-- En papel **MUST NOT** vaciarlo: es el escaneado que se registra; en papel se registra aquí mismo (`recetas/presentacion-papel.md`).
+- Generar el PDF → `DocumentosActos.generarSolicitud` (`acciones-evento.md` §6.1); el acto deja `pdfSolicitud` con su `fechaHoraPdfSolicitud` (`modelo.md` §1).
+- Telemáticamente **MUST NOT** registrar aquí `pdfSolicitud`: el asiento lleva el documento firmado, y aún no está firmado ni visto.
+- Telemáticamente **MUST** llamar a `descartarSolicitudFirmada`: tras `BACK` o subsanación el firmado anterior ya no vale (`FirmaPdf` lo rechazaría contra el nuevo original).
+- En papel **MUST NOT** descartarlo: es el escaneado que se registra; en papel se registra aquí mismo (`recetas/presentacion-papel.md`).
 - Lo que el tipo haga además (fechar, limpiar campos del modo no elegido, anexar el justificante al PDF) va antes de generar el PDF.
 - `triggerDelete` → `phaseeventmanager.md` §"4. Eventos comunes".
 
@@ -205,29 +208,33 @@ La de `recetas/firma-usuario.md` §1.3 tal cual. El genérico: `-expedienteresol
 ```java
 private static final String CAMPO_FIRMA_SOLICITUD = "firmaSolicitante";
 
+@Inject
+FirmaActos firmaActos;
+
 @WhenEvent
 public void triggerPresentar(MiTramiteV1 exp, MiTramiteV1 original, EventContext eventContext) throws BusinessException {
     try {
+        controlAccesoActos.exigeSerElCreador(exp, "Solo puede presentar sus propias solicitudes");
         Preconditions.checkState(Boolean.TRUE.equals(original.getPresentadoEnPapel()) == false, "El expediente %s (presentadoEnPapel=%s) no puede disparar este evento desde el estado '%s/%s'.", original.getNumeroExpediente(), original.getPresentadoEnPapel(), original.getCodePhase(), original.getCodeState());
 
-        // 1. Firma (recetas/firma-usuario.md §1.5)
-        firmaExpedienteHelper.firmarSolicitudEnServidorSiCorresponde(SecurityUtil.getUser().getDni(), exp, CAMPO_FIRMA_SOLICITUD);
-        firmaExpedienteHelper.actualizarFechaHoraPdfSolicitudFirmada(exp);
+        // 1. Firma y fecha de la firma (recetas/firma-usuario.md §1.5)
+        firmaActos.firmarSolicitud(exp, CAMPO_FIRMA_SOLICITUD);
 
-        // 2. Registro de entrada del documento firmado + los anexos, resguardo y subsanación atendida
-        registroEntradaSalidaExpedienteHelper.registroEntradaSolicitudYNotificar(exp, List.of(exp.getJustificante()), eventContext);
+        // 2. Registro de entrada del documento firmado + los anexos, resguardo, aviso y subsanación atendida
+        registroActos.registrarEntradaSolicitud(exp, List.of(exp.getJustificante()), eventContext);
 
         // 3. Transición: siempre a la verificación
         eventContext.updateState(States.Verificacion.PENDIENTE_VERIFICACION);
     } finally {
-        exp.setClaveCertificado(null);
+        firmaActos.descartarClaveCertificado(exp);
     }
 }
 
 /** Lo disparan dos estados: PENDIENTE_PRESENTACION vuelve a los datos, y ENTRADA_DATOS (solo en papel) vuelve al escaneado. */
 @WhenEvent
 public void triggerBack(MiTramiteV1 exp, MiTramiteV1 original, EventContext eventContext) throws BusinessException {
-    exp.setClaveCertificado(null);
+    firmaActos.descartarClaveCertificado(exp);
+    controlAccesoActos.exigeSerElCreador(exp, "Solo puede volver atrás en sus propias solicitudes");
 
     if (ExpedienteUtil.getState(original) == States.Entrada.ENTRADA_DATOS) {
         Preconditions.checkState(Boolean.TRUE.equals(original.getPresentadoEnPapel()), "El expediente %s (presentadoEnPapel=%s) no puede disparar este evento desde el estado '%s/%s'.", original.getNumeroExpediente(), original.getPresentadoEnPapel(), original.getCodePhase(), original.getCodeState());
@@ -238,18 +245,17 @@ public void triggerBack(MiTramiteV1 exp, MiTramiteV1 original, EventContext even
 }
 ```
 
-1. **Firma** (`firmarSolicitudEnServidorSiCorresponde` + `actualizarFechaHoraPdfSolicitudFirmada`, `claveCertificado` a `null` en el `finally` y en `triggerBack`) → `recetas/firma-usuario.md` §1.5.
-2. **`registroEntradaSolicitudYNotificar(expediente, anexos, eventContext)`**: `eventContext.createRegistroEntrada(pdfSolicitudFirmada, anexos)` (`phaseeventmanager.md` §3), guarda el resguardo (`getDocumentoResguardoPresentacion()`) en `pdfJustificanteRegistroEntrada` y hace lo de §1.1.
-3. **Transición** con el `States` del tipo: el código común no puede nombrar los estados de cada tipo.
+1. **Firma**: `firmaActos.firmarSolicitud(exp, CAMPO_FIRMA_SOLICITUD)` firma en el servidor si corresponde y fecha `fechaHoraPdfSolicitudFirmada`; `descartarClaveCertificado` en el `finally` y en `triggerBack` (`firmarSolicitud` ya la borra por su cuenta) → `recetas/firma-usuario.md` §1.5.
+2. **`registroActos.registrarEntradaSolicitud(expediente, anexos, eventContext)`**: lo de §1.1.
+3. **Transición** con el `States` del tipo: los actos no pueden nombrar los estados de cada tipo.
 4. `Preconditions.checkState(...)` en línea (**MUST NOT** extraerse a una función: no dice más que el código): `PRESENTAR` es solo del telemático → `perfiles.md` §"3. Qué implica al escribir el tipo".
 5. `triggerBack` decide con `ExpedienteUtil.getState(original) == …`, no con `switch` → `phaseeventmanager.md` §"5. Patrones de transición".
-6. Los helpers se inyectan con `@Inject` de campo.
 
-Restricciones de `createRegistroEntrada` (uno por evento, PDF no nulo, anexos con `fileName`) → `phaseeventmanager.md` §"3. API de `EventContext`". No hay `BusinessException` que capturar: sus fallos son de programación, no del usuario.
+El registro de entrada es de `RegistroActos`. **LIMIT**: 1 registro de entrada por evento (restricciones del PDF y los anexos → `phaseeventmanager.md` §"3. API de `EventContext`"). No hay `BusinessException` que capturar: sus fallos son de programación, no del usuario.
 
-- ✅ CORRECTO: `registroEntradaSalidaExpedienteHelper.registroEntradaSolicitudYNotificar(exp, List.of(exp.getJustificante()), eventContext)` (sin anexos: `List.of()`)
-- ❌ INCORRECTO: `eventContext.createRegistroEntrada(exp.getPdfSolicitudFirmada(), ...)` + `exp.setPdfJustificanteRegistroEntrada(...)` a mano en el trigger (es lo que hace `registroEntradaSolicitudYNotificar`; CPD rompe el build y se olvida vaciar la subsanación)
-- ❌ INCORRECTO: dejar en `pdfSolicitudFirmada` el `pdfSolicitud` sin firmar antes de `registroEntradaSolicitudYNotificar` (registra el original sin firmar)
+- ✅ CORRECTO: `registroActos.registrarEntradaSolicitud(exp, List.of(exp.getJustificante()), eventContext)` (sin anexos: `List.of()`)
+- ❌ INCORRECTO: `eventContext.createRegistroEntrada(exp.getPdfSolicitudFirmada(), ...)` + `exp.setPdfJustificanteRegistroEntrada(...)` a mano en el trigger (es lo que hace `registrarEntradaSolicitud`, y E6 prohíbe saltarse el acto; se olvida el aviso y vaciar la subsanación)
+- ❌ INCORRECTO: dejar en `pdfSolicitudFirmada` el `pdfSolicitud` sin firmar antes de `registrarEntradaSolicitud` (registra el original sin firmar)
 - ❌ INCORRECTO: resolver `RegistroEntradaService` con `modelServiceFactory` desde el trigger (ya lo hace `EventContext`, que además rellena solicitante, interesado y asunto)
 
 ### 5.4 Por qué la presentación no tiene vuelta atrás
@@ -298,11 +304,14 @@ El genérico es el ✅ de `vistas.md` §6.1 con `-datos-interesado` como primer 
 
 ```java
 @Inject
-NotificacionesExpedienteHelper notificacionesExpedienteHelper;
+NotificacionActos notificacionActos;
+@Inject
+ControlAccesoActos controlAccesoActos;
 
 @WhenEvent
 public void triggerVerificar(MiTramiteV1 exp, MiTramiteV1 original, EventContext eventContext) throws BusinessException {
-    MiTramiteV1Util.exigePertenecerAlCentroDelExpediente(exp, "Solo puede verificar solicitudes de su propio centro");
+    controlAccesoActos.exigePertenecerAlCentroDelExpediente(exp, "Solo puede verificar solicitudes de su propio centro");
+    controlAccesoActos.exigeOstentarElPerfilDelEstado(exp, "Solo la secretaría del centro puede verificar esta solicitud");
 
     exp.setFechaVerificacion(LocalDate.now(Convert.defaultZoneId));
 
@@ -313,7 +322,7 @@ public void triggerVerificar(MiTramiteV1 exp, MiTramiteV1 original, EventContext
             eventContext.updateState(States.Resolucion.PENDIENTE_RESOLUCION);   // el primer estado de la fase propia
         }
         case SUBSANAR -> {
-            notificacionesExpedienteHelper.notificarSubsanacion(exp, exp.getTextoSubsanacion());
+            notificacionActos.notificarSubsanacion(exp, exp.getTextoSubsanacion());
 
             // En papel la persona entregará una solicitud nueva: se vuelve a empezar por el escaneado
             if (Boolean.TRUE.equals(original.getPresentadoEnPapel())) {
@@ -328,7 +337,7 @@ public void triggerVerificar(MiTramiteV1 exp, MiTramiteV1 original, EventContext
 ```
 
 - `notificarSubsanacion(expediente, textoSubsanacion)` avisa a `personaSolicitante` por correo y SMS.
-- Con `SUBSANAR`, `resultadoVerificacion` y `textoSubsanacion` **se conservan** (los enseña `-expedienteresoluble.subsanacion` en `ENTRADA`) hasta que `registroEntradaSolicitudYNotificar` los vacía al volver a presentar (§1.1).
+- Con `SUBSANAR`, `resultadoVerificacion` y `textoSubsanacion` **se conservan** (los enseña `-expedienteresoluble.subsanacion` en `ENTRADA`) hasta que `registrarEntradaSolicitud` los vacía al volver a presentar (§1.1).
 - El `switch` **MUST** quedarse en cada tipo: el destino de `CORRECTO` es un estado de su fase propia (§5.3 punto 3).
 - `fechaVerificacion` la fija este trigger (`modelo.md` §1); las guardas van al principio → `motor.md`.
 
@@ -345,4 +354,4 @@ public void triggerVerificar(MiTramiteV1 exp, MiTramiteV1 original, EventContext
 
 ## 8. Anti-patrones
 
-- **MUST NOT** guardar `getDocumentoOriginalFirmado()` como resguardo: el resguardo es `getDocumentoResguardoPresentacion()`, y ya lo guarda `registroEntradaSolicitudYNotificar`.
+- **MUST NOT** guardar `getDocumentoOriginalFirmado()` como resguardo: el resguardo es `getDocumentoResguardoPresentacion()`, y ya lo guarda `RegistroActos.registrarEntradaSolicitud`.

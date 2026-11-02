@@ -10,8 +10,8 @@ Recorte, adaptado a un tipo de expediente, del certificado de horario (fichero c
     </titulo>
 
     <parrafo negrita="true" mayusculas="true" alineamiento="justificado">
-        <valenciano>Javier Elvira Soria, secretari del centre ...</valenciano>
-        <castellano>Javier Elvira Soria, secretario del centro ...</castellano>
+        <valenciano>Nombre Apellidos, secretari del centre ...</valenciano>
+        <castellano>Nombre Apellidos, secretario del centro ...</castellano>
     </parrafo>
     <espacio alto="14.76"/>
     <parrafo>

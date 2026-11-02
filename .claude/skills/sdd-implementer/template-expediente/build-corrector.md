@@ -7,7 +7,7 @@ El corrector-build resuelve cada línea JSONL:
 - `tipo: WARNING`: corrige como indica el check (suele traer `Did you mean …`). `@SuppressWarnings("NombreDelCheck")` en el sitio concreto **solo** ante falso positivo, con el motivo en un comentario. **MUST NOT** desactivarse el check en `build.gradle`.
 - `tipo: QUALITY` (los datos de cada duplicado o método vienen en la línea JSONL, → `build.md` §3):
   - CPD dentro del trámite → extrae lo común a un método **privado**, o a `<Code>Util` si el diseño la declara.
-  - CPD con **otro** tipo de expediente → lo común va a `tramites/shared/<propósito>/` (`CLAUDE.md` §«Arquitectura»), que es una pieza nueva: `DESIGN-ERROR: {motivo}`.
+  - CPD con **otro** tipo de expediente → lo común va a un acto de `tramites/actos` (o a una operación de `tramites/operaciones` si es pegamento de bajo nivel; `CLAUDE.md` §«Arquitectura»), que es una pieza nueva: `DESIGN-ERROR: {motivo}`.
   - CRAP → trocea el método en métodos privados sin cambiar su firma, sus anotaciones ni su comportamiento: los `*EventManagerImpl` y `StateEventValidatorImpl` no tienen tests unitarios (`tests-code.md` §1), así que la cobertura no sube.
   - Si el arreglo exige una clase o un método público que el diseño no declara (`build-conformidad.md` §5.1) → `DESIGN-ERROR: {motivo}`.
   - **MUST NOT** subir `crapUmbral` ni poner `// CPD-OFF` (solo vale para una duplicación deliberada, y esa la declara el diseño).

@@ -124,8 +124,6 @@ Atributos e hijos (fuente de verdad: `../EducaFlowBuildTools/src/main/resources/
 ## 6. Ejemplos ✅/❌
 
 - ✅ CORRECTO: `<tabla columnas="2">` cuyas filas llevan dos hijos, con el hueco de cada firma como `<espacio>` en su columna (los huecos se hacen con `<espacio>`: no hay `rowSpan`).
-- ✅ CORRECTO: `<espacio alto="88.56" campoFirma="firmaDirector"/>` como hueco de la firma que estampa la aplicación (`documentos-campo-firma.md`).
-- ✅ CORRECTO: `<titulo><castellano>Resolución de anulación de matrícula</castellano></titulo>` como primer hijo (sale en la cabecera, en mayúsculas).
 - ❌ INCORRECTO: `<titulo><castellano>CERTIFICA:</castellano></titulo>` para un encabezado del texto (el `<titulo>` es la cabecera y solo hay uno).
 - ❌ INCORRECTO: un `<fragmento>` que lleve `<titulo>` (el título es del documento: el XSD no valida).
 

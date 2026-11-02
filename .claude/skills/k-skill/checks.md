@@ -60,7 +60,7 @@ Al escribir un skill a mano, **MUST NOT** entregarlo con checks en FAIL.
 | CHK-EST.2 | El H1 del `SKILL.md` coincide con `name` | todos | script | corregir | `SKILL.md` §5.3 |
 | CHK-EST.3 | Si hay más ficheros, el `SKILL.md` tiene en `## Índice` la tabla `Fichero \| Qué contiene \| Cuándo cargarlo` antes de cualquier otra sección `##` | todos, no sdd | script | corregir | `estructura.md` §3.1 |
 | CHK-EST.4 | Todo fichero de la carpeta aparece en la tabla índice: no hay huérfanos | todos, no sdd | script | corregir | `estructura.md` §3.1 |
-| CHK-EST.5 | Toda fila de la tabla, todo enlace markdown y toda ruta a `agents/`, `templates/`, `examples/`, `references/`, `scripts/`, `assets/` o `evals/` apunta a un fichero que existe | todos | script | corregir | `estructura.md` §3.1 |
+| CHK-EST.5 | Toda fila de la tabla, todo enlace markdown y toda ruta a `agents/`, `templates/`, `examples/`, `recetas/`, `references/`, `scripts/`, `assets/` o `evals/` apunta a un fichero que existe | todos | script | corregir | `estructura.md` §3.1 |
 | CHK-EST.6 | Cada fichero se cita también en la sección donde se usa, diciendo cuándo cargarlo | todos, no sdd | juicio | corregir | `estructura.md` §3.2 |
 | CHK-EST.7 | En la raíz del skill solo hay las carpetas del árbol | todos, no sdd | script | UNCLEAR | `estructura.md` §1 |
 | CHK-EST.8 | Nombres de ficheros y carpetas en `kebab-case`, salvo `SKILL.md` y `README.md` | todos, no sdd | script | corregir | `estructura.md` §3.3 |

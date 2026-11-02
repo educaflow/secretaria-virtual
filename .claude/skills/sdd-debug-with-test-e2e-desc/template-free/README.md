@@ -145,5 +145,5 @@ Tras un `CORREGIDO`, el motor **para** (§4.4) y **arranca de nuevo** (§4.2 + �
 
 - Ningún rol carga skills «por defecto»: el **ejecutor** carga el de pilotaje que indique `execution.md`; el **corrector** decide en runtime según la parte que falla (`correction.md` §2).
 - El `design.md` de la iniciativa (`**Ubicación del código:**`, «Piezas») dice al corrector **dónde** está el código y **qué** se diseñó: lo lee, nunca lo escribe (→ `correction.md` §1).
-- `CLAUDE.md` del proyecto y los de `base/`, `subsystem/tramitador/`, `subsystem/expedientes/`, `tramites/shared/` cuando el fallo cae ahí.
+- `CLAUDE.md` del proyecto y los de `base/`, `subsystem/tramitador/`, `subsystem/expedientes/`, `tramites/actos/`, `tramites/operaciones/`, `tramites/shared/` cuando el fallo cae ahí.
 - Si la feature roza expedientes, el código de `tramites/` **sí** es referencia legítima (sigue `k-tipo-expediente`); si no, no hace falta mirarlo.

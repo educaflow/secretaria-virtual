@@ -72,15 +72,13 @@ Tag opcional `<acl>` (hermano de `<fases>`): perfiles que da **este** tipo en to
 - **MUST NOT** llamar a un estado o evento de forma que su método pise uno de la clase base (`STATE` → `onEnterState`, `INITIAL_EVENT` → `triggerInitialEvent`): lo caza el test A1.
 
 - ✅ CORRECTO: `<fase name="SUBSANACION_DOCUMENTOS" title="Subsanación">` → carpeta `subsanacion_documentos/`
-- ❌ INCORRECTO: `<fase name="Resolucion">` (no es UPPER_SNAKE)
+- ❌ INCORRECTO: `<fase name="Resolucion">` (no es UPPER_SNAKE; en un estado, `PendienteFirma` produciría métodos como `triggerPendientefirma`)
 - ❌ INCORRECTO: `<fase name="STATES">` (su enum anidado se llamaría `States`, el nombre de la propia clase generada)
 - ✅ CORRECTO: `<state name="ACEPTADO" events="" profile="" title="Aceptado" closed="true"/>`
 - ❌ INCORRECTO: `<state name="ACEPTADO" profile="" closed="true"/>` (falta `events`, aunque sea vacío)
 - ❌ INCORRECTO: `<state name="ACEPTADO" events="" profile="TRAMITADOR" title="Aceptado" closed="true"/>` (sin `events` no hay quien actúe: `profile` vacío)
 - ✅ CORRECTO: `<state name="PENDIENTE_FIRMA_DIRECTOR" events="" systemEvents="FIRMAR,RECHAZAR_FIRMA" profile="" .../>` (estado sin botones: lo mueve el servidor)
-- ❌ INCORRECTO: `<state name="PENDIENTE_FIRMA_DIRECTOR" events="" systemEvents="FIRMAR,RECHAZAR_FIRMA" profile="DIRECTOR" .../>` (los `systemEvents` no aportan perfil)
 - ❌ INCORRECTO: `<state name="PENDIENTE_FIRMA_DIRECTOR" events="FIRMAR,RECHAZAR_FIRMA" .../>` cuando los dispara el servidor (Y2 exigiría un botón para cada uno)
-- ❌ INCORRECTO: `<state name="PendienteFirma" .../>` (no es UPPER_SNAKE: produce métodos inesperados como `triggerPendientefirma`)
 
 ### 2.2 Del XML sale la clase `States`
 

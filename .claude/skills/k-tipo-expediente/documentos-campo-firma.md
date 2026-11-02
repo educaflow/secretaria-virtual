@@ -21,7 +21,6 @@
 
 - ✅ `<texto colspan="12" rowSpan="4" campoFirma="firmaSolicitante"><castellano>Firma:</castellano></texto>`, solo, dentro de una `<seccion>` «Firma».
 - ✅ En un TEXTO, `<fila><espacio alto="88.56"/><espacio alto="88.56" campoFirma="firmaDirector"/></fila>` bajo la fila de los dos cargos (solo firma el director: solo su hueco lleva campo).
-- ❌ `<texto colspan="12" campoFirma="firmaSolicitante">` sin `rowSpan` (sin hueco bajo sus textos: generar el documento aborta).
 - ❌ `<campo nombreCampo="self.x" colspan="12" campoFirma="firmaSolicitante">` (en un FORMULARIO solo lo admite `<texto>`).
 - ❌ `campoFirma="firma del director"` (no es un identificador); `campoFirma="firma"` en la solicitud y en un fragmento que incluye (repetido tras expandir).
 - ❌ `<parrafo alineamiento="derecha"><castellano>${self.centro.municipio.name}, ${now}</castellano></parrafo>` encima de los huecos de firma (municipio y fecha junto a la firma).

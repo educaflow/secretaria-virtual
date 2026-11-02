@@ -26,6 +26,7 @@ El propietario expone en su servicio los métodos de consulta y de mutación que
 
 - ❌ INCORRECTO: acceder a `UsuarioAutorizadoRepository` desde `subsystem/importacion`, para leer o para escribir (se salta las validaciones de negocio del servicio dueño)
 - ✅ CORRECTO: `usuarioAutorizadoService.findByCentroDniTipoUsuarioCurso(...)` o `.insert(...)` desde `subsystem/importacion`
+- Un tipo de expediente (`PhaseEventManagerImpl`, `InitialEventManagerImpl`, `<Code>Util`) solo llega a los subsistemas a través de `tramites/actos` (regla E6, `UnicaPuertaActosTest`); las operaciones de `tramites/operaciones` solo las llaman los actos (`tramites/actos/CLAUDE.md`).
 
 ---
 

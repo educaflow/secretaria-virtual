@@ -11,7 +11,7 @@ Fuente de verdad: `subsystem/tramitador/tramitacion/core/Tramitador.java` (léel
 
 **Al disparar un evento** (botón del footer o, si es de sistema, el servidor: `tipo-expediente-instance.md` §2.1), en este orden:
 
-1. Exige el `profile` del estado (el administrador tiene todos: si un evento no debe dispararlo ni él, el `trigger*` lo comprueba con una guarda al principio: inline si es solo suya, de `<Code>Util` si la comparten ≥2 `trigger*`, `code-util.md`).
+1. Exige el `profile` del estado (el administrador tiene todos: si un evento no debe dispararlo ni él, el `trigger*` lo comprueba con una guarda al principio → `code-util.md`).
 2. Exige que el evento esté en `events` o `systemEvents`.
 3. Copia del formulario solo los campos con reglas en el validador de esa pareja (whitelist → `validator.md` §1) y restaura las personas y `presentadoEnPapel`/`presentadoEnRepresentacion`.
 4. Valida; si falla, mensajes en el footer y no guarda.

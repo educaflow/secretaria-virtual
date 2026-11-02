@@ -14,7 +14,7 @@ Ejemplos con el trámite inventado `MiTramite` (`SKILL.md`); uno de verdad: el `
 Los campos con reglas definen **qué propiedades puede enviar el cliente en ese evento**: lo que no aparece en el `rules { }` no se copia del request (defensa de mass-assignment, `k-secure-coding`).
 
 - Un evento sin datos **MUST** tener igualmente su método con `rules { }` vacío.
-- En un evento de sistema (`tipo-expediente-instance.md` §2.1) el `requestData` lo monta el servidor (`eventos-sistema.md`): sus campos **MUST** llevar `+Required()`; si no trae ninguno, `rules { }` vacío.
+- En un evento de sistema (`tipo-expediente-instance.md` §2.1) el `requestData` lo monta el servidor (`eventos-sistema.md`): cada clave del `requestData` **MUST** llevar su `field(...) { +Required() }` (sin él no se copia, en silencio); si no trae ninguna, `rules { }` vacío.
 - Un campo sin restricciones que debe llegar del cliente necesita igualmente su `field` (aunque sea sin reglas); si no, se ignora en silencio.
 - **MUST NOT** dar reglas a campos que rellena el servidor (PDFs generados, resguardos, año…): el cliente podría dictarlos.
 
@@ -51,7 +51,7 @@ class StateEventValidatorImpl : StateEventValidator {
 ```
 
 - Nombre del método: `getForState<Estado>InEvent<Evento>` en UpperCamel (`ENTRADA_DATOS`+`GUARDAR_DATOS` → `getForStateEntradaDatosInEventGuardarDatos`), anotado `@BeanValidationRulesForStateAndEvent`; `<Estado>` sin la fase → `SKILL.md` §1.5.
-- El alias `as model` del import es lo que hace funcionar `model::getX`; el esqueleto ya lo trae.
+- El alias `as model` es el que hace funcionar `model::getX`; el esqueleto ya lo trae.
 - El alias de los enums es opcional; lo que **MUST** cumplirse es que cada enum del cuerpo esté importado con **ese mismo nombre**.
 
 ## 3. Catálogo de reglas del DSL
@@ -127,7 +127,6 @@ field(model::getMotivoRechazo) {
 ```
 
 - El validador se queda **declarativo**: **MUST NOT** contener JPQL, `JpaRepository`, `Beans.get` ni lambdas con cuerpo; solo referencias `util::funcion`.
-- ✅ CORRECTO: `+Lambda(util::sinOtraSolicitudEnCurso, "...")` (consulta a BD).
 - ❌ INCORRECTO: `+Lambda(util::tieneFechaInicio, "Debe indicar la fecha")` (es `Required()`).
 - ❌ INCORRECTO: `+ifLambda(util::tieneFechaFin) { +ifLambda(util::tieneFechaInicio) { +Lambda(util::fechaFinPosteriorAFechaInicio, "...") } }` (es `+GreaterThan(model::getFechaInicio)`).
 - El mensaje va en el validador y la función devuelve `boolean`; si le falta un dato que fija el servidor, `IllegalStateException`, no `true` en silencio → `code-util.md`.
@@ -152,4 +151,4 @@ Qué exige cada test (V0–V2) y qué hacer al cambiar estados o eventos del XML
 - **MUST NOT** poner lógica de negocio (transiciones, generación de PDF…): es del PhaseEventManager.
 - **MUST NOT** confiar en `readonly`/`showIf`/`hidden` de la vista como defensa: la única frontera real es esta whitelist (`k-secure-coding`).
 - Superclase compartida para los `getForState<Estado>InEvent<Evento>` → prohibida, `tests.md`.
-- **MUST NOT** crear una `ValidationRule` en la carpeta de la versión: función `boolean` en `<Code>Util` + `Lambda`/`ifLambda` (§3.1); solo es regla nueva si ninguna combinación lo consigue (§3) y la comparten varios tipos (**LIMIT**: ≥2 tipos), y entonces vive en `tramites/shared/` (`tramites/shared/CLAUDE.md`) o en el catálogo base.
+- **MUST NOT** crear una `ValidationRule` en la carpeta de la versión (§3, §3.1): solo es regla nueva si ninguna combinación lo consigue y la comparten ≥2 tipos (**LIMIT**), y entonces vive en `tramites/shared/` (`tramites/shared/CLAUDE.md`) o en el catálogo base.

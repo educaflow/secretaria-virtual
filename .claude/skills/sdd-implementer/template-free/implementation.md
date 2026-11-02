@@ -68,7 +68,7 @@ La primera línea de su resultado se traduce a tu token (lista → `../prompts/i
     src/main/java/com/educaflow/secretariavirtual/menus/menus.xml
   ```
   Si falla → `BLOCKED: {tarea} — xmllint no valida el menus.xml fusionado: {detalle}`.
-- **Java/Kotlin** (cualquier carpeta: `base`, `system`, `subsystem`, `tramites/shared`…): §2, y `tdd-pieza.md` si tiene test.
+- **Java/Kotlin** (cualquier carpeta: `base`, `system`, `subsystem`, `tramites/actos`, `tramites/operaciones`, `tramites/shared`…): §2, y `tdd-pieza.md` si tiene test.
 - **Recursos y configuración** (`axelor-config.properties`, plantillas, ficheros estáticos): exactamente lo que dice la tarea; una propiedad nueva va en `axelor-config.properties` con su comentario; un **secreto** nunca en un fichero versionado → `BLOCKED` indicando que va al fichero privado.
 - **Tests unitarios**: `tests-code.md`.
 - Otros `design.md` como referencia → `SKILL.md` §2.1.

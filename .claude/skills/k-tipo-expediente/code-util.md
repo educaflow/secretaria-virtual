@@ -1,6 +1,6 @@
 # `<Code>Util` — las funciones propias del tipo
 
-Toda función que no es `trigger*`/`onEnter*`/`triggerInitialEvent`, un `rules { }` ni el `notify` de `TareaFirmaNotifier` con sus helpers privados (`getEstado`, `recetas/firma-tarea-firma.md` §3.4) es una **función estática** de la clase `<Code>Util.java` en la raíz de la versión (`MiTramiteV1Util`), `final` y con constructor privado.
+Toda función que no es `trigger*`/`onEnter*`/`triggerInitialEvent`, un `rules { }` ni el `notify` de `TareaFirmaNotifier` (`recetas/firma-tarea-firma.md` §3.4) es una **función estática** de la clase `<Code>Util.java` en la raíz de la versión (`MiTramiteV1Util`), `final` y con constructor privado.
 
 Cuándo va a `<Code>Util`:
 
@@ -11,8 +11,8 @@ Tres familias:
 
 - **Predicado** para el validador: recibe el expediente y devuelve `boolean` (`true` = válido); no lanza `BusinessException` ni conoce mensajes: el mensaje lo pone la regla `Lambda` que la usa.
 - **Guarda de negocio** que comparten varios `trigger*` (**LIMIT**: ≥2 sitios de llamada): recibe el expediente y el mensaje, `void`, lanza `BusinessException(I18n.get(mensaje))` si no se cumple.
-  La de un solo `trigger*` se queda inline al principio de él: `if (…) { throw new BusinessException(I18n.get(…)); }`.
-  Si solo usa `Expediente` y el usuario autenticado, no depende del tipo y no va en la `<Code>Util`: va en `tramites/shared/` (`controlacceso/ControlAccesoExpediente.exigeSerElCreador(expediente, mensaje)`, la guarda «solo el creador», estática), y cada tipo la llama directamente.
+  Con un solo sitio, inline al principio del `trigger*`: `if (…) { throw new BusinessException(I18n.get(…)); }`.
+  Si solo usa `Expediente` y el usuario autenticado, no depende del tipo y no va en la `<Code>Util`: ya es una guarda de `ControlAccesoActos` de `tramites/actos/` (`exigeSerElCreador`, `exigePertenecerAlCentroDelExpediente`, `exigeOstentarElPerfilDelEstado`; instancia inyectada con `@Inject`, `actos.md`), y cada tipo la llama directamente.
 - **Mutación** compartida por varios eventos o fases: recibe el expediente, `void`.
 
 Reglas:
@@ -22,9 +22,8 @@ Reglas:
 - **Validación vs assert**: `false`/`BusinessException` solo por lo que el usuario de la pantalla puede corregir; lo que nunca debería darse (falta un dato que fija el servidor) es `IllegalStateException`, sin i18n.
 
 - ✅ CORRECTO: `public static boolean sinOtraSolicitudEnCurso(MiTramiteV1 expediente)` en `MiTramiteV1Util` + `+Lambda(util::sinOtraSolicitudEnCurso, "Ya tiene una solicitud en curso")` en el validador.
-- ✅ CORRECTO: `ControlAccesoExpediente.exigeSerElCreador(expediente, "Solo puede modificar sus propias solicitudes")` (de `tramites/shared/controlacceso`) como primera línea de `triggerGuardarDatos` y de `triggerDesistir`.
-- ✅ CORRECTO: `MiTramiteV1Util.exigePertenecerAlCentroDelExpediente(expediente, mensaje)` en `MiTramiteV1Util`, si depende de algo propio del tipo y la llaman ≥2 sitios.
-- ❌ INCORRECTO: `MiTramiteV1Util.exigeSerElCreador(...)` copiada en la `<Code>Util` del tipo (ya existe en `tramites/shared/controlacceso`: CPD rompe el build si dos tipos la repiten).
-- ❌ INCORRECTO: `MiTramiteV1Util.exigePertenecerAlCentroDelExpediente(...)` que solo llama `triggerDesistir` (un solo sitio: la guarda va inline en el `trigger*`).
+- ✅ CORRECTO: `controlAccesoActos.exigeSerElCreador(expediente, "Solo puede modificar sus propias solicitudes")` (de `tramites/actos`) como primera línea de `triggerGuardarDatos` y de `triggerDesistir`.
+- ✅ CORRECTO: `MiTramiteV1Util.exigeNoTenerOtraSolicitudEnCurso(expediente, mensaje)` en `MiTramiteV1Util`: depende de algo propio del tipo (sus solicitudes) y la llaman ≥2 sitios.
+- ❌ INCORRECTO: `MiTramiteV1Util.exigeSerElCreador(...)` copiada en la `<Code>Util` del tipo (ya existe en `ControlAccesoActos`: CPD rompe el build si dos tipos la repiten).
 - ❌ INCORRECTO: `ControlDeAcceso.java` + `DevolucionDelDirector.java` en la carpeta de la versión (varias clases de utilidad: todo va en `MiTramiteV1Util`).
 - ❌ INCORRECTO: `return false` cuando `cursoAcademico` es nulo (lo fija el servidor al crear el expediente: es un assert → `IllegalStateException`).

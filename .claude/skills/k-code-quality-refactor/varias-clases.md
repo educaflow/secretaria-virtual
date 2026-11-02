@@ -44,9 +44,9 @@ Señales:
 
 - La clase está junto a un helper que ya existía cerca, no junto a lo que comparte su propósito (→ `k-code-quality-disenyo` `disenyo.md` «Dónde va un método», pregunta 4).
 - La usan sobre todo clases de otro paquete, y ninguna del suyo.
-- Su paquete es de un trámite concreto y la usan varios: sube a `tramites/shared/<propósito>/`; al revés, una pieza de `shared` que solo usa un trámite baja a su carpeta.
+- Su paquete es de un trámite concreto y la usan varios: sube a `tramites/actos/` si es una operación que invocan los `trigger*`, a `tramites/operaciones/` si es pegamento de bajo nivel para los actos, a `tramites/shared/<propósito>/` si es modelo o panel; al revés, una pieza de `actos`, `operaciones` o `shared` que solo usa un trámite baja a su carpeta.
 
-Dónde va cada cosa lo fijan `agent_docs/architecture.md` y los `CLAUDE.md` de `subsystem/tramitador`, `subsystem/expedientes` y `tramites/shared`: **MUST** leerse antes de proponer el destino.
+Dónde va cada cosa lo fijan `agent_docs/architecture.md` y los `CLAUDE.md` de `subsystem/tramitador`, `subsystem/expedientes`, `tramites/actos`, `tramites/operaciones` y `tramites/shared`: **MUST** leerse antes de proponer el destino.
 
 ---
 
@@ -67,7 +67,7 @@ Señales:
 - Para describir lo que hace la clase hay que añadir «y además…» a lo que dice su nombre.
 - Prefijos o sufijos repetidos ajenos al nombre de la clase (`firma*`, `*Correo` en un `MatriculaServiceImpl`): suelen nombrar la clase que falta.
 - **Nombre que no define ninguna función**: `<Entidad>Helper`, `<Entidad>Manager`, `<Entidad>Common`, `<Entidad>Support`. Sin función en el nombre no hay contra qué comparar cada método, y la clase acaba siendo un cajón de sastre: se parte o se recompone («Recomponer varias clases») hasta que cada trozo tenga un nombre con función.
-  Quedan fuera los nombres que fija una convención del proyecto, como el `<Code>Util` de un tipo de expediente (→ `k-tipo-expediente`).
+  Quedan fuera los nombres que fija una convención del proyecto, como el `<Code>Util` de un tipo de expediente (→ `k-tipo-expediente`) y, en `tramites/actos` y `tramites/operaciones`, los sufijos `Actos` y `Operaciones`: son el patrón declarado de esas capas (`tramites/actos/CLAUDE.md`, `tramites/operaciones/CLAUDE.md`).
 
 Si todos los métodos cumplen una función más amplia que el nombre, el problema es el nombre: se renombra la clase (→ `una-clase.md` «Renombrar»), no se parte.
 

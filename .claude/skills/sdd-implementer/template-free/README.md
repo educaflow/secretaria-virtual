@@ -107,6 +107,6 @@ src/main/…  src/test/java/…  src/main/resources/…   ← el código, donde 
 ## 4. Contexto del proyecto a cargar
 
 - Los skills los fija **cada tarea** en su `## Skills a usar` → `decomposition.md` §3; ningún rol carga skills «por defecto».
-- `CLAUDE.md` del proyecto y los `CLAUDE.md` de las carpetas que la tarea toca (`base/`, `subsystem/tramitador/`, `subsystem/expedientes/`, `tramites/shared/` si aplica).
+- `CLAUDE.md` del proyecto y los `CLAUDE.md` de las carpetas que la tarea toca (`base/`, `subsystem/tramitador/`, `subsystem/expedientes/`, `tramites/actos/`, `tramites/operaciones/`, `tramites/shared/` si aplica).
 - `agent_docs/deploy.md` para los comandos de Gradle (compilar, ejecutar un test concreto).
 - `design.md` de otras iniciativas como referencia, prohibido → `SKILL.md` §2.1.

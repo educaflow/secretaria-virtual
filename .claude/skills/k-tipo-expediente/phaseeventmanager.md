@@ -25,8 +25,9 @@ public class PhaseEventManagerImpl extends PhaseEventManager<MiTramiteV1> {
     protected final Logger log = LoggerFactory.getLogger(getClass());
 
     @Inject
-    private ModelServiceFactory modelServiceFactory; // servicios de otros subsistemas (`acciones-evento.md` §6.6), también el certificado del centro (`recetas/firma.md` §2)
-    // en las fases comunes: @Inject RegistroEntradaSalidaExpedienteHelper registroEntradaSalidaExpedienteHelper; / @Inject FirmaExpedienteHelper firmaExpedienteHelper; / @Inject NotificacionesExpedienteHelper notificacionesExpedienteHelper;
+    DocumentosActos documentosActos; // los actos que usa la fase (`actos.md`): registrar, firmar, notificar, documentos, guardas
+    @Inject
+    ControlAccesoActos controlAccesoActos;
 
     @Inject
     public PhaseEventManagerImpl(MiTramiteV1Repository repository) {
@@ -37,13 +38,14 @@ public class PhaseEventManagerImpl extends PhaseEventManager<MiTramiteV1> {
 }
 ```
 
-- Repositorio por constructor, `@Inject` de campo para lo demás (`k-guice` si la construcción no es trivial).
+- Repositorio por constructor, `@Inject` de campo para los actos (`k-guice` si la construcción no es trivial).
+- Un `trigger*` **solo** llama a los actos de `tramites/actos/`, a su `<Code>Util` y al motor (lista blanca de imports y qué hacer si falta algo → `actos.md`).
 - El repositorio de su entidad y el `log` van **siempre**, aunque no se usen: **MUST NOT** quitarlos al limpiar.
 - Puede usar el repositorio y `JpaRepository.of(...)` de las entidades de su `domains.xml`.
-  **MUST NOT** usarlos con una entidad de otro trámite o de un sistema/subsistema: se pide al servicio del dueño (`acciones-evento.md` §6.6; reglas C26 y C27 de `agent_docs/architecture-rules.md`).
+  **MUST NOT** usarlos con una entidad de otro trámite o de un sistema/subsistema: lo que necesite del dueño lo hace un acto (`acciones-evento.md` §6.6; reglas C26 y C27 de `agent_docs/architecture-rules.md`).
   - ✅ CORRECTO: `JpaRepository.of(MiTramiteV1.class)`
-  - ✅ CORRECTO: `(RegistroEntradaService) modelServiceFactory.resolve(RegistroEntrada.class)`
   - ❌ INCORRECTO: `@Inject RegistroEntradaRepository registroEntradaRepository;` (se salta los servicios del subsistema dueño)
+  - ❌ INCORRECTO: `(RegistroEntradaService) modelServiceFactory.resolve(RegistroEntrada.class)` en un `trigger*` (E6: el registro es de `RegistroActos`)
 - Un estado se nombra `States.<Fase>.<ESTADO>` → `tipo-expediente-instance.md` §2.2, y se compara con `==`. `States` lleva **todas** las fases: un `updateState` que cruza de fase se escribe igual que uno que no.
 
 ## 2. Los métodos (convención de nombres)
@@ -95,18 +97,19 @@ public class InitialEventManagerImpl implements InitialEventManager<MiTramiteV1>
 Qué sale a `<Code>Util` y qué queda inline → `code-util.md`.
 
 - **Quién puede disparar el evento**, más allá del perfil del estado (es el creador, es de su centro…): una guarda al principio del `trigger*`, con un mensaje propio de cada evento.
-  Si solo la usa ese `trigger*`, inline; si la usan varios (**LIMIT**: ≥2), una guarda `exige<Condicion>(expediente, mensaje)` de `<Code>Util` → `code-util.md`.
+  Dónde va la guarda (inline o `<Code>Util`) → `code-util.md`.
 - **Limpiar campos que dejan de tener sentido** al cambiar de rama (p. ej. el motivo de rechazo al aceptar): en el `trigger*` del evento, no en la vista; si lo limpian varios eventos (**LIMIT**: ≥2), una mutación de `<Code>Util` → `code-util.md`.
-- En las fases comunes, el `trigger*` delega en `RegistroEntradaSalidaExpedienteHelper`, `FirmaExpedienteHelper` y `NotificacionesExpedienteHelper` (`recetas/presentacion.md`) y solo añade lo propio del tipo y su `updateState` → `SKILL.md` §1.2.
+- El `trigger*` delega en los actos (en las fases comunes, `recetas/presentacion.md`) y solo añade lo propio del tipo y su `updateState` → `SKILL.md` §1.2.
 
 ```java
 @WhenEvent
 public void triggerResolver(MiTramiteV1 expediente, MiTramiteV1 original, EventContext eventContext) throws BusinessException {
-    MiTramiteV1Util.exigePertenecerAlCentroDelExpediente(expediente, "Solo puede resolver solicitudes de su propio centro");   // también la usan otros trigger*
+    controlAccesoActos.exigePertenecerAlCentroDelExpediente(expediente, "Solo puede resolver solicitudes de su propio centro");   // guarda de ControlAccesoActos
 
-    MiTramiteV1Util.borrarDevolucion(expediente);   // también lo hacen otros dos eventos
-    ... // lo propio de este evento: generar el PDF de la resolución
-    eventContext.updateState(States.Resolucion.PENDIENTE_FIRMA_DIRECTOR);
+    MiTramiteV1Util.borrarDevolucion(expediente);   // mutación propia del tipo, también la hacen otros dos eventos
+    DocumentoPdf resolucionPdf = expediente.getDocumentoPdf(MiTramiteV1.TipoDocumentoPdf.RESOLUCION);   // el PDF es del tipo
+    documentosActos.generarResolucion(expediente, resolucionPdf);                                      // el acto guarda pdfResolucion con su fecha
+    eventContext.updateState(States.Resolucion.PENDIENTE_FIRMA_DIRECTOR);                              // el estado destino es del tipo
 }
 ```
 
@@ -119,10 +122,11 @@ Fuente de verdad: `subsystem/tramitador/tramitacion/eventmanager/EventContext.ja
 | `updateState(State)` | Fija el estado destino. Solo admite estados del `States` del propio tipo |
 | `getProfile()` | Perfil con el que actúa el usuario |
 | `getUidEstado()` | El `uidEstado` que conocía quien disparó el evento (la pantalla o un callback, `eventos-sistema.md`) |
-| `createRegistroEntrada(MetaFile documentoPdf, List<MetaFile> anexos)` | Crea el registro de entrada (`acciones-evento.md` §6.2) y lo devuelve. **LIMIT**: 1 por evento |
-| `createRegistroSalida(MetaFile documentoPdf, List<MetaFile> anexos)` | Crea el registro de salida (`acciones-evento.md` §6.3) y lo devuelve. **LIMIT**: 1 por evento |
+| `createRegistroEntrada(MetaFile documentoPdf, List<MetaFile> anexos)` | Crea el registro de entrada y lo devuelve. **LIMIT**: 1 por evento |
+| `createRegistroSalida(MetaFile documentoPdf, List<MetaFile> anexos)` | Crea el registro de salida y lo devuelve. **LIMIT**: 1 por evento |
 | `getRegistroEntrada()` / `getRegistroSalida()` | El registro creado en este evento |
 
+- Un tipo **MUST NOT** llamar a `createRegistroEntrada` / `createRegistroSalida`: solo los llama `RegistroActos` (E6, `actos.md`).
 - En los dos, el documento **MUST** ser un PDF no nulo y los anexos **MUST** tener `fileName`; la lista de anexos puede ser `null`.
 
 ## 4. Eventos comunes
@@ -170,7 +174,7 @@ switch (origen) {
 
 ## 6. Catálogo de acciones de un evento
 
-→ `acciones-evento.md` (cárgalo cuando un `trigger*` deba generar un PDF, crear un registro de entrada o de salida, firmar, enviar un correo o llamar a otro subsistema).
+→ `acciones-evento.md` (cárgalo cuando un `trigger*` deba generar un PDF, registrar de entrada o de salida, firmar, avisar al solicitante o llamar a otro subsistema) y, para los actos y sus firmas, `actos.md`.
 
 ## 7. Los tests que comprueban estas clases
 
@@ -181,4 +185,5 @@ Qué exige cada test (E0–E5, I1–I2, M1, A1) y qué hacer al cambiar estados 
 - **MUST NOT** olvidar `eventContext.updateState(...)` en un `trigger*` que deba transitar.
 - **MUST NOT** validar aquí datos que teclea el usuario (→ `validator.md` §1): aquí solo lógica de negocio y guardas.
 - **MUST NOT** poner el `trigger`/`onEnter` de un estado en la clase de otra fase, ni inicializar el expediente en un `PhaseEventManagerImpl` (§2.1).
-- Lo común a varios `trigger`/`onEnter` delega en `<Code>Util` o, en las fases comunes, en los helpers de shared; nunca en una superclase → `tests.md`.
+- Lo común a varios `trigger`/`onEnter` delega en `<Code>Util` o en los actos; nunca en una superclase → `tests.md`.
+- **MUST NOT** saltarse la puerta de los actos con una llamada directa a un subsistema o a `tramites/operaciones` → `actos.md`.

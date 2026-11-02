@@ -56,7 +56,7 @@ Si CPD marca una repetición, es una de estas dos cosas:
 
 Un javadoc que diga «escrito en línea CPD rompería el build» es la señal de que el método no debía existir.
 
-- ❌ INCORRECTO: `static boolean estaEn(Expediente expediente, State estado)` en un helper de `tramites/shared`, cuando el motor ya tenía `ExpedienteUtil.getState(expediente)` (el dueño ya lo expone: dos formas de hacer lo mismo)
+- ❌ INCORRECTO: `static boolean estaEn(Expediente expediente, State estado)` en un acto de `tramites/actos`, cuando el motor ya tenía `ExpedienteUtil.getState(expediente)` (el dueño ya lo expone: dos formas de hacer lo mismo)
 - ✅ CORRECTO: `ExpedienteUtil.getState(original) == States.Entrada.ENTRADA_DATOS` en línea en el `triggerBack`
 
 ---
@@ -123,7 +123,7 @@ Un método tiene **un único nivel de abstracción**: los detalles (strings, buc
 
 **LIMIT**: 20 líneas de implementación por método; si lo supera, valora una clase colaboradora (umbral de descripción funcional y criterio → `clases.md` «Clases colaboradoras»).
 
-**LIMIT**: 3 parámetros (lo ideal, 0–2); con más, el método tiene demasiadas responsabilidades o hay que agruparlos en un objeto si están justificados (→ `clases.md` «DTOs y records»).
+**LIMIT**: 10 parámetros; con más, el método tiene demasiadas responsabilidades o hay que agruparlos en un objeto si están justificados (→ `clases.md` «DTOs y records»).
 
 No uses parámetros booleanos que cambien el comportamiento del método.
 

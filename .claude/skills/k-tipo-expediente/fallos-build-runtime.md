@@ -23,5 +23,5 @@
 - Lo que en una expresión Groovy depende de los **datos** → `documentos-test-p1.md` (cárgalo cuando falle P1 o una expresión dependa de datos opcionales).
 - Que el nombre de campo de firma del `trigger*` y de la `<action-method>` de AutoFirma sea un `campoFirma` del documento → `documentos-campo-firma.md` (cárgalo cuando un documento lleve un hueco de firma).
 - Que el tipo empiece por las dos fases comunes (`SKILL.md` §1.2).
-- Que las claves del `requestData` de un evento de sistema sean campos de la entidad con reglas en su validador (`tipo-expediente-instance.md` §2.1): la que no lo es se ignora en silencio.
+- Que las claves del `requestData` de un evento de sistema tengan su regla en el validador → `validator.md` §1.
 - Que lo que pinta cada form tenga sentido: hay que navegar por todos los estados con los usuarios de cada perfil.

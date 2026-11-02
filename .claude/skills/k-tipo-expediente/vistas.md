@@ -95,7 +95,7 @@ Los ejemplos usan el trámite inventado `MiTramite` (`SKILL.md`).
 - **MUST**: el `colSpan` de todo botón de `<buttons-left>` y `<buttons-right>` sale de su `title` en castellano sin el sufijo `__!!` (test Y4):
   `colSpan="2"` si tiene ≤ 15 caracteres; `colSpan="3"` si tiene más.
   - ✅ CORRECTO: `<button name="EXIT" colSpan="2" title="Salir" .../>` (5 caracteres) y `<button name="PRESENTAR" colSpan="3" title="Presentar la solicitud" .../>` (22)
-  - ❌ INCORRECTO: `<button name="EXIT" colSpan="3" title="Salir" .../>`, `colSpan="2"` con `title="Borrar el expediente"` (20) o sin `colSpan` (falla el test Y4)
+  - ❌ INCORRECTO: `<button name="EXIT" colSpan="3" title="Salir" .../>` o `colSpan="2"` con `title="Borrar el expediente"` (20); sin `colSpan` también falla (test Y4)
   - Al cambiar el `title` de un botón, revisa su `colSpan`.
 - Cada lado es un panel sin marco de 6 columnas: un lado no desplaza al otro.
 - **LIMIT**: 1 botón visible a la vez en cada lado (**MUST**); varios solo si sus `showIf`/`hideIf` son excluyentes (`showIf="situacionFirma=='SIN_CERTIFICADO'"` y `showIf="firmaEnServidor"`).
@@ -124,7 +124,6 @@ Caso típico: un `<panel showFrame="false">` con un único `<help variant="info"
 
 La pantalla del estado en que el usuario firma y presenta (panel `firma.firma-solicitud`, su `onLoad` y los dos botones `PRESENTAR`): `recetas/firma-usuario.md` §1.3.
 
-Los `<field>` de la plantilla admiten los atributos Axelor normales (enumerados: §6.3).
 Las `action-record`/`action-method` propias se declaran en el `views.xml` de la fase cuyo form incluye el panel, no en el de la raíz: así copiar la fase se las lleva junto a su botón.
 
 ### 6.1 Panel `avisoEstadoExpediente`: obligatorio en todo form de solo `EXIT`
@@ -220,4 +219,3 @@ Si la versión de solo lectura de un panel necesita **otro layout**, declara en 
 ## 11. Anti-patrones
 
 - **MUST NOT** confiar en `readonly`/`showIf` como seguridad → `validator.md` §"Anti-patrones" (`k-secure-coding`).
-- Los demás, en su sitio: formato excluido de `view-rules.md` (cabecera), plantilla duplicada (§1), panel local con el nombre de uno de la raíz de `shared` y panel de entidad base no heredada (§3).

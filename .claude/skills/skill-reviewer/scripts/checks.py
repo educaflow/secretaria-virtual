@@ -38,6 +38,7 @@ ALLOWED_DIRS = {
     "agents": "agent",
     "templates": "template",
     "examples": "example",
+    "recetas": "receta",
     "references": "reference",
     "scripts": "script",
     "assets": "asset",

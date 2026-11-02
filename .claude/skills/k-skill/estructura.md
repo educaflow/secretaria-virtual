@@ -17,6 +17,7 @@ Cada carpeta aparece únicamente si el skill tiene ese tipo de contenido.
 ├── agents/           # Un fichero por rol de subagente (juez.md, verificador.md).
 ├── templates/        # Texto literal a copiar y rellenar (service-impl.md).
 ├── examples/         # Casos resueltos, solo para entender. Nunca normativos.
+├── recetas/          # Procedimientos paso a paso de una tarea concreta, con sus reglas (copiar-fase.md).
 ├── references/       # Documentación externa copiada (AOP, librerías). Puede ir en inglés.
 ├── scripts/          # Código que se ejecuta, no se lee (.py, .sh).
 ├── assets/           # Ficheros no markdown: imágenes, XSD, HTML, JSON.
@@ -35,6 +36,7 @@ Cada carpeta aparece únicamente si el skill tiene ese tipo de contenido.
 | `agents/` | El rol completo de un subagente (→ `agents.md`) | El propio subagente | Al lanzarlo |
 | `templates/` | Plantillas literales con placeholders | Quien escribe el artefacto | Al escribirlo |
 | `examples/` | Un caso resuelto; si algo solo está en un ejemplo, no es una regla | Quien necesita ver el resultado | Bajo demanda |
+| `recetas/` | Un procedimiento paso a paso (pasos, comandos, checklist) para una tarea concreta; sí lleva reglas del proyecto | El agente | Cuando la tarea es esa |
 | `references/` | Documentación de terceros sin adaptar; la regla del proyecto va en la raíz y apunta aquí | Quien necesita el catálogo completo | Bajo demanda |
 | `scripts/` | Operaciones deterministas; el `SKILL.md` da el comando exacto (→ `scripts.md`) | Nadie: se ejecuta | Al ejecutarlo |
 | `assets/` | Recursos que usan los scripts o la salida | Scripts | Bajo demanda |

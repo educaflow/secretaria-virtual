@@ -8,7 +8,7 @@
 - **`tipo: ARCH`**: se corrige **respetando la regla**, nunca editando el test de arquitectura/vistas ni añadiendo excepciones a `architecture-rules.md`/`view-rules.md`.
   Si la única forma es cambiar la ubicación que fijó el diseño → `DESIGN-ERROR`.
 - **`tipo: QUALITY`**:
-  - CPD → extraer el código común (`tramites/shared` si lo comparten trámites, `base` si es transversal, nunca el motor); `// CPD-OFF` solo para duplicación **deliberada** y justificada.
+  - CPD → extraer el código común (un acto de `tramites/actos` si lo comparten trámites —o una operación de `tramites/operaciones` si es pegamento de bajo nivel—, `base` si es transversal, nunca el motor); `// CPD-OFF` solo para duplicación **deliberada** y justificada.
   - CRAP → añadir los tests que `test-unit-desc.md` ya describe o trocear el método; **MUST NOT** subir `crapUmbral`.
 - **`tipo: WARNING`**: corregir como indica el check; `@SuppressWarnings` solo ante falso positivo con comentario; **MUST NOT** desactivar checks en `build.gradle`.
 - **CRITICAL — no legitimar superficie no diseñada**: ante «method does not override…» o firma que no cuadra, comprueba el origen en la `task` y en `design.md`; si figura → alinéalo con el diseño; si **no** figura → **elimínalo** (y sus llamadores) en vez de ampliar la interfaz.

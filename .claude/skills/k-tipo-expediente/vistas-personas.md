@@ -37,4 +37,3 @@ Si el tipo necesita otros datos (p. ej. el NIA), declara en su form plantilla **
 
 - ✅ CORRECTO: el panel de arriba.
 - ❌ INCORRECTO: `<field name="personaInteresada.nia"/>` en el panel (Axelor lo pinta de solo lectura).
-- ❌ INCORRECTO: los dos `<field ... hidden="true"/>` al principio del panel (descuadran la rejilla).

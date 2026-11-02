@@ -8,14 +8,13 @@ Lo que escribe cada tipo para que el usuario firme el documento que presenta: do
 
 ## 1.1 Cómo funciona
 
-- Quien firma es siempre el **usuario autenticado** (DNI con `SecurityUtil.getUser().getDni()`, CLAUDE.md «Usuario autenticado»), nunca del bean ni del formulario.
+- Quien firma es siempre el **usuario autenticado** (`FirmaActos` toma el DNI de `SecurityUtil.getUser()`, CLAUDE.md «Usuario autenticado»), nunca del bean ni del formulario.
 - Servidor (certificado custodiado) o AutoFirma lo decide su `SituacionFirma` (`subsystem/criptografia`), **no el trámite**; el servidor la recalcula del DNI cada vez con `CertificadoDigitalService.getSituacionFirmaByDni(dni)`.
 - `SituacionFirma.isFirmaEnServidor()` es **la** definición de «corresponde firmar en servidor».
   **MUST NOT** enumerar valores del enum en validator, vista ni trigger (❌ `showIf="situacionFirma=='DISPOSITIVO_CON_PIN' || ..."`, una situación nueva se quedaría sin botón).
 - Servidor: el usuario teclea la clave de su certificado (PIN o contraseña) en `claveCertificado` y el trigger firma con ella.
   AutoFirma: el usuario sube el PDF firmado y el validator comprueba la firma.
-- Código común en `tramites/shared/firma/`: `FirmaServidorRules.kt` (reglas del validator) y `FirmaExpedienteHelper` (firma en servidor y fechado de la solicitud/resolución de un `ExpedienteResoluble`; por dentro `FirmaEnServidorService.firmar`; fuente de verdad: `tramites/shared/firma/FirmaExpedienteHelper.java`, léelo en tiempo real).
-- La firma de **la solicitud** en la fase común `ENTRADA` (`recetas/presentacion.md` §5) ya está montada (panel `firma.firma-solicitud` §1.3, `FirmaExpedienteHelper.firmarSolicitudEnServidorSiCorresponde` §1.5).
+- La firma en servidor y el fechado de la solicitud son del acto `FirmaActos` de `tramites/actos/` (`actos.md`; por dentro `FirmaServidorOperaciones` y `FirmaEnServidorService.firmar`; fuente de verdad: `tramites/actos/FirmaActos.java`, léelo en tiempo real).
 
 ## 1.2 Documento y modelo (`documentospdf/` y `domains.xml`)
 
@@ -23,7 +22,7 @@ Lo que escribe cada tipo para que el usuario firme el documento que presenta: do
 - Par de campos `MetaFile` original/firmado.
   El original lo genera el trigger anterior (`acciones-evento.md` §6.1); el firmado lo sube el usuario (AutoFirma) o lo genera el trigger que presenta (servidor).
   - El de la solicitud (`pdfSolicitud`/`pdfSolicitudFirmada`) ya viene de `ExpedienteResoluble` y **MUST NOT** redeclararse → `modelo.md` §1.
-  - Solo un documento que no sea uno de los seis PDF heredados declara su par propio:
+  - Solo un documento que no sea uno de los PDF heredados de `ExpedienteResoluble` declara su par propio:
   ```xml
   <many-to-one name="pdfAnexo" title="PDF del anexo" ref="com.axelor.meta.db.MetaFile" />
   <many-to-one name="pdfAnexoFirmado" title="PDF del anexo firmado" ref="com.axelor.meta.db.MetaFile" />
@@ -127,25 +126,24 @@ fun getForStatePendientePresentacionInEventPresentar(): BeanValidationRules = ru
 private static final String CAMPO_FIRMA_SOLICITUD = "firmaSolicitante";
 
 @Inject
-FirmaExpedienteHelper firmaExpedienteHelper;
+FirmaActos firmaActos;
 
 // En el try de triggerPresentar, antes del registro (los dos métodos enteros → recetas/presentacion.md §5.3):
-firmaExpedienteHelper.firmarSolicitudEnServidorSiCorresponde(SecurityUtil.getUser().getDni(), exp, CAMPO_FIRMA_SOLICITUD);
-firmaExpedienteHelper.actualizarFechaHoraPdfSolicitudFirmada(exp);
+firmaActos.firmarSolicitud(exp, CAMPO_FIRMA_SOLICITUD);
 
 // En su finally y al principio de triggerBack:
-exp.setClaveCertificado(null);
+firmaActos.descartarClaveCertificado(exp);
 ```
 
-1. `FirmaExpedienteHelper.firmarSolicitudEnServidorSiCorresponde(dniFirmante, expediente, nombreCampoFirma)` recalcula la situación, firma en servidor solo si `isFirmaEnServidor()` (deja el `MetaFile` en `pdfSolicitudFirmada`) y con AutoFirma no hace nada: **MUST NOT** repetir ese `if` en el trámite (❌ `firmaEnServidorService.firmar` + `MetaFileHelper.createMetaFile` a mano en el `triggerPresentar` de `ENTRADA` → `SKILL.md` §1.2, CPD).
+1. `FirmaActos.firmarSolicitud(expediente, campoFirma)` toma el DNI del usuario autenticado, recalcula la situación, firma `pdfSolicitud` en servidor solo si `isFirmaEnServidor()` (deja el `MetaFile` en `pdfSolicitudFirmada`; con AutoFirma no hace nada, ya lo trajo el usuario), fecha `fechaHoraPdfSolicitudFirmada` con la última firma del PDF (en servidor o con AutoFirma → `modelo.md` §1) y borra la `claveCertificado`.
+   **MUST NOT** repetir ese `if` ni la firma en el trámite (❌ `firmaEnServidorService.firmar` + `MetaFileHelper.createMetaFile` a mano: E6 lo prohíbe y falta el fechado).
    **MUST NOT** leer la situación del formulario: no existe como campo.
    **MUST NOT** capturar la `CredentialsFailureException` de una clave errónea: el validator ya la comprobó y llegar aquí es error de programación.
-2. `firmaExpedienteHelper.actualizarFechaHoraPdfSolicitudFirmada(exp)` fecha con la última firma del PDF, en servidor o con AutoFirma → `modelo.md` §1 (`fechaHoraPdf*`).
-3. Registro de entrada y transición: `recetas/presentacion.md` §5.3.
-4. `claveCertificado` **MUST** ponerse a `null` en un `finally` (que no sobreviva si algo falla después) y también en `triggerBack` (el cliente puede haberla enviado).
-5. `FirmaExpedienteHelper` se inyecta con `@Inject` de campo (`phaseeventmanager.md` §1) y recibe un `ExpedienteResoluble` (`recetas/presentacion.md` §1.1).
-6. Resolución: `firmarResolucionEnServidorSiCorresponde` (de `pdfResolucion` a `pdfResolucionFirmada`) y `actualizarFechaHoraPdfResolucionFirmada`.
-   **Otro** documento: el trigger llama a `FirmaEnServidorService.firmar` (inyectado) dentro de un `if (situacionFirma.isFirmaEnServidor())`, con esos mismos pasos.
+2. Registro de entrada y transición: `recetas/presentacion.md` §5.3.
+3. `claveCertificado` **MUST** descartarse también en el `finally` del `triggerPresentar` (cubre las guardas, que van antes de la firma) y en `triggerBack` (el cliente puede haberla enviado).
+4. `FirmaActos` recibe un `ExpedienteResoluble` (`recetas/presentacion.md` §1.1).
+5. Resolución firmada por el certificado del centro: `FirmaActos.firmarResolucionConCertificadoDelCargo` → `recetas/firma.md` §2; puesta a firmar a otro usuario → `recetas/firma-tarea-firma.md`.
+   **Otro** documento que firme el usuario: no hay acto; se crea en `tramites/actos/` con su test (`actos.md`), no se llama a `FirmaEnServidorService` desde el trigger.
 
 ## 1.6 Checklist
 
@@ -153,4 +151,4 @@ exp.setClaveCertificado(null);
 - [ ] Modelo §1.2: par original/firmado, sin redeclarar `claveCertificado`, sin `situacionFirma`.
 - [ ] Vista §1.3: visor y `firma.firma-solicitud` sin guion, `onLoad`, dos `PRESENTAR` excluyentes, clave vaciada tras el evento de servidor.
 - [ ] Validator §1.4: dos `field(...)` con ramas complementarias sobre `isFirmaEnServidor()`.
-- [ ] Trigger §1.5: helper de firma y de fecha, mismo nombre de campo de firma que la `action-method`, clave vaciada en `finally` y en `triggerBack`.
+- [ ] Trigger §1.5: `firmaActos.firmarSolicitud`, mismo nombre de campo de firma que la `action-method`, clave descartada en `finally` y en `triggerBack`.

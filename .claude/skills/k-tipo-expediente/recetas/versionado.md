@@ -35,8 +35,6 @@ find "$DESTINO" -name 'i18n_*.csv' -delete
 rm -f "$DESTINO/estados.png"
 ```
 
-- ❌ `cd <tramite> && cp -r v1 v2` (da por hecho que la versión cuelga del trámite y que la nueva es hermana).
-
 **MUST NOT** dejar copiados `i18n_es.csv`/`i18n_ca.csv` (**incluidas las de fase**; → `SKILL.md` §"1.3 Contenido de la carpeta del tipo"), `estados.png`, locks (`.~lock.*#`) ni otro resto temporal.
 `States` es generada (→ `SKILL.md`): no está en la carpeta.
 

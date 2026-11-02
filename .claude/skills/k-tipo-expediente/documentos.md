@@ -25,20 +25,20 @@ Hay **dos tipos de documento**, cada uno con su raíz y su XSD:
 - El tipo lo decide el **elemento raíz** y cada raíz se valida contra **su** XSD.
   Todo XML **MUST** referenciar el suyo en la raíz con `xsi:noNamespaceSchemaLocation` por su URL de GitHub en master (la de §2.1, con el nombre del XSD que toque).
   El build valida cada XML y aborta si no valida; puedes adelantarlo con `xmllint --schema` contra la copia local del XSD en `../EducaFlowBuildTools`.
-- **FORMULARIO**: **una única tabla** sobre **12 columnas**, con secciones con letra automática (A, B, C…).
+- **FORMULARIO**: **LIMIT**: 1 tabla, sobre 12 columnas, con secciones con letra automática (A, B, C…).
 - Los idiomas van **siempre** en los hijos `<valenciano>`/`<castellano>`, nunca como atributos, en los **dos** tipos.
   Un FORMULARIO estampa los dos (el castellano en cursiva); el idioma pedido → §1.1.
-- `<titulo>`: en un FORMULARIO es **opcional** y, si falta, el build lo rellena con el `<name>` del `TramiteInstance.xml` del trámite padre (§2.7); en un TEXTO es **obligatorio** y sin él no valida (`documentotexto.md` §1).
+- `<titulo>`: en un FORMULARIO es **opcional** (§2.7); en un TEXTO es **obligatorio** y sin él no valida (`documentotexto.md` §1).
 - `<valenciano>` **omitido** → se traduce del `<castellano>` con `apertium` (§2.6).
   `<castellano>` omitido o vacío omite el castellano; `<valenciano>` **vacío** (`<valenciano></valenciano>`) omite el valenciano: omitir y vaciar **no** es lo mismo.
 - **CRITICAL**: `nombreCampo` es una **expresión Groovy** evaluada en runtime (el valor del `<campo>` o el `Boolean` del `<check>`), donde `self` es **el objeto del tipo de expediente** en cuya carpeta está el XML (§2.8).
-- `visible="<expresión Groovy>"` quita el elemento si evalúa a `false`; `siOculto` dice si desaparece (`colapsar`, por omisión) o deja el hueco (`reservar`).
-  Es **la** forma de hacer alternativas excluyentes (§2.9).
-- Carpeta `documentospdf/`: la disyuntiva XML/PDF es **por documento, no por carpeta** (pueden convivir el XML de uno con el PDF de otro).
-  Con **impreso oficial**, lo habitual es **redefinirlo por XML** y guardar el original como referencia en `documentospdf/originales/`: el build solo mira lo que cuelga directamente de `documentospdf/` (una subcarpeta no interviene).
-  Dejar el PDF del impreso en `documentospdf/` es la alternativa cuando debe usarse tal cual (se rellena y se aplana).
-  Los `_*.xml` son **fragmentos** (raíz `<fragmento>`) incluidos con `<include href="..."/>` (`documentos-fragmentos.md`) y no generan PDF.
-  **MUST NOT** convivir `aa.xml` (raíz de documento, de cualquier tipo) con `aa.pdf`: el build aborta por ambigüedad.
+- `visible`/`siOculto` (§2.9) son **la** forma de hacer alternativas excluyentes.
+- Carpeta `documentospdf/`:
+  - La disyuntiva XML/PDF es **por documento, no por carpeta** (pueden convivir el XML de uno con el PDF de otro).
+  - Con **impreso oficial**, lo habitual es **redefinirlo por XML** y guardar el original como referencia en `documentospdf/originales/`: el build solo mira lo que cuelga directamente de `documentospdf/` (una subcarpeta no interviene).
+  - Dejar el PDF del impreso en `documentospdf/` es la alternativa cuando debe usarse tal cual (se rellena y se aplana).
+  - Los `_*.xml` son **fragmentos** (raíz `<fragmento>`) incluidos con `<include href="..."/>` (`documentos-fragmentos.md`) y no generan PDF.
+  - **MUST NOT** convivir `aa.xml` (raíz de documento, de cualquier tipo) con `aa.pdf`: el build aborta por ambigüedad.
 - Cada documento produce una constante del enum `TipoDocumentoPdf` de la entidad (`modelo.md` §1) con la que el PhaseEventManager lo obtiene con los datos (`acciones-evento.md` §6.1).
   Los campos de formulario de un PDF versionado son expresiones (§2.8).
   Nombre en camelCase: ✅ `solicitudFirmada.xml` (→ `SOLICITUD_FIRMADA`); ❌ `solicitud-firmada.xml` (`SOLICITUD-FIRMADA` no compila); ❌ `solicitudFirmada.XML` (el build solo busca `*.xml`/`*.pdf`: documento muerto).
@@ -125,7 +125,6 @@ Atributos e hijos (fuente de verdad: `../EducaFlowBuildTools/src/main/resources/
 - ❌ `${…;n}` (formato antiguo: el `;n` entra en la expresión Groovy y no se estampa el valor).
 - ✅ `<campo nombreCampo="self.x" colspan="4"><castellano>Nombre</castellano></campo>` (se traduce a "Nom" en el build).
 - ❌ `<campo nombreCampo="self.x" valenciano="Nom" castellano="Nombre" colspan="4"/>` (idiomas como atributos, en cualquier elemento, formato antiguo: no valida).
-- Alternativas excluyentes con `<check>` → §2.9.
 
 ### 2.5 Fragmentos reutilizables (`_*.xml` + `<include>`)
 
@@ -166,7 +165,7 @@ Un `<check>` y un `visible` **MUST** devolver `Boolean`.
 | Resultado | Se estampa |
 |---|---|
 | `Boolean` | En un `<check>`, marca o desmarca la casilla; en un `<campo>` o un inline sale "Sí"/"No" |
-| `null` | vacío (en un inline **no ocupa nada**) |
+| `null` | vacío |
 | Enteros / decimales | formateados con locale español (decimales: máximo 2) |
 | `LocalDate` / `LocalTime` / `LocalDateTime` | `dd/MM/yyyy` / `HH:mm` / `dd/MM/yyyy HH:mm` |
 | Enum de Axelor | su `title` del `<item>` del dominio (o el `name` humanizado si no tiene `title`); también vale `self.tipoResolucion.title` |
@@ -209,7 +208,6 @@ Misma semántica en los dos:
 </seccion>
 ```
 
-- ✅ Alternativas excluyentes = un elemento por alternativa con su `visible`, y `nombreCampo="true"` en el check.
 - ✅ `visible="self.presentadoEnRepresentacion" siOculto="reservar"` en la fila del representante de un impreso que debe conservar su maquetación.
 - ❌ `visible="self.tipoJornada"` (no es `Boolean`: el evento aborta).
 - ❌ `siOculto="reservar"` sin `visible` (el build aborta).

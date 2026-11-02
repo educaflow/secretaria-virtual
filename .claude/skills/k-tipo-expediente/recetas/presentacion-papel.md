@@ -6,7 +6,7 @@ Es parte de la fase común, no una variante opcional.
 1. Nace en `PENDIENTE_DOCUMENTO_ESCANEADO` cuando `presentadoEnPapel` es `true` (`recetas/presentacion.md` §2).
 2. Ahí el `TRAMITADOR` sube el escaneado con el panel común `presentadoenpapel.solicitud-escaneada-upload`; `CONTINUAR` exige PDF y pasa a `ENTRADA_DATOS`.
 3. En `ENTRADA_DATOS` copia los datos con el form `profile="TRAMITADOR"`, incluidas las personas, que en papel nacen vacías (`modelo.md` §2.1); `BACK` vuelve al escaneado.
-4. `GUARDAR_DATOS` registra directamente con `registroEntradaSolicitudYNotificar(...)` (`recetas/presentacion.md` §4.3): sin `PENDIENTE_PRESENTACION` ni firma.
+4. `GUARDAR_DATOS` registra directamente con `RegistroActos.registrarEntradaSolicitud` (`recetas/presentacion.md` §4.3): sin `PENDIENTE_PRESENTACION` ni firma.
 5. Eventos de un solo modo: `Preconditions.checkState(...)` en línea → `perfiles.md` §"3. Qué implica al escribir el tipo".
 
 ```xml
@@ -61,12 +61,12 @@ Es parte de la fase común, no una variante opcional.
 @WhenEvent
 public void triggerContinuar(MiTramiteV1 exp, MiTramiteV1 original, EventContext eventContext) throws BusinessException {
     Preconditions.checkState(Boolean.TRUE.equals(original.getPresentadoEnPapel()), "El expediente %s (presentadoEnPapel=%s) no puede disparar este evento desde el estado '%s/%s'.", original.getNumeroExpediente(), original.getPresentadoEnPapel(), original.getCodePhase(), original.getCodeState());
-    exp.setFechaHoraPdfSolicitudFirmada(exp.getPdfSolicitudFirmada().getCreatedOn());
+    documentosActos.fecharSolicitudEscaneada(exp);
 
     eventContext.updateState(States.Entrada.ENTRADA_DATOS);
 }
 ```
 
-- `fechaHoraPdfSolicitudFirmada` = `getCreatedOn()` del escaneado (`actualizarFechaHoraPdfSolicitudFirmada` lanza `IllegalStateException` sin firmas) → `modelo.md` §"1. Estructura fija".
+- `fecharSolicitudEscaneada` fija `fechaHoraPdfSolicitudFirmada` = `getCreatedOn()` del escaneado y exige que exista; no se usa la fecha de la última firma porque un escaneado en papel no la tiene (`FirmaActos` lanzaría `IllegalStateException` sin firmas) → `modelo.md` §"1. Estructura fija".
 - `PENDIENTE_DOCUMENTO_ESCANEADO` lleva además su form genérico (solo `EXIT` y `avisoEstadoExpediente`).
 - Título de `GUARDAR_DATOS`: «Siguiente» en el form `CREADOR`; «Presentar la solicitud» con `prompt` en el `TRAMITADOR`, que es quien presenta.

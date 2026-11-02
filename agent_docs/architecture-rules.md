@@ -20,6 +20,7 @@ Las reglas se derivan de la **arquitectura documentada**, NO de lo que el códig
 - **Ámbito de análisis:** las clases de producción del paquete `com.educaflow` **compiladas por este proyecto**.
   Quedan fuera del análisis los tests y todo lo que llegue empaquetado en un JAR de dependencia: el JAR `com.educaflow:EducaFlowBuildTools` comparte el paquete raíz `com.educaflow` y está en el classpath de test (lo usan los tests de `com.educaflow.tiposexpedientes`), pero son herramientas de tiempo de compilación, no código de la aplicación, y no se les aplica ninguna de estas reglas.
 - **Paquetes exentos:** `..expedientes..` y `..tramites..` tienen **arquitectura propia** (PhaseEventManager, view_models, carpetas en plural) y quedan fuera de todas las reglas salvo las que digan expresamente que se les aplican: se excluyen del **sujeto** de cada regla y, en las reglas de dependencias/ciclos, también como **origen y destino** de las dependencias analizadas.
+  La única puerta de los tipos de expediente (solo llegan a los subsistemas por `tramites/actos`) la verifica `tiposexpedientes/phaseeventmanager/UnicaPuertaActosTest` (E6), no estas reglas.
 - **Marcas de cumplimiento** (apartado *Cumplimiento* de cada regla):
   - ✅ CUMPLE — el código la cumple hoy; el test se genera tal cual.
   - ⚠️ — cumplimiento previsible pero no verificado; el test se genera tal cual y puede fallar al ejecutar.

@@ -2,7 +2,7 @@
 
 **Mecánica**:
 
-- Un **fragmento** es un fichero cuyo nombre **MUST** empezar por `_`, con raíz `<fragmento>`, la referencia al XSD **de su tipo** y el mismo contenido posible que la raíz de ese tipo (FORMULARIO: `titulo`, `seccion`, `include`).
+- Un **fragmento** es un fichero cuyo nombre **MUST** empezar por `_` (el `href` sin `_` no valida), con raíz `<fragmento>`, la referencia al XSD **de su tipo** y el mismo contenido posible que la raíz de ese tipo (FORMULARIO: `titulo`, `seccion`, `include`).
 - **CRITICAL**: un fragmento es **de un tipo de documento**; un documento **MUST NOT** incluir uno del otro tipo: no valida y el build aborta.
 - `<include href="..."/>` va **solo como hijo directo** de la raíz del documento o de un `<fragmento>`, en cualquier posición y cuantas veces haga falta; **MUST NOT** ir dentro de una `<seccion>`.
 - Cada `<include>` se sustituye por **los hijos de la raíz** del fragmento, recursivamente; el `href` es relativo al fichero que lo incluye; **MUST NOT** hacer ciclos de `<include>` (el build aborta).
@@ -31,4 +31,3 @@
 ```
 
 - ✅ en un FORMULARIO, un fragmento con `<titulo>` (el documento ya no declara otro; en un TEXTO no valida, `documentotexto.md` §6).
-- ❌ `href="cabecera.xml"` sin `_` (no valida).

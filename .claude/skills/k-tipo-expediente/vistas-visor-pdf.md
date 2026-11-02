@@ -1,10 +1,10 @@
 # 9. Patrón: visor de PDF embebido
 
-Los seis PDF de `ExpedienteResoluble` (`modelo.md` §1) tienen dos paneles comunes cada uno en `tramites/shared/expedienteresoluble/common-template-views.xml` (fuente de verdad, léelo en tiempo real), incluidos con nombre punteado (`vistas.md` §3) y con `-`:
+Los PDF heredados de `ExpedienteResoluble` (`modelo.md` §1) tienen dos paneles comunes cada uno en `tramites/shared/expedienteresoluble/common-template-views.xml` (fuente de verdad, léelo en tiempo real), incluidos con nombre punteado (`vistas.md` §3) y con `-`:
 
 - `expedienteresoluble.ver-<pdf>`: el visor embebido y su `fechaHora<Pdf>`.
 - `expedienteresoluble.descargar-<pdf>`: el enlace de descarga (`binary-link`) y su `fechaHora<Pdf>`.
-- **MUST NOT** redeclarar en el form plantilla un visor o una descarga de esos seis PDF: se incluye el común.
+- **MUST NOT** redeclarar en el form plantilla un visor o una descarga de esos PDF: se incluye el común.
 - Exigen `extends="ExpedienteResoluble"` → `vistas.md` §3.
 
 - ✅ CORRECTO: `-expedienteresoluble.ver-pdfSolicitudFirmada`

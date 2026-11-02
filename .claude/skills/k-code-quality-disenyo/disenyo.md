@@ -52,12 +52,12 @@ La primera pregunta que responde «sí» decide.
    **Prueba de la variante contraria:** si mañana hiciera falta la variante opuesta («la primera firma» en vez de «la última»), ¿crecería la clase genérica? Si sí, el método no es suyo.
    Una pieza genérica (`base`, una interfaz o un `*Util` de `subsystem`) expone **primitivas** y **MUST NOT** crecer con la consulta de un llamador concreto.
 4. **¿Hay un segundo llamador, actual o previsto en la misma iniciativa?**
-   Sube a la carpeta de su **propósito** (en código de trámites, `tramites/shared/<propósito>/`; fuera, con el dueño del propósito en su sistema o subsistema); **MUST NOT** colgarse del helper que ya existía cerca por comodidad.
+   Sube a la carpeta de su **propósito** (en código de trámites, a `tramites/actos/` si es una operación que invocan los `trigger*`, a `tramites/operaciones/` si es pegamento de bajo nivel para los actos, a `tramites/shared/<propósito>/` si es modelo o panel; fuera, con el dueño del propósito en su sistema o subsistema); **MUST NOT** colgarse del helper que ya existía cerca por comodidad.
    La ubicación física la fija la tabla «Dónde va cada cosa» del `CLAUDE.md` de `subsystem/tramitador`.
 
 - ❌ INCORRECTO: `DocumentoPdf.getFechaUltimaFirma()` o `DocumentoPdfUtil.getFechaUltimaFirma(doc)` (pregunta 3: la infraestructura carga con un caso de uso de expedientes)
-- ✅ CORRECTO: `FirmaExpedienteHelper` hace el `max` sobre `doc.getFirmasPdf()` en un privado suyo (la decisión y su cálculo, juntos donde se leen)
-- ❌ INCORRECTO: `RegistroEntradaSalidaExpedienteHelper.estaEn(expediente, estado)` (pregunta 2: es identidad del motor, y se colgó de `registro/` porque el helper ya existía, no por propósito)
+- ✅ CORRECTO: `PdfOperaciones.getFechaUltimaFirma` hace el `max` sobre `doc.getFirmasPdf()` (la decisión y su cálculo, juntos en la operación que la necesitan los actos)
+- ❌ INCORRECTO: `RegistroActos.estaEn(expediente, estado)` (pregunta 2: es identidad del motor, y se colgó de `RegistroActos` porque la clase ya existía, no por propósito)
 
 **No confundir con la «envidia de datos»:** que un método lea solo datos de otro objeto **no** basta para moverlo a ese objeto; solo se mueve si la consulta es intrínseca a él (pregunta 2), no si es la decisión de un llamador (pregunta 3).
 
@@ -135,7 +135,7 @@ Si la especificación pide algo que **ninguna receta ni patrón documentado cubr
 El diseño declara:
 
 - que es un **patrón nuevo**, marcado explícitamente;
-- dónde va la pieza común (p. ej. `tramites/shared/<propósito>/` si la compartirán varios tipos, o `base`/`subsystem` si es genérica);
+- dónde va la pieza común (p. ej. un acto de `tramites/actos/` si la invocarán los `trigger*` de varios tipos —con su operación de `tramites/operaciones/` si es pegamento de bajo nivel—, `tramites/shared/<propósito>/` si es modelo o panel, o `base`/`subsystem` si es genérica);
 - qué receta faltaría escribir;
 - por qué no encaja en las existentes.
 
