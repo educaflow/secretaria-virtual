@@ -189,16 +189,23 @@ test.describe('Anulación de matrícula en ciclo formativo — ENTRADA', () => {
         await expect(panelInteresado.getByLabel(campo)).toBeEnabled();
       }
 
-      // And: el pie ofrece «Borrar el expediente», «Atrás» y «Presentar la solicitud».
-      await expect(page.getByRole('button', { name: 'Borrar el expediente' })).toBeVisible();
+      // And: el pie ofrece «Atrás» y «Presentar la solicitud», pero ya NO «Borrar el expediente»
+      // (con presentación en papel, el borrado solo se ofrece en PENDIENTE_DOCUMENTO_ESCANEADO).
+      await expect(page.getByRole('button', { name: 'Borrar el expediente' })).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Atrás' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Presentar la solicitud' })).toBeVisible();
     } finally {
-      // Teardown (§5.2): el estado de llegada ENTRADA_DATOS ofrece el evento DELETE
-      // («Borrar el expediente»), así que el expediente se borra aquí. El borrado exige SESIÓN
-      // ABIERTA y el perfil del estado final (TRAMITADOR, el del único tramo), por eso va ANTES del
-      // logout. DELETE recarga la aplicación entera (refresh-app).
+      // Teardown (§5.2): el estado de llegada ENTRADA_DATOS ya no ofrece el botón «Borrar el
+      // expediente» con presentación en papel, así que se pulsa «Atrás» (BACK, que vuelve a
+      // PENDIENTE_DOCUMENTO_ESCANEADO) y se borra el expediente desde ese estado, que sí lo
+      // ofrece (evento DELETE). El borrado exige SESIÓN ABIERTA y el perfil TRAMITADOR, por eso va
+      // ANTES del logout. DELETE recarga la aplicación entera (refresh-app).
       // El `.catch(() => {})` es intencional: el teardown no debe enmascarar el fallo de una aserción.
+      const botonAtras = page.getByRole('button', { name: 'Atrás' });
+      if (await botonAtras.isVisible().catch(() => false)) {
+        await botonAtras.click().catch(() => {});
+        await expect(page.getByLabel('Estado', { exact: true })).toHaveValue('Pendiente de adjuntar la solicitud en papel escaneada').catch(() => {});
+      }
       await page.getByRole('button', { name: 'Borrar el expediente' }).click().catch(() => {});
       await page.getByRole('button', { name: 'Aceptar' }).click().catch(() => {});
       // Se comprueba por el NÚMERO del expediente que este test creó, nunca por «el primero».

@@ -70,4 +70,4 @@ Ningún otro dato se introduce: los tests acaban nada más llegar a la pantalla 
 - **Then** el expediente pasa al estado `ENTRADA_DATOS`, con la cabecera «Entrada» / «Entrada de datos».
 - **And** aparece el panel «Persona que presenta la solicitud» con «Apellidos», «Nombre» y «DNI/NIE» **vacíos y editables**: es donde se identificará al padre que entregó el papel.
 - **And** en «Alumno/a al que se refiere la solicitud» los campos «Apellidos», «Nombre» y «DNI/NIE» están también **vacíos y editables**: es donde se identificará al hijo.
-- **And** el pie ofrece «Borrar el expediente», «Atrás» y «Presentar la solicitud».
+- **And** el pie ofrece «Atrás» y «Presentar la solicitud», pero **no** «Borrar el expediente» (con presentación en papel, el borrado solo se ofrece en `PENDIENTE_DOCUMENTO_ESCANEADO`).

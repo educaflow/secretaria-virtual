@@ -71,4 +71,4 @@ Ningún otro dato se introduce: los tests acaban nada más llegar a la pantalla 
 - **When** adjunta un PDF de menos de 10 MB y pulsa «Siguiente».
 - **Then** el expediente pasa al estado `ENTRADA_DATOS`, con la cabecera «Entrada» / «Entrada de datos».
 - **And** aparece el panel «Persona que presenta la solicitud» con los tres campos **vacíos y editables** (el padre que entregó el papel), y en «Alumno/a al que se refiere la solicitud» los tres campos están también **vacíos y editables** (el hijo).
-- **And** el pie ofrece «Borrar el expediente», «Atrás» y «Presentar la solicitud».
+- **And** el pie ofrece «Atrás» y «Presentar la solicitud», pero no «Borrar el expediente».

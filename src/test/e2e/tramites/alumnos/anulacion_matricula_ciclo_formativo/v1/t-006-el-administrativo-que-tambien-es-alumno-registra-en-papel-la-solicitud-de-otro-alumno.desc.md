@@ -71,4 +71,4 @@ Ningún otro dato se introduce: los tests acaban nada más llegar a la pantalla 
 - **When** adjunta un PDF de menos de 10 MB y pulsa «Siguiente».
 - **Then** el expediente pasa al estado `ENTRADA_DATOS`, con la cabecera «Entrada» / «Entrada de datos» y el aviso «Copie los datos de la solicitud entregada en papel que ha adjuntado escaneada. Al presentarla se registrará su entrada».
 - **And** el panel «Persona que presenta la solicitud» **no** aparece, y en «Alumno/a al que se refiere la solicitud» los campos «Apellidos», «Nombre» y «DNI/NIE» están **vacíos y editables**: no se han precargado los suyos, porque el interesado es el otro alumno.
-- **And** el pie ofrece «Borrar el expediente», «Atrás» y «Presentar la solicitud».
+- **And** el pie ofrece «Atrás» y «Presentar la solicitud», pero no «Borrar el expediente» (con presentación en papel, el borrado solo se ofrece en `PENDIENTE_DOCUMENTO_ESCANEADO`).

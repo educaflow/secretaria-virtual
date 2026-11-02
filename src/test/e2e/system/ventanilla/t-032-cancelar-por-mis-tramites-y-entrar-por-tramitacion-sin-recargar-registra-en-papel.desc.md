@@ -65,6 +65,6 @@ Por eso el test no recarga entre las dos entradas y, además de lo visible, comp
 ## Resultado esperado
 - Tras "Cancelar" la URL ya no apunta a la entrada "Mis trámites", y en cada momento hay como mucho una pestaña del asistente.
 - Tras pulsar "Tramitación" solo se envía un `onNew` de "elija el centro", con `_presentadoEnPapel = true`.
-- El asistente se cierra y se abre el expediente recién creado de "Anulación de matrícula en ciclo formativo" en el estado "Pendiente de adjuntar la solicitud en papel escaneada", el primero de la forma de presentar de la entrada "Tramitación".
+- El asistente se cierra y se abre el expediente recién creado de "Anulación de matrícula en ciclo formativo" en el estado "Pendiente de adjuntar la solicitud en papel escaneada", el primero de la forma de presentar de la entrada "Tramitación". La cabecera "Información general" sale plegada al abrir el expediente, así que el test la despliega para ver la fase "Entrada" y ese estado.
 - El expediente persistido está en "CIPFP Mislata", con `presentadoEnPapel = true`, para él mismo (`presentadoEnRepresentacion = false`) y con `usuarioRegistrador` el propio usuario.
 - Al final se borra desde "Tramitación" → "Pendientes de mí".
