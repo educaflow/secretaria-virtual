@@ -1,10 +1,7 @@
 package com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1.entrada;
 
-import com.educaflow.base.infrastructure.metafile.MetaFileHelper;
 import com.educaflow.base.infrastructure.pdf.DocumentoPdf;
 import com.educaflow.base.infrastructure.validation.messages.BusinessException;
-import com.educaflow.base.util.SecurityUtil;
-import com.educaflow.base.util.Convert;
 import com.educaflow.subsystem.expedientes.db.AnulacionMatriculaCicloFormativoV1;
 import com.educaflow.subsystem.expedientes.db.repo.AnulacionMatriculaCicloFormativoV1Repository;
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.EventContext;
@@ -12,17 +9,17 @@ import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.OnEnterState;
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.PhaseEventManager;
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.WhenEvent;
 import com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1.States;
-import com.educaflow.tramites.shared.controlacceso.ControlAccesoExpediente;
-import com.educaflow.tramites.shared.firma.FirmaExpedienteHelper;
 import com.educaflow.subsystem.tramitador.tramitacion.util.ExpedienteUtil;
-import com.educaflow.tramites.shared.registro.RegistroEntradaSalidaExpedienteHelper;
 
+import com.educaflow.tramites.actos.ControlAccesoActos;
+import com.educaflow.tramites.actos.DocumentosExpediente;
+import com.educaflow.tramites.actos.FirmaActos;
+import com.educaflow.tramites.actos.RegistroActos;
 import com.google.common.base.Preconditions;
 import com.google.inject.Inject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 
@@ -36,10 +33,16 @@ public class PhaseEventManagerImpl extends PhaseEventManager<AnulacionMatriculaC
     protected final Logger log = LoggerFactory.getLogger(getClass());
 
     @Inject
-    RegistroEntradaSalidaExpedienteHelper registroEntradaSalidaExpedienteHelper;
+    ControlAccesoActos controlAccesoActos;
 
     @Inject
-    FirmaExpedienteHelper firmaExpedienteHelper;
+    DocumentosExpediente documentosExpediente;
+
+    @Inject
+    FirmaActos firmaActos;
+
+    @Inject
+    RegistroActos registroActos;
 
     @Inject
     public PhaseEventManagerImpl(AnulacionMatriculaCicloFormativoV1Repository repository) {
@@ -50,42 +53,37 @@ public class PhaseEventManagerImpl extends PhaseEventManager<AnulacionMatriculaC
 
     @WhenEvent
     public void triggerDelete(AnulacionMatriculaCicloFormativoV1 expediente, AnulacionMatriculaCicloFormativoV1 original, EventContext eventContext) throws BusinessException {
-        ControlAccesoExpediente.exigeSerElCreador(expediente, "Solo puede borrar sus propias solicitudes");
+        controlAccesoActos.exigeSerElCreador(expediente, "Solo puede borrar sus propias solicitudes");
     }
 
     @WhenEvent
     public void triggerContinuar(AnulacionMatriculaCicloFormativoV1 expediente, AnulacionMatriculaCicloFormativoV1 original, EventContext eventContext) throws BusinessException {
-        ControlAccesoExpediente.exigeSerElCreador(expediente, "Solo puede modificar sus propias solicitudes");
+        controlAccesoActos.exigeSerElCreador(expediente, "Solo puede modificar sus propias solicitudes");
         Preconditions.checkState(Boolean.TRUE.equals(original.getPresentadoEnPapel()), "El expediente %s (presentadoEnPapel=%s) no puede disparar este evento desde el estado '%s/%s'.", original.getNumeroExpediente(), original.getPresentadoEnPapel(), original.getCodePhase(), original.getCodeState());
-        // El escaneado lo subió el usuario: la fecha de la solicitud firmada a mano es la de la subida.
-        expediente.setFechaHoraPdfSolicitudFirmada(expediente.getPdfSolicitudFirmada().getCreatedOn());
+        documentosExpediente.recibirSolicitudEscaneada(expediente);
 
         eventContext.updateState(States.Entrada.ENTRADA_DATOS);
     }
 
     @WhenEvent
     public void triggerGuardarDatos(AnulacionMatriculaCicloFormativoV1 expediente, AnulacionMatriculaCicloFormativoV1 original, EventContext eventContext) throws BusinessException {
-        ControlAccesoExpediente.exigeSerElCreador(expediente, "Solo puede modificar sus propias solicitudes");
+        controlAccesoActos.exigeSerElCreador(expediente, "Solo puede modificar sus propias solicitudes");
 
         DocumentoPdf solicitudPdf = expediente.getDocumentoPdf(AnulacionMatriculaCicloFormativoV1.TipoDocumentoPdf.SOLICITUD);
-        expediente.setPdfSolicitud(MetaFileHelper.createMetaFile(solicitudPdf));
-        expediente.setFechaHoraPdfSolicitud(LocalDateTime.now(Convert.defaultZoneId));
+        documentosExpediente.generarSolicitud(expediente, solicitudPdf);
 
         if (Boolean.TRUE.equals(original.getPresentadoEnPapel())) {
-            registroEntradaSalidaExpedienteHelper.registroEntradaSolicitudYNotificar(expediente, List.of(), eventContext);
+            registroActos.registrarEntradaSolicitud(expediente, List.of(), eventContext);
             eventContext.updateState(States.Verificacion.PENDIENTE_VERIFICACION);
         } else {
-            expediente.setPdfSolicitudFirmada(null);
-            expediente.setFechaHoraPdfSolicitudFirmada(null);
+            documentosExpediente.descartarSolicitudFirmada(expediente);
             eventContext.updateState(States.Entrada.PENDIENTE_PRESENTACION);
         }
     }
 
     @WhenEvent
     public void triggerBack(AnulacionMatriculaCicloFormativoV1 expediente, AnulacionMatriculaCicloFormativoV1 original, EventContext eventContext) throws BusinessException {
-        expediente.setClaveCertificado(null);
-
-        ControlAccesoExpediente.exigeSerElCreador(expediente, "Solo puede volver atrás en sus propias solicitudes");
+        controlAccesoActos.exigeSerElCreador(expediente, "Solo puede volver atrás en sus propias solicitudes");
 
         if (ExpedienteUtil.getState(original) == States.Entrada.ENTRADA_DATOS) {
             Preconditions.checkState(Boolean.TRUE.equals(original.getPresentadoEnPapel()), "El expediente %s (presentadoEnPapel=%s) no puede disparar este evento desde el estado '%s/%s'.", original.getNumeroExpediente(), original.getPresentadoEnPapel(), original.getCodePhase(), original.getCodeState());
@@ -97,16 +95,11 @@ public class PhaseEventManagerImpl extends PhaseEventManager<AnulacionMatriculaC
 
     @WhenEvent
     public void triggerPresentar(AnulacionMatriculaCicloFormativoV1 expediente, AnulacionMatriculaCicloFormativoV1 original, EventContext eventContext) throws BusinessException {
-        try {
-            ControlAccesoExpediente.exigeSerElCreador(expediente, "Solo puede presentar sus propias solicitudes");
-            Preconditions.checkState(Boolean.TRUE.equals(original.getPresentadoEnPapel()) == false, "El expediente %s (presentadoEnPapel=%s) no puede disparar este evento desde el estado '%s/%s'.", original.getNumeroExpediente(), original.getPresentadoEnPapel(), original.getCodePhase(), original.getCodeState());
-            firmaExpedienteHelper.firmarSolicitudEnServidorSiCorresponde(SecurityUtil.getUser().getDni(), expediente, CAMPO_FIRMA_SOLICITUD);
-            firmaExpedienteHelper.actualizarFechaHoraPdfSolicitudFirmada(expediente);
-            registroEntradaSalidaExpedienteHelper.registroEntradaSolicitudYNotificar(expediente, List.of(), eventContext);
-            eventContext.updateState(States.Verificacion.PENDIENTE_VERIFICACION);
-        } finally {
-            expediente.setClaveCertificado(null);
-        }
+        controlAccesoActos.exigeSerElCreador(expediente, "Solo puede presentar sus propias solicitudes");
+        Preconditions.checkState(Boolean.TRUE.equals(original.getPresentadoEnPapel()) == false, "El expediente %s (presentadoEnPapel=%s) no puede disparar este evento desde el estado '%s/%s'.", original.getNumeroExpediente(), original.getPresentadoEnPapel(), original.getCodePhase(), original.getCodeState());
+        firmaActos.firmarSolicitud(expediente, CAMPO_FIRMA_SOLICITUD);
+        registroActos.registrarEntradaSolicitud(expediente, List.of(), eventContext);
+        eventContext.updateState(States.Verificacion.PENDIENTE_VERIFICACION);
     }
 
 

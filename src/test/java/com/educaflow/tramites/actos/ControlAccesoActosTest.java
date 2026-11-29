@@ -1,4 +1,4 @@
-package com.educaflow.tramites.shared.controlacceso;
+package com.educaflow.tramites.actos;
 
 import com.axelor.auth.db.User;
 import com.axelor.db.modelservice.BusinessMessages;
@@ -9,13 +9,20 @@ import com.educaflow.subsystem.common.db.Centro;
 import com.educaflow.subsystem.common.db.CentroUsuario;
 import com.educaflow.subsystem.expedientes.db.Expediente;
 import com.educaflow.subsystem.expedientes.db.JustificacionFaltaProfesoradoV1;
+import com.educaflow.subsystem.expedientes.db.Profile;
+import com.educaflow.subsystem.security.service.PerfilesUsuarioService;
+import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.State;
+import com.educaflow.subsystem.tramitador.tramitacion.util.ExpedienteUtil;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -23,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 
-class ControlAccesoExpedienteTest {
+class ControlAccesoActosTest {
 
     private static final String MENSAJE_PRESENTAR = "Solo puede presentar sus propias solicitudes";
     private static final String MENSAJE_BORRAR = "Solo puede borrar sus propias solicitudes";
@@ -32,6 +39,17 @@ class ControlAccesoExpedienteTest {
     private static final String MENSAJE_DEVOLVER = "Solo puede devolver resoluciones de su propio centro";
 
     private static final long ID_USUARIO_IRRELEVANTE = 1L;
+
+    private final PerfilesUsuarioService perfilesUsuarioService = Mockito.mock(PerfilesUsuarioService.class);
+
+    private final ControlAccesoActos controlAccesoActos = new ControlAccesoActos();
+
+    @BeforeEach
+    void inyectarPerfilesUsuarioService() throws ReflectiveOperationException {
+        Field campo = ControlAccesoActos.class.getDeclaredField("perfilesUsuarioService");
+        campo.setAccessible(true);
+        campo.set(controlAccesoActos, perfilesUsuarioService);
+    }
 
     /* ------------------------------------------------------------------ */
     /* Helpers                                                            */
@@ -100,7 +118,7 @@ class ControlAccesoExpedienteTest {
         Expediente expediente = registradoPor(usuario(7L));
 
         conUsuarioAutenticado(usuario(7L), () ->
-                assertDoesNotThrow(() -> ControlAccesoExpediente.exigeSerElCreador(expediente, MENSAJE_PRESENTAR)));
+                assertDoesNotThrow(() -> controlAccesoActos.exigeSerElCreador(expediente, MENSAJE_PRESENTAR)));
     }
 
     @Test
@@ -109,9 +127,9 @@ class ControlAccesoExpedienteTest {
 
         conUsuarioAutenticado(usuario(8L), () -> assertAll(
                 () -> assertEquals(MENSAJE_PRESENTAR, mensajeDe(assertThrows(BusinessException.class,
-                        () -> ControlAccesoExpediente.exigeSerElCreador(expediente, MENSAJE_PRESENTAR)))),
+                        () -> controlAccesoActos.exigeSerElCreador(expediente, MENSAJE_PRESENTAR)))),
                 () -> assertEquals(MENSAJE_BORRAR, mensajeDe(assertThrows(BusinessException.class,
-                        () -> ControlAccesoExpediente.exigeSerElCreador(expediente, MENSAJE_BORRAR))))));
+                        () -> controlAccesoActos.exigeSerElCreador(expediente, MENSAJE_BORRAR))))));
     }
 
     @Test
@@ -120,7 +138,7 @@ class ControlAccesoExpedienteTest {
         Expediente expediente = registradoPor(null);
 
         conUsuarioAutenticado(usuario(7L), () -> assertThrows(IllegalStateException.class,
-                () -> ControlAccesoExpediente.exigeSerElCreador(expediente, MENSAJE_PRESENTAR)));
+                () -> controlAccesoActos.exigeSerElCreador(expediente, MENSAJE_PRESENTAR)));
     }
 
     @Test
@@ -128,7 +146,7 @@ class ControlAccesoExpedienteTest {
         Expediente expediente = registradoPor(usuario(7L));
 
         conUsuarioAutenticado(null, () -> assertThrows(NullPointerException.class,
-                () -> ControlAccesoExpediente.exigeSerElCreador(expediente, MENSAJE_PRESENTAR)));
+                () -> controlAccesoActos.exigeSerElCreador(expediente, MENSAJE_PRESENTAR)));
     }
 
     /* ------------------------------------------------------------------ */
@@ -141,7 +159,7 @@ class ControlAccesoExpedienteTest {
 
         // Dos instancias de Centro distintas a propósito: la guarda mira el id, no la referencia al Centro.
         conUsuarioAutenticado(usuarioDeLosCentros(ID_USUARIO_IRRELEVANTE, centro(3L)), () ->
-                assertDoesNotThrow(() -> ControlAccesoExpediente.exigePertenecerAlCentroDelExpediente(expediente, MENSAJE_REVISAR)));
+                assertDoesNotThrow(() -> controlAccesoActos.exigePertenecerAlCentroDelExpediente(expediente, MENSAJE_REVISAR)));
     }
 
     @Test
@@ -149,7 +167,7 @@ class ControlAccesoExpedienteTest {
         Expediente expediente = expedienteEn(centro(3L));
 
         conUsuarioAutenticado(usuarioDeLosCentros(ID_USUARIO_IRRELEVANTE, centro(4L), centro(3L)), () ->
-                assertDoesNotThrow(() -> ControlAccesoExpediente.exigePertenecerAlCentroDelExpediente(expediente, MENSAJE_FIRMAR)));
+                assertDoesNotThrow(() -> controlAccesoActos.exigePertenecerAlCentroDelExpediente(expediente, MENSAJE_FIRMAR)));
     }
 
     @Test
@@ -158,7 +176,7 @@ class ControlAccesoExpedienteTest {
 
         conUsuarioAutenticado(usuarioDeLosCentros(ID_USUARIO_IRRELEVANTE, centro(4L)), () ->
                 assertEquals(MENSAJE_REVISAR, mensajeDe(assertThrows(BusinessException.class,
-                        () -> ControlAccesoExpediente.exigePertenecerAlCentroDelExpediente(expediente, MENSAJE_REVISAR)))));
+                        () -> controlAccesoActos.exigePertenecerAlCentroDelExpediente(expediente, MENSAJE_REVISAR)))));
     }
 
     @Test
@@ -167,7 +185,7 @@ class ControlAccesoExpedienteTest {
         Expediente expediente = expedienteEn(null);
 
         conUsuarioAutenticado(usuarioDeLosCentros(ID_USUARIO_IRRELEVANTE), () -> assertThrows(IllegalStateException.class,
-                () -> ControlAccesoExpediente.exigePertenecerAlCentroDelExpediente(expediente, MENSAJE_FIRMAR)));
+                () -> controlAccesoActos.exigePertenecerAlCentroDelExpediente(expediente, MENSAJE_FIRMAR)));
     }
 
     @Test
@@ -176,7 +194,7 @@ class ControlAccesoExpedienteTest {
 
         conUsuarioAutenticado(usuarioDeLosCentros(ID_USUARIO_IRRELEVANTE), () ->
                 assertEquals(MENSAJE_DEVOLVER, mensajeDe(assertThrows(BusinessException.class,
-                        () -> ControlAccesoExpediente.exigePertenecerAlCentroDelExpediente(expediente, MENSAJE_DEVOLVER)))));
+                        () -> controlAccesoActos.exigePertenecerAlCentroDelExpediente(expediente, MENSAJE_DEVOLVER)))));
     }
 
     @Test
@@ -184,7 +202,50 @@ class ControlAccesoExpedienteTest {
         Expediente expediente = expedienteEn(centro(3L));
 
         conUsuarioAutenticado(null, () -> assertThrows(NullPointerException.class,
-                () -> ControlAccesoExpediente.exigePertenecerAlCentroDelExpediente(expediente, MENSAJE_FIRMAR)));
+                () -> controlAccesoActos.exigePertenecerAlCentroDelExpediente(expediente, MENSAJE_FIRMAR)));
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* exigeOstentarElPerfilDelEstado                                     */
+    /* ------------------------------------------------------------------ */
+
+    /** Ejecuta la comprobación con el expediente en un estado de ese perfil y con {@code usuario} con esos perfiles sobre él. */
+    private void conPerfiles(Expediente expediente, Profile perfilDelEstado, User usuario, Set<Profile> perfilesDelUsuario, Executable comprobacion) throws Throwable {
+        State estado = Mockito.mock(State.class);
+        Mockito.when(estado.getProfile()).thenReturn(perfilDelEstado);
+        Mockito.when(perfilesUsuarioService.getPerfilesSobreExpediente(expediente, usuario)).thenReturn(perfilesDelUsuario);
+
+        try (MockedStatic<ExpedienteUtil> expedienteUtil = Mockito.mockStatic(ExpedienteUtil.class)) {
+            expedienteUtil.when(() -> ExpedienteUtil.getState(expediente)).thenReturn(estado);
+            conUsuarioAutenticado(usuario, comprobacion);
+        }
+    }
+
+    @Test
+    void exigeOstentarElPerfilDelEstado_usuarioConElPerfilDelEstado_noLanza() throws Throwable {
+        Expediente expediente = new JustificacionFaltaProfesoradoV1();
+
+        conPerfiles(expediente, Profile.TRAMITADOR, usuario(7L), Set.of(Profile.TRAMITADOR), () ->
+                assertDoesNotThrow(() -> controlAccesoActos.exigeOstentarElPerfilDelEstado(expediente, MENSAJE_REVISAR)));
+    }
+
+    @Test
+    void exigeOstentarElPerfilDelEstado_usuarioSinElPerfilDelEstado_lanzaConElMensajeRecibido() throws Throwable {
+        Expediente expediente = new JustificacionFaltaProfesoradoV1();
+
+        conPerfiles(expediente, Profile.TRAMITADOR, usuario(7L), Set.of(Profile.CREADOR), () ->
+                assertEquals(MENSAJE_REVISAR, mensajeDe(assertThrows(BusinessException.class,
+                        () -> controlAccesoActos.exigeOstentarElPerfilDelEstado(expediente, MENSAJE_REVISAR)))));
+    }
+
+    @Test
+    void exigeOstentarElPerfilDelEstado_estadoSinPerfil_noLanzaNiConsultaLosPerfiles() throws Throwable {
+        Expediente expediente = new JustificacionFaltaProfesoradoV1();
+
+        conPerfiles(expediente, null, usuario(7L), Set.of(), () ->
+                assertDoesNotThrow(() -> controlAccesoActos.exigeOstentarElPerfilDelEstado(expediente, MENSAJE_REVISAR)));
+
+        Mockito.verify(perfilesUsuarioService, Mockito.never()).getPerfilesSobreExpediente(expediente, usuario(7L));
     }
 
 }

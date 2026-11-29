@@ -1,7 +1,6 @@
 package com.educaflow.tramites.profesores.justificacion_falta_profesorado.actual.v1.verificacion;
 
 import com.educaflow.base.infrastructure.validation.messages.BusinessException;
-import com.educaflow.base.util.Convert;
 import com.educaflow.subsystem.expedientes.db.JustificacionFaltaProfesoradoV1;
 import com.educaflow.subsystem.expedientes.db.ResultadoVerificacion;
 import com.educaflow.subsystem.expedientes.db.repo.JustificacionFaltaProfesoradoV1Repository;
@@ -10,13 +9,12 @@ import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.OnEnterState;
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.PhaseEventManager;
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.WhenEvent;
 import com.educaflow.tramites.profesores.justificacion_falta_profesorado.actual.v1.States;
-import com.educaflow.tramites.shared.notificaciones.NotificacionesExpedienteHelper;
 
+import com.educaflow.tramites.actos.VerificacionActos;
 import com.google.inject.Inject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.time.LocalDate;
 
 
 public class PhaseEventManagerImpl extends PhaseEventManager<JustificacionFaltaProfesoradoV1> {
@@ -25,7 +23,7 @@ public class PhaseEventManagerImpl extends PhaseEventManager<JustificacionFaltaP
     protected final Logger log = LoggerFactory.getLogger(getClass());
 
     @Inject
-    NotificacionesExpedienteHelper notificacionesExpedienteHelper;
+    VerificacionActos verificacionActos;
 
     @Inject
     public PhaseEventManagerImpl(JustificacionFaltaProfesoradoV1Repository repository) {
@@ -39,16 +37,14 @@ public class PhaseEventManagerImpl extends PhaseEventManager<JustificacionFaltaP
         // Lo que la dirección devolvió queda atendido con esta verificación, sea cual sea su resultado.
         justificacionFaltaProfesorado.setMotivoDevolucion(null);
 
-        justificacionFaltaProfesorado.setFechaVerificacion(LocalDate.now(Convert.defaultZoneId));
-
         ResultadoVerificacion resultadoVerificacion = justificacionFaltaProfesorado.getResultadoVerificacion();
         switch (resultadoVerificacion) {
             case CORRECTO -> {
-                justificacionFaltaProfesorado.setTextoSubsanacion(null);
+                verificacionActos.darPorCorrecta(justificacionFaltaProfesorado);
                 eventContext.updateState(States.Resolucion.PENDIENTE_RESOLUCION);
             }
             case SUBSANAR -> {
-                notificacionesExpedienteHelper.notificarSubsanacion(justificacionFaltaProfesorado, justificacionFaltaProfesorado.getTextoSubsanacion());
+                verificacionActos.pedirSubsanacion(justificacionFaltaProfesorado);
 
                 if (Boolean.TRUE.equals(original.getPresentadoEnPapel())) {
                     eventContext.updateState(States.Entrada.PENDIENTE_DOCUMENTO_ESCANEADO);

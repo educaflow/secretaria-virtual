@@ -1,14 +1,7 @@
 package com.educaflow.tramites.profesores.justificacion_falta_profesorado.actual.v1.resolucion;
 
-import com.axelor.db.modelservice.ModelServiceFactory;
 import com.axelor.i18n.I18n;
 import com.educaflow.subsystem.common.db.CargoCodigo;
-import com.educaflow.subsystem.criptografia.db.CertificadoDigital;
-import com.educaflow.subsystem.criptografia.service.CertificadoDigitalService;
-import com.educaflow.base.infrastructure.criptografia.AlmacenClave;
-import com.axelor.meta.db.MetaFile;
-import com.educaflow.base.infrastructure.metafile.MetaFileHelper;
-import com.educaflow.base.infrastructure.pdf.CampoFirma;
 import com.educaflow.base.infrastructure.pdf.DocumentoPdf;
 import com.educaflow.subsystem.expedientes.db.TipoResolucionJustificacionFaltaProfesoradoV1;
 import com.educaflow.subsystem.expedientes.util.ExpedienteNotasUtil;
@@ -21,8 +14,8 @@ import com.educaflow.subsystem.expedientes.db.repo.JustificacionFaltaProfesorado
 import com.educaflow.base.infrastructure.validation.messages.BusinessException;
 import com.educaflow.tramites.profesores.justificacion_falta_profesorado.actual.v1.States;
 
-import com.educaflow.tramites.shared.firma.FirmaExpedienteHelper;
-import com.educaflow.tramites.shared.registro.RegistroEntradaSalidaExpedienteHelper;
+import com.educaflow.tramites.actos.FirmaActos;
+import com.educaflow.tramites.actos.RegistroActos;
 import com.google.inject.Inject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -39,13 +32,10 @@ public class PhaseEventManagerImpl extends PhaseEventManager<JustificacionFaltaP
     protected final Logger log = LoggerFactory.getLogger(getClass());
 
     @Inject
-    ModelServiceFactory modelServiceFactory;
+    FirmaActos firmaActos;
 
     @Inject
-    RegistroEntradaSalidaExpedienteHelper registroEntradaSalidaExpedienteHelper;
-
-    @Inject
-    FirmaExpedienteHelper firmaExpedienteHelper;
+    RegistroActos registroActos;
 
     @Inject
     public PhaseEventManagerImpl(JustificacionFaltaProfesoradoV1Repository repository) {
@@ -54,51 +44,48 @@ public class PhaseEventManagerImpl extends PhaseEventManager<JustificacionFaltaP
     }
 
 
-    /**
-     * La dirección resuelve la solicitud que la jefatura de estudios dio por correcta, o se la devuelve si no
-     * está conforme con esa verificación.
-     */
     @WhenEvent
     public void triggerResolver(JustificacionFaltaProfesoradoV1 justificacionFaltaProfesorado, JustificacionFaltaProfesoradoV1 original, EventContext eventContext) throws BusinessException {
         TipoResolucionJustificacionFaltaProfesoradoV1 tipoResolucion = justificacionFaltaProfesorado.getTipoResolucion();
-        String motivoDevolucion= justificacionFaltaProfesorado.getMotivoDevolucion();
 
         switch (tipoResolucion) {
-            case ACEPTAR -> {
-                emitirResolucion(justificacionFaltaProfesorado, eventContext);
-                eventContext.updateState(States.Resolucion.ACEPTADO);
-
-                justificacionFaltaProfesorado.setMotivoRechazo(null);
-                justificacionFaltaProfesorado.setMotivoDevolucion(null);
-            }
-            case RECHAZAR -> {
-                emitirResolucion(justificacionFaltaProfesorado, eventContext);
-                eventContext.updateState(States.Resolucion.RECHAZADO);
-
-                justificacionFaltaProfesorado.setMotivoDevolucion(null);
-            }
-            case DEVOLVER -> {
-                ExpedienteNotasUtil.addNote(justificacionFaltaProfesorado, I18n.get("Devolución a jefatura por: %s").formatted(motivoDevolucion));
-                eventContext.updateState(States.Verificacion.PENDIENTE_VERIFICACION);
-
-                justificacionFaltaProfesorado.setTipoResolucion(null);
-                justificacionFaltaProfesorado.setMotivoRechazo(null);
-                justificacionFaltaProfesorado.setMotivoDevolucion(null);
-            }
+            case ACEPTAR -> aceptar(justificacionFaltaProfesorado, eventContext);
+            case RECHAZAR -> rechazar(justificacionFaltaProfesorado, eventContext);
+            case DEVOLVER -> devolver(justificacionFaltaProfesorado, eventContext);
             case null -> throw new IllegalArgumentException("Tipo de resolución no reconocido: " + tipoResolucion);
         }
     }
 
+    private void aceptar(JustificacionFaltaProfesoradoV1 justificacionFaltaProfesorado, EventContext eventContext) throws BusinessException {
+        emitirResolucion(justificacionFaltaProfesorado, eventContext);
+        eventContext.updateState(States.Resolucion.ACEPTADO);
+
+        justificacionFaltaProfesorado.setMotivoRechazo(null);
+        justificacionFaltaProfesorado.setMotivoDevolucion(null);
+    }
+
+    private void rechazar(JustificacionFaltaProfesoradoV1 justificacionFaltaProfesorado, EventContext eventContext) throws BusinessException {
+        emitirResolucion(justificacionFaltaProfesorado, eventContext);
+        eventContext.updateState(States.Resolucion.RECHAZADO);
+
+        justificacionFaltaProfesorado.setMotivoDevolucion(null);
+    }
+
+    private void devolver(JustificacionFaltaProfesoradoV1 justificacionFaltaProfesorado, EventContext eventContext) {
+        String motivoDevolucion = justificacionFaltaProfesorado.getMotivoDevolucion();
+
+        ExpedienteNotasUtil.addNote(justificacionFaltaProfesorado, I18n.get("Devolución a jefatura por: %s").formatted(motivoDevolucion));
+        eventContext.updateState(States.Verificacion.PENDIENTE_VERIFICACION);
+
+        justificacionFaltaProfesorado.setTipoResolucion(null);
+        justificacionFaltaProfesorado.setMotivoRechazo(null);
+        justificacionFaltaProfesorado.setMotivoDevolucion(null);
+    }
+
     private void emitirResolucion(JustificacionFaltaProfesoradoV1 justificacionFaltaProfesorado, EventContext eventContext) throws BusinessException {
         DocumentoPdf resolucion = justificacionFaltaProfesorado.getDocumentoPdf(JustificacionFaltaProfesoradoV1.TipoDocumentoPdf.RESOLUCION);
-        CertificadoDigitalService certificadoDigitalService = (CertificadoDigitalService) modelServiceFactory.resolve(CertificadoDigital.class);
-        AlmacenClave almacenClaveDirector = certificadoDigitalService.getAlmacenClaveByCentroCargo(justificacionFaltaProfesorado.getCentro(), CargoCodigo.DIRECTOR);
-        DocumentoPdf resolucionFirmada = resolucion.firmar(almacenClaveDirector, new CampoFirma(CAMPO_FIRMA_RESOLUCION));
-        MetaFile pdfResolucionFirmada = MetaFileHelper.createMetaFile(resolucionFirmada);
-
-        justificacionFaltaProfesorado.setPdfResolucionFirmada(pdfResolucionFirmada);
-        firmaExpedienteHelper.actualizarFechaHoraPdfResolucionFirmada(justificacionFaltaProfesorado);
-        registroEntradaSalidaExpedienteHelper.registroSalidaResolucionYNotificar(justificacionFaltaProfesorado, Optional.ofNullable(justificacionFaltaProfesorado.getJustificante()).stream().toList(), eventContext);
+        firmaActos.firmarResolucionConCertificadoDelCargo(justificacionFaltaProfesorado, resolucion, CargoCodigo.DIRECTOR, CAMPO_FIRMA_RESOLUCION);
+        registroActos.registrarSalidaResolucion(justificacionFaltaProfesorado, Optional.ofNullable(justificacionFaltaProfesorado.getJustificante()).stream().toList(), eventContext);
     }
 
 

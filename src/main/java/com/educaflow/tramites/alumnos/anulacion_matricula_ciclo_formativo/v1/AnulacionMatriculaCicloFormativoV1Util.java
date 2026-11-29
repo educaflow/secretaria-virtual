@@ -1,21 +1,13 @@
 package com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1;
 
-import com.educaflow.tramites.shared.callback.ReferenciaEstadoExpediente;
-import com.axelor.auth.db.User;
 import com.axelor.db.JpaRepository;
-import com.axelor.db.modelservice.ModelServiceFactory;
 import com.axelor.i18n.I18n;
-import com.axelor.inject.Beans;
 import com.educaflow.base.util.DniUtil;
 import com.educaflow.base.util.TextUtil;
 import com.educaflow.subsystem.common.db.Persona;
 import com.educaflow.subsystem.expedientes.db.AnulacionMatriculaCicloFormativoV1;
-import com.educaflow.subsystem.firmas.db.TareaFirma;
-import com.educaflow.subsystem.firmas.service.TareaFirmaInsertDTO;
-import com.educaflow.subsystem.firmas.service.TareaFirmaService;
+import com.educaflow.subsystem.firmas.service.TareaFirmaNotifier;
 import com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1.firma.PhaseEventManagerImpl;
-
-import java.util.List;
 
 public final class AnulacionMatriculaCicloFormativoV1Util {
 
@@ -92,17 +84,11 @@ public final class AnulacionMatriculaCicloFormativoV1Util {
     // El campoFirma del hueco que documentospdf/resolucion.xml deja bajo «El director / la directora».
     public static final String CAMPO_FIRMA_DIRECTOR = "firmaDirector";
 
-    /** Cuando firme o rechace, el subsistema de firmas llama al notify del PhaseEventManagerImpl de la fase FIRMA, que recupera el expediente del {@code callBackData} ({@link ReferenciaEstadoExpediente}). */
-    public static void ponerResolucionAFirmar(AnulacionMatriculaCicloFormativoV1 expediente, User firmante, String campoFirma) {
-        TareaFirmaService tareaFirmaService = (TareaFirmaService) Beans.get(ModelServiceFactory.class).resolve(TareaFirma.class);
-        tareaFirmaService.insert(new TareaFirmaInsertDTO(
-                firmante,
-                expediente.getCentro(),
-                List.of(expediente.getPdfResolucion()),
-                I18n.get("Resolución de la solicitud de anulación de matrícula del expediente %s").formatted(expediente.getNumeroExpediente()),
-                campoFirma,
-                PhaseEventManagerImpl.class,
-                ReferenciaEstadoExpediente.of(expediente)));
+    // Quien atiende la firma de las dos tareas es la fase FIRMA, aunque la primera la pone la fase RESOLUCION.
+    public static final Class<? extends TareaFirmaNotifier> NOTIFIER_FIRMA_RESOLUCION = PhaseEventManagerImpl.class;
+
+    public static String getAsuntoFirmaResolucion(AnulacionMatriculaCicloFormativoV1 expediente) {
+        return I18n.get("Resolución de la solicitud de anulación de matrícula del expediente %s").formatted(expediente.getNumeroExpediente());
     }
 
 }

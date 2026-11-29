@@ -1,4 +1,4 @@
-package com.educaflow.tramites.shared.registro;
+package com.educaflow.tramites.actos;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -8,13 +8,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.axelor.meta.db.MetaFile;
-import com.educaflow.base.infrastructure.validation.messages.BusinessException;
 import com.educaflow.subsystem.expedientes.db.ExpedienteResoluble;
 import com.educaflow.subsystem.expedientes.db.ResultadoVerificacion;
 import com.educaflow.subsystem.registroentradasalida.db.RegistroEntrada;
 import com.educaflow.subsystem.registroentradasalida.db.RegistroSalida;
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.EventContext;
-import com.educaflow.tramites.shared.notificaciones.NotificacionesExpedienteHelper;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -25,18 +23,18 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-class RegistroEntradaSalidaExpedienteHelperTest {
+class RegistroActosTest {
 
     @Mock
-    private NotificacionesExpedienteHelper notificacionesExpedienteHelper;
+    private NotificacionActos notificacionActos;
 
     @InjectMocks
-    private RegistroEntradaSalidaExpedienteHelper registroEntradaSalidaExpedienteHelper;
+    private RegistroActos registroActos;
 
     private final ExpedienteResoluble expediente = new ExpedienteResoluble();
 
     @Test
-    void registroEntradaSolicitudYNotificar_registraLaSolicitudFirmadaGuardaElResguardoConSuFechaAvisaAlSolicitanteYBorraLaSubsanacion() throws BusinessException {
+    void registrarEntradaSolicitud_registraLaSolicitudFirmadaGuardaElResguardoConSuFechaAvisaAlSolicitanteYBorraLaSubsanacion() {
         MetaFile anexo = new MetaFile();
         MetaFile resguardo = new MetaFile();
         RegistroEntrada registroEntrada = new RegistroEntrada();
@@ -52,7 +50,7 @@ class RegistroEntradaSalidaExpedienteHelperTest {
         EventContext eventContext = mock(EventContext.class);
         when(eventContext.createRegistroEntrada(pdfSolicitudFirmada, List.of(anexo))).thenReturn(registroEntrada);
 
-        registroEntradaSalidaExpedienteHelper.registroEntradaSolicitudYNotificar(expediente, List.of(anexo), eventContext);
+        registroActos.registrarEntradaSolicitud(expediente, List.of(anexo), eventContext);
 
         assertAll(
                 () -> assertSame(resguardo, expediente.getPdfJustificanteRegistroEntrada()),
@@ -61,11 +59,11 @@ class RegistroEntradaSalidaExpedienteHelperTest {
                 () -> assertSame(fechaFirma, expediente.getFechaHoraPdfSolicitudFirmada()),
                 () -> assertNull(expediente.getResultadoVerificacion()),
                 () -> assertNull(expediente.getTextoSubsanacion()));
-        verify(notificacionesExpedienteHelper).notificarRegistroEntrada(expediente, registroEntrada);
+        verify(notificacionActos).notificarRegistroEntrada(expediente, registroEntrada);
     }
 
     @Test
-    void registroSalidaResolucionYNotificar_registraLaResolucionFirmadaGuardaElDocumentoRegistradoConSuFechaYAvisaAlSolicitante() throws BusinessException {
+    void registrarSalidaResolucion_registraLaResolucionFirmadaGuardaElDocumentoRegistradoConSuFechaYAvisaAlSolicitante() {
         MetaFile anexo = new MetaFile();
         MetaFile documentoRegistrado = new MetaFile();
         RegistroSalida registroSalida = new RegistroSalida();
@@ -79,13 +77,13 @@ class RegistroEntradaSalidaExpedienteHelperTest {
         EventContext eventContext = mock(EventContext.class);
         when(eventContext.createRegistroSalida(pdfResolucionFirmada, List.of(anexo))).thenReturn(registroSalida);
 
-        registroEntradaSalidaExpedienteHelper.registroSalidaResolucionYNotificar(expediente, List.of(anexo), eventContext);
+        registroActos.registrarSalidaResolucion(expediente, List.of(anexo), eventContext);
 
         assertAll(
                 () -> assertSame(documentoRegistrado, expediente.getPdfResolucionFirmadaRegistroSalida()),
                 () -> assertSame(fechaAsiento, expediente.getFechaHoraPdfResolucionFirmadaRegistroSalida()),
                 () -> assertSame(pdfResolucionFirmada, expediente.getPdfResolucionFirmada()),
                 () -> assertSame(fechaFirma, expediente.getFechaHoraPdfResolucionFirmada()));
-        verify(notificacionesExpedienteHelper).notificarRegistroSalida(expediente, registroSalida);
+        verify(notificacionActos).notificarRegistroSalida(expediente, registroSalida);
     }
 }

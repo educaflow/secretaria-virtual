@@ -1,11 +1,5 @@
 package com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1.resolucion;
 
-import java.time.LocalDateTime;
-import com.axelor.auth.db.User;
-import com.axelor.auth.service.UserService;
-import com.axelor.db.modelservice.ModelServiceFactory;
-import com.educaflow.base.util.Convert;
-import com.educaflow.base.infrastructure.metafile.MetaFileHelper;
 import com.educaflow.base.infrastructure.pdf.DocumentoPdf;
 import com.educaflow.base.infrastructure.validation.messages.BusinessException;
 import com.educaflow.subsystem.common.db.CargoCodigo;
@@ -18,8 +12,10 @@ import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.PhaseEventMan
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.WhenEvent;
 import com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1.AnulacionMatriculaCicloFormativoV1Util;
 import com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1.States;
-import com.educaflow.tramites.shared.controlacceso.ControlAccesoExpediente;
 
+import com.educaflow.tramites.actos.ControlAccesoActos;
+import com.educaflow.tramites.actos.DocumentosExpediente;
+import com.educaflow.tramites.actos.TareaFirmaActos;
 import com.google.inject.Inject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,7 +27,13 @@ public class PhaseEventManagerImpl extends PhaseEventManager<AnulacionMatriculaC
     protected final Logger log = LoggerFactory.getLogger(getClass());
 
     @Inject
-    ModelServiceFactory modelServiceFactory;
+    ControlAccesoActos controlAccesoActos;
+
+    @Inject
+    DocumentosExpediente documentosExpediente;
+
+    @Inject
+    TareaFirmaActos tareaFirmaActos;
 
     @Inject
     public PhaseEventManagerImpl(AnulacionMatriculaCicloFormativoV1Repository repository) {
@@ -42,33 +44,28 @@ public class PhaseEventManagerImpl extends PhaseEventManager<AnulacionMatriculaC
 
     @WhenEvent
     public void triggerBack(AnulacionMatriculaCicloFormativoV1 expediente, AnulacionMatriculaCicloFormativoV1 original, EventContext eventContext) throws BusinessException {
-        ControlAccesoExpediente.exigePertenecerAlCentroDelExpediente(expediente, "Solo puede resolver solicitudes de su propio centro");
-        ControlAccesoExpediente.exigeOstentarElPerfilDelEstado(expediente, "Solo la secretaría del centro puede resolver esta solicitud");
+        controlAccesoActos.exigePertenecerAlCentroDelExpediente(expediente, "Solo puede resolver solicitudes de su propio centro");
+        controlAccesoActos.exigeOstentarElPerfilDelEstado(expediente, "Solo la secretaría del centro puede resolver esta solicitud");
 
         eventContext.updateState(States.Verificacion.PENDIENTE_VERIFICACION);
     }
 
     @WhenEvent
     public void triggerResolver(AnulacionMatriculaCicloFormativoV1 expediente, AnulacionMatriculaCicloFormativoV1 original, EventContext eventContext) throws BusinessException {
-        ControlAccesoExpediente.exigePertenecerAlCentroDelExpediente(expediente, "Solo puede resolver solicitudes de su propio centro");
-        ControlAccesoExpediente.exigeOstentarElPerfilDelEstado(expediente, "Solo la secretaría del centro puede resolver esta solicitud");
-        UserService userService = (UserService) modelServiceFactory.resolve(User.class);
-        User secretario = userService.getByCentroAndCargo(expediente.getCentro(), CargoCodigo.SECRETARIO);
+        controlAccesoActos.exigePertenecerAlCentroDelExpediente(expediente, "Solo puede resolver solicitudes de su propio centro");
+        controlAccesoActos.exigeOstentarElPerfilDelEstado(expediente, "Solo la secretaría del centro puede resolver esta solicitud");
+        tareaFirmaActos.exigeCargoCubierto(expediente, CargoCodigo.SECRETARIO);
         // El director no firma hasta que firme el secretario, pero se exige ya: si faltara, el evento fallaría
         // al firmar el secretario en su bandeja, con la resolución ya puesta a firmar.
-        userService.getByCentroAndCargo(expediente.getCentro(), CargoCodigo.DIRECTOR);
+        tareaFirmaActos.exigeCargoCubierto(expediente, CargoCodigo.DIRECTOR);
 
         if (expediente.getTipoResolucion() != TipoResolucionAnulacionMatriculaCicloFormativoV1.RECHAZAR) {
             expediente.setMotivoRechazo(null);
         }
-        expediente.setPdfResolucionFirmada(null);
-        expediente.setFechaHoraPdfResolucionFirmada(null);
-
         DocumentoPdf resolucionPdf = expediente.getDocumentoPdf(AnulacionMatriculaCicloFormativoV1.TipoDocumentoPdf.RESOLUCION);
-        expediente.setPdfResolucion(MetaFileHelper.createMetaFile(resolucionPdf));
-        expediente.setFechaHoraPdfResolucion(LocalDateTime.now(Convert.defaultZoneId));
+        documentosExpediente.generarResolucion(expediente, resolucionPdf);
 
-        AnulacionMatriculaCicloFormativoV1Util.ponerResolucionAFirmar(expediente, secretario, AnulacionMatriculaCicloFormativoV1Util.CAMPO_FIRMA_SECRETARIO);
+        tareaFirmaActos.ponerResolucionAFirmar(expediente, CargoCodigo.SECRETARIO, AnulacionMatriculaCicloFormativoV1Util.CAMPO_FIRMA_SECRETARIO, AnulacionMatriculaCicloFormativoV1Util.getAsuntoFirmaResolucion(expediente), AnulacionMatriculaCicloFormativoV1Util.NOTIFIER_FIRMA_RESOLUCION);
 
         eventContext.updateState(States.Firma.PENDIENTE_FIRMA_SECRETARIO);
     }

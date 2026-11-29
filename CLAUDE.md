@@ -53,7 +53,7 @@ Qué skill usar para cada parte de Axelor (su `description` dice el resto):
 - seguridad (`k-seguridad`) → ⚠️ **OBSOLETO — NO USAR**: no coincide con las clases reales; para roles/permisos lee el código de `src/main/java/com/educaflow/subsystem/security/`
 - codificación segura → `k-secure-coding`: **CRITICAL**, obligatorio en cualquier cambio que toque entidades, servicios o controladores
 - trámites (`tramites/<tramite>/`, `TramiteInstance.xml`) → `k-tramite`
-- cualquier fichero bajo una carpeta de versión `tramites/<tramite>/<vN>/` (fases, máquina de estados, `PhaseEventManager`, `StateEventValidator`, vistas, PDF, recetas) → `k-tipo-expediente`
+- cualquier fichero bajo una carpeta de versión `tramites/<tramite>/<vN>/` (fases, máquina de estados, `PhaseEventManager`, `StateEventValidator`, los actos de `tramites/actos`, vistas, PDF, recetas) → `k-tipo-expediente`
   Un estado es la pareja `(codePhase, codeState)` y en código se nombra por su constante de la clase generada `States` (`States.Entrada.ENTRADA_DATOS`).
 
 Es imperativo que siempre uses los skills correspondientes para cualquier acción relacionada con Axelor, ya que siguen una arquitectura propia de la secretaría virtual y del framework Axelor.
@@ -77,8 +77,8 @@ La fuente de verdad es siempre el código, y para lo normativo `CLAUDE.md`, `age
 La arquitectura (paquetes de `com.educaflow`, sistemas vs subsistemas, expedientes) está en [`agent_docs/architecture.md`](agent_docs/architecture.md) y sus invariantes verificables en [`agent_docs/architecture-rules.md`](agent_docs/architecture-rules.md); **ambos MUST mantenerse coherentes**. Cárgalos solo cuando trabajes con la arquitectura.
 
 Los expedientes son dos subsistemas hermanos: `subsystem/expedientes` (dominio) y `subsystem/tramitador` (motor de tramitación), con la dependencia `tramites → subsystem/tramitador → subsystem/expedientes` que **MUST NOT** ir al revés (regla C25).
-**`subsystem/tramitador` MUST mantenerse lo más pequeño posible**: lo que necesita un expediente concreto va a `tramites/shared/<propósito>/` (si lo comparten varios tipos) o a su carpeta de versión.
-Se decide **al diseñar**: antes de colocar cualquier pieza nueva en el motor lee los `CLAUDE.md` de [`subsystem/tramitador`](src/main/java/com/educaflow/subsystem/tramitador/CLAUDE.md), [`subsystem/expedientes`](src/main/java/com/educaflow/subsystem/expedientes/CLAUDE.md) y [`tramites/shared`](src/main/java/com/educaflow/tramites/shared/CLAUDE.md).
+**`subsystem/tramitador` MUST mantenerse lo más pequeño posible**: lo que necesita un expediente concreto va a `tramites/actos/` si es una operación que invocan los `trigger*`, a `tramites/operaciones/` si es pegamento de bajo nivel que solo usan los actos, a `tramites/shared/` si es modelo o panel común, o a su carpeta de versión.
+Se decide **al diseñar**: antes de colocar cualquier pieza nueva en el motor lee los `CLAUDE.md` de [`subsystem/tramitador`](src/main/java/com/educaflow/subsystem/tramitador/CLAUDE.md), [`subsystem/expedientes`](src/main/java/com/educaflow/subsystem/expedientes/CLAUDE.md) , [`tramites/actos`](src/main/java/com/educaflow/tramites/actos/CLAUDE.md), [`tramites/operaciones`](src/main/java/com/educaflow/tramites/operaciones/CLAUDE.md) y [`tramites/shared`](src/main/java/com/educaflow/tramites/shared/CLAUDE.md).
 
 ## Tests de convenciones
 

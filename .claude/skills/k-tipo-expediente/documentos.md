@@ -1,9 +1,9 @@
 # Los documentos PDF (`documentospdf/`)
 
 Los documentos son los PDF de la tramitación: los que los usuarios **presentan** (entran por registro de entrada) y los que la aplicación **emite** (salen por registro de salida).
-Cada tipo tiene una carpeta `documentospdf/` con, por documento, **o** el XML de definición **o** el PDF ya hecho.
-Con el XML, el build expande los `<include>`, pone el título del trámite y traduce el valenciano; la aplicación **dibuja el PDF en runtime** cada vez que un `PhaseEventManagerImpl` lo pide (§2.8).
-Ejemplos reales: los `*.xml` de `documentospdf/` en `src/main/java/com/educaflow/tramites/**` y `disenyo-grafico/documentos/`.
+- Cada tipo tiene una carpeta `documentospdf/` con, por documento, **o** el XML de definición **o** el PDF ya hecho.
+- Con el XML, el build expande los `<include>`, pone el título del trámite y traduce el valenciano; la aplicación **dibuja el PDF en runtime** cada vez que un `PhaseEventManagerImpl` lo pide (§2.8).
+- Ejemplos reales: los `*.xml` de `documentospdf/` en `src/main/java/com/educaflow/tramites/**` y `disenyo-grafico/documentos/`.
 
 ## Índice
 
@@ -40,8 +40,11 @@ Hay **dos tipos de documento**, cada uno con su raíz y su XSD:
   - Los `_*.xml` son **fragmentos** (raíz `<fragmento>`) incluidos con `<include href="..."/>` (`documentos-fragmentos.md`) y no generan PDF.
   - **MUST NOT** convivir `aa.xml` (raíz de documento, de cualquier tipo) con `aa.pdf`: el build aborta por ambigüedad.
 - Cada documento produce una constante del enum `TipoDocumentoPdf` de la entidad (`modelo.md` §1) con la que el PhaseEventManager lo obtiene con los datos (`acciones-evento.md` §6.1).
-  Los campos de formulario de un PDF versionado son expresiones (§2.8).
-  Nombre en camelCase: ✅ `solicitudFirmada.xml` (→ `SOLICITUD_FIRMADA`); ❌ `solicitud-firmada.xml` (`SOLICITUD-FIRMADA` no compila); ❌ `solicitudFirmada.XML` (el build solo busca `*.xml`/`*.pdf`: documento muerto).
+  - Los campos de formulario de un PDF versionado son expresiones (§2.8).
+  - Nombre en camelCase:
+    - ✅ `solicitudFirmada.xml` (→ `SOLICITUD_FIRMADA`)
+    - ❌ `solicitud-firmada.xml` (`SOLICITUD-FIRMADA` no compila)
+    - ❌ `solicitudFirmada.XML` (el build solo busca `*.xml`/`*.pdf`: documento muerto)
 - **CRITICAL — la carpeta MUST llamarse `documentospdf`**: en otra carpeta (`documentos/`) no hay constante en `TipoDocumentoPdf` y el documento queda muerto sin aviso.
 - Al enum de **cada** tipo se añaden los documentos de `tramites/shared/documentospdf/` (el mecanismo está activo aunque la carpeta no exista): un documento ahí aparece en el `TipoDocumentoPdf` de **todos** los tipos.
 
@@ -140,7 +143,7 @@ El build traduce con `apertium` el `<valenciano>` omitido (§1), **después** de
 
 ### 2.7 El `<titulo>` que falta sale del trámite
 
-Si un **FORMULARIO** no lleva `<titulo>` (ni propio ni de un fragmento), el build añade **al principio** el `<name>` del `TramiteInstance.xml` del **trámite padre**, traducido (§2.6); en TEXTO es obligatorio (`documentotexto.md` §1).
+Si un **FORMULARIO** no lleva `<titulo>` (ni propio ni de un fragmento), el build añade **al principio** el `<name>` del `TramiteInstance.xml` del **trámite padre**, traducido (§2.6).
 
 - El `TramiteInstance.xml` se busca **subiendo por las carpetas padre** desde la del XML; **MUST** existir y tener `<name>`, o el build falla.
 - Pon `<titulo>` explícito solo cuando el documento **deba** titularse distinto del trámite.
@@ -209,8 +212,6 @@ Misma semántica en los dos:
 ```
 
 - ✅ `visible="self.presentadoEnRepresentacion" siOculto="reservar"` en la fila del representante de un impreso que debe conservar su maquetación.
-- ❌ `visible="self.tipoJornada"` (no es `Boolean`: el evento aborta).
-- ❌ `siOculto="reservar"` sin `visible` (el build aborta).
 - ❌ Un `<check nombreCampo="<cond>">` por opción con la condición repetida en los inline (`${cond ? self.fechaInicio : null}`) (salen todas las líneas).
 
 ### 2.10 El hueco de la firma (`campoFirma`)

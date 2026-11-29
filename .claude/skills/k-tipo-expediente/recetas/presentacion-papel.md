@@ -61,12 +61,12 @@ Es parte de la fase común, no una variante opcional.
 @WhenEvent
 public void triggerContinuar(MiTramiteV1 exp, MiTramiteV1 original, EventContext eventContext) throws BusinessException {
     Preconditions.checkState(Boolean.TRUE.equals(original.getPresentadoEnPapel()), "El expediente %s (presentadoEnPapel=%s) no puede disparar este evento desde el estado '%s/%s'.", original.getNumeroExpediente(), original.getPresentadoEnPapel(), original.getCodePhase(), original.getCodeState());
-    documentosActos.fecharSolicitudEscaneada(exp);
+    documentosExpediente.recibirSolicitudEscaneada(exp);
 
     eventContext.updateState(States.Entrada.ENTRADA_DATOS);
 }
 ```
 
-- `fecharSolicitudEscaneada` fija `fechaHoraPdfSolicitudFirmada` = `getCreatedOn()` del escaneado y exige que exista; no se usa la fecha de la última firma porque un escaneado en papel no la tiene (`FirmaActos` lanzaría `IllegalStateException` sin firmas) → `modelo.md` §"1. Estructura fija".
+- `recibirSolicitudEscaneada` fija `fechaHoraPdfSolicitudFirmada` = `getCreatedOn()` del escaneado y exige que exista; no se usa la fecha de la última firma porque un escaneado en papel no la tiene (`FirmaActos` lanzaría `IllegalStateException` sin firmas) → `modelo.md` §"1. Estructura fija".
 - `PENDIENTE_DOCUMENTO_ESCANEADO` lleva además su form genérico (solo `EXIT` y `avisoEstadoExpediente`).
 - Título de `GUARDAR_DATOS`: «Siguiente» en el form `CREADOR`; «Presentar la solicitud» con `prompt` en el `TRAMITADOR`, que es quien presenta.

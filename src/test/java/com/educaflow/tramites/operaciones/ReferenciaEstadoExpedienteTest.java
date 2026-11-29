@@ -1,4 +1,4 @@
-package com.educaflow.tramites.shared.callback;
+package com.educaflow.tramites.operaciones;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;

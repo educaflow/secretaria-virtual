@@ -1,7 +1,6 @@
 package com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1.verificacion;
 
 import com.educaflow.base.infrastructure.validation.messages.BusinessException;
-import com.educaflow.base.util.Convert;
 import com.educaflow.subsystem.expedientes.db.AnulacionMatriculaCicloFormativoV1;
 import com.educaflow.subsystem.expedientes.db.ResultadoVerificacion;
 import com.educaflow.subsystem.expedientes.db.repo.AnulacionMatriculaCicloFormativoV1Repository;
@@ -10,14 +9,13 @@ import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.OnEnterState;
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.PhaseEventManager;
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.WhenEvent;
 import com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1.States;
-import com.educaflow.tramites.shared.controlacceso.ControlAccesoExpediente;
-import com.educaflow.tramites.shared.notificaciones.NotificacionesExpedienteHelper;
 
+import com.educaflow.tramites.actos.ControlAccesoActos;
+import com.educaflow.tramites.actos.VerificacionActos;
 import com.google.inject.Inject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.time.LocalDate;
 
 
 public class PhaseEventManagerImpl extends PhaseEventManager<AnulacionMatriculaCicloFormativoV1> {
@@ -26,7 +24,10 @@ public class PhaseEventManagerImpl extends PhaseEventManager<AnulacionMatriculaC
     protected final Logger log = LoggerFactory.getLogger(getClass());
 
     @Inject
-    NotificacionesExpedienteHelper notificacionesExpedienteHelper;
+    ControlAccesoActos controlAccesoActos;
+
+    @Inject
+    VerificacionActos verificacionActos;
 
     @Inject
     public PhaseEventManagerImpl(AnulacionMatriculaCicloFormativoV1Repository repository) {
@@ -37,19 +38,17 @@ public class PhaseEventManagerImpl extends PhaseEventManager<AnulacionMatriculaC
 
     @WhenEvent
     public void triggerVerificar(AnulacionMatriculaCicloFormativoV1 expediente, AnulacionMatriculaCicloFormativoV1 original, EventContext eventContext) throws BusinessException {
-        ControlAccesoExpediente.exigePertenecerAlCentroDelExpediente(expediente, "Solo puede verificar solicitudes de su propio centro");
-        ControlAccesoExpediente.exigeOstentarElPerfilDelEstado(expediente, "Solo la secretaría del centro puede verificar esta solicitud");
-
-        expediente.setFechaVerificacion(LocalDate.now(Convert.defaultZoneId));
+        controlAccesoActos.exigePertenecerAlCentroDelExpediente(expediente, "Solo puede verificar solicitudes de su propio centro");
+        controlAccesoActos.exigeOstentarElPerfilDelEstado(expediente, "Solo la secretaría del centro puede verificar esta solicitud");
 
         ResultadoVerificacion resultadoVerificacion = expediente.getResultadoVerificacion();
         switch (resultadoVerificacion) {
             case CORRECTO -> {
-                expediente.setTextoSubsanacion(null);
+                verificacionActos.darPorCorrecta(expediente);
                 eventContext.updateState(States.Resolucion.PENDIENTE_RESOLUCION);
             }
             case SUBSANAR -> {
-                notificacionesExpedienteHelper.notificarSubsanacion(expediente, expediente.getTextoSubsanacion());
+                verificacionActos.pedirSubsanacion(expediente);
 
                 // En papel la persona entregará una solicitud nueva: se vuelve a empezar por el escaneado.
                 if (Boolean.TRUE.equals(original.getPresentadoEnPapel())) {

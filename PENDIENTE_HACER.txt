@@ -57,3 +57,11 @@ cambiar el botón "Atrás" por "Volver", porque así los botones son siempre un 
 
 
 
+Parametros al mostrar un PDF, usar sobre todo el primero y se debería crear un componente en react y no teneer ni que poner el iframe :
+`#sidebar=0` o `#navpanes=0`	Oculta la barra lateral de navegación y miniaturas.
+`#toolbar=0`	Oculta la barra superior con los botones de imprimir, descargar y zoom.
+`#view=FitH`	Ajusta el ancho del documento al tamaño del iframe.
+`#view=Fit`	    Ajusta la página completa dentro del iframe.
+
+
+Usar https://grafana.com/oss/k6/ para medir el rendimiento de la aplicación y detectar cuellos de botella. Y que se pueda ejecutar desde el pipeline de CI/CD.

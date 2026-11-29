@@ -541,7 +541,7 @@ Vocabulario de acciones (uno por línea; el diseño usa esta notación, no códi
 |---|---|---|
 | Generar PDF | `GENERAR_PDF(<DOC>)` | `expediente.getDocumentoPdf(<Entidad>.TipoDocumentoPdf.<DOC>)` |
 | Firmar en servidor | `FIRMAR_SERVIDOR(cargo=<DIRECTOR\|SECRETARIO\|DNI:<expr>\|DUMMY>, campo=<constante>, [motivo=…], [mensaje=…])` | `documentoPdf.firmar(certificadoDigitalService.getByCentroCargo(<centro>, CargoCodigo.<CARGO>), new CampoFirma(<constante>)…)` |
-| Materializar | `CREAR_METAFILE → <campo>` | `documentosActos.generarSolicitud(expediente, <documentoPdf>)` o `documentosActos.generarResolucion(expediente, <documentoPdf>)`, según el campo (`DocumentosActos` pone `pdf<X>` y su `fechaHoraPdf<X>`) |
+| Materializar | `CREAR_METAFILE → <campo>` | `documentosExpediente.generarSolicitud(expediente, <documentoPdf>)` o `documentosExpediente.generarResolucion(expediente, <documentoPdf>)`, según el campo (`DocumentosExpediente` pone `pdf<X>` y su `fechaHoraPdf<X>`) |
 | Registro de entrada | `REGISTRO_ENTRADA(documento=<campo>, anexos=[<campo>,…]) → <campo>` | `eventContext.createRegistroEntrada(…)`; el `<campo>` destino recibe `registro.getDocumentoResguardoPresentacion()` |
 | Registro de salida | `REGISTRO_SALIDA(documento=<campo>, anexos=[<campo>,…]) → <campo>` | `eventContext.createRegistroSalida(…)`; el `<campo>` destino recibe `registro.getDocumento()` |
 | Limpiar campos | `LIMPIAR(<campo>, <campo>)` | `expediente.set<Campo>(null)` para cada uno |

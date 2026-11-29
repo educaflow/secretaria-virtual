@@ -3,8 +3,8 @@
 Receta para crear `v(N+1)` a partir de `vN`: la versión nueva nace idéntica y se modifica después; la anterior queda intacta para sus expedientes.
 
 **CRITICAL**: la carpeta de versión es la que contiene un `TipoExpedienteInstance.xml`, a **cualquier profundidad** bajo el trámite, con **nombre** único bajo él (`/k-tramite` §4, test T1).
-`v(N+1)` **no** tiene por qué ser hermana de `vN` ni compartir segmento intermedio: `mi_tramite/v1` → `mi_tramite/v2` y `agrupacion/mi_tramite/actual/v1` → `agrupacion/mi_tramite/futuro/v2` valen igual.
-Por eso la receta parametriza **rutas completas** de origen y destino, nunca `v1`/`v2` sueltos: **MUST** mirar dónde está de verdad la carpeta de `vN` antes de copiarla.
+- `v(N+1)` **no** tiene por qué ser hermana de `vN` ni compartir segmento intermedio: `mi_tramite/v1` → `mi_tramite/v2` y `agrupacion/mi_tramite/actual/v1` → `agrupacion/mi_tramite/futuro/v2` valen igual.
+- Por eso la receta parametriza **rutas completas** de origen y destino, nunca `v1`/`v2` sueltos: **MUST** mirar dónde está de verdad la carpeta de `vN` antes de copiarla.
 
 ## Índice
 
@@ -16,7 +16,7 @@ El sufijo de versión vive en tres espacios globales (entity name JPA, enums del
 
 ## 2. Receta
 
-Con `<Code>` = code del trámite (en los ejemplos, `MiTramite`), desde `vN` hacia `v(N+1)`:
+Con `<Code>` = code del trámite, desde `vN` hacia `v(N+1)`:
 
 ### 2.1 Copiar excluyendo los generados
 
@@ -51,17 +51,18 @@ sed -i -e "s/<Code>V1/<Code>V2/g" \
 for f in $(find "$DESTINO" -name '*<Code>V1*'); do mv "$f" "${f//<Code>V1/<Code>V2}"; done
 ```
 
-| Sustitución | Dónde aparece |
-|---|---|
-| `<Code>V1` → `<Code>V2` | `domains.xml` (entity + **todos los enums** y sus `ref`) |
-| `<Code>V1` → `<Code>V2` | el `InitialEventManagerImpl.java` de la raíz (entidad, en el `implements InitialEventManager<…>` y en el parámetro) |
-| `<Code>V1` → `<Code>V2` | el `PhaseEventManagerImpl.java` **de cada fase** (entidad, repositorio, imports de enums) |
-| `<Code>V1` → `<Code>V2` | el `StateEventValidatorImpl.kt` **de cada fase** (imports) |
-| `<Code>V1` → `<Code>V2` | el `views.xml` de la raíz (form plantilla, `model`, grids/forms de hijos) y los de cada fase (`action-method` y su referencia en el botón) |
-| `<Code>V1` → `<Code>V2` | `documentospdf/*.xml` (**expresiones Groovy con FQCN de enum: `nombreCampo`, inline y `visible`**; **CRITICAL** también dentro de los fragmentos `_*.xml`) |
-| `<Code>V1` → `<Code>V2` | el `<Code>Util.java` de la raíz, si existe: la clase **y el nombre del fichero** (el `mv` del bloque; sin él no compila) |
-| paquete `$PKG_ORIGEN` → `$PKG_DESTINO` | línea `package` de cada `.java` y `.kt` (incluido el `InitialEventManagerImpl.java` de la raíz), y el **`import <…>.States`** de cada `PhaseEventManagerImpl` |
-| ruta `/$ORIGEN/` → `/$DESTINO/` | `<extra-code-model>` de `domains.xml` |
+Dónde aparece cada sustitución:
+
+- `<Code>V1` → `<Code>V2`:
+  - `domains.xml` (entity + **todos los enums** y sus `ref`)
+  - el `InitialEventManagerImpl.java` de la raíz (entidad, en el `implements InitialEventManager<…>` y en el parámetro)
+  - el `PhaseEventManagerImpl.java` **de cada fase** (entidad, repositorio, imports de enums)
+  - el `StateEventValidatorImpl.kt` **de cada fase** (imports)
+  - el `views.xml` de la raíz (form plantilla, `model`, grids/forms de hijos) y los de cada fase (`action-method` y su referencia en el botón)
+  - `documentospdf/*.xml` (**expresiones Groovy con FQCN de enum: `nombreCampo`, inline y `visible`**; **CRITICAL** también dentro de los fragmentos `_*.xml`)
+  - el `<Code>Util.java` de la raíz, si existe: la clase **y el nombre del fichero** (el `mv` del bloque; sin él no compila)
+- paquete `$PKG_ORIGEN` → `$PKG_DESTINO`: línea `package` de cada `.java` y `.kt` (incluido el `InitialEventManagerImpl.java` de la raíz), y el **`import <…>.States`** de cada `PhaseEventManagerImpl`
+- ruta `/$ORIGEN/` → `/$DESTINO/`: `<extra-code-model>` de `domains.xml`
 
 `TipoExpedienteInstance.xml` y `estados.puml` se copian tal cual: los nombres de **fase** y de **estado** no cambian entre versiones.
 

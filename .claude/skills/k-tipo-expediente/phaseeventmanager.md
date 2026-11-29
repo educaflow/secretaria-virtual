@@ -25,7 +25,7 @@ public class PhaseEventManagerImpl extends PhaseEventManager<MiTramiteV1> {
     protected final Logger log = LoggerFactory.getLogger(getClass());
 
     @Inject
-    DocumentosActos documentosActos; // los actos que usa la fase (`actos.md`): registrar, firmar, notificar, documentos, guardas
+    DocumentosExpediente documentosExpediente; // los actos que usa la fase (`actos.md`): registrar, firmar, notificar, documentos, guardas
     @Inject
     ControlAccesoActos controlAccesoActos;
 
@@ -41,9 +41,10 @@ public class PhaseEventManagerImpl extends PhaseEventManager<MiTramiteV1> {
 - Repositorio por constructor, `@Inject` de campo para los actos (`k-guice` si la construcción no es trivial).
 - Un `trigger*` **solo** llama a los actos de `tramites/actos/`, a su `<Code>Util` y al motor (lista blanca de imports y qué hacer si falta algo → `actos.md`).
 - El repositorio de su entidad y el `log` van **siempre**, aunque no se usen: **MUST NOT** quitarlos al limpiar.
-- Puede usar el repositorio y `JpaRepository.of(...)` de las entidades de su `domains.xml`.
+- Usa su repositorio inyectado; `JpaRepository.of(...)` de las entidades de su `domains.xml` solo va en la `<Code>Util` (`actos.md` §4).
   **MUST NOT** usarlos con una entidad de otro trámite o de un sistema/subsistema: lo que necesite del dueño lo hace un acto (`acciones-evento.md` §6.6; reglas C26 y C27 de `agent_docs/architecture-rules.md`).
-  - ✅ CORRECTO: `JpaRepository.of(MiTramiteV1.class)`
+  - ✅ CORRECTO: `JpaRepository.of(MiTramiteV1.class)` en la `<Code>Util`
+  - ❌ INCORRECTO: `JpaRepository.of(MiTramiteV1.class)` en un `PhaseEventManagerImpl` (falla E6)
   - ❌ INCORRECTO: `@Inject RegistroEntradaRepository registroEntradaRepository;` (se salta los servicios del subsistema dueño)
   - ❌ INCORRECTO: `(RegistroEntradaService) modelServiceFactory.resolve(RegistroEntrada.class)` en un `trigger*` (E6: el registro es de `RegistroActos`)
 - Un estado se nombra `States.<Fase>.<ESTADO>` → `tipo-expediente-instance.md` §2.2, y se compara con `==`. `States` lleva **todas** las fases: un `updateState` que cruza de fase se escribe igual que uno que no.
@@ -97,7 +98,6 @@ public class InitialEventManagerImpl implements InitialEventManager<MiTramiteV1>
 Qué sale a `<Code>Util` y qué queda inline → `code-util.md`.
 
 - **Quién puede disparar el evento**, más allá del perfil del estado (es el creador, es de su centro…): una guarda al principio del `trigger*`, con un mensaje propio de cada evento.
-  Dónde va la guarda (inline o `<Code>Util`) → `code-util.md`.
 - **Limpiar campos que dejan de tener sentido** al cambiar de rama (p. ej. el motivo de rechazo al aceptar): en el `trigger*` del evento, no en la vista; si lo limpian varios eventos (**LIMIT**: ≥2), una mutación de `<Code>Util` → `code-util.md`.
 - El `trigger*` delega en los actos (en las fases comunes, `recetas/presentacion.md`) y solo añade lo propio del tipo y su `updateState` → `SKILL.md` §1.2.
 
@@ -108,7 +108,7 @@ public void triggerResolver(MiTramiteV1 expediente, MiTramiteV1 original, EventC
 
     MiTramiteV1Util.borrarDevolucion(expediente);   // mutación propia del tipo, también la hacen otros dos eventos
     DocumentoPdf resolucionPdf = expediente.getDocumentoPdf(MiTramiteV1.TipoDocumentoPdf.RESOLUCION);   // el PDF es del tipo
-    documentosActos.generarResolucion(expediente, resolucionPdf);                                      // el acto guarda pdfResolucion con su fecha
+    documentosExpediente.generarResolucion(expediente, resolucionPdf);                                      // el acto guarda pdfResolucion con su fecha
     eventContext.updateState(States.Resolucion.PENDIENTE_FIRMA_DIRECTOR);                              // el estado destino es del tipo
 }
 ```
@@ -178,7 +178,7 @@ switch (origen) {
 
 ## 7. Los tests que comprueban estas clases
 
-Qué exige cada test (E0–E5, I1–I2, M1, A1) y qué hacer al cambiar estados o eventos del XML o mover un estado de fase → `tests.md`; el mensaje de fallo trae el código del método que falta, listo para pegar.
+Qué exige cada test (E0–E6, I1–I2, M1, A1) y qué hacer al cambiar estados o eventos del XML o mover un estado de fase → `tests.md`; el mensaje de fallo trae el código del método que falta, listo para pegar.
 
 ## 8. Anti-patrones
 

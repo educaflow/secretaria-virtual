@@ -24,20 +24,23 @@ Tipos de campo y relaciones de Axelor: `k-sistemas` (`modelos.md`).
 - **MUST NOT** cambiar el `<module>`: todas las entidades de expediente se generan en `com.educaflow.subsystem.expedientes.db` y el código y los tests las buscan ahí.
 - El `name` de la entidad **MUST** ser exactamente el `code` del tipo (code del trámite + `VN`); si no, el build falla.
 - Todo tipo con las fases comunes `ENTRADA`/`VERIFICACION` **MUST** declarar `extends="ExpedienteResoluble"`; `extends="Expediente"` queda solo para los tipos sin esas fases (como `tramites/prueba/v1`).
-  El esqueleto de `CreateFilesTask` ya elige la base según las fases del `TipoExpedienteInstance.xml`; con `Expediente` en un tipo con esas fases los actos no compilan (`recetas/presentacion.md` §1.1) y los paneles `expedienteresoluble.*` se pintan vacíos (`vistas.md` §3).
-  `ExpedienteResoluble` (`tramites/shared/expedienteresoluble/domains.xml`; fuente de verdad: ese `domains.xml`, léelo en tiempo real) es la entidad base compartida.
+  - El esqueleto de `CreateFilesTask` ya elige la base según las fases del `TipoExpedienteInstance.xml`.
+  - Con `Expediente` en un tipo con esas fases los actos no compilan (`recetas/presentacion.md` §1.1) y los paneles `expedienteresoluble.*` se pintan vacíos (`vistas.md` §3).
+  - `ExpedienteResoluble` (`tramites/shared/expedienteresoluble/domains.xml`; fuente de verdad: ese `domains.xml`, léelo en tiempo real) es la entidad base compartida.
   - El tipo **hereda y MUST NOT redeclarar** sus campos, por familia (lista completa en su `domains.xml`):
     - `many-to-one` a `MetaFile`, los PDF: `pdfSolicitud`, `pdfSolicitudFirmada`, `pdfJustificanteRegistroEntrada`, `pdfResolucion`, `pdfResolucionFirmada`, `pdfResolucionFirmadaRegistroSalida`;
     - `<datetime>` `fechaHoraPdf<X>`, uno por cada PDF anterior;
-    - los de la verificación: `resultadoVerificacion` (enum compartido `ResultadoVerificacion`, declarado en ese mismo `domains.xml`), `textoSubsanacion` y `fechaVerificacion` (`<date>`, la fija el `triggerVerificar` de cada tipo).
-  - **MUST** asignar `fechaHoraPdf<X>` justo después de asignar su `pdf<X>`:
+    - los de la verificación: `resultadoVerificacion` (enum compartido `ResultadoVerificacion`, declarado en ese mismo `domains.xml`), `textoSubsanacion` y `fechaVerificacion` (`<date>`, la fija `VerificacionActos`).
+  - Cada `pdf<X>` va con su `fechaHoraPdf<X>`, y la pareja la mantiene el acto (`actos.md` §2): **MUST NOT** asignarla a mano en el tipo. Qué fecha pone cada acto:
     - PDF nuevo: la hora actual; si sale de un asiento del registro, su `getFecha()`.
     - PDF que se vacía: `null`.
     - `pdfJustificanteRegistroEntrada`: la fija ya `RegistroActos.registrarEntradaSolicitud` (`recetas/presentacion.md` §1.1).
-    - `pdfSolicitudFirmada` / `pdfResolucionFirmada`: la de la **última firma del propio PDF**, que pone `FirmaActos` (`firmarSolicitud`, `firmarResolucionConCertificadoDelCargo`, `fecharResolucionFirmada`) o `TareaFirmaActos.recogerResolucionFirmada` cuando el documento tiene todas sus firmas; en papel (escaneado sin firma electrónica) es el `getCreatedOn()` del `MetaFile` subido, que fija `DocumentosActos.fecharSolicitudEscaneada` (`recetas/presentacion-papel.md`).
-    - Los paneles `expedienteresoluble.ver-pdf*`/`descargar-pdf*` (`vistas-visor-pdf.md`) la pintan junto al PDF.
-    - ❌ INCORRECTO: `expediente.setPdfResolucion(null);` sin `expediente.setFechaHoraPdfResolucion(null);` (el panel pinta la fecha de un PDF que ya no está)
-    - ❌ INCORRECTO: un campo propio `fechaHoraPresentacion` (es `fechaHoraPdfJustificanteRegistroEntrada`, ya heredado)
+    - `pdfSolicitudFirmada` / `pdfResolucionFirmada`:
+      - con firma electrónica, la de la **última firma del propio PDF**, que pone `FirmaActos` (`firmarSolicitud`, `firmarResolucionConCertificadoDelCargo`) o `DocumentosExpediente.recogerResolucionFirmada` cuando el documento tiene todas sus firmas;
+      - en papel (escaneado sin firma electrónica), el `getCreatedOn()` del `MetaFile` subido, que fija `DocumentosExpediente.recibirSolicitudEscaneada` (`recetas/presentacion-papel.md`).
+  - Los paneles `expedienteresoluble.ver-pdf*`/`descargar-pdf*` (`vistas-visor-pdf.md`) pintan esa fecha junto al PDF.
+  - ❌ INCORRECTO: `expediente.setPdfResolucion(null);` en un `trigger*` (lo hace `descartarResolucion` con su fecha; si no, el panel pinta la fecha de un PDF que ya no está)
+  - ❌ INCORRECTO: un campo propio `fechaHoraPresentacion` (es `fechaHoraPdfJustificanteRegistroEntrada`, ya heredado)
 - La entidad del expediente **MUST** ser la **primera** `<entity>` del fichero; las auxiliares (entidades hija) van después, **MUST NOT** por delante.
   Es la que parametriza el `InitialEventManagerImpl` y los `PhaseEventManagerImpl` → test M1 (`tests.md`).
 - **MUST NOT** editar el `<extra-code-model>`: el build lo reescribe en cada compilación con el enum `TipoDocumentoPdf` (una constante por documento de `documentospdf/`) y el método `getDocumentoPdf(...)` (`acciones-evento.md` §6.1).
@@ -70,7 +73,7 @@ Los datos de una persona (nombre, apellidos, DNI, NIA, email, teléfono, direcci
 
 - Lo que nace vacío **MUST** pedirse y validarse en el estado de entrada de datos (nombre, apellidos y DNI como mínimo): si no, el registro de entrada sale sin interesado o sin solicitante.
   En papel y «para mí» solo se teclea el interesado: el motor copia su identificación y su contacto (email y teléfono) en el solicitante.
-- El email y el teléfono de `personaSolicitante` son a donde se le avisa del expediente (correos y SMS de `NotificacionActos` y `RegistroActos`, `actos.md`).
+- El email y el teléfono de `personaSolicitante` son a donde se le avisa del expediente (correos y SMS de `RegistroActos` y `VerificacionActos`, `actos.md`).
   En papel **MUST** pedirse también (sin `Required`: no todo el mundo los tiene) y validarse el teléfono con `Phone()`.
 - Para validar o completar datos de una persona, el validador los declara **anidados** sobre la relación, y así entran en la whitelist del evento:
 
@@ -92,7 +95,6 @@ field(model::getPersonaInteresada) {
 - Se admiten enums `numeric="true"` con `value=` por item.
 
 - ✅ CORRECTO: `<enum name="TipoResolucionMiTramiteV1">`
-- ❌ INCORRECTO: `<enum name="TipoResolucion">` (colisiona con cualquier otro tipo de expediente)
 - ❌ INCORRECTO: `<enum name="TipoResolucionMiTramite">` (sin la versión: colisiona con la siguiente versión del propio trámite)
 
 ## 4. Campos `MetaFile` para los PDF

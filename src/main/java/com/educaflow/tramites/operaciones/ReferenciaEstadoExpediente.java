@@ -1,8 +1,8 @@
-package com.educaflow.tramites.shared.callback;
+package com.educaflow.tramites.operaciones;
 
 import com.educaflow.subsystem.expedientes.db.Expediente;
 
-/** No es un record para que el constructor sea privado y solo se pueda crear con {@link #of}, a partir del expediente. */
+/** Lo que viaja en el {@code callBackData} de una tarea de firma. No es un record para que el constructor sea privado y solo se pueda crear con {@link #of}, a partir del expediente. */
 public final class ReferenciaEstadoExpediente {
 
     private Long idExpediente;

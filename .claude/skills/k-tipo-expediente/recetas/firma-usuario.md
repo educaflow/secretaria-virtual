@@ -128,21 +128,25 @@ private static final String CAMPO_FIRMA_SOLICITUD = "firmaSolicitante";
 @Inject
 FirmaActos firmaActos;
 
-// En el try de triggerPresentar, antes del registro (los dos métodos enteros → recetas/presentacion.md §5.3):
+// En triggerPresentar, antes del registro (el método entero → recetas/presentacion.md §5.3):
 firmaActos.firmarSolicitud(exp, CAMPO_FIRMA_SOLICITUD);
-
-// En su finally y al principio de triggerBack:
-firmaActos.descartarClaveCertificado(exp);
 ```
 
-1. `FirmaActos.firmarSolicitud(expediente, campoFirma)` toma el DNI del usuario autenticado, recalcula la situación, firma `pdfSolicitud` en servidor solo si `isFirmaEnServidor()` (deja el `MetaFile` en `pdfSolicitudFirmada`; con AutoFirma no hace nada, ya lo trajo el usuario), fecha `fechaHoraPdfSolicitudFirmada` con la última firma del PDF (en servidor o con AutoFirma → `modelo.md` §1) y borra la `claveCertificado`.
-   **MUST NOT** repetir ese `if` ni la firma en el trámite (❌ `firmaEnServidorService.firmar` + `MetaFileHelper.createMetaFile` a mano: E6 lo prohíbe y falta el fechado).
-   **MUST NOT** leer la situación del formulario: no existe como campo.
-   **MUST NOT** capturar la `CredentialsFailureException` de una clave errónea: el validator ya la comprobó y llegar aquí es error de programación.
+1. `FirmaActos.firmarSolicitud(expediente, campoFirma)`:
+   - toma el DNI del usuario autenticado;
+   - recalcula la situación;
+   - firma `pdfSolicitud` en servidor solo si `isFirmaEnServidor()` y deja el `MetaFile` en `pdfSolicitudFirmada`; con AutoFirma no firma: el firmado ya lo trajo el usuario;
+   - fecha `fechaHoraPdfSolicitudFirmada` con la última firma del PDF (en servidor o con AutoFirma → `modelo.md` §1);
+   - borra la `claveCertificado`.
+
+   Basta con el acto: el motor solo copia lo que el validador del evento permite, así que la clave no entra en otro evento (en `BACK` no se copia nada), es `transient` y la pantalla relee el registro, así que no vuelve al cliente.
+   - El `trigger*` **MUST NOT** limpiarla.
+   - **MUST NOT** repetir ese `if` ni la firma en el trámite (❌ `firmaEnServidorService.firmar` + `MetaFileHelper.createMetaFile` a mano: E6 lo prohíbe y falta el fechado).
+   - **MUST NOT** leer la situación del formulario: no existe como campo.
+   - **MUST NOT** capturar la `CredentialsFailureException` de una clave errónea: el validator ya la comprobó y llegar aquí es error de programación.
 2. Registro de entrada y transición: `recetas/presentacion.md` §5.3.
-3. `claveCertificado` **MUST** descartarse también en el `finally` del `triggerPresentar` (cubre las guardas, que van antes de la firma) y en `triggerBack` (el cliente puede haberla enviado).
-4. `FirmaActos` recibe un `ExpedienteResoluble` (`recetas/presentacion.md` §1.1).
-5. Resolución firmada por el certificado del centro: `FirmaActos.firmarResolucionConCertificadoDelCargo` → `recetas/firma.md` §2; puesta a firmar a otro usuario → `recetas/firma-tarea-firma.md`.
+3. `FirmaActos` recibe un `ExpedienteResoluble` (`recetas/presentacion.md` §1.1).
+4. Resolución firmada por el certificado del centro: `FirmaActos.firmarResolucionConCertificadoDelCargo` → `recetas/firma.md` §2; puesta a firmar a otro usuario → `recetas/firma-tarea-firma.md`.
    **Otro** documento que firme el usuario: no hay acto; se crea en `tramites/actos/` con su test (`actos.md`), no se llama a `FirmaEnServidorService` desde el trigger.
 
 ## 1.6 Checklist
@@ -151,4 +155,4 @@ firmaActos.descartarClaveCertificado(exp);
 - [ ] Modelo §1.2: par original/firmado, sin redeclarar `claveCertificado`, sin `situacionFirma`.
 - [ ] Vista §1.3: visor y `firma.firma-solicitud` sin guion, `onLoad`, dos `PRESENTAR` excluyentes, clave vaciada tras el evento de servidor.
 - [ ] Validator §1.4: dos `field(...)` con ramas complementarias sobre `isFirmaEnServidor()`.
-- [ ] Trigger §1.5: `firmaActos.firmarSolicitud`, mismo nombre de campo de firma que la `action-method`, clave descartada en `finally` y en `triggerBack`.
+- [ ] Trigger §1.5: `firmaActos.firmarSolicitud` y mismo nombre de campo de firma que la `action-method`.

@@ -7,7 +7,7 @@
 - Extraer solo lo que aporta
 - Responsabilidad única
 - Cálculo puro y efectos secundarios
-- Nombrado de métodos
+- Nombrado de métodos (un solo verbo por concepto)
 - Tamaño y número de parámetros
 - Complejidad ciclomática y CRAP
 - Operaciones sobre colecciones
@@ -116,6 +116,24 @@ Los métodos se nombran por **qué hacen** en el dominio del problema, no por c�
 - ❌ INCORRECTO: `procesarPaso2`, `doWork`, `helper` (posición en el flujo o nada del dominio)
 
 Un método tiene **un único nivel de abstracción**: los detalles (strings, bucles sobre bytes) se extraen a privados.
+
+### Un solo verbo por concepto
+
+Cuando un método privado es una variante de un método público de la misma clase (recibe algún parámetro extra, como el código de la fase, la clase esperada o un filtro), **MUST** nombrarse igual que el público, como sobrecarga; si sirve a varios públicos, con la parte común de sus nombres.
+**MUST NOT** inventarse otro verbo para distinguirlos.
+
+- ❌ INCORRECTO: `getClasePhaseEventManager(tipoExpediente, phaseCode)` que hace `return cargar(tipoExpediente, phaseCode, CLASE_PHASE_EVENT_MANAGER, PhaseEventManager.class);` (un verbo nuevo solo porque es privado)
+- ✅ CORRECTO: el mismo público con `return getClase(tipoExpediente, phaseCode, CLASE_PHASE_EVENT_MANAGER, PhaseEventManager.class);` y `private <T> Class<T> getClase(TipoExpediente tipoExpediente, String phaseCode, String simpleClassName, Class<T> tipoEsperado)` (la parte común de `getClasePhaseEventManager`, `getClaseStateEventValidator` y `getClaseInitialEventManager`)
+- ❌ INCORRECTO: `validateInsert(fila)` y `validateUpdate(fila, original)` que delegan en `validarFila(fila)` (el mismo verbo en otro idioma)
+- ✅ CORRECTO: `validateInsert`/`validateUpdate` que delegan en `validateCoherenciaGradoNivel(ciclo)` (`CicloServiceImpl`)
+
+- Si en la clase ya existe `getX`, **MUST NOT** aparecer `leerX`, `obtenerX`, `cargarX`, `recuperarX`, `buscarX` ni `fetchX` para lo mismo, ni el mismo verbo en otro idioma (`validate*` y `validar*`).
+  Un solo verbo por concepto.
+- Lo privado sigue la misma convención que lo público de su clase (`get*` para devolver datos, `is*`/`has*` para booleanos, `create*` para construir objetos); no hay un vocabulario «interno» distinto.
+- Un helper privado solo recibe un nombre nuevo cuando hace **otra cosa**, nunca para marcar que es privado o que accede a la base de datos.
+  - ✅ CORRECTO: `getAlmacenCertificadosConfiables()` devuelve el almacén ya configurado y `createAlmacenCertificadosConfiables(config)` lo construye desde la config (`EntornoCriptografico`)
+  - ✅ CORRECTO: `adjuntosDe(correo)` no consulta nada: devuelve los adjuntos o una lista vacía si son `null` (`CorreoServiceImpl`)
+- Antes de crear un método, **MUST** mirarse cómo se llaman los que ya hay en la clase y en las clases hermanas (`*Impl` del mismo paquete), y usar el mismo nombre si el concepto es el mismo.
 
 ---
 

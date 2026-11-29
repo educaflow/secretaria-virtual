@@ -11,7 +11,7 @@ Reglas de descomposición del código en métodos y en clases; son parte de `k-c
 
 | Fichero | Qué contiene | Cuándo cargarlo |
 |---|---|---|
-| `metodos.md` | Descomposición, ¿hace falta el método? (buscar en el dueño; CPD no justifica un método), cuándo no extraer, responsabilidad única, cálculo puro vs efectos, nombrado, tamaño, CC y CRAP (`crapUmbral`), colecciones con streams, guarda de cortesía | Al escribir o revisar métodos |
+| `metodos.md` | Descomposición, ¿hace falta el método? (buscar en el dueño; CPD no justifica un método), cuándo no extraer, responsabilidad única, cálculo puro vs efectos, nombrado (un solo verbo por concepto: la variante privada es una sobrecarga), tamaño, CC y CRAP (`crapUmbral`), colecciones con streams, guarda de cortesía | Al escribir o revisar métodos |
 | `clases.md` | SOLID, composición frente a herencia, clases colaboradoras, coherencia interfaz/implementación, DTOs y records (homogéneos; nombrar por naturaleza), utilidades estáticas y por qué los privados de una clase inyectable no son `static` | Al crear o revisar clases, interfaces, DTOs, records o utilidades |
 
 ## Cuándo leer cada fichero

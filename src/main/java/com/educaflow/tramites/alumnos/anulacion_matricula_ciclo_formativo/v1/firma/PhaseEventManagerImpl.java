@@ -1,23 +1,12 @@
 package com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1.firma;
 
-import com.axelor.auth.db.User;
-import com.axelor.auth.service.UserService;
-import com.axelor.db.modelservice.ModelServiceFactory;
-import com.axelor.i18n.I18n;
-import com.axelor.meta.db.MetaFile;
-import com.educaflow.base.util.Convert;
 import com.educaflow.base.infrastructure.validation.messages.BusinessException;
-import com.educaflow.base.util.MetaFileUtil;
-import com.educaflow.base.util.TextUtil;
 import com.educaflow.subsystem.common.db.CargoCodigo;
 import com.educaflow.subsystem.expedientes.db.AnulacionMatriculaCicloFormativoV1;
 import com.educaflow.subsystem.expedientes.db.TipoResolucionAnulacionMatriculaCicloFormativoV1;
 import com.educaflow.subsystem.expedientes.db.repo.AnulacionMatriculaCicloFormativoV1Repository;
-import com.educaflow.subsystem.expedientes.util.ExpedienteNotasUtil;
-import com.educaflow.subsystem.firmas.db.EstadoTareaFirma;
 import com.educaflow.subsystem.firmas.db.TareaFirma;
 import com.educaflow.subsystem.firmas.service.TareaFirmaNotifier;
-import com.educaflow.subsystem.tramitador.service.TramitadorService;
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.EventContext;
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.OnEnterState;
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.PhaseEventManager;
@@ -27,16 +16,14 @@ import com.educaflow.subsystem.tramitador.tramitacion.util.ExpedienteUtil;
 import com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1.AnulacionMatriculaCicloFormativoV1Util;
 import com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1.States;
 
-import com.educaflow.tramites.shared.callback.ReferenciaEstadoExpediente;
-import com.educaflow.tramites.shared.firma.FirmaExpedienteHelper;
-import com.educaflow.tramites.shared.registro.RegistroEntradaSalidaExpedienteHelper;
+import com.educaflow.tramites.actos.DocumentosExpediente;
+import com.educaflow.tramites.actos.RegistroActos;
+import com.educaflow.tramites.actos.TareaFirmaActos;
 import com.google.inject.Inject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 
 
 public class PhaseEventManagerImpl extends PhaseEventManager<AnulacionMatriculaCicloFormativoV1> implements TareaFirmaNotifier {
@@ -49,16 +36,13 @@ public class PhaseEventManagerImpl extends PhaseEventManager<AnulacionMatriculaC
     protected final Logger log = LoggerFactory.getLogger(getClass());
 
     @Inject
-    ModelServiceFactory modelServiceFactory;
+    DocumentosExpediente documentosExpediente;
 
     @Inject
-    TramitadorService tramitadorService;
+    RegistroActos registroActos;
 
     @Inject
-    RegistroEntradaSalidaExpedienteHelper registroEntradaSalidaExpedienteHelper;
-
-    @Inject
-    FirmaExpedienteHelper firmaExpedienteHelper;
+    TareaFirmaActos tareaFirmaActos;
 
     @Inject
     public PhaseEventManagerImpl(AnulacionMatriculaCicloFormativoV1Repository repository) {
@@ -72,116 +56,39 @@ public class PhaseEventManagerImpl extends PhaseEventManager<AnulacionMatriculaC
         State estado = ExpedienteUtil.getState(original);
 
         switch (estado) {
-            case States.Firma.PENDIENTE_FIRMA_SECRETARIO -> ponerAFirmarAlDirector(expediente, eventContext);
-            case States.Firma.PENDIENTE_FIRMA_DIRECTOR -> registrarDeSalidaYCerrar(expediente, eventContext);
-            default -> throw new IllegalStateException("El evento " + EVENTO_FIRMAR + " no se espera en el estado '"
-                    + estado.getPhase().getCode() + "/" + estado.getCode() + "' del expediente " + expediente.getNumeroExpediente());
+            case States.Firma.PENDIENTE_FIRMA_SECRETARIO -> {
+                tareaFirmaActos.exigeCargoCubierto(expediente, CargoCodigo.DIRECTOR);
+                documentosExpediente.tomarResolucionFirmadaComoBorrador(expediente);
+                tareaFirmaActos.ponerResolucionAFirmar(expediente, CargoCodigo.DIRECTOR, AnulacionMatriculaCicloFormativoV1Util.CAMPO_FIRMA_DIRECTOR, AnulacionMatriculaCicloFormativoV1Util.getAsuntoFirmaResolucion(expediente), PhaseEventManagerImpl.class);
+
+                eventContext.updateState(States.Firma.PENDIENTE_FIRMA_DIRECTOR);
+            }
+            case States.Firma.PENDIENTE_FIRMA_DIRECTOR -> {
+                documentosExpediente.recogerResolucionFirmada(expediente);
+                registroActos.registrarSalidaResolucion(expediente, List.of(), eventContext);
+                documentosExpediente.descartarResolucion(expediente);
+
+                TipoResolucionAnulacionMatriculaCicloFormativoV1 tipoResolucion = expediente.getTipoResolucion();
+                switch (tipoResolucion) {
+                    case ACEPTAR -> eventContext.updateState(States.Cierre.ACEPTADA);
+                    case RECHAZAR -> eventContext.updateState(States.Cierre.RECHAZADA);
+                    case null -> throw new IllegalStateException("El expediente " + expediente.getNumeroExpediente() + " no tiene tipo de resolución");
+                }
+            }
+            default -> throw new IllegalStateException("El evento " + EVENTO_FIRMAR + " no se espera en el estado '" + estado.getPhase().getCode() + "/" + estado.getCode() + "' del expediente " + expediente.getNumeroExpediente());
         }
     }
 
     @WhenEvent
     public void triggerRechazarFirma(AnulacionMatriculaCicloFormativoV1 expediente, AnulacionMatriculaCicloFormativoV1 original, EventContext eventContext) throws BusinessException {
-        expediente.setPdfResolucion(null);
-        expediente.setFechaHoraPdfResolucion(null);
+        documentosExpediente.descartarResolucion(expediente);
 
         eventContext.updateState(States.Resolucion.PENDIENTE_RESOLUCION);
     }
 
-    private void ponerAFirmarAlDirector(AnulacionMatriculaCicloFormativoV1 expediente, EventContext eventContext) throws BusinessException {
-        UserService userService = (UserService) modelServiceFactory.resolve(User.class);
-        User director = userService.getByCentroAndCargo(expediente.getCentro(), CargoCodigo.DIRECTOR);
-
-        // El documento que llega es el de la tarea de firma del secretario, no del expediente: el director firma una
-        // copia, que conserva vacío su hueco de firma.
-        expediente.setPdfResolucion(MetaFileUtil.cloneMetaFile(expediente.getPdfResolucionFirmada()));
-        expediente.setFechaHoraPdfResolucion(LocalDateTime.now(Convert.defaultZoneId));
-        expediente.setPdfResolucionFirmada(null);
-        expediente.setFechaHoraPdfResolucionFirmada(null);
-
-        AnulacionMatriculaCicloFormativoV1Util.ponerResolucionAFirmar(expediente, director, AnulacionMatriculaCicloFormativoV1Util.CAMPO_FIRMA_DIRECTOR);
-
-        eventContext.updateState(States.Firma.PENDIENTE_FIRMA_DIRECTOR);
-    }
-
-    private void registrarDeSalidaYCerrar(AnulacionMatriculaCicloFormativoV1 expediente, EventContext eventContext) throws BusinessException {
-        // El documento que llega es el de la tarea de firma, no del expediente: el expediente se queda una copia,
-        // que es la que se registra de salida.
-        MetaFile resolucionFirmada = MetaFileUtil.cloneMetaFile(expediente.getPdfResolucionFirmada());
-        expediente.setPdfResolucionFirmada(resolucionFirmada);
-        firmaExpedienteHelper.actualizarFechaHoraPdfResolucionFirmada(expediente);
-        registroEntradaSalidaExpedienteHelper.registroSalidaResolucionYNotificar(expediente, List.of(), eventContext);
-
-        expediente.setPdfResolucion(null);
-        expediente.setFechaHoraPdfResolucion(null);
-
-        TipoResolucionAnulacionMatriculaCicloFormativoV1 tipoResolucion = expediente.getTipoResolucion();
-        switch (tipoResolucion) {
-            case ACEPTAR -> eventContext.updateState(States.Cierre.ACEPTADA);
-            case RECHAZAR -> eventContext.updateState(States.Cierre.RECHAZADA);
-            case null -> throw new IllegalStateException("El expediente " + expediente.getNumeroExpediente() + " no tiene tipo de resolución");
-        }
-    }
-
-    /** El EventContext lleva el uidEstado de cuando se puso a firmar, como la pantalla, para que el tramitador rechace la firma si el expediente ya ha seguido adelante. */
     @Override
     public void notify(TareaFirma tareaFirma, Object callBackData) {
-        ReferenciaEstadoExpediente referenciaEstadoExpediente = (ReferenciaEstadoExpediente) callBackData;
-        AnulacionMatriculaCicloFormativoV1 expediente = getExpedienteDeLaTareaFirma(tareaFirma, referenciaEstadoExpediente);
-        String evento = getEventoDeSistema(tareaFirma);
-        Map<String, Object> requestData = getRequestData(tareaFirma);
-        EventContext eventContext = new EventContext(expediente, ExpedienteUtil.getState(expediente).getProfile(), referenciaEstadoExpediente.getUidEstado(), modelServiceFactory);
-
-        if (tareaFirma.getEstadoTareaFirma() == EstadoTareaFirma.RECHAZADO) {
-            ExpedienteNotasUtil.addNote(expediente, I18n.get("Rechazo firmar la resolución: %s").formatted(getMotivoRechazoFirma(tareaFirma)));
-        }
-
-        try {
-            tramitadorService.triggerEvent(expediente, evento, requestData, eventContext);
-        } catch (BusinessException ex) {
-            throw new IllegalStateException("No se ha podido disparar el evento " + evento + " del expediente "
-                    + expediente.getNumeroExpediente() + ": " + ex.getBusinessMessages(), ex);
-        }
-    }
-
-    private AnulacionMatriculaCicloFormativoV1 getExpedienteDeLaTareaFirma(TareaFirma tareaFirma, ReferenciaEstadoExpediente callBackData) {
-        AnulacionMatriculaCicloFormativoV1 expediente = repository.find(callBackData.getIdExpediente());
-        if (expediente == null) {
-            throw new IllegalStateException("No existe el expediente id=" + callBackData.getIdExpediente() + " de la tarea de firma id=" + tareaFirma.getId());
-        }
-
-        return expediente;
-    }
-
-    /**
-     * Lo que el evento de sistema necesita de la tarea de firma, con la forma del {@code requestData} de una
-     * petición: cada referencia es un mapa con su id. Solo entra en el expediente lo que declara el validador
-     * de ese evento.
-     */
-    private Map<String, Object> getRequestData(TareaFirma tareaFirma) {
-        if (tareaFirma.getEstadoTareaFirma() != EstadoTareaFirma.FIRMADO) {
-            return Map.of();
-        }
-
-        MetaFile resolucionFirmada = tareaFirma.getDocumentosFirma().getFirst().getDocumentoFirmado();
-
-        return Map.of("pdfResolucionFirmada", Map.of("id", resolucionFirmada.getId()));
-    }
-
-    private String getMotivoRechazoFirma(TareaFirma tareaFirma) {
-        String motivoRechazoFirma = tareaFirma.getMotivoRechazo();
-        if (TextUtil.isNullOrBlank(motivoRechazoFirma)) {
-            motivoRechazoFirma = I18n.get("Se ha rechazado firmar la resolución sin indicar el motivo");
-        }
-
-        return motivoRechazoFirma;
-    }
-
-    private String getEventoDeSistema(TareaFirma tareaFirma) {
-        return switch (tareaFirma.getEstadoTareaFirma()) {
-            case FIRMADO -> EVENTO_FIRMAR;
-            case RECHAZADO -> EVENTO_RECHAZAR_FIRMA;
-            case PENDIENTE, ERRONEA -> throw new IllegalStateException("La tarea de firma id=" + tareaFirma.getId() + " no está ni firmada ni rechazada: " + tareaFirma.getEstadoTareaFirma());
-        };
+        tareaFirmaActos.atenderResultadoDeLaTareaDeFirma(tareaFirma, callBackData, repository, EVENTO_FIRMAR, EVENTO_RECHAZAR_FIRMA);
     }
 
 

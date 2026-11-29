@@ -1,6 +1,6 @@
 ---
 name: k-tipo-expediente
-description: Cómo crear o modificar un tipo de expediente (una versión `v1`/`v2`… de un trámite) en `tramites/<tramite>/<vN>/`: el fichero maestro `TipoExpedienteInstance.xml` con sus **fases** y la máquina de estados (las dos primeras, `ENTRADA` y `VERIFICACION`, son comunes a todos los tipos), el modelo (`domains.xml`), y por cada fase su `PhaseEventManager`, su `StateEventValidator` y sus vistas preprocesadas; los **actos** de `tramites/actos` (lo único que llaman los `trigger*`: registrar, firmar, notificar, documentos, guardas de acceso); las funciones propias del tipo en `<Code>Util`; los documentos PDF (`documentospdf/`) y las recetas de `recetas/`: las fases comunes (presentar hasta el registro de entrada, y verificar), firmar documentos (el usuario, el certificado del centro, poner a firmar a otro) y duplicar un tipo para la versión siguiente. Cárgalo siempre que crees o modifiques cualquier fichero bajo una carpeta de versión de un trámite.
+description: Cómo crear o modificar un tipo de expediente (una versión `v1`/`v2`… de un trámite) en `tramites/<tramite>/<vN>/`: el fichero maestro `TipoExpedienteInstance.xml` con sus **fases** y la máquina de estados (las dos primeras, `ENTRADA` y `VERIFICACION`, son comunes a todos los tipos), el modelo (`domains.xml`), y por cada fase su `PhaseEventManager`, su `StateEventValidator` y sus vistas preprocesadas; los **actos** de `tramites/actos` (lo único compartido que llaman los `trigger*`: registrar, firmar, notificar, documentos, guardas de acceso); las funciones propias del tipo en `<Code>Util`; los documentos PDF (`documentospdf/`) y las recetas de `recetas/`: las fases comunes (presentar hasta el registro de entrada, y verificar), firmar documentos (el usuario, el certificado del centro, poner a firmar a otro) y duplicar un tipo para la versión siguiente. Cárgalo siempre que crees o modifiques cualquier fichero bajo una carpeta de versión de un trámite.
 ---
 
 # k-tipo-expediente
@@ -24,7 +24,7 @@ La versión no tiene por qué colgar del trámite (`recetas/versionado.md`).
 | `code-util.md` | `<Code>Util`: cuándo, predicado/guarda/mutación, validación vs assert | Al crear una función fuera de `trigger*`/`onEnter*`/`rules { }` |
 | `phaseeventmanager.md` | `InitialEventManagerImpl` y `PhaseEventManagerImpl`: `trigger*`/`onEnter*`, `EventContext` | Al escribir el alta o los `trigger*`/`onEnter*` de una fase |
 | `eventos-sistema.md` | Cómo dispara el servidor un **evento de sistema** | Si el tipo declara `systemEvents` o se dispara un evento desde un callback |
-| `actos.md` | Los **actos** de `tramites/actos/`: catálogo, lista blanca de imports (E6), qué queda en el tipo y qué hacer si falta un acto | Al escribir cualquier `trigger*` o si falla E6 |
+| `actos.md` | Los **actos** y los **pasos del expediente** de `tramites/actos/`: las tres familias, catálogo, lista blanca de imports (E6), qué queda en el tipo y qué hacer si falta una pieza | Al escribir cualquier `trigger*` o si falla E6 |
 | `acciones-evento.md` | Acciones de un evento (PDF, registros, firmas, avisos), cada una con su acto | Cuando un `trigger*` haga una de esas acciones |
 | `validator.md` | `StateEventValidatorImpl` (Kotlin): DSL por (estado, evento), whitelist, catálogo de reglas | Al escribir el validador de una fase |
 | `validator-fases-comunes.md` | Reglas del validador de `ENTRADA` y `VERIFICACION` | Al escribir el validador de `entrada/` o `verificacion/` |
@@ -130,7 +130,12 @@ En **cada subcarpeta de fase**, obligatorios en la práctica (sin ellos fallan l
 | `views.xml` (los `<form state="...">` de sus estados) | `vistas.md` |
 
 - `views.xml` sin ningún elemento hijo aborta el arranque → `vistas.md` §10.
-- Documento en prosa, con varios documentos, con personas, con un PDF o que se firma: ver la columna «Cuándo cargarlo» del índice.
+- Documento en prosa → `documentotexto.md`; si necesitas un `<documentoTexto>` entero → `examples/documentotexto-certificado.md`.
+- Más de un documento, o usar o crear un fragmento → `documentos-fragmentos.md`.
+- Documento con hueco de firma → `documentos-campo-firma.md`.
+- Form que muestra o pide datos de una persona → `vistas-personas.md`.
+- Form que muestra o descarga un PDF → `vistas-visor-pdf.md`.
+- Documento que se firma → `recetas/firma.md`; si firma el usuario al presentar → `recetas/firma-usuario.md`; si firma otro usuario desde su bandeja, o al mover carpetas con firmas en marcha → `recetas/firma-tarea-firma.md`.
 
 ### 1.4 Qué le toca a cada fase
 
@@ -150,7 +155,7 @@ La pareja `(codePhase, codeState)`, sin nombre compuesto, y su constante `States
 ### 1.6 Qué hace el motor por ti
 
 → `motor.md` (también para saber en qué orden actúa).
-Los `trigger*` solo llaman a los actos → `actos.md`.
+De lo compartido, los `trigger*` solo llaman a los actos → `actos.md`.
 Acciones de un `trigger*` (PDF, registros, firmas, avisos) → `acciones-evento.md`; evento de sistema → `eventos-sistema.md`.
 
 ### 1.7 `<Code>Util` — las funciones propias del tipo
@@ -161,7 +166,7 @@ Acciones de un `trigger*` (PDF, registros, firmas, avisos) → `acciones-evento.
 
 Tres carpetas de `tramites/` guardan lo que usan varios tipos; ninguna tiene `TipoExpedienteInstance.xml`.
 
-- `tramites/actos/`: el vocabulario cerrado de los `trigger*`; lo único compartido que llama un tipo → `actos.md`.
+- `tramites/actos/`: el vocabulario cerrado de los `trigger*` (actos de negocio, pasos de `DocumentosExpediente` y el adaptador del callback de firma); lo único compartido que llama un tipo, en el orden que su trámite necesite → `actos.md`.
 - `tramites/operaciones/`: el pegamento de bajo nivel de los actos; un tipo **MUST NOT** llamarlo ni importarlo → `actos.md` §5.
 - `tramites/shared/`: **solo** modelo (entidades base), paneles y Java de las vistas y del DSL del validador (`FirmaClienteController`, `FirmaServidorRules.kt`…), sin helpers de lógica.
   - En la raíz:
@@ -176,11 +181,7 @@ Tres carpetas de `tramites/` guardan lo que usan varios tipos; ninguna tiene `Ti
 ---
 
 ## 2. `TipoExpedienteInstance.xml` — el fichero maestro
-→ `tipo-expediente-instance.md` (§2.1 y §2.2: `<fase>`/`<state>` y `States`).
-
-### 2.3 `estados.puml`
-
-→ `estados-puml.md`.
+→ `tipo-expediente-instance.md` (§2.1 y §2.2: `<fase>`/`<state>` y `States`); `estados.puml` → `estados-puml.md`.
 
 ---
 
@@ -188,16 +189,15 @@ Tres carpetas de `tramites/` guardan lo que usan varios tipos; ninguna tiene `Ti
 
 ### 3.1 Esqueletos — se generan a mano, NO al compilar
 
-```bash
-./gradlew -q CreateFilesTask -Ptipo=src/main/java/com/educaflow/tramites/<tramite>/<vN>
-```
+- ✅ CORRECTO: `./gradlew -q CreateFilesTask -Ptipo=src/main/java/com/educaflow/tramites/<tramite>/<vN>`
+- ❌ INCORRECTO: `./gradlew build` para generar los esqueletos (compilar no los genera)
 
 - Qué crea, `-Ptipo`, `-Pfase` e idempotencia → comentarios de la tarea `CreateFilesTask` de `build.gradle` (léelos en tiempo real); rellena los forms vacíos → `vistas.md` §2.
 - **CRITICAL**: compilar **no** genera los esqueletos; sin lanzarla, el build falla con `No se encontró el fichero en el directorio: …/<vN>/domains.xml`.
 
 ### 3.2–3.4 Qué hace fallar el build, los tests y qué no comprueba nada (falla en runtime)
 
-→ `fallos-build-runtime.md` (también antes de dar un tipo por terminado); qué exige cada test → `tests.md`; si falla P1 de un documento → `documentos-test-p1.md`.
+→ `fallos-build-runtime.md`; qué exige cada test → `tests.md`; si falla P1 de un documento → `documentos-test-p1.md`.
 
 ---
 

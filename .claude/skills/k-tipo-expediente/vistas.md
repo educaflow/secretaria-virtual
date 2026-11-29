@@ -88,14 +88,15 @@ Los ejemplos usan el trámite inventado `MiTramite` (`SKILL.md`).
 ## 4. `<footer>`
 
 - Se sustituye por el panel global `subsysExpedientes-template-footer-panel` (pinta los errores de validación) con tus botones dentro de `<buttons-left>`/`<buttons-right>`.
-- **El `name` de cada botón es el evento que dispara**; todos usan `onClick="subsysTramitador-event-action"` (test Y3).
-  Solo llevan botón los eventos de `events` del estado y los comunes: un evento de `systemEvents` **MUST NOT** tenerlo (test Y1).
-  Cada evento de `events` **MUST** tener botón en alguno de los forms del estado (test Y2); a los de `systemEvents` no se les exige.
-  Admiten atributos Axelor normales (`title`, `colSpan`, `prompt`, `css`, `outline`, `icon`).
+- **El `name` de cada botón es el evento que dispara**.
+  - Todos usan `onClick="subsysTramitador-event-action"` (test Y3).
+  - Solo llevan botón los eventos de `events` del estado y los comunes: un evento de `systemEvents` **MUST NOT** tenerlo (test Y1).
+  - Cada evento de `events` **MUST** tener botón en alguno de los forms del estado (test Y2); a los de `systemEvents` no se les exige.
+  - Admiten atributos Axelor normales (`title`, `colSpan`, `prompt`, `css`, `outline`, `icon`).
 - **MUST**: el `colSpan` de todo botón de `<buttons-left>` y `<buttons-right>` sale de su `title` en castellano sin el sufijo `__!!` (test Y4):
   `colSpan="2"` si tiene ≤ 15 caracteres; `colSpan="3"` si tiene más.
-  - ✅ CORRECTO: `<button name="EXIT" colSpan="2" title="Salir" .../>` (5 caracteres) y `<button name="PRESENTAR" colSpan="3" title="Presentar la solicitud" .../>` (22)
-  - ❌ INCORRECTO: `<button name="EXIT" colSpan="3" title="Salir" .../>` o `colSpan="2"` con `title="Borrar el expediente"` (20); sin `colSpan` también falla (test Y4)
+  - ✅ CORRECTO: `<button name="EXIT" colSpan="2" title="Salir" .../>` (5 caracteres)
+  - ❌ INCORRECTO: `colSpan="2"` con `title="Borrar el expediente"` (20); sin `colSpan` también falla (test Y4)
   - Al cambiar el `title` de un botón, revisa su `colSpan`.
 - Cada lado es un panel sin marco de 6 columnas: un lado no desplaza al otro.
 - **LIMIT**: 1 botón visible a la vez en cada lado (**MUST**); varios solo si sus `showIf`/`hideIf` son excluyentes (`showIf="situacionFirma=='SIN_CERTIFICADO'"` y `showIf="firmaEnServidor"`).
@@ -105,12 +106,7 @@ Los ejemplos usan el trámite inventado `MiTramite` (`SKILL.md`).
   - El `<footer>` de un form que no es de estado (entidad hija, §8) no lo lleva.
   - Desde un `trigger*` una nota se añade con `ExpedienteNotasUtil.addNote(expediente, mensaje)` (`subsystem/expedientes/util`): es para quienes tramitan; lo que deba ver el creador va en un campo propio del tipo.
 
-Las dos únicas acciones del motor que usa un `views.xml` (declaradas en `subsystem/tramitador/controller/actions-tramitador.xml`, léelo en tiempo real):
-
-| Acción | Se usa en |
-|---|---|
-| `subsysTramitador-event-action` | el `onClick` de **todos** los botones del footer |
-| `subsysTramitador-validate-on-save-child-action` | el `onValidate` del form de una entidad hija (§8) |
+Un `views.xml` solo usa dos acciones del motor (declaradas en `subsystem/tramitador/controller/actions-tramitador.xml`, léelo en tiempo real): `subsysTramitador-event-action` y `subsysTramitador-validate-on-save-child-action` (§8).
 
 ## 5. Herencia y des-herencia de atributos
 

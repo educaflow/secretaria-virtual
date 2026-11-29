@@ -67,7 +67,7 @@ Señales:
 - Para describir lo que hace la clase hay que añadir «y además…» a lo que dice su nombre.
 - Prefijos o sufijos repetidos ajenos al nombre de la clase (`firma*`, `*Correo` en un `MatriculaServiceImpl`): suelen nombrar la clase que falta.
 - **Nombre que no define ninguna función**: `<Entidad>Helper`, `<Entidad>Manager`, `<Entidad>Common`, `<Entidad>Support`. Sin función en el nombre no hay contra qué comparar cada método, y la clase acaba siendo un cajón de sastre: se parte o se recompone («Recomponer varias clases») hasta que cada trozo tenga un nombre con función.
-  Quedan fuera los nombres que fija una convención del proyecto, como el `<Code>Util` de un tipo de expediente (→ `k-tipo-expediente`) y, en `tramites/actos` y `tramites/operaciones`, los sufijos `Actos` y `Operaciones`: son el patrón declarado de esas capas (`tramites/actos/CLAUDE.md`, `tramites/operaciones/CLAUDE.md`).
+  Quedan fuera los nombres que fija una convención del proyecto, como el `<Code>Util` de un tipo de expediente (→ `k-tipo-expediente`) y, en `tramites/actos` y `tramites/operaciones`, los sufijos `Actos` (actos), `Expediente` (pasos del expediente) y `Operaciones`: son el patrón declarado de esas capas (`tramites/actos/CLAUDE.md`, `tramites/operaciones/CLAUDE.md`).
 
 Si todos los métodos cumplen una función más amplia que el nombre, el problema es el nombre: se renombra la clase (→ `una-clase.md` «Renombrar»), no se parte.
 

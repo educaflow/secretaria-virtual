@@ -1,8 +1,7 @@
-package com.educaflow.tramites.shared.controlacceso;
+package com.educaflow.tramites.actos;
 
 import com.axelor.auth.db.User;
 import com.axelor.i18n.I18n;
-import com.axelor.inject.Beans;
 import com.educaflow.base.infrastructure.validation.messages.BusinessException;
 import com.educaflow.base.util.SecurityUtil;
 import com.educaflow.subsystem.common.db.Centro;
@@ -10,16 +9,18 @@ import com.educaflow.subsystem.expedientes.db.Expediente;
 import com.educaflow.subsystem.expedientes.db.Profile;
 import com.educaflow.subsystem.security.service.PerfilesUsuarioService;
 import com.educaflow.subsystem.tramitador.tramitacion.util.ExpedienteUtil;
+import com.google.inject.Inject;
 
 import java.util.Objects;
 import java.util.Set;
 
-public final class ControlAccesoExpediente {
+public class ControlAccesoActos {
 
-    private ControlAccesoExpediente() {
-    }
+    @Inject
+    private PerfilesUsuarioService perfilesUsuarioService;
 
-    public static void exigeSerElCreador(Expediente expediente, String mensaje) throws BusinessException {
+
+    public void exigeSerElCreador(Expediente expediente, String mensaje) throws BusinessException {
         User creador = expediente.getUsuarioRegistrador();
         if (creador == null) {
             throw new IllegalStateException("El expediente " + expediente.getNumeroExpediente() + " no tiene usuario registrador: lo fija el Tramitador al dar de alta el expediente");
@@ -31,7 +32,7 @@ public final class ControlAccesoExpediente {
         }
     }
 
-    public static void exigePertenecerAlCentroDelExpediente(Expediente expediente, String mensaje) throws BusinessException {
+    public void exigePertenecerAlCentroDelExpediente(Expediente expediente, String mensaje) throws BusinessException {
         Centro centroExpediente = expediente.getCentro();
         if (centroExpediente == null) {
             throw new IllegalStateException("El expediente " + expediente.getNumeroExpediente() + " no tiene centro: lo fija el Tramitador al dar de alta el expediente");
@@ -45,14 +46,14 @@ public final class ControlAccesoExpediente {
 
     // TramitadorService.validatePerfilDelEstado deja pasar al administrador en cualquier estado (le atribuye
     // todos los perfiles): esta guarda es la misma exigencia del motor, sin esa exención.
-    public static void exigeOstentarElPerfilDelEstado(Expediente expediente, String mensaje) throws BusinessException {
+    public void exigeOstentarElPerfilDelEstado(Expediente expediente, String mensaje) throws BusinessException {
         Profile perfilDelEstado = ExpedienteUtil.getState(expediente).getProfile();
 
         if (perfilDelEstado == null) {
             return;
         }
 
-        Set<Profile> perfilesDelUsuario = Beans.get(PerfilesUsuarioService.class).getPerfilesSobreExpediente(expediente, SecurityUtil.getUser());
+        Set<Profile> perfilesDelUsuario = perfilesUsuarioService.getPerfilesSobreExpediente(expediente, SecurityUtil.getUser());
 
         if (perfilesDelUsuario.contains(perfilDelEstado) == false) {
             throw new BusinessException(I18n.get(mensaje));

@@ -1,8 +1,8 @@
 # 3.3 Lo que hace fallar los tests (`./gradlew test`, y por tanto `./run.sh`)
 
 Los tests de `src/test/java/com/educaflow/tiposexpedientes` (fuente de verdad: esos tests, léelos en tiempo real) comprueban, **fase a fase**, que lo escrito a mano concuerda con el `TipoExpedienteInstance.xml` y el `domains.xml`.
-El mensaje de fallo dice qué tipo, fase, estado o evento falla y trae el código del método o del form que falta, listo para pegar.
-Cómo se mantienen estos tests → `CLAUDE.md` §«Tests de convenciones»; este fichero **MUST** seguir coherente con ellos.
+- El mensaje de fallo dice qué tipo, fase, estado o evento falla y trae el código del método o del form que falta, listo para pegar.
+- Cómo se mantienen estos tests → `CLAUDE.md` §«Tests de convenciones»; este fichero **MUST** seguir coherente con ellos.
 
 | Regla | Qué exige |
 |---|---|
@@ -11,7 +11,7 @@ Cómo se mantienen estos tests → `CLAUDE.md` §«Tests de convenciones»; este
 | E3 | `onEnter<Estado>` (**LIMIT**: 1 por estado de la fase), con la firma de `phaseeventmanager.md` §2 |
 | E2/E4 | Ningún `@WhenEvent`/`@OnEnterState` de más |
 | E5 | Ningún `triggerInitialEvent` |
-| E6 | Única puerta: el `InitialEventManagerImpl`, los `PhaseEventManagerImpl` y la `<Code>Util` solo importan lo permitido; si falta algo, falta un acto. Lista blanca de imports → `actos.md` §4 (prohibidos completos: `tramites/actos/CLAUDE.md` §«Lista blanca de imports de un tipo»). Además fija la dirección `tipo → actos → operaciones → subsystem → base` |
+| E6 | Única puerta: el `InitialEventManagerImpl`, los `PhaseEventManagerImpl` y la `<Code>Util` solo importan lo permitido; si falta algo, falta un acto. Lista blanca de imports → `actos.md` §4 (prohibidos completos: `tramites/actos/CLAUDE.md` §«Lista blanca de imports de un tipo»). Además fija la dirección `tipo → actos → operaciones`, y `shared` no depende de `actos` ni de `operaciones` |
 | I1–I2 | Por tipo: existe `InitialEventManagerImpl` en la raíz con su `triggerInitialEvent` |
 | T1 | El `<defaultTipoExpediente>` de cada `TramiteInstance.xml` nombra una carpeta de versión suya (**LIMIT**: 1; por su nombre, no por el `code`) con un `TipoExpedienteInstance.xml` |
 | V0 | Por fase: existe `<paquete de la fase>.StateEventValidatorImpl` e implementa `StateEventValidator` |

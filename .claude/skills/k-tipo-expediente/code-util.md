@@ -10,9 +10,10 @@ Cuándo va a `<Code>Util`:
 Tres familias:
 
 - **Predicado** para el validador: recibe el expediente y devuelve `boolean` (`true` = válido); no lanza `BusinessException` ni conoce mensajes: el mensaje lo pone la regla `Lambda` que la usa.
-- **Guarda de negocio** que comparten varios `trigger*` (**LIMIT**: ≥2 sitios de llamada): recibe el expediente y el mensaje, `void`, lanza `BusinessException(I18n.get(mensaje))` si no se cumple.
-  Con un solo sitio, inline al principio del `trigger*`: `if (…) { throw new BusinessException(I18n.get(…)); }`.
-  Si solo usa `Expediente` y el usuario autenticado, no depende del tipo y no va en la `<Code>Util`: ya es una guarda de `ControlAccesoActos` de `tramites/actos/` (`exigeSerElCreador`, `exigePertenecerAlCentroDelExpediente`, `exigeOstentarElPerfilDelEstado`; instancia inyectada con `@Inject`, `actos.md`), y cada tipo la llama directamente.
+- **Guarda de negocio**:
+  - Que comparten varios `trigger*` (**LIMIT**: ≥2 sitios de llamada): recibe el expediente y el mensaje, `void`, lanza `BusinessException(I18n.get(mensaje))` si no se cumple.
+  - Con un solo sitio, inline al principio del `trigger*`: `if (…) { throw new BusinessException(I18n.get(…)); }`.
+  - Si solo usa `Expediente` y el usuario autenticado, no depende del tipo y no va en la `<Code>Util`: ya es una guarda de `ControlAccesoActos` de `tramites/actos/` (`exigeSerElCreador`, `exigePertenecerAlCentroDelExpediente`, `exigeOstentarElPerfilDelEstado`; instancia inyectada con `@Inject`, `actos.md`), y cada tipo la llama directamente.
 - **Mutación** compartida por varios eventos o fases: recibe el expediente, `void`.
 
 Reglas:

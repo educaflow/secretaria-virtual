@@ -38,7 +38,7 @@ Uno real: busca `implements TareaFirmaNotifier` bajo `src/main/java/com/educaflo
 
 ## 3.3 El evento que pone a firmar
 
-Los actos de `TareaFirmaActos` y `DocumentosActos` (`actos.md`) hacen la mecánica; el tipo solo pone el cargo, el campo de firma, el asunto y el estado.
+Los actos de `TareaFirmaActos` y los pasos de `DocumentosExpediente` (`actos.md`) hacen la mecánica; el tipo solo pone el cargo, el campo de firma, el asunto, el orden de la receta y el estado.
 
 ```java
 public class PhaseEventManagerImpl extends PhaseEventManager<MiTramiteV1> implements TareaFirmaNotifier {
@@ -49,7 +49,7 @@ public class PhaseEventManagerImpl extends PhaseEventManager<MiTramiteV1> implem
     @Inject
     TareaFirmaActos tareaFirmaActos;
     @Inject
-    DocumentosActos documentosActos;
+    DocumentosExpediente documentosExpediente;
     @Inject
     RegistroActos registroActos;
     ...
@@ -61,7 +61,7 @@ public class PhaseEventManagerImpl extends PhaseEventManager<MiTramiteV1> implem
 
         // 2. El PDF que se va a firmar (documentos-campo-firma.md)
         DocumentoPdf resolucionPdf = expediente.getDocumentoPdf(MiTramiteV1.TipoDocumentoPdf.RESOLUCION);
-        documentosActos.generarResolucion(expediente, resolucionPdf);
+        documentosExpediente.generarResolucion(expediente, resolucionPdf);
 
         // 3. La tarea de firma
         tareaFirmaActos.ponerResolucionAFirmar(expediente, CargoCodigo.DIRECTOR, CAMPO_FIRMA_RESOLUCION, I18n.get("Resolución del expediente %s").formatted(expediente.getNumeroExpediente()), PhaseEventManagerImpl.class);
@@ -72,10 +72,11 @@ public class PhaseEventManagerImpl extends PhaseEventManager<MiTramiteV1> implem
 }
 ```
 
-1. **El firmante**: `ponerResolucionAFirmar` **LIMIT**: 1 usuario con ese cargo en el centro del expediente; con cero o varios lanza `RuntimeException` (es un error de configuración del centro, no del usuario).
-   `exigeCargoCubierto` lo comprueba antes, al principio del trigger y antes de generar el PDF → `motor.md`.
-   Un circuito con dos firmantes (secretario y después director) exige **los dos** cargos ya en el primer trigger: si faltara el segundo, fallaría al firmar el primero, con la resolución ya puesta a firmar.
-2. **El PDF** se genera sin firmar y se guarda en el expediente con `generarResolucion` (`acciones-evento.md` §6.1); con la tarea de otro firmante, el documento firmado pasa a ser el de partida con `pasarResolucionFirmadaASiguienteFirmante`.
+1. **El firmante**:
+   - `ponerResolucionAFirmar` **LIMIT**: 1 usuario con ese cargo en el centro del expediente; con cero o varios lanza `RuntimeException` (es un error de configuración del centro, no del usuario).
+   - `exigeCargoCubierto` lo comprueba antes, al principio del trigger y antes de generar el PDF → `motor.md`.
+   - Un circuito con dos firmantes (secretario y después director) exige **los dos** cargos ya en el primer trigger: si faltara el segundo, fallaría al firmar el primero, con la resolución ya puesta a firmar.
+2. **El PDF** se genera sin firmar y se guarda en el expediente con `generarResolucion` (`acciones-evento.md` §6.1); con la tarea de otro firmante, el documento firmado pasa a ser el de partida con `tomarResolucionFirmadaComoBorrador`.
 3. **La tarea**: `ponerResolucionAFirmar(expediente, cargo, campoFirma, asunto, notifier)` crea la `TareaFirma` con la resolución del expediente (`pdfResolucion`). El `campoFirma` **MUST** estar vacío en el PDF (`recetas/firma.md` §4).
 4. El notifier es `PhaseEventManagerImpl.class` (❌ `this.getClass()`, se congela su FQCN —CRITICAL de §3.4— y tiene que ser el de la clase, no el de la instancia en runtime).
    Si el trigger que pone a firmar está en otra fase que el `notify`, el notifier se referencia desde una constante de la `<Code>Util` (busca `NOTIFIER_FIRMA_RESOLUCION` bajo `tramites/`).
@@ -99,9 +100,9 @@ public void notify(TareaFirma tareaFirma, Object callBackData) {
 /** Evento de sistema: el director ha firmado. */
 @WhenEvent
 public void triggerFirmar(MiTramiteV1 expediente, MiTramiteV1 original, EventContext eventContext) throws BusinessException {
-    tareaFirmaActos.recogerResolucionFirmada(expediente);
+    documentosExpediente.recogerResolucionFirmada(expediente);
     registroActos.registrarSalidaResolucion(expediente, List.of(), eventContext);
-    documentosActos.descartarResolucion(expediente);
+    documentosExpediente.descartarResolucion(expediente);
 
     switch (expediente.getTipoResolucion()) {
         case ACEPTAR -> eventContext.updateState(States.Resolucion.ACEPTADO);
@@ -114,7 +115,7 @@ public void triggerFirmar(MiTramiteV1 expediente, MiTramiteV1 original, EventCon
 /** Evento de sistema: el director ha rechazado firmar. */
 @WhenEvent
 public void triggerRechazarFirma(MiTramiteV1 expediente, MiTramiteV1 original, EventContext eventContext) throws BusinessException {
-    documentosActos.descartarResolucion(expediente);
+    documentosExpediente.descartarResolucion(expediente);
     eventContext.updateState(States.Resolucion.PENDIENTE_RESOLUCION);
 }
 ```
@@ -129,16 +130,21 @@ fun getForStatePendienteFirmaDirectorInEventFirmar(): BeanValidationRules = rule
 fun getForStatePendienteFirmaDirectorInEventRechazarFirma(): BeanValidationRules = rules { }
 ```
 
-1. **`notify(tareaFirma, callBackData)`** delega entero en `atenderResultadoDeLaTareaDeFirma(tareaFirma, callBackData, repository, eventoFirmado, eventoRechazado)`: recupera el expediente, mapea `FIRMADO`/`RECHAZADO` al evento, arma el `requestData` y dispara con el perfil del estado y el `uidEstado` → `eventos-sistema.md`.
+1. **`notify(tareaFirma, callBackData)`** delega entero en `atenderResultadoDeLaTareaDeFirma` → `eventos-sistema.md`:
+   - recupera el expediente;
+   - mapea `FIRMADO`/`RECHAZADO` al evento;
+   - arma el `requestData`;
+   - dispara con el perfil del estado y el `uidEstado`.
+
    La excepción se lanza y **MUST NOT** tragarse: si se captura, la tarea queda firmada sin que el expediente se entere (lanzada, se deshace todo y la tarea queda `ERRONEA` con la traza en `stackTrace`).
 2. **El `requestData`** de `FIRMAR` lleva el documento firmado en `pdfResolucionFirmada`; el de `RECHAZAR_FIRMA` va vacío.
-   Ese campo lo fija el acto y su regla en el validador → `validator.md` §1.
+   Ese campo lo fija el acto y el validador lleva su `Required` → `validator.md` §1.
 3. **`triggerFirmar`** no conoce la `TareaFirma` (→ `eventos-sistema.md`): `recogerResolucionFirmada` **clona** el `pdfResolucionFirmada` que llegó de la tarea y fija `fechaHoraPdfResolucionFirmada` con su última firma; después se registra de salida (`registrarSalidaResolucion`, `acciones-evento.md` §6.3).
 4. **El rechazo**: el motivo (puede venir vacío) lo deja `atenderResultadoDeLaTareaDeFirma` como **nota** (`vistas.md` §4) antes de disparar el evento.
    **MUST NOT** crear campos en el `domains.xml` para guardarlo.
    `triggerRechazarFirma` solo vuelve al estado de decisión, donde el siguiente `RESOLVER` creará **otra** tarea.
-5. **El validador**: `Required` en el campo del `requestData` → `validator.md` §1.
+
 > **CRITICAL — la `TareaFirma` congela el FQCN del notifier.**
-> El FQCN de `PhaseEventManagerImpl.class` se guarda tal cual en la columna `fqcnFirmaNotifier` (y el tipo del callback en `fqcnCallBackData`).
-> **No hay autocuración** (a diferencia de lo que se encuentra por convención, `SKILL.md` §1.1): mover o renombrar la carpeta de la versión, o mover el `PhaseEventManagerImpl` de fase, deja las `TareaFirma` **pendientes** apuntando a un FQCN que ya no existe.
-> **MUST** comprobar, antes de mover una carpeta de versión o de fase con firmas en marcha (`recetas/versionado.md` §2.3), si hay filas de `TareaFirma` pendientes con ese `fqcnFirmaNotifier`, y actualizarlas a mano.
+> - El FQCN de `PhaseEventManagerImpl.class` se guarda tal cual en la columna `fqcnFirmaNotifier` (y el tipo del callback en `fqcnCallBackData`).
+> - **No hay autocuración** (a diferencia de lo que se encuentra por convención, `SKILL.md` §1.1): mover o renombrar la carpeta de la versión, o mover el `PhaseEventManagerImpl` de fase, deja las `TareaFirma` **pendientes** apuntando a un FQCN que ya no existe.
+> - **MUST** comprobar, antes de mover una carpeta de versión o de fase con firmas en marcha (`recetas/versionado.md` §2.3), si hay filas de `TareaFirma` pendientes con ese `fqcnFirmaNotifier`, y actualizarlas a mano.

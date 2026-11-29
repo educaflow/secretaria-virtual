@@ -50,7 +50,9 @@ class StateEventValidatorImpl : StateEventValidator {
 }
 ```
 
-- Nombre del método: `getForState<Estado>InEvent<Evento>` en UpperCamel (`ENTRADA_DATOS`+`GUARDAR_DATOS` → `getForStateEntradaDatosInEventGuardarDatos`), anotado `@BeanValidationRulesForStateAndEvent`; `<Estado>` sin la fase → `SKILL.md` §1.5.
+- Nombre del método: `getForState<Estado>InEvent<Evento>` en UpperCamel, anotado `@BeanValidationRulesForStateAndEvent`; `<Estado>` sin la fase → `SKILL.md` §1.5.
+  - ✅ CORRECTO: `getForStateEntradaDatosInEventGuardarDatos` (`ENTRADA_DATOS`+`GUARDAR_DATOS`)
+  - ❌ INCORRECTO: `getForStateEntradaEntradaDatosInEventGuardarDatos` (lleva la fase: no casa con la pareja que exige V1)
 - El alias `as model` es el que hace funcionar `model::getX`; el esqueleto ya lo trae.
 - El alias de los enums es opcional; lo que **MUST** cumplirse es que cada enum del cuerpo esté importado con **ese mismo nombre**.
 
@@ -127,7 +129,6 @@ field(model::getMotivoRechazo) {
 ```
 
 - El validador se queda **declarativo**: **MUST NOT** contener JPQL, `JpaRepository`, `Beans.get` ni lambdas con cuerpo; solo referencias `util::funcion`.
-- ❌ INCORRECTO: `+Lambda(util::tieneFechaInicio, "Debe indicar la fecha")` (es `Required()`).
 - ❌ INCORRECTO: `+ifLambda(util::tieneFechaFin) { +ifLambda(util::tieneFechaInicio) { +Lambda(util::fechaFinPosteriorAFechaInicio, "...") } }` (es `+GreaterThan(model::getFechaInicio)`).
 - El mensaje va en el validador y la función devuelve `boolean`; si le falta un dato que fija el servidor, `IllegalStateException`, no `true` en silencio → `code-util.md`.
 
