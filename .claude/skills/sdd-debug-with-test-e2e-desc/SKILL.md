@@ -67,8 +67,8 @@ Tokens de parada → `agent_docs/sdd-workflow.md` §«Tokens de parada».
 - No hay `test-e2e-desc.md`, o no contiene ningún bloque `## T-NNN` → `ERROR: <motivo>` sin ejecutar nada.
 - El usuario no confirma la ruta auto-detectada (§4.2) → `BLOCKED: ruta no confirmada` y pide la ruta.
 - El **descomponedor** no devuelve `ESCRITO: test-e2e-desc/` con su lista de tests tras 1 reintento → `BLOCKED: <respuesta del descomponedor>`.
-- Al limpiar el puerto (§2.2), `<APP_PORT>` lo ocupa un proceso que no es del usuario actual o de este worktree → `BLOCKED: puerto <APP_PORT> ocupado por <proceso>`; **MUST NOT** buscar otra forma de liberarlo.
-- La app no responde `200` (al inicio o tras una corrección sin `BUILD FAILED`) en `http://localhost:<APP_PORT>` (`APP_PORT` es siempre 8080; ver `agent_docs/deploy.md`) tras arrancarla → `BLOCKED: la app no responde 200 — <ruta del log>` y `AskUserQuestion` (reintentar / ver log / abortar).
+- Al limpiar el puerto (§2.2), el puerto del back lo ocupa un proceso que no es del usuario actual o de este worktree → `BLOCKED: puerto del back (<URL_APP>) ocupado por <proceso>`; **MUST NOT** buscar otra forma de liberarlo.
+- La app no responde `200` (al inicio o tras una corrección sin `BUILD FAILED`) en `<URL_APP>` (`just info`) tras arrancarla → `BLOCKED: la app no responde 200 — <ruta del log>` y `AskUserQuestion` (reintentar / ver log / abortar).
 - El **corrector** devuelve `BLOCKED` (falta un recurso del entorno ajeno al diseño) o `STOP-LIMIT` (lo que delegó agotó su LIMIT) → **STOP** y pregunta al usuario; **MUST NOT** adivinar.
 - El **corrector** devuelve `DESIGN-ERROR` → el motor escribe `test-e2e-desc/error_design.log` y devuelve `DESIGN-ERROR: <motivo>` sin preguntar ni seguir con otros tests (§9.3); **MUST NOT** editar el diseño para forzar que el test pase.
 
@@ -144,7 +144,7 @@ Los comandos concretos (arrancar, parar por puerto, sondear, dónde va el log) l
 
 - **Arrancar** como **tarea tracked en segundo plano** (`Bash` con `run_in_background: true`), log al fichero que indique el README, y sondear hasta `200` (**LIMIT** de sondeo amplio: el arranque hace `clean build`). **MUST NOT** dejar que un subagente arranque la app.
 - **CRITICAL — limpiar el puerto de verdad antes de arrancar** con el procedimiento del README: una instancia colgada hace fallar el bind en silencio y la app nunca da `200`.
-- **Parar** siempre con el bloque «Parar la app» de [`agent_docs/deploy.md`](../../../agent_docs/deploy.md#parar-la-app): **solo** el PID que escucha en `<APP_PORT>`, solo si es del usuario actual y de este worktree, nunca por handle de proceso. **MUST NOT** `pkill -f`, `killall` ni `fuser -k` a pelo (alcanzan el contenedor `/build` y otros worktrees).
+- **Parar** siempre con `just stop`: **solo** el PID que escucha en el puerto del back, solo si es del usuario actual y de este worktree, nunca por handle de proceso. **MUST NOT** `pkill -f`, `killall` ni `fuser -k` a pelo (alcanzan el contenedor `/build` y otros worktrees).
 - Arranque **idempotente**: comprobar el `200` y arrancar solo si no responde. **MUST NOT** levantar una segunda instancia.
 - Tras una corrección de código, **parar y rearrancar** (el arranque recompila) antes de reejecutar el test.
 
@@ -157,7 +157,7 @@ Los comandos concretos (arrancar, parar por puerto, sondear, dónde va el log) l
 
 ### 2.4 Orquestación de subagentes
 
-- El **descomponedor** corre **una vez** (§7); **ejecutores** y **correctores**, **de uno en uno y en secuencia** (§9): comparten `<APP_PORT>`.
+- El **descomponedor** corre **una vez** (§7); **ejecutores** y **correctores**, **de uno en uno y en secuencia** (§9): comparten el puerto del back.
 - **MUST NOT** lanzar subagentes en paralelo ni con `run_in_background` (salvo el arranque de la app, que lo hace el motor): el skill necesita cada resultado para continuar.
 - Cada rol responde con un **token literal**; el skill compara por literal exacto.
 - Reglas de los subagentes → `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes»; el motor lleva al usuario el bloqueo que reporten con su token.
@@ -284,7 +284,7 @@ Lanza **un** descomponedor (`subagent_type: claude`, `run_in_background: false`)
 ## 8. Fase 3 — Arrancar la app (la gestiona el motor)
 
 Sigue la sección **«Gestión de la app»** del README (§2.2): limpia el puerto, arranca `just` como tarea tracked en segundo plano con el log al fichero indicado y sondea hasta `200`.
-Si el puerto lo ocupa otro proceso ajeno → `BLOCKED: puerto <APP_PORT> ocupado por <proceso>`. Si no responde `200` → `BLOCKED: la app no responde 200 — <ruta del log>` y `AskUserQuestion` (reintentar / ver `test-e2e-desc/app.log` / abortar). **MUST NOT** continuar a la Fase 4 sin la app en `200`.
+Si el puerto lo ocupa otro proceso ajeno → `BLOCKED: puerto del back (<URL_APP>) ocupado por <proceso>`. Si no responde `200` → `BLOCKED: la app no responde 200 — <ruta del log>` y `AskUserQuestion` (reintentar / ver `test-e2e-desc/app.log` / abortar). **MUST NOT** continuar a la Fase 4 sin la app en `200`.
 
 ---
 
@@ -304,7 +304,7 @@ Lanza **un** subagente con `Agent` (`subagent_type: claude`, `run_in_background:
 >
 > - **Contrato de ejecución**: `{ruta de <plantilla-activa>/README.md}` y los ficheros que referencie para tu rol (qué skill cargar para pilotar el navegador, la URL base, cómo interpretar Given/When/Then, los errores recurrentes a evitar, y el criterio de equivalencia semántica de los mensajes).
 > - **Test a ejecutar**: lee `{ruta del t-NNN-<slug>.desc.md}` —es **autocontenido**: trae la cabecera común (datos previos + credenciales de login) y el bloque de su test, con la estructura que declare el contrato—.
-> - **Premisa**: la app YA está levantada en `http://localhost:<APP_PORT>` (la arrancó el orquestador). NO la arranques ni la pares. Si no responde, repórtalo como `FAIL` con motivo "app no disponible".
+> - **Premisa**: la app YA está levantada en `<URL_APP>` (la arrancó el orquestador). NO la arranques ni la pares. Si no responde, repórtalo como `FAIL` con motivo "app no disponible".
 > - **MUST NOT** modificar ficheros del proyecto.
 > - **Formato de salida (REQUIRED)**: primera línea **exactamente** `SUCCESS {T-NNN}` o `FAIL {T-NNN}`. Si `FAIL`, debajo un bloque `=== FALLO ===` con la descripción concreta de qué falló (paso, valor esperado vs observado) y toda la información de la UI en el momento del fallo (snapshot/mensajes/toasts de error, valores de campos, URL, errores de consola y peticiones fallidas con su status) que el contrato pida recoger.
 
@@ -398,7 +398,7 @@ Solo con `--manuales` (Apéndice A) y algún `[-]` en el índice; va **antes** d
 
 Por cada test `[-]`, **en orden**:
 
-1. **Muestra al usuario** el contenido de su `t-NNN-<slug>.desc.md` (`Read` y vuélcalo) y la URL `http://localhost:<APP_PORT>`.
+1. **Muestra al usuario** el contenido de su `t-NNN-<slug>.desc.md` (`Read` y vuélcalo) y la URL `<URL_APP>`.
 2. **`AskUserQuestion`** con el `T-NNN` y el motivo de la marca, y estas opciones:
    - **Pasó** → marca `- [x]` y pasa al siguiente.
    - **Falló** → pide en la misma pregunta qué falló y entra en el **bucle de corrección** (§9.2) con esa descripción como `=== FALLO ===`; tras cada `CORREGIDO` el motor rearranca la app y **vuelve a pedir al usuario** que reejecute (paso 1), no lanza al ejecutor.

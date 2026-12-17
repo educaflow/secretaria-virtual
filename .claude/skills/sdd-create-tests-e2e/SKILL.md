@@ -62,12 +62,12 @@ Tokens de parada → `agent_docs/sdd-workflow.md` §«Tokens de parada». Modo s
 - No hay `test-e2e-desc/` con `tests-e2e-desc.md` → **ERROR**: ejecutar antes `/sdd-debug-with-test-e2e-desc`.
 - README sin sección «Carpeta destino», o destino no resoluble (§1.4) → **ERROR**; **MUST NOT** caer al nombre del draft. Excepción: `--out=` (Apéndice A).
 - El índice no tiene ningún `[x]` ni `[-]` → **ERROR**.
-- La app no responde `200` en `http://localhost:<APP_PORT>` (`APP_PORT` es siempre 8080) → `ERROR: la app no responde 200 en http://localhost:<APP_PORT> — revisa <log de la app del README>`.
+- La app no responde `200` en `<URL_APP>`  → `ERROR: la app no responde 200 en <URL_APP> — revisa <log de la app del README>`.
 - El validador de auth (§9.0) devuelve `ERROR:` → `ERROR: helper de auth roto — <motivo>` (afecta a todos los tests).
 
 **STOP conditions — otras paradas**:
 
-- Al limpiar el puerto (§2.2) el bloque del README no lo libera porque lo ocupa otro proceso (otro worktree, otro usuario, otro programa) → `BLOCKED: el puerto <APP_PORT> lo ocupa <quién>` (para y pregunta); **MUST NOT** buscar otra forma de liberarlo.
+- Al limpiar el puerto (§2.2) el bloque del README no lo libera porque lo ocupa otro proceso (otro worktree, otro usuario, otro programa) → `BLOCKED: el puerto del back (<URL_APP>) lo ocupa <quién>` (para y pregunta); **MUST NOT** buscar otra forma de liberarlo.
 - La puerta de regresión encuentra un rojo ajeno no autorizado (§10.1) → `REGRESION: <test>`: para sin tocar el test ni el código.
 
 **Fallos por test** (no abortan, §2.7): generador/sanador `UNRESOLVED: {T-NNN} — <motivo>` o 8 ciclos agotados → registrar en `fail_create_tests.log`, borrar `.spec.ts`, FAIL y continuar. **MUST NOT** tocar el código de la aplicación para forzar un test.
@@ -164,7 +164,7 @@ La app es un recurso compartido entre subagentes (un proceso lanzado por un suba
 
 - **Arrancar** como tarea tracked en segundo plano (`Bash` con `run_in_background: true`), log al fichero del README, sondear hasta `200` (**LIMIT** → README). **MUST NOT** dejar que un subagente arranque la app.
 - **Limpiar el puerto** antes de arrancar siguiendo el README (una instancia colgada hace fallar el bind en silencio); si lo ocupa otro proceso → `BLOCKED:` (Outline).
-- **Parar** solo el PID que escucha en `<APP_PORT>`, de este usuario y worktree, con el bloque «Parar la app» de [`agent_docs/deploy.md`](../../../agent_docs/deploy.md#parar-la-app); **MUST NOT** `pkill -f`, `killall` ni `fuser -k` a pelo. Comando concreto → README §"Gestión de la app". Parar al terminar (§10).
+- **Parar** solo el PID que escucha en el puerto del back, de este usuario y worktree, con `just stop`; **MUST NOT** `pkill -f`, `killall` ni `fuser -k` a pelo. Comando concreto → README §"Gestión de la app". Parar al terminar (§10).
 - Arranque **idempotente**: comprobar `200` y arrancar solo si no responde; **MUST NOT** levantar una segunda instancia.
 - **CRITICAL — higiene de navegador**: el motor **MUST** barrer sesiones/Chromium huérfanos **antes de lanzar cada generador** (comando → README §"Gestión de la app"); **MUST NOT** matar el server MCP de Playwright. Los subagentes **MUST** cerrar su sesión al terminar.
 
@@ -346,7 +346,7 @@ Lanza **un** subagente (`subagent_type: claude`, `run_in_background: false`) que
 > Asume el perfil del **validador de auth** que declara `{ruta de <plantilla-activa>/README.md}` (§"Roles"). Tu tarea es **validar y, si hace falta, corregir el helper de autenticación** `src/test/e2e/_support/auth.ts` contra la app real.
 >
 > - **Contrato**: `{ruta de <plantilla-activa>/README.md}` y los ficheros que referencie (en particular la sección del **helper de auth** de la guía de generación). Usa las tools MCP de Playwright (`browser_*`) contra la app.
-> - **Premisa**: la app YA está en `http://localhost:<APP_PORT>` (la arrancó el orquestador). NO la arranques ni la pares.
+> - **Premisa**: la app YA está en `<URL_APP>` (la arrancó el orquestador). NO la arranques ni la pares.
 > - **Credenciales**: usa un usuario válido de la tabla de credenciales de `{ruta de un .desc.md cualquiera de la selección}`.
 > - **Comprueba** que `ensureLoggedOut` → `login(usuario, contraseña)` entra de verdad y que `logout` cierra sesión y deja el login. Si algún selector no casa con la UI real, **corrige `src/test/e2e/_support/auth.ts`** (es **test code**; **MUST NOT** tocar el código de la aplicación ni la fuente en `.sdd/`).
 > - Responde **exactamente** una línea: `AUTH-OK` o `ERROR: {motivo}` (el helper no se puede dejar funcionando).
@@ -369,7 +369,7 @@ Lanza **un** subagente con `Agent` (`subagent_type: claude`, `run_in_background:
 >
 > - **Contrato de generación**: `{ruta de <plantilla-activa>/README.md}` y los ficheros que referencie —en particular el de **generación** (cómo convertir la descripción en `.spec.ts`, el ciclo de login/logout con `_support/auth.ts`, la plantilla del test, los locators a preferir, su checklist)—. Usa las tools MCP de Playwright (`generator_*`/`browser_*`) para grabar el test contra la app.
 > - **Descripción a materializar**: lee `{ruta del t-NNN-<slug>.desc.md}` —es **autocontenida**: trae el estado inicial, la tabla de credenciales y el bloque del test—.
-> - **Premisa**: la app YA está levantada en `http://localhost:<APP_PORT>` (la arrancó el orquestador). NO la arranques ni la pares.
+> - **Premisa**: la app YA está levantada en `<URL_APP>` (la arrancó el orquestador). NO la arranques ni la pares.
 > - **Salida**: escribe **exactamente** el fichero `{ruta destino del .spec.ts}` (mismo nombre base que el `.desc.md`, misma carpeta), con el ciclo de auth y la trazabilidad que pide el contrato. **MUST NOT** modificar el código de la aplicación ni la fuente en `.sdd/`.
 > - Al terminar, responde **exactamente** una de estas líneas:
 >   - `ESCRITO: {ruta del .spec.ts}` — generado.

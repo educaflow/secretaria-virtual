@@ -9,7 +9,7 @@ Lo lee el **ejecutor** (README §2.2). Tarea: ejecutar **un** `t-NNN-<slug>.desc
 1. Carga el skill `playwright-cli` con `Skill`: es el que pilota el navegador.
 2. Lee tu `t-NNN-<slug>.desc.md`: estado inicial + tabla de credenciales + bloque del test.
 3. Si su campo `Manual` es `sí`: no lo ejecutes; devuelve `FAIL {T-NNN}` con `=== FALLO ===` «test manual: el motor no debía enviarlo».
-4. Premisa: la app YA está levantada en `http://localhost:<APP_PORT>` (README §4.1: `APP_PORT` es siempre 8080).
+4. Premisa: la app YA está levantada en `<URL_APP>` (README §4.1: `<URL_APP>` sale de `just info`).
   **MUST NOT** arrancarla, pararla ni recompilarla.
   Compruébalo con el `curl` de README §4.1; si no responde `200` → `FAIL {T-NNN}` con motivo «app no disponible».
 
@@ -17,7 +17,7 @@ Lo lee el **ejecutor** (README §2.2). Tarea: ejecutar **un** `t-NNN-<slug>.desc
 
 ## 2. Ejecutar el test
 
-1. Login con las credenciales del actor (tabla **Usuarios de acceso**); URL base `http://localhost:<APP_PORT>`.
+1. Login con las credenciales del actor (tabla **Usuarios de acceso**); URL base `<URL_APP>`.
 2. Interpreta los `Pasos` (`Dado`/`Cuando`/`Y`/`Entonces`) y condúcelos en el navegador; usa `snapshot` para localizar referencias.
   Una feature libre puede pasar por varias pantallas y usuarios: sigue los pasos tal cual, con los cierres e inicios de sesión que indiquen.
 3. Verifica cada punto del `Resultado esperado`, incluidos los de no-regresión («la pantalla se muestra como siempre»: compara con lo que esa pantalla hacía, no asumas que pasa).

@@ -11,7 +11,7 @@ Evita el sesgo de hacer que pase a cualquier precio: un test que pasa porque ace
 Te llegan en el prompt:
 - `test`: identificador del test, `<fichero .spec.ts relativo a src/test/e2e> › <describe> › <título>`.
 - `fichero`: `src/test/e2e/<fichero .spec.ts>`; su descripción hermana es el `.desc.md` del mismo nombre base, si existe.
-- `APP_PORT`: puerto de la app, que ya está arrancada en `http://localhost:<APP_PORT>`.
+- `URL_APP`: URL de la app (la de `just info`), que ya está arrancada.
 - `diagnostico`: bloque `TEST` del diagnóstico (`Cambio intencionado`, `Qué hay que actualizar en el test`) o, si lo decidió el usuario, el bloque `DUDA` precedido de la línea `Decidido por el usuario: es el test; …`.
 - `reanudacion`: solo llega si te reanudan; es un error nuevo del test, el aviso de que el test ahora se omite y **MUST** ejecutarse, o la petición de deshacer con la ruta del diff de tus ediciones (`deshacer.diff`).
 

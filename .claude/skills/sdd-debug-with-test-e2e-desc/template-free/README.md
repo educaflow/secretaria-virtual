@@ -48,7 +48,7 @@ Leer `test-e2e-desc.md` íntegro y escribir `test-e2e-desc/`: un `t-NNN-<slug>.d
 
 ### 2.2 ejecutor
 
-Ejecutar **un** test contra `http://localhost:<APP_PORT>` (`APP_PORT` es siempre 8080; §4.1) y reportar.
+Ejecutar **un** test contra `<URL_APP>` (§4.1) y reportar.
 La app YA está levantada: **MUST NOT** arrancarla, pararla ni recompilarla (→ `execution.md` §1).
 Nunca recibe un test `Manual: sí` (el motor lo salta); si lo recibiera, red de seguridad de `execution.md` §1.
 
@@ -101,21 +101,23 @@ src/main/…  src/main/resources/…   ← correcciones (donde el design.md puso
 
 ### 4.1 Comprobar si está levantada (idempotencia)
 
+`<URL_APP>` = `just info | jq -r .services.back.url`: la URL y los puertos salen siempre de `just info`/`just status`, **MUST NOT** escribirlos a mano ni suponerlos.
+
 ```bash
-curl -s -o /dev/null -w "%{http_code}" "http://localhost:8080"
+curl -s -o /dev/null -w "%{http_code}" "$(just info | jq -r .services.back.url)"
 ```
 
 `200` = levantada. **MUST NOT** arrancar una segunda instancia.
 
-### 4.2 Limpiar el puerto `<APP_PORT>` de verdad (antes de arrancar)
+### 4.2 Parar la instancia previa de verdad (antes de arrancar)
 
-**CRITICAL:** con una instancia previa en `<APP_PORT>` el connector Tomcat falla el bind en silencio y nunca llega el `200`.
+**CRITICAL:** con una instancia previa en el puerto del back el connector Tomcat falla el bind en silencio y nunca llega el `200`.
 
-Ejecuta **tal cual** el bloque de «Parar la app» de [`agent_docs/deploy.md`](../../../../agent_docs/deploy.md#parar-la-app): mata **solo** el PID que escucha en `<APP_PORT>`, y solo si es del usuario actual y de este worktree, y espera a que el puerto quede libre.
-Si el puerto lo ocupa otra cosa (el contenedor `/build`, otro worktree, otro usuario u otro programa), el bloque no la toca y lo dice: el motor devuelve `BLOCKED: puerto <APP_PORT> ocupado por <proceso>` (→ `SKILL.md` STOP conditions); **MUST NOT** buscar otra forma de liberarlo.
+Ejecuta `just stop` ([`agent_docs/deploy.md`](../../../../agent_docs/deploy.md#parar-la-app)): mata **solo** el PID que escucha en el puerto del back, y solo si es del usuario actual y de este worktree, y espera a que el puerto quede libre.
+Si el puerto lo ocupa otra cosa (el contenedor `/build`, otro worktree, otro usuario u otro programa), `just stop` no la toca y lo dice: el motor devuelve `BLOCKED: puerto del back (<URL_APP>) ocupado por <proceso>` (→ `SKILL.md` STOP conditions); **MUST NOT** buscar otra forma de liberarlo.
 **MUST NOT** matar por nombre o por línea de comandos (`pkill -f`, `killall`, `kill $(pgrep …)`) ni con `fuser -k`/`lsof … | xargs kill` a pelo: alcanzan los procesos del contenedor `/build`, de otros worktrees y el propio shell.
 
-El contenedor Docker `secretaria-virtual-dev` **NO** ocupa el puerto `<APP_PORT>` del host: **MUST NOT** tocarlo.
+El contenedor Docker `secretaria-virtual-dev` **NO** ocupa el puerto del back del host: **MUST NOT** tocarlo.
 
 ### 4.3 Arrancar (tracked, en segundo plano)
 
@@ -132,7 +134,7 @@ Usa **siempre** `just` (ver `CLAUDE.md`).
 
 ### 4.4 Parar
 
-Siempre **por el PID que escucha en el puerto**: el bloque «Parar la app» de `deploy.md` con las mismas restricciones de §4.2 (**MUST NOT** `pkill -f`/`killall`/`fuser -k`).
+Siempre **por el PID que escucha en el puerto**: `just stop` con las mismas restricciones de §4.2 (**MUST NOT** `pkill -f`/`killall`/`fuser -k`).
 
 ### 4.5 Rearrancar tras una corrección
 

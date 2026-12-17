@@ -37,7 +37,7 @@ Un test que §6.7 (pasos 3 y 5) ya marcó `[x]` al reparar otro se salta: **MUST
 
 ### 6.1 Diagnosticar
 
-Lanza un subagente (`subagent_type: claude`) que lea `agents/diagnostico.md` y pásale `test`, `fichero` (`src/test/e2e/<fichero .spec.ts>`) y `APP_PORT`.
+Lanza un subagente (`subagent_type: claude`) que lea `agents/diagnostico.md` y pásale `test`, `fichero` (`src/test/e2e/<fichero .spec.ts>`) y `URL_APP`.
 Su respuesta empieza por `PASA`, `MANUAL:`, `TEST`, `APP` o `DUDA`; sin token literal → `DUDA`.
 
 ### 6.2 Actuar según el diagnóstico

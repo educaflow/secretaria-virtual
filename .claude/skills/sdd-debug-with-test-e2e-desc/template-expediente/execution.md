@@ -9,7 +9,7 @@ Lo lee el **ejecutor** (§3.2 del `README.md`). Tarea: ejecutar **un** `t-NNN-<s
 1. **Carga el skill `playwright-cli`** con la herramienta `Skill`: es el que pilota el navegador.
 2. Lee tu `t-NNN-<slug>.desc.md` (autocontenido): los **siete campos de cabecera** (`Origen ESC`, `Perfil`, `Desde`, `Evento`, `Hasta`, `Tipo`, `Manual`), el `## Estado inicial de la base de datos` (actores + juegos de datos) y los `## Pasos`.
 3. **Lee la §4 del `README.md`** de esta plantilla (la UI del subsistema de expedientes) antes de pilotar.
-4. **Premisa**: la app YA está levantada en `http://localhost:<APP_PORT>` (la arrancó el orquestador). **MUST NOT** arrancarla, pararla ni recompilarla. Comprueba que responde con el bloque `curl` de `README.md` §5.1; si no da `200`, devuelve `FAIL {T-NNN}` con motivo "app no disponible".
+4. **Premisa**: la app YA está levantada en `<URL_APP>` (la arrancó el orquestador). **MUST NOT** arrancarla, pararla ni recompilarla. Comprueba que responde con el bloque `curl` de `README.md` §5.1; si no da `200`, devuelve `FAIL {T-NNN}` con motivo "app no disponible".
 
 ---
 
@@ -34,7 +34,7 @@ Los siete campos dicen **qué camino recorrer**, antes incluso de leer los pasos
 
 ### 3.1 Login
 
-Inicia sesión con las credenciales del actor del test (la fila de `### Actores` cuyo login cita el campo `Perfil`). La URL base es `http://localhost:<APP_PORT>`.
+Inicia sesión con las credenciales del actor del test (la fila de `### Actores` cuyo login cita el campo `Perfil`). La URL base es `<URL_APP>`.
 
 ### 3.2 Situar el expediente en el estado de partida
 

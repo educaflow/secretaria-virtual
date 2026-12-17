@@ -43,7 +43,7 @@ Los tres roles (y el validador de auth):
 
 ## 3. Contexto del proyecto y carpeta destino
 
-- Secretaría virtual sobre **Axelor**, en `http://localhost:<APP_PORT>/` (`APP_PORT` es siempre 8080; ver `agent_docs/deploy.md`); login en `/#/login`. El `baseURL` ya está configurado: **MUST** rutas relativas (`page.goto('/#/login')`).
+- Secretaría virtual sobre **Axelor**, en `<URL_APP>/` (`just info`); login en `/#/login`. El `baseURL` ya está configurado: **MUST** rutas relativas (`page.goto('/#/login')`).
 - Convenciones de tests, locators y estructura: `/k-playwright`. Nombre y carpeta del par `.desc.md` ↔ `.spec.ts` y helper → `generation.md` §2.
 - Multicentro y bilingüe (es/ca); locators por texto en español salvo que el test diga otra cosa.
 - **CRITICAL — la BD es compartida y NO se resetea**: idempotencia y restaurar en `finally` el estado global que el test cambie → `generation.md` §4.
@@ -95,14 +95,16 @@ Prohibiciones sobre `@manual` y `test.skip`/`test.fixme` → `generation.md` §6
 
 ### 4.1 Comprobar si está levantada
 
+`<URL_APP>` = `just info | jq -r .services.back.url`: la URL y los puertos salen siempre de `just info`/`just status`, **MUST NOT** escribirlos a mano ni suponerlos.
+
 ```bash
-curl -s -o /dev/null -w "%{http_code}" "http://localhost:8080"
+curl -s -o /dev/null -w "%{http_code}" "$(just info | jq -r .services.back.url)"
 ```
 
-### 4.2 Limpiar el puerto `<APP_PORT>` (antes de arrancar)
+### 4.2 Parar la instancia previa (antes de arrancar)
 
-- Ejecuta **tal cual** el bloque de «Parar la app» de [`agent_docs/deploy.md`](../../../../agent_docs/deploy.md#parar-la-app): mata **solo** el PID que escucha en `<APP_PORT>`, solo si es del usuario actual y de este worktree, y espera a que el puerto quede libre.
-- Si el puerto lo ocupa otra cosa (contenedor `/build`, otro worktree, otro usuario, otro programa), el bloque no la toca y lo dice: el motor para con `BLOCKED: el puerto <APP_PORT> lo ocupa <quién>` (`SKILL.md` Outline); **MUST NOT** buscar otra forma de liberarlo.
+- Ejecuta `just stop` ([`agent_docs/deploy.md`](../../../../agent_docs/deploy.md#parar-la-app)): mata **solo** el PID que escucha en el puerto del back, solo si es del usuario actual y de este worktree, y espera a que el puerto quede libre.
+- Si el puerto lo ocupa otra cosa (contenedor `/build`, otro worktree, otro usuario, otro programa), `just stop` no la toca y lo dice: el motor para con `BLOCKED: el puerto del back (<URL_APP>) lo ocupa <quién>` (`SKILL.md` Outline); **MUST NOT** buscar otra forma de liberarlo.
 - **MUST NOT** matar por nombre o línea de comandos (`pkill -f`, `killall`, `kill $(pgrep …)`) ni con `fuser -k`/`lsof … | xargs kill` a pelo: alcanzan los procesos del contenedor `/build`, de otros worktrees y el propio shell.
 - **MUST NOT** tocar el contenedor Docker `secretaria-virtual-dev`.
 
@@ -126,7 +128,7 @@ Exit `0` = **GREEN**; distinto de `0` = **RED** (pasa la salida al sanador). **C
 
 ### 4.5 Parar
 
-Igual que §4.2: el bloque «Parar la app» de `agent_docs/deploy.md` tal cual, con sus mismas restricciones.
+Igual que §4.2: `just stop`, con sus mismas restricciones.
 
 > `src/test/e2e/.app.log` es del motor; no se commitea.
 

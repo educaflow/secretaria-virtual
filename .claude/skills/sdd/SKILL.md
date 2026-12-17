@@ -138,7 +138,7 @@ La carpeta de una iniciativa de `.sdd/drafts/` con el artefacto que exige el pri
 
 - El ejecutor sigue el skill fase a fase y no edita sus ficheros (prompt de §5.1).
 - Este skill **solo** altera el comportamiento de los skills encadenados en los **puntos de intercepción** de §2.3. Fuera de ellos, ante cualquier contradicción, **manda el skill encadenado**.
-- La app (`just`) la arranca, reinicia y para **el ejecutor** de `debug`/`tests`, como prescribe su skill. El orquestador **MUST NOT** arrancarla ni pararla: dos instancias pelearían por `<APP_PORT>` (→ `sdd-debug-with-test-e2e-desc` §"Outline", STOP conditions).
+- La app (`just`) la arranca, reinicia y para **el ejecutor** de `debug`/`tests`, como prescribe su skill. El orquestador **MUST NOT** arrancarla ni pararla: dos instancias pelearían por el puerto del back (→ `sdd-debug-with-test-e2e-desc` §"Outline", STOP conditions).
 
 ### 2.3 Tabla cerrada de puntos de intercepción
 

@@ -14,14 +14,14 @@ Estructura, nombres y patrones para todos los tests E2E de la secretaría virtua
 
 ## URLs
 
-- **Base local:** `http://localhost:<APP_PORT>/` (`APP_PORT` es siempre 8080; ver `agent_docs/deploy.md`)
-- **Login:** `http://localhost:<APP_PORT>/#/login`
+- **Base local:** `<URL_APP>/`, con `<URL_APP>` = `just info | jq -r .services.back.url` (no se escribe a mano)
+- **Login:** `<URL_APP>/#/login`
 
-`playwright.config.ts` tiene `baseURL` = `http://localhost:<APP_PORT>` (su `baseURL`, `testDir` y la ausencia de `webServer`, leer en tiempo real desde `playwright.config.ts`).
+`playwright.config.ts` tiene `baseURL` = `<URL_APP>` (su `baseURL`, `testDir` y la ausencia de `webServer`, leer en tiempo real desde `playwright.config.ts`).
 **MUST** preferir rutas relativas en los tests; usa la URL absoluta solo si necesitas otro host.
 
 - ✅ CORRECTO: `page.goto('/#/login')`
-- ❌ INCORRECTO: `page.goto('http://localhost:8080/#/login')` (URL absoluta: se salta el `baseURL` y el puerto del worktree)
+- ❌ INCORRECTO: `page.goto('http://<host>:<puerto>/#/login')` (URL absoluta: se salta el `baseURL` y el puerto del worktree)
 
 ## Estructura de carpetas
 
@@ -156,4 +156,4 @@ No commitees resultados de ejecución, informes, snapshots ni trazas (`test-resu
 
 ## Pre-requisito: arrancar la app
 
-Los tests E2E **necesitan la aplicación corriendo** en `localhost:<APP_PORT>` (no hay `webServer` en `playwright.config.ts`; sin ella todo falla por timeout): arráncala antes como dice `CLAUDE.md` §«Script del proyecto».
+Los tests E2E **necesitan la aplicación corriendo** en `<URL_APP>` (no hay `webServer` en `playwright.config.ts`; sin ella todo falla por timeout): arráncala antes como dice `CLAUDE.md` §«Script del proyecto».

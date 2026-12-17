@@ -8,13 +8,13 @@ Lo lee el **ejecutor** (§2.2 del `README.md`). Tarea: ejecutar **un** `t-NNN-<s
 
 1. **Carga el skill `playwright-cli`** con la herramienta `Skill`: es el que pilota el navegador.
 2. Lee tu `t-NNN-<slug>.desc.md` (autocontenido): `## Estado inicial de la base de datos` (datos maestros + **tabla de credenciales de login**) y el bloque del test (`Precondiciones`/`Pasos`/`Resultado esperado`).
-3. **Premisa**: la app YA está levantada en `http://localhost:<APP_PORT>` (la arrancó el orquestador; `APP_PORT` → `README.md` §4.1). **MUST NOT** arrancarla, pararla ni recompilarla. Comprueba que responde `200` con el `curl` de `README.md` §4.1; si no, devuelve `FAIL {T-NNN}` con motivo "app no disponible".
+3. **Premisa**: la app YA está levantada en `<URL_APP>` (la arrancó el orquestador; `URL_APP` → `README.md` §4.1). **MUST NOT** arrancarla, pararla ni recompilarla. Comprueba que responde `200` con el `curl` de `README.md` §4.1; si no, devuelve `FAIL {T-NNN}` con motivo "app no disponible".
 
 ---
 
 ## 2. Ejecutar el test
 
-1. **Login** con las credenciales del actor del test (tabla **Usuarios de acceso** de tu fichero). URL base `http://localhost:<APP_PORT>`.
+1. **Login** con las credenciales del actor del test (tabla **Usuarios de acceso** de tu fichero). URL base `<URL_APP>`.
 2. **Interpreta** los `Pasos` (`Dado`/`Cuando`/`Y`/`Entonces`) en lenguaje de negocio y condúcelos en el navegador (menús, alta de datos, botones). Usa `snapshot` para localizar referencias.
 3. **Verifica** cada punto del `Resultado esperado`.
 4. Al terminar, cierra el navegador (`playwright-cli close`).

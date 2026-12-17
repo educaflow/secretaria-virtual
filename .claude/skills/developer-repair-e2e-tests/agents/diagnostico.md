@@ -13,7 +13,7 @@ Evita el sesgo de culpar al test porque cambiarlo es más fácil: sin un cambio 
 Te llegan en el prompt:
 - `test`: identificador del test, `<fichero .spec.ts relativo a src/test/e2e> › <describe> › <título>`.
 - `fichero`: `src/test/e2e/<fichero .spec.ts>`; su descripción hermana es el `.desc.md` del mismo nombre base, si existe.
-- `APP_PORT`: puerto de la app, que ya está arrancada en `http://localhost:<APP_PORT>`.
+- `URL_APP`: URL de la app (la de `just info`), que ya está arrancada.
 
 ## Proceso
 

@@ -52,7 +52,7 @@ Cada prompt del motor pide al subagente que asuma este perfil:
 
 ### 2.2 ejecutor — pilota un test en el navegador
 
-**Tarea:** dado **un** `t-NNN-<slug>.desc.md` (autocontenido: estado inicial + credenciales + test), ejecutarlo contra la app real en `http://localhost:<APP_PORT>` (§4.1) y reportar `SUCCESS`/`FAIL` (→ `execution.md`).
+**Tarea:** dado **un** `t-NNN-<slug>.desc.md` (autocontenido: estado inicial + credenciales + test), ejecutarlo contra la app real en `<URL_APP>` (§4.1) y reportar `SUCCESS`/`FAIL` (→ `execution.md`).
 
 - Premisa, prohibiciones (no arrancar/parar/recompilar, no modificar ficheros) → `execution.md` §1.
 
@@ -116,22 +116,24 @@ El índice es la fuente del **progreso reanudable**: un test que pasa se marca `
 
 ### 4.1 Comprobar si está levantada (idempotencia)
 
+`<URL_APP>` = `just info | jq -r .services.back.url`: la URL y los puertos salen siempre de `just info`/`just status`, **MUST NOT** escribirlos a mano ni suponerlos.
+
 La app se considera levantada si responde `200`:
 
 ```bash
-curl -s -o /dev/null -w "%{http_code}" "http://localhost:8080"
+curl -s -o /dev/null -w "%{http_code}" "$(just info | jq -r .services.back.url)"
 ```
 
 **MUST NOT** arrancar una segunda instancia si ya responde `200`.
 
-### 4.2 Limpiar el puerto `<APP_PORT>` de verdad (antes de arrancar)
+### 4.2 Parar la instancia previa de verdad (antes de arrancar)
 
-**CRITICAL:** con una instancia previa en `<APP_PORT>`, Tomcat falla el bind en silencio (el proceso loga «Running at…» pero nunca da `200`).
+**CRITICAL:** con una instancia previa en el puerto del back, Tomcat falla el bind en silencio (el proceso loga «Running at…» pero nunca da `200`).
 
-1. Ejecuta **tal cual** el bloque «Parar la app» de [`agent_docs/deploy.md`](../../../../agent_docs/deploy.md#parar-la-app): mata **solo** el PID que escucha en `<APP_PORT>`, y solo si es del usuario actual y de este worktree; espera a que el puerto quede libre.
-2. Si el puerto lo ocupa otra cosa (contenedor `/build`, otro worktree, otro usuario, otro programa), el bloque no la toca y lo dice: el motor devuelve `BLOCKED: puerto <APP_PORT> ocupado por <proceso>` (→ `SKILL.md` STOP conditions). **MUST NOT** buscar otra forma de liberarlo.
+1. Ejecuta `just stop` ([`agent_docs/deploy.md`](../../../../agent_docs/deploy.md#parar-la-app)): mata **solo** el PID que escucha en el puerto del back, y solo si es del usuario actual y de este worktree; espera a que el puerto quede libre.
+2. Si el puerto lo ocupa otra cosa (contenedor `/build`, otro worktree, otro usuario, otro programa), `just stop` no la toca y lo dice: el motor devuelve `BLOCKED: puerto del back (<URL_APP>) ocupado por <proceso>` (→ `SKILL.md` STOP conditions). **MUST NOT** buscar otra forma de liberarlo.
 3. **MUST NOT** matar por nombre o línea de comandos (`pkill -f`, `killall`, `kill $(pgrep …)`) ni con `fuser -k`/`lsof … | xargs kill` a pelo: alcanzan procesos del contenedor `/build`, de otros worktrees y el propio shell.
-4. El contenedor Docker `secretaria-virtual-dev` **NO** ocupa `<APP_PORT>` del host (ahí solo hay instancias de `just`). **MUST NOT** parar ni matar procesos del contenedor.
+4. El contenedor Docker `secretaria-virtual-dev` **NO** ocupa el puerto del back del host (ahí solo hay instancias de `just`). **MUST NOT** parar ni matar procesos del contenedor.
 
 ### 4.3 Arrancar (tracked, en segundo plano)
 
@@ -142,12 +144,12 @@ Usa **siempre** `just`. **MUST NOT** `gradlew run` a mano ni `--debug-jvm` (susp
   just > .sdd/drafts/{iniciativa}/test-e2e-desc/app.log 2>&1
   ```
   **MUST NOT** añadir `&`/`nohup`: morirían al cerrarse el job; `run_in_background` mantiene la tarea viva entre subagentes.
-- **Sondea** hasta `200` repitiendo el `curl` con `Monitor`/reintentos, **LIMIT** ~420 s por ventana, varias ventanas si hace falta (el `clean build` tarda minutos). Verifica también `lsof -p <pid> -a -iTCP -sTCP:LISTEN` o `ss -ltn | grep ":8080 "`.
+- **Sondea** hasta `200` repitiendo el `curl` con `Monitor`/reintentos, **LIMIT** ~420 s por ventana, varias ventanas si hace falta (el `clean build` tarda minutos). Verifica también `lsof -p <pid> -a -iTCP -sTCP:LISTEN` o `just status` (JSON con `running`).
 - Si tras el sondeo no da `200` → el motor devuelve `BLOCKED: la app no responde 200 — <ruta del log>` y `AskUserQuestion`.
 
 ### 4.4 Parar
 
-Siempre **por el PID que escucha en el puerto** (nunca por handle de proceso: los contextos del subagente y del motor son distintos), con el bloque y las restricciones de §4.2.
+Siempre **por el PID que escucha en el puerto** (nunca por handle de proceso: los contextos del subagente y del motor son distintos), con `just stop` y las restricciones de §4.2.
 
 ### 4.5 Rearrancar tras una corrección
 

@@ -44,8 +44,8 @@ Los tres roles (y el validador de auth):
 
 ## 3. Contexto del proyecto y carpeta destino
 
-- La app es una secretaría virtual sobre **Axelor 8.1**, servida en `http://localhost:<APP_PORT>/` (`APP_PORT` es siempre 8080; ver `agent_docs/deploy.md`); login en `http://localhost:<APP_PORT>/#/login`.
-  El `baseURL` de `playwright.config.ts` ya es `http://localhost:<APP_PORT>`: **MUST** usar rutas relativas (`page.goto('/#/login')`).
+- La app es una secretaría virtual sobre **Axelor 8.1**, servida en `<URL_APP>/` (`just info`); login en `<URL_APP>/#/login`.
+  El `baseURL` de `playwright.config.ts` ya es `<URL_APP>`: **MUST** usar rutas relativas (`page.goto('/#/login')`).
 - Pares `t-NNN-<slug>.desc.md` ↔ `t-NNN-<slug>.spec.ts`, **mismo nombre base y misma carpeta**; helper compartido `src/test/e2e/_support/auth.ts` → `generation.md` §2.
 - **Los tests replican la ruta del código que prueban**: `src/test/e2e/<capa>/<sistema>/` es espejo de `src/main/java/com/educaflow/<capa>/<sistema>/`, con `<capa>` = `system` o `subsystem` (p.ej. `src/test/e2e/subsystem/criptografia/`).
   La carpeta la resuelve el motor; el generador la recibe ya resuelta y **MUST NOT** crear otra.
@@ -87,23 +87,25 @@ El motor deja la app respondiendo `200` antes de generar el primer test y la par
 
 ### 4.1 Comprobar si está levantada
 
+`<URL_APP>` = `just info | jq -r .services.back.url`: la URL y los puertos salen siempre de `just info`/`just status`, **MUST NOT** escribirlos a mano ni suponerlos.
+
 La app está levantada si responde `200`:
 
 ```bash
-curl -s -o /dev/null -w "%{http_code}" "http://localhost:8080"
+curl -s -o /dev/null -w "%{http_code}" "$(just info | jq -r .services.back.url)"
 ```
 
-### 4.2 Limpiar el puerto `<APP_PORT>` (antes de arrancar)
+### 4.2 Parar la instancia previa (antes de arrancar)
 
 **CRITICAL**: una instancia previa colgada hace que el connector falle el bind en silencio.
 
-- Ejecuta **tal cual** el bloque de «Parar la app» de [`agent_docs/deploy.md`](../../../../agent_docs/deploy.md#parar-la-app): mata **solo** el PID que escucha en `<APP_PORT>`, y solo si es del usuario actual y de este worktree, y espera a que el puerto quede libre.
-- Si el puerto lo ocupa otra cosa (el contenedor `/build`, otro worktree, otro usuario u otro programa), el bloque no la toca y lo dice: el motor para con `BLOCKED: el puerto <APP_PORT> lo ocupa <quién>` (`SKILL.md` Outline); **MUST NOT** buscar otra forma de liberarlo.
+- Ejecuta `just stop` ([`agent_docs/deploy.md`](../../../../agent_docs/deploy.md#parar-la-app)): mata **solo** el PID que escucha en el puerto del back, y solo si es del usuario actual y de este worktree, y espera a que el puerto quede libre.
+- Si el puerto lo ocupa otra cosa (el contenedor `/build`, otro worktree, otro usuario u otro programa), `just stop` no la toca y lo dice: el motor para con `BLOCKED: el puerto del back (<URL_APP>) lo ocupa <quién>` (`SKILL.md` Outline); **MUST NOT** buscar otra forma de liberarlo.
 - **MUST NOT** matar por nombre o por línea de comandos (`pkill -f`, `killall`, `kill $(pgrep …)`), ni `fuser -k`/`lsof … | xargs kill` a pelo: alcanzan los procesos del contenedor `/build`, de otros worktrees y el propio shell.
 
 ### 4.3 Arrancar (tarea tracked en segundo plano)
 
-Usa **siempre** `just` (= `just stop build start`: hace `./gradlew clean build`, arranca la app en `<APP_PORT>` con la config correcta y vuelve cuando responde).
+Usa **siempre** `just` (= `just stop build start`: hace `./gradlew clean build`, arranca la app en el puerto del back con la config correcta y vuelve cuando responde).
 Lánzalo con `Bash`, `run_in_background: true` y `dangerouslyDisableSandbox: true` (`just` escribe en `~/.gradle`, fuera del sandbox), redirigiendo el log:
 
 ```bash
@@ -125,7 +127,7 @@ La app **MUST** estar en `200` antes de ejecutar.
 
 ### 4.5 Parar (al terminar, §10 del skill)
 
-Siempre **por el PID que escucha en el puerto**, nunca por handle de proceso: el mismo bloque «Parar la app» de `agent_docs/deploy.md` y las mismas restricciones de §4.2 (solo tu PID de este worktree; **MUST NOT** `pkill -f`/`killall`/`fuser -k`).
+Siempre **por el PID que escucha en el puerto**, nunca por handle de proceso: `just stop` y las mismas restricciones de §4.2 (solo tu PID de este worktree; **MUST NOT** `pkill -f`/`killall`/`fuser -k`).
 
 > El log `src/test/e2e/.app.log` es del motor; no se commitea (añadir a `.gitignore` si hiciera falta) y los subagentes lo ignoran.
 

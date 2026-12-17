@@ -50,7 +50,7 @@ Argumentos: vacío, o `--preguntar` / `--no-preguntar` (→ §3).
 
 - `npx playwright test --list` falla en la Fase 1 (§4.1 paso 1) o al deshacer (§6.8 paso 4) → `ERROR: <error de --list>` y detente (en §6.6 paso 5 rige el rechazo).
 - Nada que probar (§4.1 paso 3) → `DONE: nada que probar` y termina sin arrancar la app.
-- Puerto ocupado por `/build` u otra cosa (§4.2 paso 2) → `BLOCKED: puerto <APP_PORT> ocupado por <qué>`.
+- Puerto ocupado por `/build` u otra cosa (§4.2 paso 2) → `BLOCKED: puerto del back (<URL_APP>) ocupado por <qué>`.
 - La app no responde `200` en el arranque inicial (§4.2) → `ERROR: la app no arranca — revisa src/test/e2e/.app.log`.
 - La app no vuelve a arrancar tras deshacer (§6.8 paso 6) → `BLOCKED: la app no arranca tras deshacer la reparación de <test>`.
 - Reparación fallida que no queda deshecha (§6.8 paso 3) → `STOP-LIMIT: 2 peticiones de deshacer — <ficheros que siguen cambiados>`.
@@ -122,7 +122,7 @@ En modo subagente (→ `agent_docs/sdd-workflow.md` §«Modo subagente») es sie
 
 ### 2.4 Recursos compartidos
 
-- **CRITICAL**: todo es **secuencial**. La app, la BD y el puerto `<APP_PORT>` (→ `agent_docs/deploy.md`; siempre 8080) son únicos: **MUST NOT** lanzar dos subagentes ni dos ejecuciones de Playwright a la vez, ni usar `run_in_background` con los subagentes.
+- **CRITICAL**: todo es **secuencial**. La app, la BD y el puerto del back (→ `just info`) son únicos: **MUST NOT** lanzar dos subagentes ni dos ejecuciones de Playwright a la vez, ni usar `run_in_background` con los subagentes.
 - La app la gestiona **solo el orquestador**: los subagentes **MUST NOT** arrancarla ni pararla, ni lanzar Gradle salvo la compilación del implementador (`agents/implementador.md`, paso 4).
 - Todo prompt de subagente empieza por el puntero a `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes» y fija su carpeta de salida: código de la app fuera de `src/test/e2e` (implementador), `src/test/e2e` (sanador, borrador), ninguna (diagnóstico, verificador).
 - «Reanudar» un subagente es `SendMessage` al mismo, no lanzar otro (quién deshace: §6.8).
@@ -176,10 +176,12 @@ Toma `ANTES` justo antes de lanzar el subagente de reparación del test (§6.4, 
 
 ### 4.2 Fase 2 — Arrancar la app
 
-1. Comprueba si ya responde: `curl -s -o /dev/null -w "%{http_code}" "http://localhost:8080"`.
+`<URL_APP>` = `just info | jq -r .services.back.url`: la URL y los puertos salen siempre de `just info`/`just status`, **MUST NOT** escribirlos a mano ni suponerlos.
+
+1. Comprueba si ya responde: `curl -s -o /dev/null -w "%{http_code}" "$(just info | jq -r .services.back.url)"`.
    - `200` → **MUST NOT** arrancar otra; pasa a la Fase 3.
-2. Libera el puerto ejecutando **tal cual y solo** el bloque de [`agent_docs/deploy.md` §"Parar la app"](../../../agent_docs/deploy.md#parar-la-app).
-   - El bloque dice que el puerto lo ocupa otra cosa (`/build`, otro worktree, otro usuario) → **BLOCKED**; **MUST NOT** buscar otra forma de liberarlo.
+2. Libera el puerto ejecutando **solo** `just stop` ([`agent_docs/deploy.md` §"Parar la app"](../../../agent_docs/deploy.md#parar-la-app)).
+   - `just stop` dice que el puerto lo ocupa otra cosa (`/build`, otro worktree, otro usuario) → **BLOCKED**; **MUST NOT** buscar otra forma de liberarlo.
 3. Arranca con `Bash`, `run_in_background: true` y `dangerouslyDisableSandbox: true`, sin `&` ni `nohup` (→ `agent_docs/deploy.md` §"Compilar y arrancar la app"):
    ```bash
    just > src/test/e2e/.app.log 2>&1
@@ -202,7 +204,7 @@ Toma `ANTES` justo antes de lanzar el subagente de reparación del test (§6.4, 
 
 - → `fase-4-diagnosticar.md` (cárgalo cuando la Fase 3 deja alguna línea `FALLA`): flujo (§5), guarda de test manual y §6.1–§6.3 (diagnosticar, actuar, dudas).
 - → `fase-4-reparar.md` (cárgalo cuando el diagnóstico de un test es `TEST` o `APP`): §6.4–§6.8 (arreglar, sanar o borrar, verificar, comprobar, deshacer).
-- Subagentes que lanzan esas fases, uno a uno, con estas entradas: `agents/diagnostico.md` (§6.1: `test`, `fichero`, `APP_PORT`), `agents/implementador.md` (§6.4: `test`, `diagnostico`), `agents/sanador.md` (§6.5: `test`, `fichero`, `APP_PORT`, `diagnostico`), `agents/borrador.md` (§6.5: `test`, `fichero`, `diagnostico`) y `agents/verificador.md` (§6.6: `test`, `ANTES`, `DESPUES`, `diagnostico`, `respuesta`).
+- Subagentes que lanzan esas fases, uno a uno, con estas entradas: `agents/diagnostico.md` (§6.1: `test`, `fichero`, `URL_APP`), `agents/implementador.md` (§6.4: `test`, `diagnostico`), `agents/sanador.md` (§6.5: `test`, `fichero`, `URL_APP`, `diagnostico`), `agents/borrador.md` (§6.5: `test`, `fichero`, `diagnostico`) y `agents/verificador.md` (§6.6: `test`, `ANTES`, `DESPUES`, `diagnostico`, `respuesta`).
 
 ---
 

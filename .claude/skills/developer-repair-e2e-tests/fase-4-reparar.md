@@ -20,7 +20,7 @@ Lo carga el orquestador cuando el diagnóstico de un test es `TEST` o `APP`; las
 
 Toma la foto `ANTES` (§2.6) y lanza el subagente de reparación (**LIMIT**: 1 por test) con el bloque `TEST` del diagnóstico: el borrador si el bloque trae una línea que empieza por `BORRAR:`, el sanador si no.
 
-- **Sanador**: subagente `playwright-test-healer` (→ `k-playwright/test-agents.md` §"3. Healer — arreglar tests rotos") que lea `agents/sanador.md`; pásale `test`, `fichero`, `APP_PORT` y el bloque `TEST` como `diagnostico`.
+- **Sanador**: subagente `playwright-test-healer` (→ `k-playwright/test-agents.md` §"3. Healer — arreglar tests rotos") que lea `agents/sanador.md`; pásale `test`, `fichero`, `URL_APP` y el bloque `TEST` como `diagnostico`.
 - **Borrador**: subagente `claude` (necesita Bash) que lea `agents/borrador.md`; pásale `test`, `fichero` y el bloque `TEST` como `diagnostico`.
 - Respuesta sin token literal, o el token del otro rol (`BORRADO` del sanador, `SANADO` del borrador) → trátala como `UNRESOLVED`.
 - `SANADO` o `BORRADO` → verificar (§6.6).

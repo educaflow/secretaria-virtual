@@ -54,8 +54,8 @@ Los tres roles (y el validador de auth):
 
 ## 3. Contexto del proyecto y carpeta destino
 
-- App sobre **Axelor 8.1** en `http://localhost:<APP_PORT>/` (`APP_PORT` es siempre 8080; ver `agent_docs/deploy.md`); login en `/#/login`.
-  El `baseURL` de `playwright.config.ts` ya es `http://localhost:<APP_PORT>`: **MUST** usar rutas relativas (`page.goto('/#/login')`).
+- App sobre **Axelor 8.1** en `<URL_APP>/` (`just info`); login en `/#/login`.
+  El `baseURL` de `playwright.config.ts` ya es `<URL_APP>`: **MUST** usar rutas relativas (`page.goto('/#/login')`).
 - Pares `.desc.md` ↔ `.spec.ts` y helper `src/test/e2e/_support/auth.ts` → `generation.md` §2.
 - La app es **multicentro y bilingüe (es/ca)**: los locators por texto asumen español salvo que el test diga lo contrario.
 - **CRITICAL — la BD es compartida y NO se resetea entre ejecuciones**: cada `.spec.ts` **MUST** ser **idempotente** por el **número de expediente** que él mismo crea (§3.3).
@@ -143,16 +143,18 @@ El motor deja la app respondiendo `200` antes de generar el primer test y la par
 
 ### 4.1 Comprobar si está levantada
 
+`<URL_APP>` = `just info | jq -r .services.back.url`: la URL y los puertos salen siempre de `just info`/`just status`, **MUST NOT** escribirlos a mano ni suponerlos.
+
 ```bash
-curl -s -o /dev/null -w "%{http_code}" "http://localhost:8080"
+curl -s -o /dev/null -w "%{http_code}" "$(just info | jq -r .services.back.url)"
 ```
 
-### 4.2 Limpiar el puerto `<APP_PORT>` (antes de arrancar)
+### 4.2 Parar la instancia previa (antes de arrancar)
 
 **CRITICAL**: una instancia previa colgada hace que el connector falle el bind en silencio.
 
-- Ejecuta **tal cual** el bloque de «Parar la app» de [`agent_docs/deploy.md`](../../../../agent_docs/deploy.md#parar-la-app): mata **solo** el PID que escucha en `<APP_PORT>`, y solo si es del usuario actual y de este worktree, y espera a que el puerto quede libre.
-- Si el puerto lo ocupa otra cosa (el contenedor `/build`, otro worktree, otro usuario u otro programa), el bloque no la toca y lo dice: el motor para con `BLOCKED: el puerto <APP_PORT> lo ocupa <quién>` (`SKILL.md` Outline); **MUST NOT** buscar otra forma de liberarlo.
+- Ejecuta `just stop` ([`agent_docs/deploy.md`](../../../../agent_docs/deploy.md#parar-la-app)): mata **solo** el PID que escucha en el puerto del back, y solo si es del usuario actual y de este worktree, y espera a que el puerto quede libre.
+- Si el puerto lo ocupa otra cosa (el contenedor `/build`, otro worktree, otro usuario u otro programa), `just stop` no la toca y lo dice: el motor para con `BLOCKED: el puerto del back (<URL_APP>) lo ocupa <quién>` (`SKILL.md` Outline); **MUST NOT** buscar otra forma de liberarlo.
 - **MUST NOT** matar por nombre o línea de comandos (`pkill -f`, `killall`, `kill $(pgrep …)`) ni con `fuser -k`/`lsof … | xargs kill` a pelo: alcanzan los procesos del contenedor `/build`, de otros worktrees y el propio shell.
 
 ### 4.3 Arrancar (tarea tracked en segundo plano)
@@ -183,7 +185,7 @@ La app **MUST** estar en `200` antes de ejecutar.
 
 ### 4.5 Parar (al terminar, §10 del skill)
 
-Ejecuta **tal cual** el bloque de «Parar la app» de [`agent_docs/deploy.md`](../../../../agent_docs/deploy.md#parar-la-app), con las mismas restricciones que en §4.2: solo el PID que escucha en `<APP_PORT>`, solo si es tuyo y de este worktree, y **MUST NOT** `pkill -f`/`killall`/`fuser -k`.
+Ejecuta `just stop`, con las mismas restricciones que en §4.2: solo el PID que escucha en el puerto del back, solo si es tuyo y de este worktree, y **MUST NOT** `pkill -f`/`killall`/`fuser -k`.
 
 > El log `src/test/e2e/.app.log` es del motor; no se commitea y los subagentes lo ignoran.
 

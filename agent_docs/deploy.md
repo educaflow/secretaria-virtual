@@ -8,7 +8,7 @@ Cómo compilar, probar, arrancar la app y gestionar la base de datos en el entor
 > usuario). **MUST NOT** pararla, matar sus procesos ni interferir con ella. Tu gestión (arrancar
 > con `just`, parar la app) se limita **solo** a la instancia host de **este** worktree.
 > Para parar la app usa **siempre** `just stop` (ver [Parar la app](#parar-la-app)): mata **solo** el PID
-> que escucha en el puerto 8080, y solo si es tuyo y de este worktree.
+> que escucha en el puerto del back (el de `just info`), y solo si es tuyo y de este worktree.
 > **MUST NOT** matar por nombre o línea de comandos (`pkill -f`, `killall`, `kill $(pgrep …)`):
 > el patrón coincide con los procesos del contenedor `/build`, con los de otros worktrees y hasta con
 > el propio shell que lanza el comando. Tampoco `fuser -k`/`lsof … | xargs kill` a pelo: matan lo
@@ -28,8 +28,8 @@ Cómo compilar, probar, arrancar la app y gestionar la base de datos en el entor
   - `just test-isolated` (`./gradlew test`) y `just test-live` (Playwright contra la app ya arrancada).
 - Puertos por defecto: app **8080**, BD **5432** (contenedor `educaflow-db-<puerto>`, `postgres:12.22`, usuario/contraseña/BD `educaflow`).
   Para cambiarlos se crea un `.env` en la raíz (ignorado por git; plantilla en [`.env.example`](../.env.example)) con `BACK_PORT` y `DB_PORT`.
-  `just` lo carga (`set dotenv-load`), pasa `--port` a la app y le sobrescribe `db.default.url` con `AXELOR_CONFIG_DB_DEFAULT_URL`; `just test-live` hace que Playwright use el mismo `BACK_PORT`.
-  `.mcp.json` (MCP de PostgreSQL) no lee el `.env`: si cambias `DB_PORT`, edita ahí el puerto.
+  `just` lo carga (`set dotenv-load`), pasa `--port` a la app y le sobrescribe `db.default.url` con `AXELOR_CONFIG_DB_DEFAULT_URL`.
+  **La fuente de verdad de URLs y credenciales es `just info`** (`just status` añade si están arrancados): `playwright.config.ts` (`baseURL`) y `.mcp.json` (MCP de PostgreSQL) lo ejecutan en vez de calcular los puertos; **MUST NOT** leer `BACK_PORT`/`DB_PORT` ni escribir un puerto a mano fuera del `justfile`.
   No hay puertos por worktree: para trabajar en paralelo en otro checkout se usa el sandbox (`claude-sandbox/`), que tiene su propia BD y publica la app en el 8081.
 - **NO** invoques `gradlew run` a mano ni añadas `--debug-jvm`: ese flag suspende la JVM esperando
   un depurador, así que la app nunca llega a responder; no usarlo para arrancar de forma desatendida.
@@ -40,7 +40,7 @@ Cómo compilar, probar, arrancar la app y gestionar la base de datos en el entor
 ## Parar la app
 
 La **única** forma de parar la app (o de liberar su puerto antes de arrancarla) es **`just stop`**.
-Mata **solo** el proceso que **escucha en el puerto 8080**, y **solo** si es del usuario actual y su directorio de trabajo es este worktree, espera a que el puerto quede libre y para el contenedor de la BD.
+Mata **solo** el proceso que **escucha en el puerto del back** (el de `just info`), y **solo** si es del usuario actual y su directorio de trabajo es este worktree, espera a que el puerto quede libre y para el contenedor de la BD.
 Si el puerto lo ocupa otra cosa (otro usuario, el contenedor `/build`, otro worktree, otro programa), **MUST NOT** tocarla: `just stop` falla diciendo qué PID es y se informa y se para ahí.
 Al morir la JVM de Tomcat, el `gradlew run` que la lanzó termina solo: no hay que matarlo aparte.
 
@@ -135,28 +135,28 @@ Al morir la JVM de Tomcat, el `gradlew run` que la lanzó termina solo: no hay q
 
 ### La BD (Docker)
 
-`just start` la gestiona: contenedor `educaflow-db-5432` (`postgres:12.22`, usuario/contraseña/BD `educaflow`, puerto `5432:5432`).
+`just start` la gestiona: contenedor `educaflow-db-<puerto de la BD>` (`postgres:12.22`, usuario/contraseña/BD `educaflow`); el puerto, la URL y las credenciales son los de `just info` (`services.db`).
 No se crea con `--rm`: un contenedor parado (p. ej. tras reiniciar la máquina o tras `just stop`) se rearranca con `docker start` conservando los datos.
 
 - **Por defecto no se reinicia**: si ya existe se arranca tal cual y los datos se conservan.
-- **Para vaciarla** (Axelor recrea el esquema con `ddl = update` y recarga los datos demo): `just stop && docker rm educaflow-db-5432`, y `just start`.
+- **Para vaciarla** (Axelor recrea el esquema con `ddl = update` y recarga los datos demo): `just stop && docker rm educaflow-db-<puerto de la BD>`, y `just start`.
   **No lo hagas por defecto**: borra los datos que el agente haya creado para probar.
 - Los adjuntos, temporales y logs de la app van donde diga `axelor-config.properties` (`/opt/secretariavirtual/data`).
 
 ### Acceder con el CLI de PostgreSQL (`psql`)
 
-Puerto 5432:
+El puerto y las credenciales salen de `just info` (`services.db`), no se escriben a mano:
 
-- Desde el host (pide contraseña `educaflow`, o pásala con `PGPASSWORD`):
+- Desde el host:
 
   ```bash
-  PGPASSWORD=educaflow psql -h localhost -p 5432 -U educaflow -d educaflow
+  psql "$(just info | jq -r '.services.db as $d | $d.url | sub("^jdbc:postgresql://"; "postgresql://\($d.user):\($d.password)@")')"
   ```
 
 - Desde dentro del contenedor:
 
   ```bash
-  docker exec -it educaflow-db-5432 psql -U educaflow -d educaflow
+  docker exec -it educaflow-db-<puerto de la BD> psql -U educaflow -d educaflow
   ```
 
 - Para consultas puntuales de **solo lectura** desde el asistente, está el MCP de PostgreSQL

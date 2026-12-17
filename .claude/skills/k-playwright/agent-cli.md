@@ -15,7 +15,7 @@ El binario `playwright-cli` **ya está instalado**; sus comandos los documenta e
 Verificar visualmente que el login sigue funcionando tras un cambio:
 
 ```bash
-playwright-cli open http://localhost:8080/#/login
+playwright-cli open "$(just info | jq -r .services.back.url)/#/login"
 # (Claude lee el snapshot, identifica refs de los inputs)
 playwright-cli click <ref-input-usuario>
 playwright-cli type "admin"
