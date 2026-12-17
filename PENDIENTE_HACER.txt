@@ -65,3 +65,5 @@ Parametros al mostrar un PDF, usar sobre todo el primero y se debería crear un 
 
 
 Usar https://grafana.com/oss/k6/ para medir el rendimiento de la aplicación y detectar cuellos de botella. Y que se pueda ejecutar desde el pipeline de CI/CD.
+
+# Borrar notas. Que las notas se puedan borrar si no han pasado 5 minutos
