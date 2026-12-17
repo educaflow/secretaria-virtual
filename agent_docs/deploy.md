@@ -16,7 +16,8 @@ Cómo compilar, probar, arrancar la app y gestionar la base de datos en el entor
 
 ## Compilar y arrancar la app
 
-- La app se gestiona con las recetas del [`justfile`](../justfile) de la raíz (siempre `just`, nunca a mano; `just` a secas solo lista las recetas):
+- La app se gestiona con las recetas del [`justfile`](../justfile) de la raíz (siempre `just`, nunca a mano; `just` a secas solo lista las recetas).
+  Cada receta solo llama a su script `scripts/<receta>.sh` (lo común está en `scripts/lib/comun.sh`), que necesita las variables que exporta el `justfile`:
   - `just stop build start`: para la app, compila **y ejecuta los tests** (`./gradlew clean build`) y la arranca.
     Si el build falla, **NO** arranca la app.
   - `just build`: solo compila y ejecuta los tests, sin arrancar.
