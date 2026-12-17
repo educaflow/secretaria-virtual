@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 import { execFileSync } from 'child_process';
 
 /** La URL de la app la dice `just info` (la fuente de verdad de los puertos): aquí no se calcula nada. */
-const backUrl: string = JSON.parse(execFileSync('just', ['info'], { cwd: __dirname, encoding: 'utf8' })).services.back.url;
+const frontUrl: string = JSON.parse(execFileSync('just', ['info'], { cwd: __dirname, encoding: 'utf8' })).services.front.url;
 
 /**
  * Read environment variables from file.
@@ -50,7 +50,7 @@ export default defineConfig({
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('')`. */
-    baseURL: backUrl,
+    baseURL: frontUrl,
 
     /* Sin estos, el default de Playwright es 0 = SIN LÍMITE: una acción/navegación
        colgada espera hasta el timeout global del test. Con ~20s cualquier locator

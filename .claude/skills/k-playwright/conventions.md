@@ -14,7 +14,7 @@ Estructura, nombres y patrones para todos los tests E2E de la secretaría virtua
 
 ## URLs
 
-- **Base local:** `<URL_APP>/`, con `<URL_APP>` = `just info | jq -r .services.back.url` (no se escribe a mano)
+- **Base local:** `<URL_APP>/`, con `<URL_APP>` = `just info | jq -r .services.front.url` (no se escribe a mano)
 - **Login:** `<URL_APP>/#/login`
 
 `playwright.config.ts` tiene `baseURL` = `<URL_APP>` (su `baseURL`, `testDir` y la ausencia de `webServer`, leer en tiempo real desde `playwright.config.ts`).

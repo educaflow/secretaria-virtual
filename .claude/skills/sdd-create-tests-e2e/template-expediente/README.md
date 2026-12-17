@@ -143,7 +143,7 @@ El motor deja la app respondiendo `200` antes de generar el primer test y la par
 
 ### 4.1 Comprobar si está levantada
 
-`<URL_APP>` = `just info | jq -r .services.back.url`: la URL y los puertos salen siempre de `just info`/`just status`, **MUST NOT** escribirlos a mano ni suponerlos.
+`<URL_APP>` = `just info | jq -r .services.front.url`: la URL y los puertos salen siempre de `just info`/`just status`, **MUST NOT** escribirlos a mano ni suponerlos.
 
 ```bash
 curl -s -o /dev/null -w "%{http_code}" "$(just info | jq -r .services.back.url)"

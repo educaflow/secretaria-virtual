@@ -176,7 +176,7 @@ Toma `ANTES` justo antes de lanzar el subagente de reparación del test (§6.4, 
 
 ### 4.2 Fase 2 — Arrancar la app
 
-`<URL_APP>` = `just info | jq -r .services.back.url`: la URL y los puertos salen siempre de `just info`/`just status`, **MUST NOT** escribirlos a mano ni suponerlos.
+`<URL_APP>` = `just info | jq -r .services.front.url`: la URL y los puertos salen siempre de `just info`/`just status`, **MUST NOT** escribirlos a mano ni suponerlos.
 
 1. Comprueba si ya responde: `curl -s -o /dev/null -w "%{http_code}" "$(just info | jq -r .services.back.url)"`.
    - `200` → **MUST NOT** arrancar otra; pasa a la Fase 3.

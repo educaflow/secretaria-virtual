@@ -192,7 +192,7 @@ Un test manual solo se entrega a una persona con `--manuales` (→ `SKILL.md` §
 
 ### 5.1 Comprobar si está levantada (idempotencia)
 
-`<URL_APP>` = `just info | jq -r .services.back.url`: la URL y los puertos salen siempre de `just info`/`just status`, **MUST NOT** escribirlos a mano ni suponerlos.
+`<URL_APP>` = `just info | jq -r .services.front.url`: la URL y los puertos salen siempre de `just info`/`just status`, **MUST NOT** escribirlos a mano ni suponerlos.
 
 ```bash
 curl -s -o /dev/null -w "%{http_code}" "$(just info | jq -r .services.back.url)"

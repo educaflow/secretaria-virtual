@@ -95,7 +95,7 @@ Prohibiciones sobre `@manual` y `test.skip`/`test.fixme` → `generation.md` §6
 
 ### 4.1 Comprobar si está levantada
 
-`<URL_APP>` = `just info | jq -r .services.back.url`: la URL y los puertos salen siempre de `just info`/`just status`, **MUST NOT** escribirlos a mano ni suponerlos.
+`<URL_APP>` = `just info | jq -r .services.front.url`: la URL y los puertos salen siempre de `just info`/`just status`, **MUST NOT** escribirlos a mano ni suponerlos.
 
 ```bash
 curl -s -o /dev/null -w "%{http_code}" "$(just info | jq -r .services.back.url)"

@@ -116,7 +116,7 @@ El índice es la fuente del **progreso reanudable**: un test que pasa se marca `
 
 ### 4.1 Comprobar si está levantada (idempotencia)
 
-`<URL_APP>` = `just info | jq -r .services.back.url`: la URL y los puertos salen siempre de `just info`/`just status`, **MUST NOT** escribirlos a mano ni suponerlos.
+`<URL_APP>` = `just info | jq -r .services.front.url`: la URL y los puertos salen siempre de `just info`/`just status`, **MUST NOT** escribirlos a mano ni suponerlos.
 
 La app se considera levantada si responde `200`:
 
