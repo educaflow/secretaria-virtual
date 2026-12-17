@@ -137,11 +137,11 @@ curl -s -o /dev/null -w "%{http_code}" "$(just info | jq -r .services.back.url)"
 
 ### 4.3 Arrancar (tracked, en segundo plano)
 
-Usa **siempre** `just`. **MUST NOT** `gradlew run` a mano ni `--debug-jvm` (suspende la JVM esperando un depurador: nunca da `200`).
+Usa **siempre** `just stop build start`. **MUST NOT** `gradlew run` a mano ni `--debug-jvm` (suspende la JVM esperando un depurador: nunca da `200`).
 
 - Lánzalo con `Bash`, `run_in_background: true` y `dangerouslyDisableSandbox: true` (`just` escribe en `~/.gradle`, fuera del sandbox), redirigiendo el log al fichero del motor:
   ```bash
-  just > .sdd/drafts/{iniciativa}/test-e2e-desc/app.log 2>&1
+  just stop build start > .sdd/drafts/{iniciativa}/test-e2e-desc/app.log 2>&1
   ```
   **MUST NOT** añadir `&`/`nohup`: morirían al cerrarse el job; `run_in_background` mantiene la tarea viva entre subagentes.
 - **Sondea** hasta `200` repitiendo el `curl` con `Monitor`/reintentos, **LIMIT** ~420 s por ventana, varias ventanas si hace falta (el `clean build` tarda minutos). Verifica también `lsof -p <pid> -a -iTCP -sTCP:LISTEN` o `just status` (JSON con `running`).

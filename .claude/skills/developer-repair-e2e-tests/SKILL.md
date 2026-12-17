@@ -184,7 +184,7 @@ Toma `ANTES` justo antes de lanzar el subagente de reparación del test (§6.4, 
    - `just stop` dice que el puerto lo ocupa otra cosa (`/build`, otro worktree, otro usuario) → **BLOCKED**; **MUST NOT** buscar otra forma de liberarlo.
 3. Arranca con `Bash`, `run_in_background: true` y `dangerouslyDisableSandbox: true`, sin `&` ni `nohup` (→ `agent_docs/deploy.md` §"Compilar y arrancar la app"):
    ```bash
-   just > src/test/e2e/.app.log 2>&1
+   just stop build start > src/test/e2e/.app.log 2>&1
    ```
 4. Sondea el `curl` del paso 1 hasta `200`. **LIMIT**: 3 ventanas de 420 s.
    - `BUILD FAILED` en el log → no sigas sondeando.

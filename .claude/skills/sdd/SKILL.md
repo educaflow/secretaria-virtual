@@ -138,7 +138,7 @@ La carpeta de una iniciativa de `.sdd/drafts/` con el artefacto que exige el pri
 
 - El ejecutor sigue el skill fase a fase y no edita sus ficheros (prompt de §5.1).
 - Este skill **solo** altera el comportamiento de los skills encadenados en los **puntos de intercepción** de §2.3. Fuera de ellos, ante cualquier contradicción, **manda el skill encadenado**.
-- La app (`just`) la arranca, reinicia y para **el ejecutor** de `debug`/`tests`, como prescribe su skill. El orquestador **MUST NOT** arrancarla ni pararla: dos instancias pelearían por el puerto del back (→ `sdd-debug-with-test-e2e-desc` §"Outline", STOP conditions).
+- La app (`just stop build start`) la arranca, reinicia y para **el ejecutor** de `debug`/`tests`, como prescribe su skill. El orquestador **MUST NOT** arrancarla ni pararla: dos instancias pelearían por el puerto del back (→ `sdd-debug-with-test-e2e-desc` §"Outline", STOP conditions).
 
 ### 2.3 Tabla cerrada de puntos de intercepción
 
@@ -284,7 +284,7 @@ Los skills encadenados corren en modo subagente y paran con un token de la lista
 
 > Aplica `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes»; tu carpeta de salida es la que fija el skill.
 >
-> Eres el **ejecutor** de un skill del pipeline SDD dentro de un orquestador autónomo. Invoca **ahora** el skill `/{skill}` con la herramienta `Skill` y argumentos `{args}`, y **ejecuta su flujo completo** exactamente como lo prescribe: sus fases en orden, sus subagentes, sus tokens, sus logs, sus límites y, si el skill la gestiona, la app (`just` como tarea tracked en tu contexto, sondeo del `200`, reinicios y parada por puerto tal como él dice). No te saltes, resumas ni reordenes nada; no edites el fichero del skill.
+> Eres el **ejecutor** de un skill del pipeline SDD dentro de un orquestador autónomo. Invoca **ahora** el skill `/{skill}` con la herramienta `Skill` y argumentos `{args}`, y **ejecuta su flujo completo** exactamente como lo prescribe: sus fases en orden, sus subagentes, sus tokens, sus logs, sus límites y, si el skill la gestiona, la app (`just stop build start` como tarea tracked en tu contexto, sondeo del `200`, reinicios y parada por puerto tal como él dice). No te saltes, resumas ni reordenes nada; no edites el fichero del skill.
 >
 > **Lo único que cambia respecto al skill** —y prevalece sobre él solo en estos puntos—:
 >

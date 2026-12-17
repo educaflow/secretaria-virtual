@@ -76,9 +76,9 @@ La sección `## 15. Checklist del diseñador` del `design.md` **MUST** reproduci
 - [ ] ¿Cada `<ace>` lleva `perfil` y un `<usuario>` con exactamente uno de `tipoUsuario`/`cargo`, sin repetir lo que ya dan `AceProfileGlobal.xml`/`AceProfileTipoUsuarioTramite.xml` y sin tocar esos ficheros?
 - [ ] ¿La tabla «Ficheros a crear o modificar» lista **todos** los ficheros reales y ninguno generado? (En una iniciativa de modificación: ¿solo los ficheros tocados por el delta, con el fichero maestro como `Modificar` si el delta añade perfiles? — §8)
 - [ ] ¿Los pasos siguen el orden obligatorio de §9, con el paso de **`CreateFilesTask` en la posición 3** y su comando exacto?
-- [ ] **Iniciativa de MODIFICACIÓN:** ¿hay **exactamente un paso de fichero por fila** de la tabla §6 del `design.md`, en su orden relativo y renumerados sin huecos, sin `CreateFilesTask` salvo que el delta añada fases nuevas, y con `just` como último paso (§9)?
+- [ ] **Iniciativa de MODIFICACIÓN:** ¿hay **exactamente un paso de fichero por fila** de la tabla §6 del `design.md`, en su orden relativo y renumerados sin huecos, sin `CreateFilesTask` salvo que el delta añada fases nuevas, y con `just stop build start` como último paso (§9)?
 - [ ] ¿Cada paso de un XML dice «cópialo literalmente» con origen y destino, y cada paso de un `.java`/`.kt` apunta a su sección de especificación sin duplicarla?
-- [ ] ¿El paso final lleva `just` y la comprobación en runtime de los agujeros que el build no ve?
+- [ ] ¿El paso final lleva `just stop build start` y la comprobación en runtime de los agujeros que el build no ve?
 
 **Tests**
 

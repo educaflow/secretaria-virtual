@@ -110,10 +110,10 @@ curl -s -o /dev/null -w "%{http_code}" "$(just info | jq -r .services.back.url)"
 
 ### 4.3 Arrancar (tarea tracked en segundo plano)
 
-Siempre `just` (ver `CLAUDE.md`), con `Bash`, `run_in_background: true` y `dangerouslyDisableSandbox: true`:
+Siempre `just stop build start` (ver `CLAUDE.md`), con `Bash`, `run_in_background: true` y `dangerouslyDisableSandbox: true`:
 
 ```bash
-just > src/test/e2e/.app.log 2>&1
+just stop build start > src/test/e2e/.app.log 2>&1
 ```
 
 Sondea hasta `200`. **LIMIT**: 420 s por ventana, máximo 3 ventanas; si agotadas no hay `200` → **ERROR** (aborto global, lo fija el skill).

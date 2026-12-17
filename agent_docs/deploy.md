@@ -16,13 +16,13 @@ Cómo compilar, probar, arrancar la app y gestionar la base de datos en el entor
 
 ## Compilar y arrancar la app
 
-- La app se gestiona con las recetas del [`justfile`](../justfile) de la raíz (siempre `just`, nunca a mano):
-  - `just` (= `just stop build start`): para la app, compila **y ejecuta los tests** (`./gradlew clean build`) y la arranca.
+- La app se gestiona con las recetas del [`justfile`](../justfile) de la raíz (siempre `just`, nunca a mano; `just` a secas solo lista las recetas):
+  - `just stop build start`: para la app, compila **y ejecuta los tests** (`./gradlew clean build`) y la arranca.
     Si el build falla, **NO** arranca la app.
   - `just build`: solo compila y ejecuta los tests, sin arrancar.
   - `just start`: arranca la BD (contenedor Docker) y la app **en segundo plano** (`./gradlew --no-daemon run` con `--config ../secretaria-virtual-private/axelor-config.dev.properties`, log en `.run/back.log`) y **vuelve cuando la app responde** en `http://localhost:8080` (o falla enseñando el final del log).
     Sin `build` previo no ejecuta los tests.
-  - `just dev`: **solo para el humano**. Hace `stop build` y arranca la app **en primer plano** (`./gradlew run … | tee .run/back.log`): el log sale en directo por la consola desde el principio y se sale con Ctrl-C, que para la app. **No termina**: los agentes **MUST NOT** lanzarlo, usan `just`/`just start`.
+  - `just dev`: **solo para el humano**. Hace `stop build` y arranca la app **en primer plano** (`./gradlew run … | tee .run/back.log`): el log sale en directo por la consola desde el principio y se sale con Ctrl-C, que para la app. **No termina**: los agentes **MUST NOT** lanzarlo, usan `just stop build start`/`just start`.
   - `just stop`: ver [Parar la app](#parar-la-app).
   - `just status`: JSON con las URL de los servicios y si están arrancados.
   - `just test-isolated` (`./gradlew test`) y `just test-live` (Playwright contra la app ya arrancada).
@@ -62,7 +62,7 @@ Al morir la JVM de Tomcat, el `gradlew run` que la lanzó termina solo: no hay q
 - Mide la **calidad** de los tests unitarios con [PIT](https://pitest.org/): introduce cambios pequeños
   en el bytecode (mutantes: invertir un `if`, devolver `null`, quitar una llamada…) y comprueba si algún
   test falla. Un mutante que sobrevive es código cuyo comportamiento ningún test está comprobando.
-- **No** forma parte de `build` ni de `just` (es lento): se lanza a mano con `./gradlew pitest`.
+- **No** forma parte de `build` ni de `just stop build start` (es lento): se lanza a mano con `./gradlew pitest`.
 - Informe HTML: `build/reports/pitest/index.html` (XML en `build/reports/pitest/mutations.xml`).
 - Solo muta el código escrito a mano (excluye lo generado: `*.db.*`, `States`, numeradores) y solo ejecuta
   los tests unitarios de `base`, `system` y `subsystem`; los de `architecture`, `views` y
@@ -94,7 +94,7 @@ Al morir la JVM de Tomcat, el `gradlew run` que la lanzó termina solo: no hay q
 
 - El build tiene un paso más, `crapCheck`, que calcula el CRAP de cada método: `CRAP = CC² × (1 − cobertura)³ + CC`.
   La complejidad ciclomática (CC) y la cobertura salen de JaCoCo (`jacocoTestReport`) con los tests unitarios; el código generado (`*.db.*`, `States`) no se mide.
-- Va enganchado a `check`, así que `./gradlew build` y `just build` ya lo pasan: **si algún método supera la constante `crapUmbral` del `build.gradle`, el build falla y `just` no arranca la app**, aunque compile y pasen todos los tests.
+- Va enganchado a `check`, así que `./gradlew build` y `just build` ya lo pasan: **si algún método supera la constante `crapUmbral` del `build.gradle`, el build falla y `just stop build start` no arranca la app**, aunque compile y pasen todos los tests.
   Se lanza suelto con `./gradlew -q crapCheck`.
 - El error lista cada método infractor como `ruta:línea` con su CRAP, CC y cobertura.
   Los informes quedan siempre en `build/reports/crap/crap.csv` (todos los métodos) y `build/reports/crap/crap.md` (resumen).

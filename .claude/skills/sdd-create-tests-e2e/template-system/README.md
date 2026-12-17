@@ -105,11 +105,11 @@ curl -s -o /dev/null -w "%{http_code}" "$(just info | jq -r .services.back.url)"
 
 ### 4.3 Arrancar (tarea tracked en segundo plano)
 
-Usa **siempre** `just` (= `just stop build start`: hace `./gradlew clean build`, arranca la app en el puerto del back con la config correcta y vuelve cuando responde).
+Usa **siempre** `just stop build start` (hace `./gradlew clean build`, arranca la app en el puerto del back con la config correcta y vuelve cuando responde).
 Lánzalo con `Bash`, `run_in_background: true` y `dangerouslyDisableSandbox: true` (`just` escribe en `~/.gradle`, fuera del sandbox), redirigiendo el log:
 
 ```bash
-just > src/test/e2e/.app.log 2>&1
+just stop build start > src/test/e2e/.app.log 2>&1
 ```
 
 **Sondea** hasta `200` repitiendo el `curl` de §4.1 con `Monitor`/reintentos: **LIMIT** ~420 s por ventana, varias ventanas si hace falta (el `clean build` tarda minutos).

@@ -14,7 +14,8 @@ container := "educaflow-db-" + db_port
 config    := "../secretaria-virtual-private/axelor-config.dev.properties"
 max_violaciones := "10"
 
-default: stop build start
+default:
+    {{just_executable()}} --list
 
 # Explica el fichero .env y las recetas.
 help:

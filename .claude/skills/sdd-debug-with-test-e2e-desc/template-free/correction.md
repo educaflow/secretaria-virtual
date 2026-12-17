@@ -50,7 +50,7 @@ Carga con `Skill`, antes de corregir, los skills de la parte que toca el fallo:
    | `ERROR: <motivo>` (p. ej. `ERROR: falta el plan`) | `BLOCKED: {T-NNN} — developer-code-implementer: <motivo>` |
    | `STOP-LIMIT: <LIMIT> — <historial>` | `STOP-LIMIT: <LIMIT> — {T-NNN}: <historial>` |
 
-3. Si la causa es que faltaba un test unitario que lo cazara, el plan **MUST** incluir ese test unitario (`just` lo ejecuta al rearrancar).
+3. Si la causa es que faltaba un test unitario que lo cazara, el plan **MUST** incluir ese test unitario (`just stop build start` lo ejecuta al rearrancar).
 4. Corrige solo lo que causa este fallo. **MUST NOT** reescribir lo que funciona.
 
 ---

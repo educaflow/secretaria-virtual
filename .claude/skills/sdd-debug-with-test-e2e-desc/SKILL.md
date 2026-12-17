@@ -283,7 +283,7 @@ Lanza **un** descomponedor (`subagent_type: claude`, `run_in_background: false`)
 
 ## 8. Fase 3 — Arrancar la app (la gestiona el motor)
 
-Sigue la sección **«Gestión de la app»** del README (§2.2): limpia el puerto, arranca `just` como tarea tracked en segundo plano con el log al fichero indicado y sondea hasta `200`.
+Sigue la sección **«Gestión de la app»** del README (§2.2): limpia el puerto, arranca `just stop build start` como tarea tracked en segundo plano con el log al fichero indicado y sondea hasta `200`.
 Si el puerto lo ocupa otro proceso ajeno → `BLOCKED: puerto del back (<URL_APP>) ocupado por <proceso>`. Si no responde `200` → `BLOCKED: la app no responde 200 — <ruta del log>` y `AskUserQuestion` (reintentar / ver `test-e2e-desc/app.log` / abortar). **MUST NOT** continuar a la Fase 4 sin la app en `200`.
 
 ---

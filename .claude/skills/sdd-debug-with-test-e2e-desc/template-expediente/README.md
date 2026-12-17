@@ -212,11 +212,11 @@ El contenedor Docker `secretaria-virtual-dev` **NO** ocupa el puerto del back de
 
 ### 5.3 Arrancar (tracked, en segundo plano)
 
-Usa **siempre** `just`. **MUST NOT** invocar `gradlew run` a mano ni añadir `--debug-jvm`.
+Usa **siempre** `just stop build start`. **MUST NOT** invocar `gradlew run` a mano ni añadir `--debug-jvm`.
 
 - Lánzalo con `Bash`, `run_in_background: true` y `dangerouslyDisableSandbox: true` (`just` escribe en `~/.gradle`, fuera del sandbox):
   ```bash
-  just > .sdd/drafts/{iniciativa}/test-e2e-desc/app.log 2>&1
+  just stop build start > .sdd/drafts/{iniciativa}/test-e2e-desc/app.log 2>&1
   ```
   **MUST NOT** añadir `&`/`nohup`.
 - **Sondea** hasta `200` repitiendo el `curl` de §5.1 con `Monitor`/reintentos, **LIMIT** de sondeo ~420 s por ventana, varias ventanas si hace falta.

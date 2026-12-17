@@ -395,7 +395,7 @@ Una subsección `### Paso N — <fichero o grupo>` por cada fila (o grupo homog�
 | 9 | `<fase>/views.xml` — uno por fase |
 | 10 | `estados.puml` |
 | 11 | `documentospdf/*.xml` (si los hay) |
-| 12 | Verificación final: `just` |
+| 12 | Verificación final: `just stop build start` |
 
 **MUST NOT** alterarse ese orden. Los pasos 7, 8 y 9 se instancian **una vez por fase**; el 11, una vez por documento (o uno que los agrupe).
 
@@ -441,7 +441,7 @@ El cuerpo del paso **MUST**:
 
 ### 9.4 Paso 12 — verificación final
 
-**MUST** ser el último y **MUST** contener el comando exacto `just` y qué se comprueba:
+**MUST** ser el último y **MUST** contener el comando exacto `just stop build start` y qué se comprueba:
 
 - `BUILD SUCCESSFUL`, con los tests de `com/educaflow/tiposexpedientes` y `com/educaflow/views` en verde.
 - Que se regeneró `estados.png`.

@@ -121,11 +121,11 @@ El contenedor Docker `secretaria-virtual-dev` **NO** ocupa el puerto del back de
 
 ### 4.3 Arrancar (tracked, en segundo plano)
 
-Usa **siempre** `just` (ver `CLAUDE.md`).
+Usa **siempre** `just stop build start` (ver `CLAUDE.md`).
 
 - `Bash` con `run_in_background: true` y `dangerouslyDisableSandbox: true`, redirigiendo el log:
   ```bash
-  just > .sdd/drafts/{iniciativa}/test-e2e-desc/app.log 2>&1
+  just stop build start > .sdd/drafts/{iniciativa}/test-e2e-desc/app.log 2>&1
   ```
   **MUST NOT** añadir `&`/`nohup`.
 - **Sondea** hasta `200` con el `curl` de §4.1. **LIMIT**: 420 s por ventana, máximo 3 ventanas.
