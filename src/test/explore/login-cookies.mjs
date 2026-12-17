@@ -26,9 +26,9 @@ const browser = await chromium.launch();
 try {
   const page = await browser.newPage();
   await page.goto(`${url}/#/login`);
-  await page.getByLabel(/Usuario|Usuari/).fill(usuario);
-  await page.getByLabel(/Contraseña|Contrasenya|Password/).fill(contrasena);
-  await page.getByRole('button', { name: /Entrar|Sign in|Iniciar sesión|Iniciar sessió|Login/ }).click();
+  await page.getByTestId('field-username').getByTestId('input').fill(usuario);
+  await page.getByTestId('field-password').getByTestId('input').fill(contrasena);
+  await page.getByTestId('btn-login').click();
   await page.waitForURL(/#\/(?!login)/, { timeout: 30_000 });
   for (const { name, value } of await page.context().cookies()) console.log(`${name}=${value}`);
 } finally {
