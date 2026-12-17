@@ -43,7 +43,7 @@ Los tres roles (y el validador de auth):
 
 ## 3. Contexto del proyecto y carpeta destino
 
-- Secretaría virtual sobre **Axelor**, en `http://localhost:<APP_PORT>/` (`APP_PORT` de `ports.env` del worktree, 8080 si no existe; ver `agent_docs/deploy.md`); login en `/#/login`. El `baseURL` ya está configurado: **MUST** rutas relativas (`page.goto('/#/login')`).
+- Secretaría virtual sobre **Axelor**, en `http://localhost:<APP_PORT>/` (`APP_PORT` es siempre 8080; ver `agent_docs/deploy.md`); login en `/#/login`. El `baseURL` ya está configurado: **MUST** rutas relativas (`page.goto('/#/login')`).
 - Convenciones de tests, locators y estructura: `/k-playwright`. Nombre y carpeta del par `.desc.md` ↔ `.spec.ts` y helper → `generation.md` §2.
 - Multicentro y bilingüe (es/ca); locators por texto en español salvo que el test diga otra cosa.
 - **CRITICAL — la BD es compartida y NO se resetea**: idempotencia y restaurar en `finally` el estado global que el test cambie → `generation.md` §4.
@@ -96,8 +96,7 @@ Prohibiciones sobre `@manual` y `test.skip`/`test.fixme` → `generation.md` §6
 ### 4.1 Comprobar si está levantada
 
 ```bash
-[ -f ports.env ] && . ./ports.env   # APP_PORT del worktree; 8080 si no hay ports.env
-curl -s -o /dev/null -w "%{http_code}" "http://localhost:${APP_PORT:-8080}"
+curl -s -o /dev/null -w "%{http_code}" "http://localhost:8080"
 ```
 
 ### 4.2 Limpiar el puerto `<APP_PORT>` (antes de arrancar)
@@ -109,10 +108,10 @@ curl -s -o /dev/null -w "%{http_code}" "http://localhost:${APP_PORT:-8080}"
 
 ### 4.3 Arrancar (tarea tracked en segundo plano)
 
-Siempre `./run.sh` (ver `CLAUDE.md`), con `Bash`, `run_in_background: true` y `dangerouslyDisableSandbox: true`:
+Siempre `just` (ver `CLAUDE.md`), con `Bash`, `run_in_background: true` y `dangerouslyDisableSandbox: true`:
 
 ```bash
-exec ./run.sh > src/test/e2e/.app.log 2>&1
+just > src/test/e2e/.app.log 2>&1
 ```
 
 Sondea hasta `200`. **LIMIT**: 420 s por ventana, máximo 3 ventanas; si agotadas no hay `200` → **ERROR** (aborto global, lo fija el skill).

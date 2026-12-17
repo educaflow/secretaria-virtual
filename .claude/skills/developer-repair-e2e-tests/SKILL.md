@@ -122,7 +122,7 @@ En modo subagente (→ `agent_docs/sdd-workflow.md` §«Modo subagente») es sie
 
 ### 2.4 Recursos compartidos
 
-- **CRITICAL**: todo es **secuencial**. La app, la BD y el puerto `<APP_PORT>` (→ `agent_docs/deploy.md` §"Puertos y BD por worktree (`ports.env`)"; 8080 si no hay `ports.env`) son únicos: **MUST NOT** lanzar dos subagentes ni dos ejecuciones de Playwright a la vez, ni usar `run_in_background` con los subagentes.
+- **CRITICAL**: todo es **secuencial**. La app, la BD y el puerto `<APP_PORT>` (→ `agent_docs/deploy.md`; siempre 8080) son únicos: **MUST NOT** lanzar dos subagentes ni dos ejecuciones de Playwright a la vez, ni usar `run_in_background` con los subagentes.
 - La app la gestiona **solo el orquestador**: los subagentes **MUST NOT** arrancarla ni pararla, ni lanzar Gradle salvo la compilación del implementador (`agents/implementador.md`, paso 4).
 - Todo prompt de subagente empieza por el puntero a `agent_docs/sdd-workflow.md` §«Reglas comunes de los subagentes» y fija su carpeta de salida: código de la app fuera de `src/test/e2e` (implementador), `src/test/e2e` (sanador, borrador), ninguna (diagnóstico, verificador).
 - «Reanudar» un subagente es `SendMessage` al mismo, no lanzar otro (quién deshace: §6.8).
@@ -176,13 +176,13 @@ Toma `ANTES` justo antes de lanzar el subagente de reparación del test (§6.4, 
 
 ### 4.2 Fase 2 — Arrancar la app
 
-1. Comprueba si ya responde: `[ -f ports.env ] && . ./ports.env; curl -s -o /dev/null -w "%{http_code}" "http://localhost:${APP_PORT:-8080}"`.
+1. Comprueba si ya responde: `curl -s -o /dev/null -w "%{http_code}" "http://localhost:8080"`.
    - `200` → **MUST NOT** arrancar otra; pasa a la Fase 3.
 2. Libera el puerto ejecutando **tal cual y solo** el bloque de [`agent_docs/deploy.md` §"Parar la app"](../../../agent_docs/deploy.md#parar-la-app).
    - El bloque dice que el puerto lo ocupa otra cosa (`/build`, otro worktree, otro usuario) → **BLOCKED**; **MUST NOT** buscar otra forma de liberarlo.
 3. Arranca con `Bash`, `run_in_background: true` y `dangerouslyDisableSandbox: true`, sin `&` ni `nohup` (→ `agent_docs/deploy.md` §"Compilar y arrancar la app"):
    ```bash
-   exec ./run.sh > src/test/e2e/.app.log 2>&1
+   just > src/test/e2e/.app.log 2>&1
    ```
 4. Sondea el `curl` del paso 1 hasta `200`. **LIMIT**: 3 ventanas de 420 s.
    - `BUILD FAILED` en el log → no sigas sondeando.

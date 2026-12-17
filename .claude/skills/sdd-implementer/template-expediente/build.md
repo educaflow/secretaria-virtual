@@ -17,7 +17,7 @@ El verificador-build **MUST** compilar con:
 Compila, genera (`States`, entidades y `Repository`, vistas preprocesadas, `documentospdf`, `i18n_*.csv`, data-init), ejecuta **todos** los tests (incluidos `com/educaflow/tiposexpedientes` y `com/educaflow/views`) y regenera `estados.png`: el fallo de **cualquiera** de esos pasos es un fallo del build.
 
 - `gradlew run` / `--debug-jvm` → `CLAUDE.md` §«Script del proyecto».
-- **MUST NOT** lanzarse `./run.sh` en este rol: arranca el servidor y bloquea.
+- **MUST NOT** lanzarse `just` a secas ni `just start` en este rol: arrancan el servidor; solo `just build`.
 - Quién lo ejecuta → `SKILL.md` §2.2.
 
 ### 1.1 CRITICAL — nota de entorno: el *sandbox* y Gradle

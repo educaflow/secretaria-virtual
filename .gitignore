@@ -76,11 +76,8 @@ playwright/.sessions/
 .env.local
 .env.*.local
 
-# Puertos por worktree (los escribe ./run.sh --new)
-ports.env
-
-# Adjuntos, temporales y logs del worktree (modo worktree de run.sh)
-.axelor-data/
+# Pids y logs de los servicios que arranca el justfile (just start)
+.run/
 
 # Resultados de /skill-test (los regenera cada evaluación)
 .claude/skills/*/evals/results/

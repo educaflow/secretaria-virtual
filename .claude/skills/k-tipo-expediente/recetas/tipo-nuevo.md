@@ -10,5 +10,5 @@
 8. **Validadores**: rellena las `rules { }` de cada pareja (estado, evento) → `validator.md`.
 9. **Vistas**: paneles en el form plantilla de la raíz (los de las fases comunes ya están en los `common-template-views.xml` de `tramites/shared`, `vistas-fases-comunes.md`) y un `<form state=...>` por estado y perfil en el `views.xml` de su fase → `vistas.md`.
 10. **Permisos**: el perfil de cada estado (`CREADOR`, `TRAMITADOR`…) **MUST** estar asignado a alguien (`k-tramite` §6).
-11. **Activa** la versión en el `TramiteInstance.xml` (`<defaultTipoExpediente>v1</defaultTipoExpediente>`) y compila y arranca con `./run.sh`.
+11. **Activa** la versión en el `TramiteInstance.xml` (`<defaultTipoExpediente>v1</defaultTipoExpediente>`) y compila y arranca con `just`.
 12. **Prueba** navegando por **todos** los estados con usuarios de cada perfil (menú Expedientes → Trámites) (`fallos-build-runtime.md` §3.4).

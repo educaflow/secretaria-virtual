@@ -69,7 +69,7 @@ Usa el MCP de IntelliJ, no ediciones de texto (`CLAUDE.md` §MCP de IntelliJ, de
 2. **Renombrar** un símbolo: `ide_refactor_rename`, nunca `sed` ni un `Edit` por fichero; después, `ide_search_text` del nombre viejo para cazar las referencias de texto que quedaron.
 3. **Mover** un fichero: `ide_move_file`.
 4. **Borrar** un símbolo: `ide_refactor_safe_delete`, que se niega si aún hay usos.
-5. **Comprobar**: `ide_diagnostics` sobre los ficheros tocados y, al terminar, `./run.sh` (compila, pasa los tests, `cpdCheck` y `crapCheck`; `CLAUDE.md` §Script del proyecto).
+5. **Comprobar**: `ide_diagnostics` sobre los ficheros tocados y, al terminar, `just build` (compila, pasa los tests, `cpdCheck` y `crapCheck`; `CLAUDE.md` §Script del proyecto).
 
 Una refactorización por paso: renombrar, compilar; mover, compilar. Así un fallo apunta a un único cambio.
 

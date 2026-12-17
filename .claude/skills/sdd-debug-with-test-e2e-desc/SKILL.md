@@ -68,7 +68,7 @@ Tokens de parada → `agent_docs/sdd-workflow.md` §«Tokens de parada».
 - El usuario no confirma la ruta auto-detectada (§4.2) → `BLOCKED: ruta no confirmada` y pide la ruta.
 - El **descomponedor** no devuelve `ESCRITO: test-e2e-desc/` con su lista de tests tras 1 reintento → `BLOCKED: <respuesta del descomponedor>`.
 - Al limpiar el puerto (§2.2), `<APP_PORT>` lo ocupa un proceso que no es del usuario actual o de este worktree → `BLOCKED: puerto <APP_PORT> ocupado por <proceso>`; **MUST NOT** buscar otra forma de liberarlo.
-- La app no responde `200` (al inicio o tras una corrección sin `BUILD FAILED`) en `http://localhost:<APP_PORT>` (`APP_PORT` de `ports.env` del worktree, 8080 si no existe; ver `agent_docs/deploy.md`) tras arrancarla → `BLOCKED: la app no responde 200 — <ruta del log>` y `AskUserQuestion` (reintentar / ver log / abortar).
+- La app no responde `200` (al inicio o tras una corrección sin `BUILD FAILED`) en `http://localhost:<APP_PORT>` (`APP_PORT` es siempre 8080; ver `agent_docs/deploy.md`) tras arrancarla → `BLOCKED: la app no responde 200 — <ruta del log>` y `AskUserQuestion` (reintentar / ver log / abortar).
 - El **corrector** devuelve `BLOCKED` (falta un recurso del entorno ajeno al diseño) o `STOP-LIMIT` (lo que delegó agotó su LIMIT) → **STOP** y pregunta al usuario; **MUST NOT** adivinar.
 - El **corrector** devuelve `DESIGN-ERROR` → el motor escribe `test-e2e-desc/error_design.log` y devuelve `DESIGN-ERROR: <motivo>` sin preguntar ni seguir con otros tests (§9.3); **MUST NOT** editar el diseño para forzar que el test pase.
 
@@ -283,7 +283,7 @@ Lanza **un** descomponedor (`subagent_type: claude`, `run_in_background: false`)
 
 ## 8. Fase 3 — Arrancar la app (la gestiona el motor)
 
-Sigue la sección **«Gestión de la app»** del README (§2.2): limpia el puerto, arranca `./run.sh` como tarea tracked en segundo plano con el log al fichero indicado y sondea hasta `200`.
+Sigue la sección **«Gestión de la app»** del README (§2.2): limpia el puerto, arranca `just` como tarea tracked en segundo plano con el log al fichero indicado y sondea hasta `200`.
 Si el puerto lo ocupa otro proceso ajeno → `BLOCKED: puerto <APP_PORT> ocupado por <proceso>`. Si no responde `200` → `BLOCKED: la app no responde 200 — <ruta del log>` y `AskUserQuestion` (reintentar / ver `test-e2e-desc/app.log` / abortar). **MUST NOT** continuar a la Fase 4 sin la app en `200`.
 
 ---

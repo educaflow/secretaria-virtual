@@ -80,7 +80,7 @@ for f in $(find "$DESTINO" -name '*<Code>V1*'); do mv "$f" "${f//<Code>V1/<Code>
 
 ```bash
 grep -rn "V1\|\.v1\|/v1/" "$DESTINO"   # MUST devolver 0 resultados
-./gradlew clean build                   # o ./run.sh
+./gradlew clean build                   # o just build
 ```
 
 **MUST** conservarse `V1` en el patrón del `grep`: caza el `<Code>` sin actualizar, que **pisaría** las vistas de la versión vieja.

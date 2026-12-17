@@ -14,7 +14,7 @@ Estructura, nombres y patrones para todos los tests E2E de la secretaría virtua
 
 ## URLs
 
-- **Base local:** `http://localhost:<APP_PORT>/` (`APP_PORT` de `ports.env` del worktree, 8080 si no existe; ver `agent_docs/deploy.md`)
+- **Base local:** `http://localhost:<APP_PORT>/` (`APP_PORT` es siempre 8080; ver `agent_docs/deploy.md`)
 - **Login:** `http://localhost:<APP_PORT>/#/login`
 
 `playwright.config.ts` tiene `baseURL` = `http://localhost:<APP_PORT>` (su `baseURL`, `testDir` y la ausencia de `webServer`, leer en tiempo real desde `playwright.config.ts`).

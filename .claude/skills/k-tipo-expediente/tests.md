@@ -1,4 +1,4 @@
-# 3.3 Lo que hace fallar los tests (`./gradlew test`, y por tanto `./run.sh`)
+# 3.3 Lo que hace fallar los tests (`./gradlew test`, y por tanto `just build`)
 
 Los tests de `src/test/java/com/educaflow/tiposexpedientes` (fuente de verdad: esos tests, léelos en tiempo real) comprueban, **fase a fase**, que lo escrito a mano concuerda con el `TipoExpedienteInstance.xml` y el `domains.xml`.
 El mensaje de fallo dice qué tipo, fase, estado o evento falla y trae el código del método o del form que falta, listo para pegar.

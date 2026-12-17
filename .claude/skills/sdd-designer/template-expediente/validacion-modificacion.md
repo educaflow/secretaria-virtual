@@ -11,7 +11,7 @@ Los bloques B-M se reinterpretan así **antes** de aplicarlos:
 - **Se aplican íntegras**: C-A02, C-A03, C-A05, el Bloque K sobre las filas de la tabla §6 del `design.md` y los pasos (con las dos excepciones siguientes), C-L04, C-L05 y el Bloque M.
 - **Excepciones del Bloque K** (`design-contract.md` §8 y §9), aplicadas **antes** de reportar nada (exigir la forma greenfield no converge):
   - **C-K06** y **C-K08** solo se exigen **si el delta añade fases nuevas**; sin fases nuevas el paso `CreateFilesTask` **MUST NOT** existir y su presencia **es fallo** (`design-contract.md` §9.1).
-  - **C-K09** se comprueba como **orden relativo** sobre las filas de la tabla §6 del `design.md`: un paso por fila, renumerados sin huecos, `./run.sh` el último; un paso sin fila en §6 es fallo.
+  - **C-K09** se comprueba como **orden relativo** sobre las filas de la tabla §6 del `design.md`: un paso por fila, renumerados sin huecos, `just` el último; un paso sin fila en §6 es fallo.
 - **Fallos específicos de este modo**, ambos **BLOCKING**:
   - `design/` contiene un fichero que la tabla §6 del `design.md` **no** lista, o la tabla lista uno que el delta no necesita. Corrección: borrar el fichero o la fila sobrante.
   - «Identidad del trámite y del tipo», «Ficheros a crear o modificar» o «Pasos» dicen `*(sin cambios)*` en vez de ir completas (`design-contract.md` §8). Corrección: rellenarlas con los valores reales de la versión modificada (la identidad se lee de su `TipoExpedienteInstance.xml` y de su ruta): sin ellas `/sdd-implementer` no tiene `<Entidad>`.

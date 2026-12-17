@@ -1,6 +1,6 @@
 ---
 name: developer-reduce-crap
-description: Baja por debajo de la constante `crapUmbral` del `build.gradle` el CRAP de todos los métodos del proyecto que la superan (o solo de los N peores con `--top=N`), con tests unitarios y, si no bastan, reduciendo su complejidad ciclomática sin cambiar el comportamiento ni las firmas. Úsalo cuando `./gradlew crapCheck` o `./run.sh` fallen por CRAP, cuando haya métodos por encima de `crapUmbral` o cuando se pida «baja el CRAP» o «arregla los métodos con CRAP alto». La salida son tests nuevos en `src/test/java`, el código refactorizado y un informe antes→después por método.
+description: Baja por debajo de la constante `crapUmbral` del `build.gradle` el CRAP de todos los métodos del proyecto que la superan (o solo de los N peores con `--top=N`), con tests unitarios y, si no bastan, reduciendo su complejidad ciclomática sin cambiar el comportamiento ni las firmas. Úsalo cuando `./gradlew crapCheck` o `just build` fallen por CRAP, cuando haya métodos por encima de `crapUmbral` o cuando se pida «baja el CRAP» o «arregla los métodos con CRAP alto». La salida son tests nuevos en `src/test/java`, el código refactorizado y un informe antes→después por método.
 allowed-tools: Read, Write, Edit, Bash, Skill, Agent, mcp__intellij-index__ide_find_references, mcp__intellij-index__ide_search_text
 ---
 

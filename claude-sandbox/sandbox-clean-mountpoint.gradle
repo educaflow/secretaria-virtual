@@ -3,7 +3,7 @@
 //
 // Dentro del sandbox, build/ es un punto de montaje Docker (volumen "sandbox_build"
 // tapando ese subdirectorio del repo montado — ver docker-compose.yml) para poder
-// tener ./run.sh arrancado a la vez en el host y en el sandbox sin que Gradle pelee
+// tener la app arrancada a la vez en el host y en el sandbox sin que Gradle pelee
 // por los mismos locks. Un punto de montaje no se puede borrar desde dentro (solo
 // vaciar su contenido): la tarea "clean" por defecto intenta borrar buildDir entero
 // (equivalente a "rm -rf build"), lo que falla con "Device or resource busy" al

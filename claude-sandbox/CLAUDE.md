@@ -41,7 +41,7 @@ recoge lo que un agente necesita saber para trabajar aquí sin romper nada.
    **`build/` y `.gradle/` NO son bind-mount**, aunque cuelguen del mismo
    `secretaria-virtual` que sí lo es: son volúmenes Docker propios (`sandbox_build`,
    `sandbox_gradle_cache`) montados por encima de esos dos subdirectorios, "tapando"
-   los del host. Así puedes tener `./run.sh` arrancado a la vez en el host y dentro
+   los del host. Así puedes tener la app arrancada a la vez en el host y dentro
    del sandbox sobre el mismo checkout sin que Gradle pelee por los mismos locks de
    build (el código fuente sí sigue compartido). `node_modules/` en cambio SÍ sigue
    siendo bind-mount normal: aquí solo trae `devDependencies` de Playwright, no hay
@@ -63,7 +63,7 @@ recoge lo que un agente necesita saber para trabajar aquí sin romper nada.
    (vía `Dockerfile`) y redefine `clean` para que borre el contenido de `buildDir` en
    vez del directorio en sí. No toca `build.gradle` (compartido con el host) ni mueve
    `buildDir` de sitio (las rutas `build/test-results/...`, `build/reports/...` que
-   usa `run.sh` siguen siendo las mismas). Si algún día tocas `sandbox-clean-mountpoint.gradle`,
+   usa el build siguen siendo las mismas). Si algún día tocas `sandbox-clean-mountpoint.gradle`,
    hace falta `docker compose up -d --build` para que se reaplique (va horneado en la imagen).
 
 4. **Repos montados por separado**, no un padre común: `../../secretaria-virtual`,
@@ -95,7 +95,7 @@ recoge lo que un agente necesita saber para trabajar aquí sin romper nada.
 y de los `.mcp.json`), entra en Claude y **deshace los puentes al salir**.
 
 > **La BD arranca vacía por defecto**: cada ejecución hace `down -v`, así que no persiste
-> nada entre sesiones. La primera `./run.sh` dentro del contenedor recrea el esquema
+> nada entre sesiones. La primera arrancada de la app dentro del contenedor recrea el esquema
 > (`ddl=update`) y carga `data-init`. El `down -v` solo borra `postgres_data`; código,
 > `~/.m2` y `~/.claude` son bind-mounts y no se tocan.
 >
@@ -126,14 +126,15 @@ de firewall. Si no hay `sudo`, el script avisa y el puente puede no funcionar.
 ./claude-sandbox.sh                               # RECOMENDADO: levanta + puentea MCP + entra
 docker compose up -d --build                      # construir/levantar (arranque instantáneo)
 docker compose exec -it claude-sandbox claude     # entrar sin puentear MCP
-docker compose exec -it claude-sandbox bash       # shell; dentro: ./run.sh → http://localhost:8081
+docker compose exec -it claude-sandbox bash       # shell; dentro: build + run (ver abajo) → http://localhost:8081
 docker compose logs -f claude-sandbox             # logs
 docker compose down                               # parar (conserva la BD)
 docker compose down -v                            # parar y BORRAR la BD (NO borra ~/.m2: es bind-mount)
 ```
 
 El working dir del contenedor es `/workspace/secretaria-virtual`. Compilar/arrancar la app
-es lo de siempre: `./run.sh` (que hace `./gradlew clean build` + `run` en el 8080 interno).
+es `./gradlew clean build` y `./gradlew run --port 8080 --context-path / --config ../secretaria-virtual-private/axelor-config.dev.properties` (8080 interno).
+Aquí **no** se usa el `justfile` del proyecto: sus recetas arrancan la BD con Docker (`docker start`/`docker run`), y dentro del sandbox no hay Docker, la BD es el servicio `db` del compose.
 
 ## Avisos para el agente
 

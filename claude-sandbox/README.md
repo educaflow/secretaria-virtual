@@ -78,7 +78,7 @@ host expone en `127.0.0.1`** (p.ej. el de IntelliJ, descubiertos de `~/.claude.j
 `127.0.0.1:PUERTO`, entra en Claude y **deshace los puentes al salir**. Pide `sudo` una vez
 (regla de firewall acotada; ver `CLAUDE.md`).
 
-> La BD arranca **vacía por defecto**: la primera `./run.sh` dentro recrea el esquema y
+> La BD arranca **vacía por defecto**: la primera arrancada de la app dentro recrea el esquema y
 > carga `data-init`. El reset solo borra el volumen `postgres_data`. Para conservarla entre
 > sesiones: `./claude-sandbox.sh --keep-db`.
 
@@ -100,8 +100,11 @@ Ya dentro, el directorio de trabajo es `/workspace/secretaria-virtual`. Para com
 y arrancar la app (igual que en local):
 
 ```bash
-./run.sh
+./gradlew clean build
+./gradlew run --port 8080 --context-path / --config ../secretaria-virtual-private/axelor-config.dev.properties
 ```
+
+Aquí no se usa `just`: sus recetas arrancan la BD con Docker y dentro del sandbox la BD es el servicio `db` del compose.
 
 La app queda en **http://localhost:8081** (8081 del host → 8080 del contenedor; el 8080
 del host estaba ocupado por otra app). La BD la resuelve por `educaflow-db` gracias a las
@@ -144,5 +147,5 @@ docker compose down -v                  # parar y BORRAR los datos de la BD
   nuevo queda disponible al instante dentro del contenedor.
 - `docker compose down -v` borra solo el volumen de la BD (`postgres_data`); tu `~/.m2`
   del host nunca se borra (es un bind-mount).
-- El build de la propia secretaría virtual (`./run.sh` → `./gradlew clean build`) sí se
+- El build de la propia secretaría virtual (`./gradlew clean build`) sí se
   ejecuta dentro del contenedor; sus dependencias se resuelven desde el `~/.m2` montado.

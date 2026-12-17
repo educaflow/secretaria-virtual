@@ -9,7 +9,7 @@ Lo lee el **ejecutor** (README §2.2). Tarea: ejecutar **un** `t-NNN-<slug>.desc
 1. Carga el skill `playwright-cli` con `Skill`: es el que pilota el navegador.
 2. Lee tu `t-NNN-<slug>.desc.md`: estado inicial + tabla de credenciales + bloque del test.
 3. Si su campo `Manual` es `sí`: no lo ejecutes; devuelve `FAIL {T-NNN}` con `=== FALLO ===` «test manual: el motor no debía enviarlo».
-4. Premisa: la app YA está levantada en `http://localhost:<APP_PORT>` (README §4.1: `ports.env`, 8080 si no existe).
+4. Premisa: la app YA está levantada en `http://localhost:<APP_PORT>` (README §4.1: `APP_PORT` es siempre 8080).
   **MUST NOT** arrancarla, pararla ni recompilarla.
   Compruébalo con el `curl` de README §4.1; si no responde `200` → `FAIL {T-NNN}` con motivo «app no disponible».
 

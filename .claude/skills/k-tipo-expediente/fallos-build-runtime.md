@@ -12,7 +12,7 @@
 - i18n: un texto nuevo que apertium no traduce de forma fiable (se arregla con `__!!` o escribiendo el valenciano a mano) → `k-i18n`.
 - Documentos de `documentospdf/` que no validan contra su XSD (`documentos.md`).
 
-## 3.3 Lo que hace fallar los tests (`./gradlew test`, y por tanto `./run.sh`)
+## 3.3 Lo que hace fallar los tests (`./gradlew test`, y por tanto `just build`)
 
 → `tests.md` (cárgalo cuando falle un test de `src/test/java/com/educaflow/tiposexpedientes` o haya que saber qué exige uno).
 

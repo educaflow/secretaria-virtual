@@ -62,7 +62,7 @@ Tokens de parada → `agent_docs/sdd-workflow.md` §«Tokens de parada». Modo s
 - No hay `test-e2e-desc/` con `tests-e2e-desc.md` → **ERROR**: ejecutar antes `/sdd-debug-with-test-e2e-desc`.
 - README sin sección «Carpeta destino», o destino no resoluble (§1.4) → **ERROR**; **MUST NOT** caer al nombre del draft. Excepción: `--out=` (Apéndice A).
 - El índice no tiene ningún `[x]` ni `[-]` → **ERROR**.
-- La app no responde `200` en `http://localhost:<APP_PORT>` (`APP_PORT` de `ports.env`, 8080 si no existe) → `ERROR: la app no responde 200 en http://localhost:<APP_PORT> — revisa <log de la app del README>`.
+- La app no responde `200` en `http://localhost:<APP_PORT>` (`APP_PORT` es siempre 8080) → `ERROR: la app no responde 200 en http://localhost:<APP_PORT> — revisa <log de la app del README>`.
 - El validador de auth (§9.0) devuelve `ERROR:` → `ERROR: helper de auth roto — <motivo>` (afecta a todos los tests).
 
 **STOP conditions — otras paradas**:

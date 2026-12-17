@@ -2,7 +2,7 @@
 
 ```bash
 
-./run.sh
+just
 
 ```
 

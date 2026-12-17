@@ -661,7 +661,7 @@ Ninguna acción se repite entre menús, pero alguna puede abrirse además desde 
 - **Colectivos**: todo colectivo se usa; un único `security-config.xml`, en `subsystem/security/security/`; nombres únicos.
 - **Menús**: toda `action` de `menus.xml` cubierta en `<actions>`.
 - Los de cobertura (acciones y menús) recorren también los recursos de fuera de los sistemas (A.6): no hay lista de exclusión.
-- Los de cobertura nacen con `@Disabled("hasta migrar todos los sistemas, plan_security")`: `./run.sh` fallaría durante la migración; se lanzan a mano como inventario.
+- Los de cobertura nacen con `@Disabled("hasta migrar todos los sistemas, plan_security")`: `just` fallaría durante la migración; se lanzan a mano como inventario.
 - Unitarios de `AclService` y `DestinatarioEvaluator`.
 
 ---
@@ -840,7 +840,7 @@ El bloque termina cuando los tests de cobertura, lanzados a mano, pasan.
 | Tarea | Qué                                                                    | Hecho cuando        |
 |-------|------------------------------------------------------------------------|---------------------|
 | X-1   | Revisar el log de `warn`, pasar a `enforce`, suite E2E                 | en verde            |
-| X-2   | Habilitar los tests de cobertura; quitar el modo `warn` y la propiedad | `./run.sh` en verde |
+| X-2   | Habilitar los tests de cobertura; quitar el modo `warn` y la propiedad | `just` en verde |
 
 ### B11 — Documentación
 

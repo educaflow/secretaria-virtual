@@ -44,7 +44,7 @@ Los tres roles (y el validador de auth):
 
 ## 3. Contexto del proyecto y carpeta destino
 
-- La app es una secretaría virtual sobre **Axelor 8.1**, servida en `http://localhost:<APP_PORT>/` (`APP_PORT` de `ports.env` del worktree, 8080 si no existe; ver `agent_docs/deploy.md`); login en `http://localhost:<APP_PORT>/#/login`.
+- La app es una secretaría virtual sobre **Axelor 8.1**, servida en `http://localhost:<APP_PORT>/` (`APP_PORT` es siempre 8080; ver `agent_docs/deploy.md`); login en `http://localhost:<APP_PORT>/#/login`.
   El `baseURL` de `playwright.config.ts` ya es `http://localhost:<APP_PORT>`: **MUST** usar rutas relativas (`page.goto('/#/login')`).
 - Pares `t-NNN-<slug>.desc.md` ↔ `t-NNN-<slug>.spec.ts`, **mismo nombre base y misma carpeta**; helper compartido `src/test/e2e/_support/auth.ts` → `generation.md` §2.
 - **Los tests replican la ruta del código que prueban**: `src/test/e2e/<capa>/<sistema>/` es espejo de `src/main/java/com/educaflow/<capa>/<sistema>/`, con `<capa>` = `system` o `subsystem` (p.ej. `src/test/e2e/subsystem/criptografia/`).
@@ -90,8 +90,7 @@ El motor deja la app respondiendo `200` antes de generar el primer test y la par
 La app está levantada si responde `200`:
 
 ```bash
-[ -f ports.env ] && . ./ports.env   # APP_PORT del worktree; 8080 si no hay ports.env
-curl -s -o /dev/null -w "%{http_code}" "http://localhost:${APP_PORT:-8080}"
+curl -s -o /dev/null -w "%{http_code}" "http://localhost:8080"
 ```
 
 ### 4.2 Limpiar el puerto `<APP_PORT>` (antes de arrancar)
@@ -104,11 +103,11 @@ curl -s -o /dev/null -w "%{http_code}" "http://localhost:${APP_PORT:-8080}"
 
 ### 4.3 Arrancar (tarea tracked en segundo plano)
 
-Usa **siempre** `./run.sh` (hace `./gradlew clean build` y arranca en `<APP_PORT>` con la config correcta).
-Lánzalo con `Bash`, `run_in_background: true` y `dangerouslyDisableSandbox: true` (`run.sh` escribe en `~/.gradle`, fuera del sandbox), redirigiendo el log:
+Usa **siempre** `just` (= `just stop build start`: hace `./gradlew clean build`, arranca la app en `<APP_PORT>` con la config correcta y vuelve cuando responde).
+Lánzalo con `Bash`, `run_in_background: true` y `dangerouslyDisableSandbox: true` (`just` escribe en `~/.gradle`, fuera del sandbox), redirigiendo el log:
 
 ```bash
-exec ./run.sh > src/test/e2e/.app.log 2>&1
+just > src/test/e2e/.app.log 2>&1
 ```
 
 **Sondea** hasta `200` repitiendo el `curl` de §4.1 con `Monitor`/reintentos: **LIMIT** ~420 s por ventana, varias ventanas si hace falta (el `clean build` tarda minutos).

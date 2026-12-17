@@ -74,7 +74,7 @@ Esos tests **se escriben a mano** y los `.java` son su fuente de verdad: este di
 
 **2. Las clases del tipo no son unitariamente testeables con sentido.** `InitialEventManagerImpl`, `PhaseEventManagerImpl` y `StateEventValidatorImpl` no tienen lógica propia aislable: dependen del `Tramitador`, del `EventContext`, de la persistencia, de la generación y firma de PDF y de la clase `States` generada por el build. Un test unitario tendría que mockear todo eso y acabaría verificando el mock, no el trámite.
 
-**Dónde se verifica el comportamiento real.** End-to-end, en `test-e2e-desc.md`: cada transición de la máquina de estados, cada perfil que la dispara, cada validación que debe impedir avanzar y cada estado de solo lectura. Y en el paso final del diseño, con `./run.sh` y el recorrido en runtime de todos los estados.
+**Dónde se verifica el comportamiento real.** End-to-end, en `test-e2e-desc.md`: cada transición de la máquina de estados, cada perfil que la dispara, cada validación que debe impedir avanzar y cada estado de solo lectura. Y en el paso final del diseño, con `just` y el recorrido en runtime de todos los estados.
 
 ## Clases del tipo — excluidas y por qué
 

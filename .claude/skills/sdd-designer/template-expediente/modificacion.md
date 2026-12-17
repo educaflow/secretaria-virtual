@@ -21,6 +21,6 @@ En una MODIFICACIÓN (§8) la tabla es **solo un orden relativo**: **exactamente
 Los dos pasos que no son de fichero:
 
 - `CreateFilesTask` existe **si y solo si** el delta **añade fases nuevas** (§9.1); si no, **MUST NOT** aparecer (`/sdd-implementer` tampoco genera su tarea: `sdd-implementer/template-expediente/decomposition.md`, reglas de instanciación).
-- El paso final de verificación (`./run.sh`, §9.4) existe **siempre** y es el último.
-- ✅ CORRECTO: un delta que solo cambia el `views.xml` de una fase y su `StateEventValidatorImpl.kt` → 3 pasos: el `.kt`, el `views.xml` y `./run.sh`.
+- El paso final de verificación (`just`, §9.4) existe **siempre** y es el último.
+- ✅ CORRECTO: un delta que solo cambia el `views.xml` de una fase y su `StateEventValidatorImpl.kt` → 3 pasos: el `.kt`, el `views.xml` y `just`.
 - ❌ INCORRECTO: reproducir los 12 pasos poniendo «sin cambios» en los que el delta no toca, o meter `CreateFilesTask` en un delta que no añade fases.

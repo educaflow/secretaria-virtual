@@ -766,7 +766,7 @@ En `src/test/java/com/educaflow/security`:
 - **Comodines vivos**: todo `on` con comodín es el ganador de al menos un recurso (si no, es una regla muerta).
 - **Colectivos**: todo colectivo se usa en al menos un `<ace>`, el bloque `<colectivos>` solo aparece en `subsystem/security/security/` y ningún nombre se repite.
 - **Menús**: toda `action` de `menus.xml` está cubierta en `<actions>`.
-- **Los tests de cobertura se escriben en la fase 6 pero nacen deshabilitados** (`@Disabled("hasta migrar todos los sistemas, plan_security fase 13")` en cada clase), porque `./run.sh` ejecuta los tests y durante la migración fallarían para los sistemas aún no migrados.
+- **Los tests de cobertura se escriben en la fase 6 pero nacen deshabilitados** (`@Disabled("hasta migrar todos los sistemas, plan_security fase 13")` en cada clase), porque `just` ejecuta los tests y durante la migración fallarían para los sistemas aún no migrados.
   Se pueden lanzar a mano para ver el inventario de lo que falta; se habilitan en la fase 13.
 - Unitarios de `AclService` y `DestinatarioEvaluator`.
 - Unitarios en EFBT del algoritmo de expansión (cadena de prefijos, sustitución, duplicados, recurso sin `<ace>`, colectivos: sustitución, deduplicado, nombre inexistente, derivado en `<entities>` a través de un colectivo).

@@ -87,7 +87,7 @@ src/main/java/com/educaflow/tramites/[<agrupacion>/…]<nombre_tramite>/   ← s
 
 - A partir del `TramiteInstance.xml`, el build genera en `build/` (**nunca** en `src`) el data-init del trámite: la fila `Tramite`, sus `<acl>` y la asignación de la versión activa. Se refrescan en **cada arranque**, así que quitar un `<ace>` del XML lo quita de la BD.
 - **MUST NOT** escribir a mano ningún data-init del trámite.
-- **CRITICAL**: si `<defaultTipoExpediente>` nombra una carpeta que no existe, ni el build ni el arranque avisan: el trámite queda sin versión activa y revienta al abrirlo. Lo caza el test **T1** (`./gradlew test`, y por tanto `./run.sh`), que exige que nombre **exactamente una** carpeta bajo el trámite con su `TipoExpedienteInstance.xml` dentro.
+- **CRITICAL**: si `<defaultTipoExpediente>` nombra una carpeta que no existe, ni el build ni el arranque avisan: el trámite queda sin versión activa y revienta al abrirlo. Lo caza el test **T1** (`./gradlew test`, y por tanto `just build`), que exige que nombre **exactamente una** carpeta bajo el trámite con su `TipoExpedienteInstance.xml` dentro.
 
 ## 5. i18n del nombre
 
@@ -123,7 +123,7 @@ Reglas:
 2. Escribe `TramiteInstance.xml` con `code`, `name`, `tipoUsuario`, `unidadTramitadora`, `help` y, si aplica, `permitidoPresentarEnRepresentacion`. **Sin** `<defaultTipoExpediente>` todavía.
 3. Añade al `<acl>` los perfiles que no dependan de la versión (§6).
 4. Crea la primera versión en `v1/` siguiendo `k-tipo-expediente`.
-5. Activa la versión: `<defaultTipoExpediente>v1</defaultTipoExpediente>`, y compila y arranca con `./run.sh`.
+5. Activa la versión: `<defaultTipoExpediente>v1</defaultTipoExpediente>`, y compila y arranca con `just`.
 
 ## 8. Anti-patrones
 

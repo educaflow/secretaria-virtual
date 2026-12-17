@@ -54,7 +54,7 @@ Los tres roles (y el validador de auth):
 
 ## 3. Contexto del proyecto y carpeta destino
 
-- App sobre **Axelor 8.1** en `http://localhost:<APP_PORT>/` (`APP_PORT` de `ports.env` del worktree, 8080 si no existe; ver `agent_docs/deploy.md`); login en `/#/login`.
+- App sobre **Axelor 8.1** en `http://localhost:<APP_PORT>/` (`APP_PORT` es siempre 8080; ver `agent_docs/deploy.md`); login en `/#/login`.
   El `baseURL` de `playwright.config.ts` ya es `http://localhost:<APP_PORT>`: **MUST** usar rutas relativas (`page.goto('/#/login')`).
 - Pares `.desc.md` ↔ `.spec.ts` y helper `src/test/e2e/_support/auth.ts` → `generation.md` §2.
 - La app es **multicentro y bilingüe (es/ca)**: los locators por texto asumen español salvo que el test diga lo contrario.
@@ -144,8 +144,7 @@ El motor deja la app respondiendo `200` antes de generar el primer test y la par
 ### 4.1 Comprobar si está levantada
 
 ```bash
-[ -f ports.env ] && . ./ports.env   # APP_PORT del worktree; 8080 si no hay ports.env
-curl -s -o /dev/null -w "%{http_code}" "http://localhost:${APP_PORT:-8080}"
+curl -s -o /dev/null -w "%{http_code}" "http://localhost:8080"
 ```
 
 ### 4.2 Limpiar el puerto `<APP_PORT>` (antes de arrancar)
@@ -158,10 +157,10 @@ curl -s -o /dev/null -w "%{http_code}" "http://localhost:${APP_PORT:-8080}"
 
 ### 4.3 Arrancar (tarea tracked en segundo plano)
 
-Usa **siempre** `./run.sh`, con `Bash`, `run_in_background: true` y `dangerouslyDisableSandbox: true` (`run.sh` escribe en `~/.gradle`, fuera del sandbox), redirigiendo el log:
+Usa **siempre** `just`, con `Bash`, `run_in_background: true` y `dangerouslyDisableSandbox: true` (`just` escribe en `~/.gradle`, fuera del sandbox), redirigiendo el log:
 
 ```bash
-exec ./run.sh > src/test/e2e/.app.log 2>&1
+just > src/test/e2e/.app.log 2>&1
 ```
 
 **Sondea** hasta `200` repitiendo el `curl` de §4.1 con `Monitor`/reintentos, **LIMIT** ~420 s por ventana, varias ventanas si hace falta.

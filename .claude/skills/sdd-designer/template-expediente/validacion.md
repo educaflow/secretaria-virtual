@@ -107,7 +107,7 @@ Cualquier `FAIL` es **BLOCKING**. **Corrección esperada:** añadir la directiva
 
 ### 1.7 CRITICAL — nota de entorno: el *sandbox* y Gradle
 
-- **MUST NOT** ejecutar `./gradlew`, `./run.sh`, `CreateFilesTask`, `GenerateDocs` ni ninguna tarea de build en esta fase: el build es de `/sdd-implementer`.
+- **MUST NOT** ejecutar `./gradlew`, `just`, `CreateFilesTask`, `GenerateDocs` ni ninguna tarea de build en esta fase: el build es de `/sdd-implementer`.
 - Ante un error de creación de directorio en `.gradle/` o `build/` por el sandbox de `Bash` (`Cannot create directory '…/.gradle/…'`, `Failed to create parent directory '…/build/…'`) **MUST** reintentarse el **mismo comando** con `dangerouslyDisableSandbox: true` **antes de reportar nada**.
 - **MUST NOT** reportarse ese error como fallo del diseño; si el reintento falla por la misma causa, se reporta como una línea JSONL con `severidad: BLOCKING`, `fichero: null`, `origen: "entorno"`, el error literal en `problema` y `correccion: "ninguna en el diseño: revisar el entorno"`.
 - **MUST NOT** cambiarse un comando ni tocarse ningún fichero para sortear el sandbox.
@@ -302,10 +302,10 @@ Solo si el tipo genera al menos un documento; si no, el fallo es el inverso: que
 | **C-K06 (CRITICAL)** | El paso de `CreateFilesTask` (en una **iniciativa de modificación**, solo si el delta añade fases nuevas; si no, que **no** exista) | No existe, no está **exactamente** en la posición 3 (después del `TipoExpedienteInstance.xml` completo, antes de rellenar nada), o su comando no es el exacto con `-Ptipo=<ruta de la carpeta de versión>`. En una modificación sin fases nuevas: que el paso exista | Colocarlo en su sitio con el comando exacto; o borrarlo si el delta no añade fases |
 | **C-K07** | `-Pfase` | El paso usa `-Pfase` | Quitarlo |
 | **C-K08** | Lo que declara el paso 3 | No dice qué crea exactamente (raíz: `domains.xml`, `views.xml`, `InitialEventManagerImpl.java`; por fase: `PhaseEventManagerImpl.java`, `StateEventValidatorImpl.kt`, `views.xml`), que es idempotente, o que la verificación es una línea `CREADO` por fichero | Completar el paso |
-| **C-K09** | El orden de los pasos (en una **iniciativa de modificación**, el orden **relativo** de las filas de la tabla §6 del `design.md`: un paso por fila, renumerados sin huecos, `./run.sh` el último) | No sigue el orden obligatorio de `design-contract.md` §9, o hay un paso sin fila en la tabla §6 del `design.md` | Reordenar; borrar el paso sobrante |
+| **C-K09** | El orden de los pasos (en una **iniciativa de modificación**, el orden **relativo** de las filas de la tabla §6 del `design.md`: un paso por fila, renumerados sin huecos, `just` el último) | No sigue el orden obligatorio de `design-contract.md` §9, o hay un paso sin fila en la tabla §6 del `design.md` | Reordenar; borrar el paso sobrante |
 | **C-K10** | Los pasos de XML | No dicen «cópialo literalmente» con origen (`design/<x>`) y destino, o no declaran su verificación | Reescribir el paso con esa forma |
 | **C-K11** | Los pasos de Java/Kotlin | Duplican la especificación en vez de apuntar a la sección (`## 8. …`, `## 9. …`, `## 10. …`) por su título exacto | Sustituir la copia por la referencia |
-| **C-K12** | El paso final | No es el último, no lleva el comando exacto `./run.sh`, o no declara la **comprobación en runtime** de lo que el build no ve (→ `design-contract.md` §9.4) | Completarlo |
+| **C-K12** | El paso final | No es el último, no lleva el comando exacto `just`, o no declara la **comprobación en runtime** de lo que el build no ve (→ `design-contract.md` §9.4) | Completarlo |
 
 ### Bloque L — Cobertura de la especificación
 

@@ -192,11 +192,10 @@ Un test manual solo se entrega a una persona con `--manuales` (→ `SKILL.md` §
 
 ### 5.1 Comprobar si está levantada (idempotencia)
 
-`APP_PORT` es el de `ports.env` del worktree, 8080 si no existe (ver `agent_docs/deploy.md`).
+`APP_PORT` es siempre 8080 (ver `agent_docs/deploy.md`).
 
 ```bash
-[ -f ports.env ] && . ./ports.env   # APP_PORT del worktree; 8080 si no hay ports.env
-curl -s -o /dev/null -w "%{http_code}" "http://localhost:${APP_PORT:-8080}"
+curl -s -o /dev/null -w "%{http_code}" "http://localhost:8080"
 ```
 
 **MUST NOT** arrancar una segunda instancia si ya responde `200`.
@@ -213,11 +212,11 @@ El contenedor Docker `secretaria-virtual-dev` **NO** ocupa el puerto `<APP_PORT>
 
 ### 5.3 Arrancar (tracked, en segundo plano)
 
-Usa **siempre** `./run.sh`. **MUST NOT** invocar `gradlew run` a mano ni añadir `--debug-jvm`.
+Usa **siempre** `just`. **MUST NOT** invocar `gradlew run` a mano ni añadir `--debug-jvm`.
 
-- Lánzalo con `Bash`, `run_in_background: true` y `dangerouslyDisableSandbox: true` (`run.sh` escribe en `~/.gradle`, fuera del sandbox):
+- Lánzalo con `Bash`, `run_in_background: true` y `dangerouslyDisableSandbox: true` (`just` escribe en `~/.gradle`, fuera del sandbox):
   ```bash
-  exec ./run.sh > .sdd/drafts/{iniciativa}/test-e2e-desc/app.log 2>&1
+  just > .sdd/drafts/{iniciativa}/test-e2e-desc/app.log 2>&1
   ```
   **MUST NOT** añadir `&`/`nohup`.
 - **Sondea** hasta `200` repitiendo el `curl` de §5.1 con `Monitor`/reintentos, **LIMIT** de sondeo ~420 s por ventana, varias ventanas si hace falta.

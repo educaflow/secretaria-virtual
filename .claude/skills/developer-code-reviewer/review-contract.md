@@ -48,7 +48,7 @@ NINGUNO.
 
 ## Puertas
 
-NINGUNA. La compilación y los tests del proyecto no se ejecutan dentro de este skill: los lanza quien lo invoca, con `./run.sh` (ver `agent_docs/deploy.md`).
+NINGUNA. La compilación y los tests del proyecto no se ejecutan dentro de este skill: los lanza quien lo invoca, con `just build` (ver `agent_docs/deploy.md`).
 
 ## Clasificación específica
 

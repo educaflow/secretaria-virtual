@@ -119,8 +119,7 @@ El índice es la fuente del **progreso reanudable**: un test que pasa se marca `
 La app se considera levantada si responde `200`:
 
 ```bash
-[ -f ports.env ] && . ./ports.env   # APP_PORT del worktree; 8080 si no hay ports.env
-curl -s -o /dev/null -w "%{http_code}" "http://localhost:${APP_PORT:-8080}"
+curl -s -o /dev/null -w "%{http_code}" "http://localhost:8080"
 ```
 
 **MUST NOT** arrancar una segunda instancia si ya responde `200`.
@@ -132,18 +131,18 @@ curl -s -o /dev/null -w "%{http_code}" "http://localhost:${APP_PORT:-8080}"
 1. Ejecuta **tal cual** el bloque «Parar la app» de [`agent_docs/deploy.md`](../../../../agent_docs/deploy.md#parar-la-app): mata **solo** el PID que escucha en `<APP_PORT>`, y solo si es del usuario actual y de este worktree; espera a que el puerto quede libre.
 2. Si el puerto lo ocupa otra cosa (contenedor `/build`, otro worktree, otro usuario, otro programa), el bloque no la toca y lo dice: el motor devuelve `BLOCKED: puerto <APP_PORT> ocupado por <proceso>` (→ `SKILL.md` STOP conditions). **MUST NOT** buscar otra forma de liberarlo.
 3. **MUST NOT** matar por nombre o línea de comandos (`pkill -f`, `killall`, `kill $(pgrep …)`) ni con `fuser -k`/`lsof … | xargs kill` a pelo: alcanzan procesos del contenedor `/build`, de otros worktrees y el propio shell.
-4. El contenedor Docker `secretaria-virtual-dev` **NO** ocupa `<APP_PORT>` del host (ahí solo hay instancias de `./run.sh`). **MUST NOT** parar ni matar procesos del contenedor.
+4. El contenedor Docker `secretaria-virtual-dev` **NO** ocupa `<APP_PORT>` del host (ahí solo hay instancias de `just`). **MUST NOT** parar ni matar procesos del contenedor.
 
 ### 4.3 Arrancar (tracked, en segundo plano)
 
-Usa **siempre** `./run.sh`. **MUST NOT** `gradlew run` a mano ni `--debug-jvm` (suspende la JVM esperando un depurador: nunca da `200`).
+Usa **siempre** `just`. **MUST NOT** `gradlew run` a mano ni `--debug-jvm` (suspende la JVM esperando un depurador: nunca da `200`).
 
-- Lánzalo con `Bash`, `run_in_background: true` y `dangerouslyDisableSandbox: true` (`run.sh` escribe en `~/.gradle`, fuera del sandbox), redirigiendo el log al fichero del motor:
+- Lánzalo con `Bash`, `run_in_background: true` y `dangerouslyDisableSandbox: true` (`just` escribe en `~/.gradle`, fuera del sandbox), redirigiendo el log al fichero del motor:
   ```bash
-  exec ./run.sh > .sdd/drafts/{iniciativa}/test-e2e-desc/app.log 2>&1
+  just > .sdd/drafts/{iniciativa}/test-e2e-desc/app.log 2>&1
   ```
   **MUST NOT** añadir `&`/`nohup`: morirían al cerrarse el job; `run_in_background` mantiene la tarea viva entre subagentes.
-- **Sondea** hasta `200` repitiendo el `curl` con `Monitor`/reintentos, **LIMIT** ~420 s por ventana, varias ventanas si hace falta (el `clean build` tarda minutos). Verifica también `lsof -p <pid> -a -iTCP -sTCP:LISTEN` o `ss -ltn | grep ":${APP_PORT:-8080} "`.
+- **Sondea** hasta `200` repitiendo el `curl` con `Monitor`/reintentos, **LIMIT** ~420 s por ventana, varias ventanas si hace falta (el `clean build` tarda minutos). Verifica también `lsof -p <pid> -a -iTCP -sTCP:LISTEN` o `ss -ltn | grep ":8080 "`.
 - Si tras el sondeo no da `200` → el motor devuelve `BLOCKED: la app no responde 200 — <ruta del log>` y `AskUserQuestion`.
 
 ### 4.4 Parar

@@ -48,7 +48,7 @@ Leer `test-e2e-desc.md` íntegro y escribir `test-e2e-desc/`: un `t-NNN-<slug>.d
 
 ### 2.2 ejecutor
 
-Ejecutar **un** test contra `http://localhost:<APP_PORT>` (`APP_PORT` de `ports.env` del worktree, 8080 si no existe; §4.1) y reportar.
+Ejecutar **un** test contra `http://localhost:<APP_PORT>` (`APP_PORT` es siempre 8080; §4.1) y reportar.
 La app YA está levantada: **MUST NOT** arrancarla, pararla ni recompilarla (→ `execution.md` §1).
 Nunca recibe un test `Manual: sí` (el motor lo salta); si lo recibiera, red de seguridad de `execution.md` §1.
 
@@ -102,8 +102,7 @@ src/main/…  src/main/resources/…   ← correcciones (donde el design.md puso
 ### 4.1 Comprobar si está levantada (idempotencia)
 
 ```bash
-[ -f ports.env ] && . ./ports.env   # APP_PORT del worktree; 8080 si no hay ports.env
-curl -s -o /dev/null -w "%{http_code}" "http://localhost:${APP_PORT:-8080}"
+curl -s -o /dev/null -w "%{http_code}" "http://localhost:8080"
 ```
 
 `200` = levantada. **MUST NOT** arrancar una segunda instancia.
@@ -120,11 +119,11 @@ El contenedor Docker `secretaria-virtual-dev` **NO** ocupa el puerto `<APP_PORT>
 
 ### 4.3 Arrancar (tracked, en segundo plano)
 
-Usa **siempre** `./run.sh` (ver `CLAUDE.md`).
+Usa **siempre** `just` (ver `CLAUDE.md`).
 
 - `Bash` con `run_in_background: true` y `dangerouslyDisableSandbox: true`, redirigiendo el log:
   ```bash
-  exec ./run.sh > .sdd/drafts/{iniciativa}/test-e2e-desc/app.log 2>&1
+  just > .sdd/drafts/{iniciativa}/test-e2e-desc/app.log 2>&1
   ```
   **MUST NOT** añadir `&`/`nohup`.
 - **Sondea** hasta `200` con el `curl` de §4.1. **LIMIT**: 420 s por ventana, máximo 3 ventanas.

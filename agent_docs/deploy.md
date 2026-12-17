@@ -6,9 +6,9 @@ Cómo compilar, probar, arrancar la app y gestionar la base de datos en el entor
 > **CRITICAL — contenedor Docker `/build`: NO tocar.** Existe **otra** instancia de la app
 > corriendo en un contenedor Docker con el repo montado en `/build/secretaria-virtual` (es del
 > usuario). **MUST NOT** pararla, matar sus procesos ni interferir con ella. Tu gestión (arrancar
-> con `./run.sh`, parar la app) se limita **solo** a la instancia host de **este** worktree.
-> Para parar la app usa **siempre** el bloque de [Parar la app](#parar-la-app): mata **solo** el PID
-> que escucha en el puerto que necesitas libre, y solo si es tuyo y de este worktree.
+> con `just`, parar la app) se limita **solo** a la instancia host de **este** worktree.
+> Para parar la app usa **siempre** `just stop` (ver [Parar la app](#parar-la-app)): mata **solo** el PID
+> que escucha en el puerto 8080, y solo si es tuyo y de este worktree.
 > **MUST NOT** matar por nombre o línea de comandos (`pkill -f`, `killall`, `kill $(pgrep …)`):
 > el patrón coincide con los procesos del contenedor `/build`, con los de otros worktrees y hasta con
 > el propio shell que lanza el comando. Tampoco `fuser -k`/`lsof … | xargs kill` a pelo: matan lo
@@ -16,12 +16,21 @@ Cómo compilar, probar, arrancar la app y gestionar la base de datos en el entor
 
 ## Compilar y arrancar la app
 
-- Para compilar **y arrancar** la app lanza **siempre** `./run.sh`. Hace `./gradlew clean build`
-  (compila Y ejecuta los tests; si fallan, imprime qué tests fallaron y **NO** arranca la app) y
-  luego arranca con la config privada
-  (`--config ../secretaria-virtual-private/axelor-config.dev.properties`) en el puerto de `ports.env`
-  (la primera vez en un worktree, `./run.sh --new`; ver [Puertos y BD por worktree](#puertos-y-bd-por-worktree-portsenv)),
-  o en el **8080** si no hay fichero.
+- La app se gestiona con las recetas del [`justfile`](../justfile) de la raíz (siempre `just`, nunca a mano):
+  - `just` (= `just stop build start`): para la app, compila **y ejecuta los tests** (`./gradlew clean build`) y la arranca.
+    Si el build falla, **NO** arranca la app.
+  - `just build`: solo compila y ejecuta los tests, sin arrancar.
+  - `just start`: arranca la BD (contenedor Docker) y la app **en segundo plano** (`./gradlew --no-daemon run` con `--config ../secretaria-virtual-private/axelor-config.dev.properties`, log en `.run/back.log`) y **vuelve cuando la app responde** en `http://localhost:8080` (o falla enseñando el final del log).
+    Sin `build` previo no ejecuta los tests.
+  - `just dev`: **solo para el humano**. Hace `stop build` y arranca la app **en primer plano** (`./gradlew run … | tee .run/back.log`): el log sale en directo por la consola desde el principio y se sale con Ctrl-C, que para la app. **No termina**: los agentes **MUST NOT** lanzarlo, usan `just`/`just start`.
+  - `just stop`: ver [Parar la app](#parar-la-app).
+  - `just status`: JSON con las URL de los servicios y si están arrancados.
+  - `just test-isolated` (`./gradlew test`) y `just test-live` (Playwright contra la app ya arrancada).
+- Puertos por defecto: app **8080**, BD **5432** (contenedor `educaflow-db-<puerto>`, `postgres:12.22`, usuario/contraseña/BD `educaflow`).
+  Para cambiarlos se crea un `.env` en la raíz (ignorado por git; plantilla en [`.env.example`](../.env.example)) con `BACK_PORT` y `DB_PORT`.
+  `just` lo carga (`set dotenv-load`), pasa `--port` a la app y le sobrescribe `db.default.url` con `AXELOR_CONFIG_DB_DEFAULT_URL`; `just test-live` hace que Playwright use el mismo `BACK_PORT`.
+  `.mcp.json` (MCP de PostgreSQL) no lee el `.env`: si cambias `DB_PORT`, edita ahí el puerto.
+  No hay puertos por worktree: para trabajar en paralelo en otro checkout se usa el sandbox (`claude-sandbox/`), que tiene su propia BD y publica la app en el 8081.
 - **NO** invoques `gradlew run` a mano ni añadas `--debug-jvm`: ese flag suspende la JVM esperando
   un depurador, así que la app nunca llega a responder; no usarlo para arrancar de forma desatendida.
 - Si solo necesitas **compilar sin arrancar**: `./gradlew clean build --info`.
@@ -30,34 +39,17 @@ Cómo compilar, probar, arrancar la app y gestionar la base de datos en el entor
 
 ## Parar la app
 
-La **única** forma de parar la app (o de liberar su puerto antes de arrancarla) es matar el proceso que **escucha en el puerto que necesitas libre** (`APP_PORT` de `ports.env`, o 8080 si no hay fichero), y **solo** si es del usuario actual y su directorio de trabajo es este worktree.
-Al morir la JVM de Tomcat, el `gradlew run` y el `./run.sh` que la lanzaron terminan solos: no hay que matarlos aparte.
-Si el puerto lo ocupa otra cosa (otro usuario, el contenedor `/build`, otro worktree, otro programa), **MUST NOT** tocarla: se informa de quién es y se para ahí.
+La **única** forma de parar la app (o de liberar su puerto antes de arrancarla) es **`just stop`**.
+Mata **solo** el proceso que **escucha en el puerto 8080**, y **solo** si es del usuario actual y su directorio de trabajo es este worktree, espera a que el puerto quede libre y para el contenedor de la BD.
+Si el puerto lo ocupa otra cosa (otro usuario, el contenedor `/build`, otro worktree, otro programa), **MUST NOT** tocarla: `just stop` falla diciendo qué PID es y se informa y se para ahí.
+Al morir la JVM de Tomcat, el `gradlew run` que la lanzó termina solo: no hay que matarlo aparte.
 
-Ejecuta este bloque tal cual, desde la raíz del worktree:
-
-```bash
-[ -f ports.env ] && . ./ports.env
-PUERTO="${APP_PORT:-8080}"
-PID=$(ss -ltnpH "sport = :$PUERTO" | grep -oP 'pid=\K[0-9]+' | head -1)
-if ! ss -ltnH "sport = :$PUERTO" | grep -q .; then
-  echo "Puerto $PUERTO libre"
-elif [ -z "$PID" ]; then
-  echo "El puerto $PUERTO lo ocupa un proceso de otro usuario (¿contenedor /build?): NO se toca"
-elif [ "$(ps -o user= -p "$PID")" != "$USER" ] || { CWD=$(readlink "/proc/$PID/cwd"); [ "$CWD" != "$PWD" ] && [ "${CWD#"$PWD"/}" = "$CWD" ]; }; then
-  echo "El puerto $PUERTO lo ocupa el PID $PID ($(ps -o user=,args= -p "$PID" | cut -c1-150)), que no es de este worktree: NO se toca"
-else
-  kill "$PID"
-  timeout 60 bash -c "while ss -ltnH 'sport = :$PUERTO' | grep -q .; do sleep 1; done" && echo "Puerto $PUERTO libre (PID $PID parado)" || echo "El PID $PID no ha soltado el puerto $PUERTO en 60 s"
-fi
-```
-
-- Manda `SIGTERM` (`kill` sin `-9`) para que Tomcat cierre limpio; si a los 60 s no ha soltado el puerto, se informa y se decide, no se escala a `-9` por inercia.
-- Si se arrancó la app como tarea en segundo plano del agente, pararla con la herramienta de la tarea (p. ej. `TaskStop`) también vale: mata solo lo que esa tarea lanzó. Después, comprobar con este bloque que el puerto ha quedado libre.
+- Manda `SIGTERM` (`kill` sin `-9`) para que Tomcat cierre limpio; si a los 60 s no ha soltado el puerto, `just stop` falla y se decide, no se escala a `-9` por inercia.
+- `just start` lanza la app desacoplada (`setsid nohup`), así que parar con `TaskStop` la tarea que lanzó `just` **no** para la app: se para siempre con `just stop`.
 
 ## Probar los tests
 
-- `./gradlew clean build` compila Y ejecuta los tests JUnit (es lo que hace `./run.sh` antes de arrancar).
+- `./gradlew clean build` compila Y ejecuta los tests JUnit (es lo que hace `just build`).
 - Solo los tests, sin arrancar: `./gradlew test`.
 - Un test o clase concretos: `./gradlew test --tests 'com.educaflow.architecture.*'` (patrón por FQN).
 - Resultados (fuente de verdad):
@@ -69,7 +61,7 @@ fi
 - Mide la **calidad** de los tests unitarios con [PIT](https://pitest.org/): introduce cambios pequeños
   en el bytecode (mutantes: invertir un `if`, devolver `null`, quitar una llamada…) y comprueba si algún
   test falla. Un mutante que sobrevive es código cuyo comportamiento ningún test está comprobando.
-- **No** forma parte de `build` ni de `./run.sh` (es lento): se lanza a mano con `./gradlew pitest`.
+- **No** forma parte de `build` ni de `just` (es lento): se lanza a mano con `./gradlew pitest`.
 - Informe HTML: `build/reports/pitest/index.html` (XML en `build/reports/pitest/mutations.xml`).
 - Solo muta el código escrito a mano (excluye lo generado: `*.db.*`, `States`, numeradores) y solo ejecuta
   los tests unitarios de `base`, `system` y `subsystem`; los de `architecture`, `views` y
@@ -81,7 +73,7 @@ fi
 ### Análisis estático (Error Prone)
 
 - [Error Prone](https://errorprone.info/) detecta errores de programación habituales **dentro de javac**, en cada compilación.
-  Va enganchado a `compileJava` y `compileTestJava`, así que `./gradlew build` y `./run.sh` ya lo pasan: no hay ninguna tarea aparte que lanzar.
+  Va enganchado a `compileJava` y `compileTestJava`, así que `./gradlew build` y `just build` ya lo pasan: no hay ninguna tarea aparte que lanzar.
 - Cada aviso lleva el nombre del check entre corchetes (`warning: [JavaTimeDefaultTimeZone] ...`) y un enlace a su documentación.
   Si una compilación falla con un mensaje de esa forma, el fallo viene de Error Prone, no de javac.
 - Los checks de severidad **ERROR rompen la compilación**; los **WARNING solo avisan** por consola.
@@ -101,7 +93,7 @@ fi
 
 - El build tiene un paso más, `crapCheck`, que calcula el CRAP de cada método: `CRAP = CC² × (1 − cobertura)³ + CC`.
   La complejidad ciclomática (CC) y la cobertura salen de JaCoCo (`jacocoTestReport`) con los tests unitarios; el código generado (`*.db.*`, `States`) no se mide.
-- Va enganchado a `check`, así que `./gradlew build` y `./run.sh` ya lo pasan: **si algún método supera la constante `crapUmbral` del `build.gradle`, el build falla y `./run.sh` no arranca la app**, aunque compile y pasen todos los tests.
+- Va enganchado a `check`, así que `./gradlew build` y `just build` ya lo pasan: **si algún método supera la constante `crapUmbral` del `build.gradle`, el build falla y `just` no arranca la app**, aunque compile y pasen todos los tests.
   Se lanza suelto con `./gradlew -q crapCheck`.
 - El error lista cada método infractor como `ruta:línea` con su CRAP, CC y cobertura.
   Los informes quedan siempre en `build/reports/crap/crap.csv` (todos los métodos) y `build/reports/crap/crap.md` (resumen).
@@ -111,7 +103,7 @@ fi
 ### Código duplicado (`cpdCheck`)
 
 - La tarea `./gradlew -q cpdCheck` (CPD de PMD, embebido) detecta el código duplicado en el Java y el Kotlin de `src/main/java`.
-- Va enganchada a `check`, así que **`./run.sh` falla si hay duplicados**: el error lista cada uno como `ruta:líneas` y el detalle con los fragmentos está en `build/reports/cpd/cpd.md`.
+- Va enganchada a `check`, así que **`just build` falla si hay duplicados**: el error lista cada uno como `ruta:líneas` y el detalle con los fragmentos está en `build/reports/cpd/cpd.md`.
 - No cuenta lo repetido entre versiones (`vN`) del mismo trámite, que se copian a propósito.
 - Un duplicado se arregla **extrayendo el código común** en su sitio (lo compartido por trámites va a `tramites/actos`, `tramites/operaciones` o `tramites/shared`, no al motor → `CLAUDE.md` §«Arquitectura»).
   Los comentarios `// CPD-OFF` … `// CPD-ON` son solo para una duplicación deliberada (cuándo → `k-code-quality-estructura/metodos.md`).
@@ -120,12 +112,12 @@ fi
 
 - La tarea `./gradlew -q GenerateDocs` recorre `src/` y genera un `<nombre>.png` junto a cada `<nombre>.puml` / `<nombre>.plantuml`.
 - No hace falta invocar el jar de PlantUML a mano: la dependencia `net.sourceforge.plantuml:plantuml` está en el `buildscript` y la tarea la usa embebida.
-- Va enganchada a `build` con `finalizedBy`, así que **`./run.sh` ya la ejecuta**; lánzala suelta solo cuando toques un `.puml` y no quieras compilar entero.
+- Va enganchada a `build` con `finalizedBy`, así que **`just build` ya la ejecuta**; lánzala suelta solo cuando toques un `.puml` y no quieras compilar entero.
 - Es incremental por fecha: omite el PNG que sea más reciente que su fuente, así que **si editas un `.puml` MUST regenerar el PNG** (queda desincronizado si no).
 
 ### Líneas del proyecto (`countLines`)
 
-- La tarea `./gradlew -q countLines` muestra las líneas del proyecto al acabar el build (va enganchada a `build` con `finalizedBy`, así que **`./run.sh` ya la ejecuta**).
+- La tarea `./gradlew -q countLines` muestra las líneas del proyecto al acabar el build (va enganchada a `build` con `finalizedBy`, así que **`just build` ya la ejecuta**).
 - Da, para `src/main`, `src/test` y el total, las líneas de código (Java, Kotlin y TypeScript de los E2E), de XML y la suma, sin contar blancos ni comentarios.
 - Las cuenta [`cloc`](https://github.com/AlDanial/cloc), que es una devDependency de npm: hace falta `npm install`, y si no está la tarea avisa sin romper el build.
 - También muestra las líneas no en blanco y los ficheros de los skills, los agentes, todos los `CLAUDE.md` y `agent_docs`, y otra tabla con los de cada skill.
@@ -141,67 +133,30 @@ fi
   Los usuarios **no** se borran.
   El `CASCADE` arrastra a toda tabla con una FK hacia una truncada, excluida o no: que ninguna entidad excluida apunte a una tabla truncada lo comprueba `TablasExcluidasDelTruncadoTest`.
 
-### Puertos y BD por worktree (`ports.env`)
+### La BD (Docker)
 
-Cada worktree de Git (carpetas hermanas, p. ej. `secretaria-virtual` y `secretaria-virtual-ws-notificacion`) tiene **su propio par de puertos fijo y su propio contenedor de BD**, para que varios puedan arrancar a la vez sin chocar.
-Los puertos viven en `ports.env` en la raíz del worktree (`APP_PORT=…` y `DB_PORT=…`, formato `source` de bash).
-Está en `.gitignore`: Git no lo copia al crear un worktree, así que cada uno acaba con el suyo.
+`just start` la gestiona: contenedor `educaflow-db-5432` (`postgres:12.22`, usuario/contraseña/BD `educaflow`, puerto `5432:5432`).
+No se crea con `--rm`: un contenedor parado (p. ej. tras reiniciar la máquina o tras `just stop`) se rearranca con `docker start` conservando los datos.
 
-- **La primera vez** en un worktree: `./run.sh --new`.
-  Escribe `ports.env` y arranca.
-  - En la rama **`develop`** los puertos son **siempre 8080 (app) y 5432 (BD)**: es la primera y la de referencia.
-    Si el `ports.env` de otro worktree los tiene asignados, falla y pide que ese otro worktree borre su `ports.env` y vuelva a hacer `./run.sh --new`.
-  - En **cualquier otra rama** busca el primer puerto libre a partir de **8081** (app) y **5433** (BD), descartando los que ya tenga el `ports.env` de otro worktree aunque esté parado.
-    Nunca se queda 8080 ni 5432, aunque `develop` esté parada: son de `develop`.
-- **Después**: `./run.sh` a secas. Usa los puertos del fichero, siempre; no vuelve a buscar.
-- **Al arrancar** imprime el modo, los puertos y el contenedor que usa.
-  La app queda en `http://localhost:<APP_PORT>`.
-- **Cambiar de puertos**: borra `ports.env` y vuelve a hacer `./run.sh --new`.
-- **Sin `ports.env`** (modo por defecto): `run.sh` se comporta como siempre, 8080/5432, sin tocar Docker ni sobrescribir propiedades.
-  Es el modo de producción (`../secretaria-virtual-devops`), donde `ports.env` nunca debe existir.
-  Si el repositorio tiene **más de un worktree**, el modo por defecto falla antes de compilar y pide `./run.sh --new`: evita arrancar sin querer contra la BD de otro worktree con `ddl = update`.
-  Si el mensaje lista un worktree que ya no existe (se borró con `rm -rf`), `git worktree prune`.
-- **Puerto ocupado**: `run.sh` falla diciendo qué lo ocupa (contenedor, o PID y comando) y nunca mata procesos.
-  El puerto de la app falla siempre que esté ocupado, aunque sea una instancia anterior del mismo worktree: párala tú con el bloque de [Parar la app](#parar-la-app).
-
-En modo worktree `run.sh` sobrescribe al arrancar las propiedades que apuntan a recursos compartidos, sin tocar los ficheros de configuración:
-- `db.default.url` → `localhost:<DB_PORT>`.
-- `data.upload.dir`, `data.upload.temp-dir` y `logging.path` → `<worktree>/.axelor-data/{attachments,temp,logs}` (en `.gitignore`), en vez de `/opt/secretariavirtual/data`, que es común a todos los worktrees: con la carpeta compartida cada BD referenciaría adjuntos que otro worktree puede borrar.
-  Los adjuntos viven y mueren con el worktree, igual que su BD.
-Las tres primeras van como variables de entorno `AXELOR_CONFIG_*`, que AOP lee por encima de `axelor-config.properties` y del `--config`; `data.upload.temp-dir` lleva guion, que esa vía no puede expresar (AOP convierte `_` en `.`), así que va como propiedad de sistema `-Daxelor.config.data.upload.temp-dir` en `JAVA_TOOL_OPTIONS` solo del `gradlew run`.
-`playwright.config.ts` (`baseURL`) y el MCP de PostgreSQL (`.mcp.json`) leen `ports.env` si existe y usan 8080/5432 si no.
-
-### La BD del worktree (Docker)
-
-`run.sh` la gestiona solo en modo worktree: contenedor `educaflow-db-<DB_PORT>` (`postgres:12.22`, usuario/contraseña/BD `educaflow`, puerto `<DB_PORT>:5432`) con la etiqueta `educaflow.worktree=<ruta absoluta del worktree>`.
-No se crea con `--rm`: un contenedor parado (p. ej. tras reiniciar la máquina) se rearranca con `docker start` conservando los datos.
-
-- **Por defecto no se reinicia**: si está corriendo se usa tal cual y si está parado se arranca; en ambos casos los datos se conservan.
-- **`./run.sh --reset-db`**: borra el contenedor y lo crea de nuevo con la BD vacía (Axelor recrea el esquema con `ddl = update` y recarga los datos demo).
-  **No lo uses por defecto**: borra los datos que el agente haya creado para probar.
-  Solo para empezar de cero o recargar los datos demo.
-- **Sin `ports.env`** falla: solo aplica al modo worktree.
-- **Si el puerto de la BD lo ocupa un contenedor con la etiqueta de este worktree**, se usa; si lo ocupa cualquier otra cosa, falla.
-
-**Contenedores huérfanos.** Al borrar un worktree (`git worktree remove`, `/git-flow finalizar` o un `rm -rf`) su contenedor se queda.
-No hay hook de Git para eso, así que la limpieza es automática la siguiente vez que **cualquier** worktree arranca en modo worktree o con `--new`: `run.sh` lista los contenedores con la etiqueta `educaflow.worktree` y borra (`docker rm -f`) los que apunten a una ruta que ya no existe como directorio, imprimiendo `Borrado contenedor huérfano …`.
-Solo mira contenedores con esa etiqueta y solo borra por ausencia del directorio.
-Los datos de un worktree borrado se pierden; si la misma rama se vuelve a abrir en la misma ruta antes de que ningún otro worktree arranque, el contenedor sigue ahí y se reutiliza.
+- **Por defecto no se reinicia**: si ya existe se arranca tal cual y los datos se conservan.
+- **Para vaciarla** (Axelor recrea el esquema con `ddl = update` y recarga los datos demo): `just stop && docker rm educaflow-db-5432`, y `just start`.
+  **No lo hagas por defecto**: borra los datos que el agente haya creado para probar.
+- Los adjuntos, temporales y logs de la app van donde diga `axelor-config.properties` (`/opt/secretariavirtual/data`).
 
 ### Acceder con el CLI de PostgreSQL (`psql`)
 
-Con el `DB_PORT` de `ports.env` (5432 en modo por defecto):
+Puerto 5432:
 
 - Desde el host (pide contraseña `educaflow`, o pásala con `PGPASSWORD`):
 
   ```bash
-  [ -f ports.env ] && . ./ports.env; PGPASSWORD=educaflow psql -h localhost -p "${DB_PORT:-5432}" -U educaflow -d educaflow
+  PGPASSWORD=educaflow psql -h localhost -p 5432 -U educaflow -d educaflow
   ```
 
 - Desde dentro del contenedor:
 
   ```bash
-  . ./ports.env; docker exec -it "educaflow-db-$DB_PORT" psql -U educaflow -d educaflow
+  docker exec -it educaflow-db-5432 psql -U educaflow -d educaflow
   ```
 
 - Para consultas puntuales de **solo lectura** desde el asistente, está el MCP de PostgreSQL
@@ -216,7 +171,7 @@ arrancar y **sobrescribe** los valores del primero.
 
 ### Propiedades que declara cada entorno
 
-La configuración privada tiene un fichero por entorno: `axelor-config.dev.properties` (desarrollo, el que usa `./run.sh`), `axelor-config.pre.properties` (preproducción) y `axelor-config.pro.properties` (producción).
+La configuración privada tiene un fichero por entorno: `axelor-config.dev.properties` (desarrollo, el que usa `just start`), `axelor-config.pre.properties` (preproducción) y `axelor-config.pro.properties` (producción).
 Cada uno declara **explícitamente** estas tres propiedades, también producción aunque coincida con el valor de `axelor-config.properties` (las dos primeras son `entornoCriptografico.almacenCertificadosConfiables.path` y `.pathListaCRLs`):
 
 | Fichero | `…path` | `…pathListaCRLs` | `data.import.demo-data` |

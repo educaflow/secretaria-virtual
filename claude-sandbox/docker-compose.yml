@@ -61,7 +61,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
-      # La app de la secretaría virtual (cuando lances ./run.sh dentro del sandbox).
+      # La app de la secretaría virtual (cuando arranques la app dentro del sandbox).
       # Se publica en el 8081 del host porque el 8080 ya está ocupado por otra app;
       # dentro del contenedor la app sigue escuchando en 8080 (Playwright interno no
       # se ve afectado). Cambia "8081" si quieres otro puerto en el host.
@@ -76,7 +76,7 @@ services:
       - ../../secretaria-virtual-private:/workspace/secretaria-virtual-private
       # --- Artefactos de build propios del contenedor: "tapan" esos subdirectorios
       #     del bind-mount de arriba con volúmenes Docker aparte, para poder tener
-      #     ./run.sh arrancado a la vez en el host y en el sandbox sin que Gradle
+      #     la app arrancada a la vez en el host y en el sandbox sin que Gradle
       #     pelee por los mismos locks de build/.gradle. El código fuente sigue
       #     compartido; solo los artefactos generados quedan aislados. (node_modules
       #     NO hace falta aislarlo: aquí solo trae devDependencies de Playwright, sin

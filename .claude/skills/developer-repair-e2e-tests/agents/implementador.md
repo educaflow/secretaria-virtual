@@ -50,4 +50,4 @@ DESHECHO
 ## Pautas
 
 - **MUST NOT** modificar nada bajo `src/test/e2e`.
-- **MUST NOT** arrancar ni parar la app, lanzar ninguna otra tarea de Gradle ni `./run.sh`, ni hacer commits, `git stash`, `git checkout` ni `git restore`.
+- **MUST NOT** arrancar ni parar la app, lanzar ninguna otra tarea de Gradle ni `just`, ni hacer commits, `git stash`, `git checkout` ni `git restore`.

@@ -59,7 +59,7 @@ El XSD se usa solo como chequeo de **regresión** del corrector.
 ## Puertas
 
 NINGUNA.
-La regeneración de entidades y la compilación las lanza quien invoca este skill, con `./run.sh` (ver `agent_docs/deploy.md`).
+La regeneración de entidades y la compilación las lanza quien invoca este skill, con `just build` (ver `agent_docs/deploy.md`).
 
 ## Clasificación específica
 
