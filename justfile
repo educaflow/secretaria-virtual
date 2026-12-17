@@ -58,6 +58,10 @@ test-isolated:
 test-live:
     scripts/test-live.sh
 
+# Solo el smoke test E2E (src/test/e2e/smoke-test-desarrollador). Necesita la app arrancada: no la arranca.
+test-smoke:
+    scripts/test-smoke.sh
+
 #   p. ej. `just test-explore 5 si alumno1@mislata.es demo1234`
 # Exploración automática con Bombadil; necesita la app arrancada: no la arranca. Detalle en scripts/test-explore.sh.
 test-explore minutos="5" seguir="no" usuario="" contrasena="":
