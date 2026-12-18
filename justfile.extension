@@ -1,0 +1,7 @@
+# Recetas que no son del contrato de los skills. Se incluye desde el `justfile` con `import`,
+# así que ve sus variables y recetas (`stop`, `build`, `_db`) y `just --list` las muestra todas.
+
+# Para el humano: para, compila y arranca la app en primer plano, con el log en directo (también en .run/back.log). Ctrl-C la para.
+[group('extension')]
+dev: stop build _db
+    scripts/dev.sh

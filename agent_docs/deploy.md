@@ -26,8 +26,24 @@ Cómo compilar, probar, arrancar la app y gestionar la base de datos en el entor
   - `just dev`: **solo para el humano**. Hace `stop build` y arranca la app **en primer plano** (`./gradlew run … | tee .run/back.log`): el log sale en directo por la consola desde el principio y se sale con Ctrl-C, que para la app. **No termina**: los agentes **MUST NOT** lanzarlo, usan `just stop build start`/`just start`.
   - `just stop`: ver [Parar la app](#parar-la-app).
   - `just status`: JSON con las URL de los servicios y si están arrancados.
-  - `just test-isolated` (`./gradlew test`) y `just test-live` (Playwright contra la app ya arrancada); `just test-smoke` lanza solo el smoke test (`src/test/e2e/smoke-test-desarrollador`).
-  - `just test-explore [minutos] [seguir] [usuario] [contraseña]` (por defecto `5` y `no`; p. ej. `just test-explore 5 si alumno1@mislata.es demo1234`): exploración automática con [Bombadil](https://antithesishq.github.io/bombadil/) contra la app ya arrancada, entrando con ese usuario, que si se indica **MUST** ir con su contraseña, o con uno de `usuarios-demo.xml` al azar si no se indica (`src/test/explore/login-cookies.mjs` saca la sesión; `admin`, `sincertificado*` y `autofirma` se descartan, regla de `src/test/explore/usuarios-demo.mjs`, compartida con la spec, que con la sesión cerrada también entra con uno al azar) y con la spec `src/test/explore/spec.ts` (acciones por defecto sin «Cerrar sesión», clics en DIV/SPAN de Axelor y espera mientras la SPA carga). Con `seguir=no` para en la primera violación; con `si` sigue hasta el límite de tiempo, pero para al pasar de 10 (`max_violaciones` del `justfile`). Log en `.run/bombadil.log`, traza en `.run/bombadil-trace.bin`.
+  - Los tests tienen seis recetas `test-<offline|online>-<fast|slow|long-running>`: `offline` no necesita la app arrancada, `online` sí (no la arrancan, fallan si no responde); `fast` es lo que se lanza a menudo, `slow` tarda más y `long-running` es una ejecución larga y aleatoria.
+    - `just test-offline-fast`: `./gradlew test cpdCheck crapCheck` (tests JUnit con JaCoCo y las comprobaciones de código duplicado y CRAP, sin recompilar todo el build).
+    - `just test-offline-slow`: `./gradlew pitest` (tests de mutación con PIT).
+    - `just test-offline-long-running` (`scripts/test-offline-long-running.sh`): tests de propiedades con [jqwik](https://jqwik.net/), la tarea `./gradlew jqwikTest`.
+      Ejecuta solo las clases con `@Tag("jqwik")` (en `src/test/java/com/educaflow/propiedades`), que `test` excluye.
+      Hace 100000 intentos por propiedad (variable de entorno `TRIES` para cambiarlo: `TRIES=1000 just test-offline-long-running`).
+      Si una propiedad falla, jqwik guarda la semilla en `build/jqwik-database` y la repite en la siguiente ejecución.
+    - `just test-online-fast`: solo el smoke test de Playwright (`src/test/e2e/smoke-test-desarrollador`).
+    - `just test-online-slow`: todo el E2E de Playwright (`src/test/e2e`).
+    - `just test-online-long-running` (`scripts/test-online-long-running.sh`): exploración automática del flujo completo con [Bombadil](https://antithesishq.github.io/bombadil/).
+      Hace 30 vueltas de 3 minutos (variables de entorno `VUELTAS` y `MINUTOS` para cambiarlo, y `ROLES` para limitar los usuarios: `ROLES=alumno VUELTAS=1 MINUTOS=1 just test-online-long-running`).
+      En cada vuelta elige al azar uno de los 5 usuarios de Mislata (`alumno1`, `administrativo1`, `secretario`, `director`, `profesor1`) y lanza `scripts/bombadil-usuario.sh` con su spec `src/test/bombadil/spec-<rol>.ts` (el alumno crea y presenta una anulación de matrícula, el administrativo la verifica y resuelve, el secretario y el director la firman, el profesor crea una justificación de falta; helpers compartidos en `comun.ts`).
+      Sigue tras una vuelta con violaciones y sale con 1 si hubo alguna; log de cada vuelta en `.run/bombadil/`.
+  - `scripts/bombadil-usuario.sh <minutos> <seguir> <usuario> <contraseña> [spec]` (capa baja, sin receta de `just`: la llama `test-online-long-running.sh`, que le pasa `no` y los datos del usuario): una sola exploración con Bombadil entrando con ese usuario (con contraseña) o con uno de `usuarios-demo.xml` al azar si no se indica (`src/test/bombadil/login-cookies.mjs` saca la sesión; `admin`, `sincertificado*` y `autofirma` se descartan, regla de `src/test/bombadil/usuarios-demo.mjs`, compartida con la spec, que con la sesión cerrada también entra con uno al azar) y con la spec indicada (por defecto `src/test/bombadil/spec.ts`: acciones por defecto sin «Cerrar sesión», clics en DIV/SPAN de Axelor y espera mientras la SPA carga).
+    Las specs de Bombadil están en `src/test/bombadil/`.
+    Con `seguir=no` para en la primera violación; con `si` sigue hasta el límite de tiempo, pero para al pasar de 10 (`max_violaciones` del `justfile`).
+    Log en `.run/bombadil-<spec>.log`, traza en `.run/bombadil-<spec>-trace.bin`.
+    Necesita las variables que exporta `just`, así que solo se lanza a través de `just test-online-long-running`.
 - Puertos por defecto: app **8080**, BD **5432** (contenedor `educaflow-db-<puerto>`, `postgres:12.22`, usuario/contraseña/BD `educaflow`).
   Para cambiarlos se crea un `.env` en la raíz (ignorado por git; plantilla en [`.env.example`](../.env.example)) con `BACK_PORT` y `DB_PORT`.
   `just` lo carga (`set dotenv-load`), pasa `--port` a la app y le sobrescribe `db.default.url` con `AXELOR_CONFIG_DB_DEFAULT_URL`.
@@ -53,6 +69,7 @@ Al morir la JVM de Tomcat, el `gradlew run` que la lanzó termina solo: no hay q
 
 - `./gradlew clean build` compila Y ejecuta los tests JUnit (es lo que hace `just build`).
 - Solo los tests, sin arrancar: `./gradlew test`.
+- Las recetas `just test-offline-*` y `just test-online-*` (lista en [Compilar y arrancar la app](#compilar-y-arrancar-la-app)) lanzan cada tipo de test; las `online` necesitan la app ya arrancada.
 - Un test o clase concretos: `./gradlew test --tests 'com.educaflow.architecture.*'` (patrón por FQN).
 - Resultados (fuente de verdad):
   - Informe HTML: `build/reports/tests/test/index.html`.
@@ -63,7 +80,7 @@ Al morir la JVM de Tomcat, el `gradlew run` que la lanzó termina solo: no hay q
 - Mide la **calidad** de los tests unitarios con [PIT](https://pitest.org/): introduce cambios pequeños
   en el bytecode (mutantes: invertir un `if`, devolver `null`, quitar una llamada…) y comprueba si algún
   test falla. Un mutante que sobrevive es código cuyo comportamiento ningún test está comprobando.
-- **No** forma parte de `build` ni de `just stop build start` (es lento): se lanza a mano con `./gradlew pitest`.
+- **No** forma parte de `build` ni de `just stop build start` (es lento): se lanza a mano con `just test-offline-slow` (`./gradlew pitest`).
 - Informe HTML: `build/reports/pitest/index.html` (XML en `build/reports/pitest/mutations.xml`).
 - Solo muta el código escrito a mano (excluye lo generado: `*.db.*`, `States`, numeradores) y solo ejecuta
   los tests unitarios de `base`, `system` y `subsystem`; los de `architecture`, `views` y

@@ -110,6 +110,9 @@ dependencies {
     testImplementation 'org.mockito:mockito-core:5.11.0'
     testImplementation 'org.mockito:mockito-junit-jupiter:5.11.0'
     testImplementation 'com.tngtech.archunit:archunit-junit5:1.4.2'
+    // Tests de propiedades (jqwik): motor de JUnit Platform, convive con JUnit 5. Sus clases llevan @Tag("jqwik")
+    // y solo las ejecuta la tarea jqwikTest (ver más abajo), no `test`.
+    testImplementation 'net.jqwik:jqwik:1.9.3'
     // Los tests de com.educaflow.tiposexpedientes leen los TipoExpedienteInstance.xml con el MISMO
     // código que usa el generador (TramitesLayout, TipoExpedienteInstanceFileFinder) y renderizan
     // el snippet del método que falta con sus MISMAS plantillas: así test y generador no pueden
@@ -138,7 +141,10 @@ afterEvaluate {
 
     test {
         // Forzar el uso de la plataforma JUnit 5
-        useJUnitPlatform()
+        useJUnitPlatform {
+            // Las propiedades de jqwik son largas: solo las lanza jqwikTest.
+            excludeTags 'jqwik'
+        }
         beforeTest { descriptor ->
             logger.lifecycle('Running: ' + descriptor)
         }
@@ -153,6 +159,30 @@ afterEvaluate {
     }
 }
 
+// Tests de propiedades con jqwik (https://jqwik.net/): solo las clases con @Tag("jqwik"). NO cuelga de build/test
+// a propósito (ejecuta cada propiedad muchas veces) y se lanza con `just test-offline-long-running`:
+//
+//   ./gradlew jqwikTest [-Ptries=<intentos por propiedad>]
+//
+// Sin -Ptries son 100000 intentos por propiedad (el valor por defecto de jqwik es 1000).
+// Cuando una propiedad falla, jqwik guarda la semilla en build/jqwik-database y la repite la siguiente vez.
+tasks.register('jqwikTest', Test) {
+    group = 'verification'
+    description = 'Ejecuta los tests de propiedades de jqwik (los de @Tag("jqwik")).'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'jqwik'
+    }
+    systemProperty 'jqwik.tries.default', findProperty('tries') ?: '100000'
+    systemProperty 'jqwik.database', layout.buildDirectory.file('jqwik-database').get().asFile.path
+    testLogging {
+        events 'failed'
+        exceptionFormat = 'full'
+        showStackTraces = false
+    }
+    outputs.upToDateWhen { false }
+}
 
 // Mutation testing con PIT (https://pitest.org/). NO cuelga de build/test a propósito: es lento
 // (ejecuta la suite una vez por mutante) y se lanza a mano cuando se quiere medir la calidad de
