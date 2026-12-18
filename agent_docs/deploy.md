@@ -33,6 +33,8 @@ Cómo compilar, probar, arrancar la app y gestionar la base de datos en el entor
       Ejecuta solo las clases con `@Tag("jqwik")` (en `src/test/java/com/educaflow/propiedades`), que `test` excluye.
       Hace 100000 intentos por propiedad (variable de entorno `TRIES` para cambiarlo: `TRIES=1000 just test-offline-long-running`).
       Si una propiedad falla, jqwik guarda la semilla en `build/jqwik-database` y la repite en la siguiente ejecución.
+      Después lanza `./gradlew pitest -PpitestJqwik`: la misma tarea `pitest` pero ejecutando las propiedades (`includedGroups = ['jqwik']`) para ver si matan mutantes de las clases que prueban (`targetClasses` en `build.gradle`: hay que añadir ahí cada clase que gane propiedades).
+      PIT usa 1000 intentos por propiedad (`PIT_TRIES` para cambiarlo) y deja el informe en `build/reports/pitestJqwik/index.html`.
     - `just test-online-fast`: solo el smoke test de Playwright (`src/test/e2e/smoke-test-desarrollador`).
     - `just test-online-slow`: todo el E2E de Playwright (`src/test/e2e`).
     - `just test-online-long-running` (`scripts/test-online-long-running.sh`): exploración automática del flujo completo con [Bombadil](https://antithesishq.github.io/bombadil/).

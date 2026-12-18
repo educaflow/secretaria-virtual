@@ -63,7 +63,7 @@ test-offline-fast:
 test-offline-slow:
     scripts/test-offline-slow.sh
 
-# Tests de propiedades con jqwik (./gradlew jqwikTest): 100000 intentos por propiedad, o los de la variable TRIES. No necesita la app arrancada.
+# Tests de propiedades con jqwik (./gradlew jqwikTest): 100000 intentos por propiedad, o los de la variable TRIES; después, tests de mutación con PIT sobre esas propiedades (./gradlew pitest -PpitestJqwik, informe en build/reports/pitestJqwik). No necesita la app arrancada.
 [group('test')]
 test-offline-long-running:
     scripts/test-offline-long-running.sh

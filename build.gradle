@@ -228,6 +228,26 @@ pitest {
     verbosity = 'DEFAULT'
 }
 
+// Mutation testing con PIT sobre los tests de propiedades de jqwik (los de @Tag("jqwik")), que el pitest de arriba
+// no ejecuta (su targetTests no incluye com.educaflow.propiedades). Mide si las propiedades matan mutantes de las clases
+// que prueban. Se lanza al final de `just test-offline-long-running`:
+//
+//   ./gradlew pitest -PpitestJqwik [-Ptries=<intentos por propiedad>]
+//
+// Es la MISMA tarea pitest con otra configuración (el plugin solo prepara bien la tarea `pitest`; una segunda PitestTask
+// necesita cablear a mano varias propiedades internas). Cada mutante ejecuta sus propiedades enteras, así que los intentos
+// por defecto son pocos (1000) y no los 100000 de jqwikTest. Informe en build/reports/pitestJqwik/index.html.
+// targetClasses lista solo las clases que ya tienen propiedades.
+if (project.hasProperty('pitestJqwik')) {
+    pitest {
+        targetClasses = ['com.educaflow.base.util.TokenUtil', 'com.educaflow.base.util.DniUtil', 'com.educaflow.base.util.IbanUtil', 'com.educaflow.base.util.MensajeSmsUtil', 'com.educaflow.base.util.NumeroTelefono', 'com.educaflow.base.util.TextUtil']
+        targetTests = ['com.educaflow.propiedades.*']
+        includedGroups = ['jqwik']
+        jvmArgs = ['-Xmx1g', '-Djqwik.tries.default=' + (findProperty('tries') ?: '1000'), '-Djqwik.database=' + layout.buildDirectory.file('pitestJqwik-database').get().asFile.path]
+        reportDir = layout.buildDirectory.dir('reports/pitestJqwik')
+    }
+}
+
 // Cobertura de los tests unitarios con JaCoCo (https://www.jacoco.org/). De su informe XML
 // (build/reports/jacoco/test/jacocoTestReport.xml) salen la complejidad ciclomática y la cobertura
 // de cada método que usa crapCheck. Versión fija a propósito: otra versión puede contar distinto la

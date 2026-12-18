@@ -81,3 +81,6 @@ playwright/.sessions/
 
 # Resultados de /skill-test (los regenera cada evaluación)
 .claude/skills/*/evals/results/
+
+# Semillas de fallos de jqwik cuando se ejecuta fuera de Gradle (jqwikTest y pitest lo guardan en build/)
+.jqwik-database
