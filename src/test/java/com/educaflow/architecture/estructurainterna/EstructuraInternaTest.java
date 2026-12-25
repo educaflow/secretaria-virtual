@@ -157,7 +157,8 @@ class EstructuraInternaTest {
     // [C28] Verificación:
     //   - Sujeto: clases de `..controller..`, excluidos los paquetes exentos, que llaman a algún método **acción** de servicio. Un método acción es el sujeto de C23: un método **declarado** (no heredado) en una interfaz de `com.educaflow` asignable a `com.axelor.db.modelservice.ModelService`, cuyo nombre no empieza por `validate` ni por `allowProperties`.
     //   - Condición: por cada acción `m` de una interfaz `S` a la que llama la clase, la misma clase declara un método llamado `validate` + el nombre de `m` con la inicial en mayúscula, y ese método llama a un método de `S` con ese mismo nombre.
-    //   - Vacuidad: un controlador que no llama a ninguna acción de servicio cumple la regla (no debe fallar por sujeto vacío).
+    //   - Vacuidad: un controlador que no llama a ninguna acción de servicio cumple la regla.
+    //     Si no se encuentra **ningún** controlador la regla sí debe fallar: es que faltan las clases compiladas (p. ej. otro build ha hecho `clean` a la vez), y darla por cumplida vaciaría la violation store.
     //   - Mensaje: «el controlador que expone una acción de un *Service expone también su validate<Accion>, que llama al validador de esa acción».
     // frozen: incumplimiento conocido (ver "Cumplimiento" en architecture-rules.md)
     @ArchTest
@@ -167,8 +168,7 @@ class EstructuraInternaTest {
                 .that().resideInAPackage("..controller..")
                     .and().resideOutsideOfPackages(PAQUETES_EXENTOS)
                 .should(exponerLaValidacionDeCadaAccionDeServicioALaQueLlama())
-                .because("el controlador que expone una acción de un *Service expone también su validate<Accion>, que llama al validador de esa acción")
-                .allowEmptyShould(true));
+                .because("el controlador que expone una acción de un *Service expone también su validate<Accion>, que llama al validador de esa acción"));
 
     // [C24] Verificación:
     //   - Sujeto: clases de `com.educaflow.subsystem.tramitador.tramitacion..`.
