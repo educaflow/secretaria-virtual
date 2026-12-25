@@ -99,7 +99,7 @@ export const rellenarEntrada = actions(() => {
 }).when(enEntradaDeDatos);
 
 // PENDIENTE_PRESENTACION: el servidor tiene el certificado del profesor, así que firma él sin AutoFirma.
-export const firmarYPresentar = actions(() => [pulsarBoton("Firmar y Presentar la solicitud", PIE)]).when(() => pantalla.current.estado === ESTADO_PRESENTACION && pantalla.current.dialogos.length === 0);
+export const firmarYPresentar = actions(() => [pulsarBoton("Firmar y presentar la solicitud", PIE)]).when(() => pantalla.current.estado === ESTADO_PRESENTACION && pantalla.current.dialogos.length === 0);
 
 // El diálogo de confirmación de la firma.
 export const aceptarDialogo = actions(() => [pulsarBoton("Aceptar", "")]).when(() => !pantalla.current.login && pantalla.current.dialogos.length > 0);

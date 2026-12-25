@@ -13,7 +13,7 @@ const CONTRASENA = "demo1234";
 
 const GRUPO_MENU = "firmas-menuitem";
 const ENTRADA_MENU = "firmas-pendientes-menuitem";
-const MOTIVO_RESOLUCION = "Resolución de la solicitud de anulación de matrícula del expediente";
+const MOTIVO_RESOLUCION = "Firmar la resolución del expediente";
 const FIRMAR = "Firmar todos los documentos";
 const FIRMAR_Y_FINALIZAR = "Firmar todos los documentos y finalizar";
 

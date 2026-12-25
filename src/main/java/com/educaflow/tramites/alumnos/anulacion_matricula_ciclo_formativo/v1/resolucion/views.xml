@@ -1,58 +1,118 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <object-views xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://axelor.com/xml/ns/object-views" xsi:schemaLocation="http://axelor.com/xml/ns/object-views https://axelor.com/xml/ns/object-views/object-views_8.1.xsd">
 
-    <!-- *********************************************************************************************  -->
-    <!-- ************************************ PENDIENTE_RESOLUCION ***********************************  -->
-    <!-- *********************************************************************************************  -->
-    <form state="PENDIENTE_RESOLUCION" profile="TRAMITADOR">
-        <include-panels>
-            -solicitanteinteresada.persona-solicitante-readonly
-            -datos-alumno
-            -matricula
-            -expedienteresoluble.descargar-pdfJustificanteRegistroEntrada
-            -expedienteresoluble.ver-pdfSolicitudFirmada
-            resolucion
+    <!-- Generado a partir de Tramite.kt: MUST NOT editarse a mano. -->
+
+    <form state="PENDIENTE_RESOLUCION" profile="TRAMITADOR" onLoad="exp-AnulacionMatriculaCicloFormativoV1-RESOLUCION-PENDIENTE_RESOLUCION-onLoad-action">
+        <include-panels header="false">
+            subsysExpedientes-template-header-panel
         </include-panels>
-
-        <panel name="avisoPendienteResolucionTramitador" colSpan="12" showFrame="false">
-            <help variant="info" colSpan="12">Acepte o rechace la anulación. Se generará la resolución y se le pondrá a firmar al secretario y después al director del centro en su bandeja de firmas</help>
+        <include-panels header="false">
+            -solicitanteinteresada.persona-solicitante-readonly
+        </include-panels>
+        <include-panels header="false">
+            -datos-alumno
+        </include-panels>
+        <include-panels header="false">
+            -matricula
+        </include-panels>
+        <panel name="ver-pdfSolicitudFirmada" title="Solicitud firmada" colSpan="12" showIf="pdfSolicitudFirmada!=null">
+            <field name="visorPdfSolicitudFirmada" showTitle="false" readonly="true" colSpan="12">
+                <viewer depends="pdfSolicitudFirmada"><![CDATA[
+                    <>
+                    <Box as="iframe" height="600" border="0" src={`ws/rest/com.axelor.meta.db.MetaFile/${pdfSolicitudFirmada.id}/content/download?inline=true&name=${pdfSolicitudFirmada.fileName}`} ></Box>
+                    </>
+                    ]]></viewer>
+            </field>
         </panel>
-
+        <panel name="documentos" title="Documentos" colSpan="12" showIf="pdfResolucionFirmadaRegistroSalida!=null || pdfJustificanteRegistroEntrada!=null">
+            <field name="pdfResolucionFirmadaRegistroSalida" colSpan="8" widget="binary-link" readonly="true" showIf="pdfResolucionFirmadaRegistroSalida!=null"/>
+            <field name="pdfJustificanteRegistroEntrada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfJustificanteRegistroEntrada!=null"/>
+        </panel>
+        <panel name="tramitacion" title="Tramitación" colSpan="12" showIf="esDelCentro &amp;&amp; (resultadoVerificacion!=null || textoSubsanacion!=null)">
+            <field name="resultadoVerificacion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="resultadoVerificacion!=null"/>
+            <field name="textoSubsanacion" colSpan="12" readonly="true" showIf="textoSubsanacion!=null"/>
+        </panel>
+        <panel name="pide-RESOLVER" title="Resolución de la solicitud" colSpan="12" showIf="puedeResolver">
+            <field name="tipoResolucion" colSpan="12" widget="RadioSelect" x-direction="horizontal" required="true"/>
+            <field name="motivoRechazo" colSpan="12" showIf="(tipoResolucion=='RECHAZAR')" requiredIf="(tipoResolucion=='RECHAZAR')"/>
+        </panel>
+        <panel name="aviso-PENDIENTE_RESOLUCION-TRAMITADOR" colSpan="12" showFrame="false">
+            <help variant="info" colSpan="12" showIf="leToca">Acepte o rechace la anulación. Se generará la resolución y se le pondrá a firmar al secretario y después al director del centro en su bandeja de firmas</help>
+            <help variant="info" colSpan="12" showIf="!leToca">La solicitud está pendiente de que la secretaría del centro la resuelva</help>
+            <field name="puedeBack" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="puedeResolver" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="leToca" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="esDelCentro" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="presentadoEnPapel" hidden="true"/>
+        </panel>
         <footer>
             <buttons-left>
-                <button name="BACK" colSpan="2" outline="true" title="Atrás" onClick="subsysTramitador-event-action"/>
+                <button name="BACK" colSpan="2" outline="true" title="Atrás" showIf="puedeBack" onClick="subsysTramitador-event-action"/>
             </buttons-left>
             <buttons-right>
-                <button name="RESOLVER" colSpan="3" title="Enviar a la firma" onClick="subsysTramitador-event-action" prompt="Va a generar la resolución y a enviarla a la firma del secretario y del director del centro"/>
+                <button name="RESOLVER" colSpan="3" title="Enviar a la firma" showIf="puedeResolver" onClick="subsysTramitador-event-action" prompt="Va a generar la resolución y a enviarla a la firma del secretario y del director del centro"/>
+                <button name="EXIT" colSpan="2" title="Salir" onClick="subsysTramitador-event-action" showIf="!puedeBack &amp;&amp; !puedeResolver"/>
             </buttons-right>
         </footer>
     </form>
 
-    <form state="PENDIENTE_RESOLUCION">
-        <include-panels>
-            -datos-alumno
-            -matricula
-            -expedienteresoluble.ver-pdfJustificanteRegistroEntrada
-            -expedienteresoluble.descargar-pdfSolicitudFirmada
+    <form state="PENDIENTE_RESOLUCION" onLoad="exp-AnulacionMatriculaCicloFormativoV1-RESOLUCION-PENDIENTE_RESOLUCION-onLoad-action">
+        <include-panels header="false">
+            subsysExpedientes-template-header-panel
         </include-panels>
-
-        <panel name="avisoEstadoExpediente" colSpan="12" showFrame="false">
-            <help variant="info" colSpan="12">La solicitud está pendiente de que la secretaría del centro la resuelva</help>
+        <include-panels header="false">
+            -solicitanteinteresada.persona-solicitante-readonly
+        </include-panels>
+        <include-panels header="false">
+            -datos-alumno
+        </include-panels>
+        <include-panels header="false">
+            -matricula
+        </include-panels>
+        <panel name="ver-pdfSolicitudFirmada" title="Solicitud firmada" colSpan="12" showIf="pdfSolicitudFirmada!=null">
+            <field name="visorPdfSolicitudFirmada" showTitle="false" readonly="true" colSpan="12">
+                <viewer depends="pdfSolicitudFirmada"><![CDATA[
+                    <>
+                    <Box as="iframe" height="600" border="0" src={`ws/rest/com.axelor.meta.db.MetaFile/${pdfSolicitudFirmada.id}/content/download?inline=true&name=${pdfSolicitudFirmada.fileName}`} ></Box>
+                    </>
+                    ]]></viewer>
+            </field>
         </panel>
-
+        <panel name="documentos" title="Documentos" colSpan="12" showIf="pdfResolucionFirmadaRegistroSalida!=null || pdfJustificanteRegistroEntrada!=null">
+            <field name="pdfResolucionFirmadaRegistroSalida" colSpan="8" widget="binary-link" readonly="true" showIf="pdfResolucionFirmadaRegistroSalida!=null"/>
+            <field name="pdfJustificanteRegistroEntrada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfJustificanteRegistroEntrada!=null"/>
+        </panel>
+        <panel name="tramitacion" title="Tramitación" colSpan="12" showIf="esDelCentro &amp;&amp; (resultadoVerificacion!=null || textoSubsanacion!=null)">
+            <field name="resultadoVerificacion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="resultadoVerificacion!=null"/>
+            <field name="textoSubsanacion" colSpan="12" readonly="true" showIf="textoSubsanacion!=null"/>
+        </panel>
+        <panel name="pide-RESOLVER" title="Resolución de la solicitud" colSpan="12" showIf="puedeResolver">
+            <field name="tipoResolucion" colSpan="12" widget="RadioSelect" x-direction="horizontal" required="true"/>
+            <field name="motivoRechazo" colSpan="12" showIf="(tipoResolucion=='RECHAZAR')" requiredIf="(tipoResolucion=='RECHAZAR')"/>
+        </panel>
+        <panel name="aviso-PENDIENTE_RESOLUCION" colSpan="12" showFrame="false">
+            <help variant="info" colSpan="12" showIf="leToca">Acepte o rechace la anulación. Se generará la resolución y se le pondrá a firmar al secretario y después al director del centro en su bandeja de firmas</help>
+            <help variant="info" colSpan="12" showIf="!leToca">La solicitud está pendiente de que la secretaría del centro la resuelva</help>
+            <field name="puedeBack" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="puedeResolver" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="leToca" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="esDelCentro" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="presentadoEnPapel" hidden="true"/>
+        </panel>
         <footer>
-            <buttons-left/>
+            <buttons-left>
+                <button name="BACK" colSpan="2" outline="true" title="Atrás" showIf="puedeBack" onClick="subsysTramitador-event-action"/>
+            </buttons-left>
             <buttons-right>
-                <button name="EXIT" colSpan="2" title="Salir" onClick="subsysTramitador-event-action"/>
+                <button name="RESOLVER" colSpan="3" title="Enviar a la firma" showIf="puedeResolver" onClick="subsysTramitador-event-action" prompt="Va a generar la resolución y a enviarla a la firma del secretario y del director del centro"/>
+                <button name="EXIT" colSpan="2" title="Salir" onClick="subsysTramitador-event-action" showIf="!puedeBack &amp;&amp; !puedeResolver"/>
             </buttons-right>
         </footer>
     </form>
 
-    <!-- *********************************************************************************************  -->
-    <!-- ***************************** Acciones propias de la fase RESOLUCION ************************  -->
-    <!-- *********************************************************************************************  -->
-    <action-record name="exp-AnulacionMatriculaCicloFormativoV1-limpiar-resolucion-action" model="com.educaflow.subsystem.expedientes.db.AnulacionMatriculaCicloFormativoV1">
-        <field name="motivoRechazo" expr="eval: null" if="tipoResolucion != 'RECHAZAR'"/>
-    </action-record>
+    <action-group name="exp-AnulacionMatriculaCicloFormativoV1-RESOLUCION-PENDIENTE_RESOLUCION-onLoad-action">
+        <action name="tramites-loQuePuede-action"/>
+    </action-group>
 
 </object-views>

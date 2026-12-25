@@ -2,6 +2,5 @@ package com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1.ci
 
 import com.educaflow.subsystem.tramitador.tramitacion.validation.StateEventValidator
 
-// Los estados de esta fase son finales: no tienen eventos y por tanto ninguna pareja (estado, evento) que validar.
-class StateEventValidatorImpl: StateEventValidator {
-}
+/** Generado a partir de Tramite.kt: MUST NOT editarse a mano. */
+class StateEventValidatorImpl : StateEventValidator

@@ -71,7 +71,7 @@ const ESTADO_INICIAL = 'Entrada de datos';
 // Panel del form plantilla del tipo (`views.xml` de la raíz de la versión) con los datos
 // de la persona interesada. Está en el `<include-panels>` del form de ENTRADA_DATOS con
 // perfil CREADOR, que es el que abre el alta cuando lo presenta él mismo.
-const PANEL_DATOS_PROFESOR = 'panel:datos-profesor-readonly';
+const PANEL_DATOS_PROFESOR = 'panel:datos-profesor';
 
 // Panel que la plantilla común pinta con `showIf="presentadoEnRepresentacion"`
 // (`persona-solicitante` de `tramites/shared/common-template-views.xml`): su

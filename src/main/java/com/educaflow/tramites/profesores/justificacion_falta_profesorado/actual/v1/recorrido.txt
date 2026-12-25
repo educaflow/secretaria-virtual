@@ -1,0 +1,91 @@
+Generado a partir de Tramite.kt: MUST NOT editarse a mano. Es para compararlo con la descripción del trámite.
+
+QUIÉN EMPIEZA
+- lo pide el interesado, por la web o en papel, solo para sí mismo.
+- en papel los avisos van al correo de quien entregó la solicitud, que no puede abrir el expediente.
+- la unidad tramitadora son: la jefatura de estudios.
+
+DOCUMENTOS
+- la resolución
+    de dónde sale: se dibuja con resolucion.xml
+    firma: el certificado del centro del cargo DIRECTOR
+    registro y aviso: se registra de salida y se notifica
+    anexos: justificante «Foto o PDF del justificante»
+- la solicitud
+    de dónde sale: se dibuja con solicitud.xml, y detrás, dentro del mismo PDF, justificante (en papel, como anexo)
+    firma: quien lo emite, en pantalla
+    registro y aviso: se registra de entrada y se manda el resguardo
+    anexos: justificante «Foto o PDF del justificante»
+
+ESTADOS
+- ENTRADA/PENDIENTE_DOCUMENTO_ESCANEADO «Pendiente de adjuntar la solicitud en papel escaneada»: le toca a quien presenta la solicitud.
+    se le dice: «Adjunte escaneada en PDF la solicitud que ha entregado firmada la persona que la presenta. En el paso siguiente copiará sus datos»
+    los demás leen: «La solicitud todavía no se ha presentado: falta adjuntar escaneada la que se entregó en papel»
+    OJO: si se devuelve la solicitud y no se corrige, se queda aquí para siempre. Se acepta porque este trámite nunca ha tenido un botón para cerrar lo que el profesor no corrige
+    DELETE «Borrar el expediente», solo si todavía no se ha registrado:
+        pregunta antes: «Se va a eliminar el expediente y no podrá recuperarlo»
+        -> se borra el expediente
+    CONTINUAR «Siguiente»:
+        pide pdfSolicitudFirmada «Solicitud firmada»: obligatorio; de tipo pdf; de hasta 10 MB
+        -> pasa a ENTRADA/ENTRADA_DATOS
+- ENTRADA/ENTRADA_DATOS «Entrada de datos»: le toca a quien presenta la solicitud.
+    en papel se le dice: «Copie los datos de la solicitud entregada en papel que ha adjuntado escaneada. Al presentarla se registrará su entrada»
+    los demás leen: «La solicitud está pendiente de que el profesor complete o corrija los datos y la presente»
+    OJO: si se devuelve la solicitud y no se corrige, se queda aquí para siempre. Se acepta porque este trámite nunca ha tenido un botón para cerrar lo que el profesor no corrige
+    DELETE «Borrar el expediente», solo si todavía no se ha registrado:
+        pregunta antes: «Se va a eliminar el expediente y no podrá recuperarlo»
+        -> se borra el expediente
+    BACK «Atrás», solo si se presentó en papel:
+        -> pasa a ENTRADA/PENDIENTE_DOCUMENTO_ESCANEADO
+    GUARDAR_DATOS «Siguiente»:
+        pide personaInteresada: apellidos (obligatorio, hasta 150 letras); nombre (obligatorio, hasta 100 letras); dni (obligatorio, DNI o NIE válido); email (hasta 255 letras); telefono (teléfono válido); «La persona interesada no puede tener el mismo DNI que quien presenta la solicitud: si la presenta para sí misma, cree el expediente eligiendo «Para la persona que lo presenta»»
+        pide tipoJornadaFalta «Tipo de jornada faltada»: obligatorio; se elige UN_DIA_COMPLETO «Un día completo» o VARIOS_DIAS_COMPLETOS «Varios días (todos ellos completos)» o UNAS_HORAS_UN_DIA «Unas horas de un único día» o VARIOS_DIAS_PRIMERO_PARCIAL «Varios días pero del primer día solo faltó unas horas»
+        pide fechaInicio «Fecha de Inicio»: obligatorio; de hace 7 días como mucho; hoy o antes
+        pide fechaFin «Fecha de fin», solo si faltó varios días: obligatorio; mayor que fechaInicio; hoy o antes
+        pide horaInicio «Hora de inicio», solo si empezó a faltar a una hora: obligatorio
+        pide horaFin «Hora de fin», solo si volvió a una hora: obligatorio; mayor que horaInicio
+        pide motivoFalta: obligatorio; se elige ENFERMEDAD_COMUN «Enfermedad común» o PERMISO_MEDICO_EDUCATIVO_ASISTENCIAL «Permiso médico, educativo o asistencial» o TRASLADO_DOMICILIO «Traslado de domicilio» o ASISTENCIA_PRUEBAS_EXAMENES «Asistencia a pruebas selectivas y exámenes» o NACIMIENTO_ADOPCION_ACOGIMIENTO «Nacimiento, adopción o acogimiento» o FALLECIMIENTO_ENFERMEDAD_GRAVE_FAMILIAR «Fallecimiento o enfermedad grave de un familiar» o DEBER_INEXCUSABLE «Deber inexcusable» o FUNCIONES_REPRESENTATIVAS «Funciones representativas» o OTROS «Otros»
+        pide otroMotivo, solo si motivoFalta es OTROS: obligatorio; no todo en mayúsculas; al menos 5 letras; hasta 100 letras
+        pide justificante «Foto o PDF del justificante»: obligatorio solo si no es una enfermedad común de un solo día; de tipo pdf, png, jpeg, gif; de hasta 5 MB
+        si no se presentó en papel: -> se genera la solicitud, pasa a ENTRADA/PENDIENTE_PRESENTACION
+        si se presentó en papel: -> se completa la solicitud, pasa a VERIFICACION/PENDIENTE_VERIFICACION
+- ENTRADA/PENDIENTE_PRESENTACION «Pendiente de presentación»: le toca a quien presenta la solicitud.
+    se le dice: «Compruebe que todo está bien antes de firmarlo; si no, vuelva atrás. Necesitará su certificado digital y, si no lo tiene guardado en la aplicación, el programa de firma en este ordenador»
+    los demás leen: «Falta firmar la solicitud»
+    a la vista: la solicitud
+    OJO: si se devuelve la solicitud y no se corrige, se queda aquí para siempre. Se acepta porque este trámite nunca ha tenido un botón para cerrar lo que el profesor no corrige
+    BACK «Atrás»:
+        -> pasa a ENTRADA/ENTRADA_DATOS, de donde salió
+    PRESENTAR «Firmar y presentar la solicitud»:
+        pregunta antes: «Va a firmar la solicitud. Después no se podrá modificar»
+        -> se completa la solicitud, pasa a VERIFICACION/PENDIENTE_VERIFICACION
+- VERIFICACION/PENDIENTE_VERIFICACION «Pendiente de verificación»: le toca a la unidad tramitadora.
+    se le dice: «Compruebe los datos de la solicitud y el justificante. Si hay algún error, pida al profesor que lo subsane; si está correcta, pasará a la dirección del centro para que la resuelva»
+    los demás leen: «La solicitud está pendiente de que la jefatura de estudios la verifique»
+    a la vista: la solicitud
+    VERIFICAR «Siguiente»:
+        pide resultadoVerificacion «Resultado de la verificación»: obligatorio; se elige CORRECTO «La solicitud es correcta» o SUBSANAR «Pedir subsanación»
+        pide textoSubsanacion «Qué hay que subsanar», solo si resultadoVerificacion es SUBSANAR: obligatorio; al menos 10 letras; hasta 1000 letras
+        si resultadoVerificacion es CORRECTO: -> pasa a RESOLUCION/PENDIENTE_RESOLUCION
+        si resultadoVerificacion es SUBSANAR y se presentó en papel: -> pasa a ENTRADA/PENDIENTE_DOCUMENTO_ESCANEADO, devuelto con la explicación de textoSubsanacion
+        si resultadoVerificacion es SUBSANAR y no se presentó en papel: -> pasa a ENTRADA/ENTRADA_DATOS, devuelto con la explicación de textoSubsanacion
+- RESOLUCION/PENDIENTE_RESOLUCION «Pendiente de resolución»: le toca al director.
+    los demás leen: «La solicitud está pendiente de que la dirección del centro la resuelva»
+    a la vista: la solicitud
+    RESOLVER «Resolver el expediente»:
+        pregunta antes: «Si acepta o rechaza, se firmará la resolución con el certificado del director y se le notificará al profesor»
+        pide tipoResolucion «Tipo resolución»: obligatorio; se elige ACEPTAR «Resolver positivamente» o RECHAZAR «Resolver negativamente(Rechazar)» o DEVOLVER «Devolver a jefatura de estudios»
+        pide motivoRechazo «Motivo del rechazo», solo si tipoResolucion es RECHAZAR: obligatorio; hasta 1000 letras
+        pide motivoDevolucion «Motivo de la devolución», solo si tipoResolucion es DEVOLVER: obligatorio; hasta 1000 letras
+        si tipoResolucion es ACEPTAR: -> se completa la resolución, pasa a RESOLUCION/ACEPTADO
+        si tipoResolucion es RECHAZAR: -> se completa la resolución, pasa a RESOLUCION/RECHAZADO
+        si tipoResolucion es DEVOLVER: -> pasa a VERIFICACION/PENDIENTE_VERIFICACION, devuelto con la explicación de motivoDevolucion
+- RESOLUCION/ACEPTADO «Aceptado»: el expediente está cerrado.
+    se lee: «El expediente está cerrado: la falta ha sido justificada»
+    a la vista: la resolución, tipoResolucion «Tipo resolución»
+- RESOLUCION/RECHAZADO «Rechazado»: el expediente está cerrado.
+    se lee: «El expediente está cerrado: la falta no ha sido justificada»
+    a la vista: la resolución, tipoResolucion «Tipo resolución», motivoRechazo «Motivo del rechazo»
+
+LO QUE HAY QUE COMPROBAR A MANO (el generador no entiende las condiciones escritas con palabras ni lo que calcula un prepara)
+- OJO: En el botón GUARDAR_DATOS de ENTRADA/ENTRADA_DATOS: otroMotivo lo imprime la solicitud, y puede salir en blanco. Solo se rellena si motivoFalta es OTROS.

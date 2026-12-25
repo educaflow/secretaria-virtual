@@ -13,7 +13,7 @@
 
         <!-- Resolución que propone la secretaría -->
         <enum name="tipoResolucion" title="Tipo resolución" ref="TipoResolucionAnulacionMatriculaCicloFormativoV1" />
-        <string name="motivoRechazo" title="Motivo del rechazo" large="true" />
+        <string name="motivoRechazo" title="Motivo del rechazo" large="true" help="Este texto se imprimirá tal cual en la resolución que recibirá el alumno" />
 
 
         <!-- Lo reescribe entero el build (RichDomainXmlTask): MUST NOT escribirse aquí nada propio. -->

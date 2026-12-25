@@ -1,44 +1,21 @@
 package com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1.firma
 
-import com.educaflow.subsystem.tramitador.tramitacion.validation.StateEventValidator
 import com.educaflow.subsystem.tramitador.tramitacion.validation.BeanValidationRulesForStateAndEvent
-import com.educaflow.base.infrastructure.validation.dsl.rules
-import com.educaflow.base.infrastructure.validation.engine.BeanValidationRules
-import com.educaflow.base.infrastructure.validation.rules.Required
-import com.educaflow.subsystem.expedientes.db.AnulacionMatriculaCicloFormativoV1 as model
+import com.educaflow.subsystem.tramitador.tramitacion.validation.StateEventValidator
+import com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1.Tramite as AnulacionMatriculaCicloFormativoV1Tramite
 
-// FIRMAR y RECHAZAR_FIRMA son eventos de sistema: los dispara el servidor cuando el secretario y, después, el
-// director firman o rechazan la resolución en su bandeja de firmas. FIRMAR trae de la tarea de firma la
-// resolución firmada; RECHAZAR_FIRMA no trae nada.
-class StateEventValidatorImpl: StateEventValidator {
+/** Generado a partir de Tramite.kt: MUST NOT editarse a mano. */
+class StateEventValidatorImpl : StateEventValidator {
 
     @BeanValidationRulesForStateAndEvent
-    fun getForStatePendienteFirmaSecretarioInEventFirmar(): BeanValidationRules {
-        return rules {
-            field(model::getPdfResolucionFirmada) {
-                +Required()
-            }
-        }
-    }
+    fun getForStatePendienteFirmaSecretarioInEventFirmar() = AnulacionMatriculaCicloFormativoV1Tramite.reglas("FIRMA", "PENDIENTE_FIRMA_SECRETARIO", "FIRMAR")
 
     @BeanValidationRulesForStateAndEvent
-    fun getForStatePendienteFirmaSecretarioInEventRechazarFirma(): BeanValidationRules {
-        return rules {
-        }
-    }
+    fun getForStatePendienteFirmaSecretarioInEventRechazarFirma() = AnulacionMatriculaCicloFormativoV1Tramite.reglas("FIRMA", "PENDIENTE_FIRMA_SECRETARIO", "RECHAZAR_FIRMA")
 
     @BeanValidationRulesForStateAndEvent
-    fun getForStatePendienteFirmaDirectorInEventFirmar(): BeanValidationRules {
-        return rules {
-            field(model::getPdfResolucionFirmada) {
-                +Required()
-            }
-        }
-    }
+    fun getForStatePendienteFirmaDirectorInEventFirmar() = AnulacionMatriculaCicloFormativoV1Tramite.reglas("FIRMA", "PENDIENTE_FIRMA_DIRECTOR", "FIRMAR")
 
     @BeanValidationRulesForStateAndEvent
-    fun getForStatePendienteFirmaDirectorInEventRechazarFirma(): BeanValidationRules {
-        return rules {
-        }
-    }
+    fun getForStatePendienteFirmaDirectorInEventRechazarFirma() = AnulacionMatriculaCicloFormativoV1Tramite.reglas("FIRMA", "PENDIENTE_FIRMA_DIRECTOR", "RECHAZAR_FIRMA")
 }

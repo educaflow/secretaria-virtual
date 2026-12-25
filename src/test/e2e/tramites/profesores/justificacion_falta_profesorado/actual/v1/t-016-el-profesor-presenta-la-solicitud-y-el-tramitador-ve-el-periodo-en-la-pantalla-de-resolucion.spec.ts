@@ -1,4 +1,4 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect, Locator, Page } from '@playwright/test';
 import { inflateSync } from 'zlib';
 import { ensureLoggedOut, login, logout } from '../../../../../_support/auth';
 
@@ -26,7 +26,7 @@ const FOOTER = 'panel:subsysExpedientes-template-footer-panel';
 const PANEL_PDF_SOLICITUD = 'panel:ver-pdfSolicitud';
 
 
-const BOTON_PRESENTAR = 'Firmar y Presentar la solicitud';
+const BOTON_PRESENTAR = 'Firmar y presentar la solicitud';
 
 /**
  * Justificante mínimo válido: un PDF de ~390 bytes generado en memoria, para que el test
@@ -229,6 +229,21 @@ const FECHA_INICIO = diasAntes(3); // «10/09/2026» en la descripción
 const FECHA_FIN_1 = diasAntes(2); // «11/09/2026» en la descripción
 const FECHA_FIN_2 = diasAntes(1); // «12/09/2026» en la descripción
 
+/**
+ * Comprueba que las opciones (radios) de `zona` son de solo lectura. El front no pone ningún atributo
+ * que lo diga, así que se prueba pulsando las no elegidas: ninguna debe quedar marcada.
+ */
+async function comprobarRadiosDeSoloLectura(zona: Locator): Promise<void> {
+  const radios = zona.getByRole('radio');
+  await expect(radios.first()).toBeVisible();
+  for (const radio of await radios.all()) {
+    if ((await radio.getAttribute('aria-checked')) === 'false') {
+      await radio.click();
+      await expect(radio).toHaveAttribute('aria-checked', 'false');
+    }
+  }
+}
+
 test.describe('Justificación de falta del profesorado — ENTRADA → VERIFICACION → RESOLUCION', () => {
   test(
     'El profesor presenta la solicitud, la jefatura la verifica y la dirección ve el periodo en la pantalla de resolución',
@@ -295,12 +310,11 @@ test.describe('Justificación de falta del profesorado — ENTRADA → VERIFICAC
         urlPdfSolicitud = (await iframeSolicitud.getAttribute('src'))!;
         expect(urlPdfSolicitud).toContain('com.axelor.meta.db.MetaFile');
 
-        // When: pulsa «Firmar y Presentar la solicitud» y confirma el aviso de que no podrá
-        // deshacer la acción; el servidor firma la solicitud con el certificado del profesor.
+        // When: pulsa «Firmar y presentar la solicitud» y confirma el aviso de que después no se
+        // podrá modificar; el servidor firma la solicitud con el certificado del profesor.
         await page.getByTestId(FOOTER).getByRole('button', { name: BOTON_PRESENTAR }).click();
         const aviso = page.getByRole('dialog');
-        await expect(aviso).toContainText('¿Esta seguro que desea presentar la documentación?');
-        await expect(aviso).toContainText('No podrá deshacer esta acción');
+        await expect(aviso).toContainText('Va a firmar la solicitud. Después no se podrá modificar');
         await aviso.getByRole('button', { name: 'Aceptar' }).click();
 
         // Then: el expediente pasa a la fase VERIFICACION, estado PENDIENTE_VERIFICACION.
@@ -345,12 +359,13 @@ test.describe('Justificación de falta del profesorado — ENTRADA → VERIFICAC
         await expect(page.getByLabel('Estado', { exact: true })).toHaveValue('Pendiente de verificación');
 
         // And (cont.): … con el tipo de jornada faltada «Varios días (todos ellos completos)» …
-        // En la pantalla del TRAMITADOR el tipo de jornada no se pinta como grupo de radios (como
-        // en la del CREADOR) sino como un `input` de selección en modo solo lectura.
+        // En la pantalla del TRAMITADOR el tipo de jornada se pinta con las mismas opciones que
+        // en la del CREADOR, pero en solo lectura.
         const panelTramitador = pantallaTramitador.getByRole('region', { name: 'Datos de la falta' });
-        const tipoJornadaTramitador = panelTramitador.getByRole('combobox', { name: 'Tipo de jornada faltada' });
-        await expect(tipoJornadaTramitador).toHaveValue('Varios días (todos ellos completos)');
-        await expect(tipoJornadaTramitador).toHaveAttribute('readonly', '');
+        const tipoJornadaTramitador = panelTramitador.getByRole('radio', { name: 'Varios días (todos ellos completos)', exact: true });
+        await expect(tipoJornadaTramitador).toHaveAttribute('aria-checked', 'true');
+        await comprobarRadiosDeSoloLectura(panelTramitador);
+        await expect(tipoJornadaTramitador).toHaveAttribute('aria-checked', 'true');
 
         // And (cont.): … «Fecha de Inicio» a 10/09/2026 y «Fecha de fin» a 12/09/2026 …
         // Los dos son campos que en la pantalla del perfil CREADOR SÍ son editables (el tramo 1 los
@@ -393,9 +408,10 @@ test.describe('Justificación de falta del profesorado — ENTRADA → VERIFICAC
         // And (cont.): … el panel «Datos de la falta» sale en solo lectura con el tipo de jornada
         // faltada «Varios días (todos ellos completos)» …
         const panelConsulta = pantallaConsulta.getByRole('region', { name: 'Datos de la falta' });
-        const tipoJornadaConsulta = panelConsulta.getByRole('combobox', { name: 'Tipo de jornada faltada' });
-        await expect(tipoJornadaConsulta).toHaveValue('Varios días (todos ellos completos)');
-        await expect(tipoJornadaConsulta).toHaveAttribute('readonly', '');
+        const tipoJornadaConsulta = panelConsulta.getByRole('radio', { name: 'Varios días (todos ellos completos)', exact: true });
+        await expect(tipoJornadaConsulta).toHaveAttribute('aria-checked', 'true');
+        await comprobarRadiosDeSoloLectura(panelConsulta);
+        await expect(tipoJornadaConsulta).toHaveAttribute('aria-checked', 'true');
 
         // And (cont.): … el campo de la fecha titulado «Fecha de Inicio» (no «Fecha») a 10/09/2026 y
         // «Fecha de fin» a 12/09/2026 …
@@ -448,9 +464,10 @@ test.describe('Justificación de falta del profesorado — ENTRADA → VERIFICAC
 
         // And (cont.): … con el tipo de jornada faltada «Varios días (todos ellos completos)» …
         const panelDirector = pantallaDirector.getByRole('region', { name: 'Datos de la falta' });
-        const tipoJornadaDirector = panelDirector.getByRole('combobox', { name: 'Tipo de jornada faltada' });
-        await expect(tipoJornadaDirector).toHaveValue('Varios días (todos ellos completos)');
-        await expect(tipoJornadaDirector).toHaveAttribute('readonly', '');
+        const tipoJornadaDirector = panelDirector.getByRole('radio', { name: 'Varios días (todos ellos completos)', exact: true });
+        await expect(tipoJornadaDirector).toHaveAttribute('aria-checked', 'true');
+        await comprobarRadiosDeSoloLectura(panelDirector);
+        await expect(tipoJornadaDirector).toHaveAttribute('aria-checked', 'true');
 
         // And (cont.): … «Fecha de Inicio» a 10/09/2026 y «Fecha de fin» a 12/09/2026 …
         const fechaInicioDirector = panelDirector.getByRole('textbox', { name: 'Fecha de Inicio', exact: true });

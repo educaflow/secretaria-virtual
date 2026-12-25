@@ -163,7 +163,7 @@ test.describe('Justificación de falta del profesorado — ENTRADA', () => {
       // … y ofrece los botones «Atrás» y el de firmar y presentar.
       const footerCreador = page.getByTestId(FOOTER);
       await expect(footerCreador.getByRole('button', { name: 'Atrás' })).toBeVisible();
-      await expect(footerCreador.getByRole('button', { name: /Firmar .*y Presentar la solicitud/ })).toBeVisible();
+      await expect(footerCreador.getByRole('button', { name: 'Firmar y presentar la solicitud', exact: true })).toBeVisible();
     } finally {
       // Teardown (§5.2): PENDIENTE_PRESENTACION no ofrece DELETE, pero sí BACK, que devuelve
       // el expediente a ENTRADA_DATOS, donde «Borrar el expediente» sí está. El borrado exige

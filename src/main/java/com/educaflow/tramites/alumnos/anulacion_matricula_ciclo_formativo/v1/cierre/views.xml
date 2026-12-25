@@ -1,22 +1,46 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <object-views xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://axelor.com/xml/ns/object-views" xsi:schemaLocation="http://axelor.com/xml/ns/object-views https://axelor.com/xml/ns/object-views/object-views_8.1.xsd">
 
-    <!-- *********************************************************************************************  -->
-    <!-- ****************************************** ACEPTADA *****************************************  -->
-    <!-- *********************************************************************************************  -->
-    <form state="ACEPTADA">
-        <include-panels>
-            -datos-alumno
-            -matricula
-            -expedienteresoluble.descargar-pdfJustificanteRegistroEntrada
-            -expedienteresoluble.ver-pdfResolucionFirmadaRegistroSalida
-            -expedienteresoluble.descargar-pdfSolicitudFirmada
+    <!-- Generado a partir de Tramite.kt: MUST NOT editarse a mano. -->
+
+    <form state="ACEPTADA" onLoad="exp-AnulacionMatriculaCicloFormativoV1-CIERRE-ACEPTADA-onLoad-action">
+        <include-panels header="false">
+            subsysExpedientes-template-header-panel
         </include-panels>
-
-        <panel name="avisoEstadoExpediente" colSpan="12" showFrame="false">
-            <help variant="info" colSpan="12">El expediente está cerrado: la anulación ha sido aceptada y surte efecto desde la fecha de presentación</help>
+        <include-panels header="false">
+            -solicitanteinteresada.persona-solicitante-readonly
+        </include-panels>
+        <include-panels header="false">
+            -datos-alumno
+        </include-panels>
+        <include-panels header="false">
+            -matricula
+        </include-panels>
+        <panel name="ver-pdfResolucionFirmadaRegistroSalida" title="Resolución registrada" colSpan="12" showIf="pdfResolucionFirmadaRegistroSalida!=null">
+            <field name="visorPdfResolucionFirmadaRegistroSalida" showTitle="false" readonly="true" colSpan="12">
+                <viewer depends="pdfResolucionFirmadaRegistroSalida"><![CDATA[
+                    <>
+                    <Box as="iframe" height="600" border="0" src={`ws/rest/com.axelor.meta.db.MetaFile/${pdfResolucionFirmadaRegistroSalida.id}/content/download?inline=true&name=${pdfResolucionFirmadaRegistroSalida.fileName}`} ></Box>
+                    </>
+                    ]]></viewer>
+            </field>
         </panel>
-
+        <panel name="documentos" title="Documentos" colSpan="12" showIf="pdfSolicitudFirmada!=null || pdfJustificanteRegistroEntrada!=null">
+            <field name="pdfSolicitudFirmada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfSolicitudFirmada!=null"/>
+            <field name="pdfJustificanteRegistroEntrada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfJustificanteRegistroEntrada!=null"/>
+        </panel>
+        <panel name="tramitacion" title="Tramitación" colSpan="12" showIf="esDelCentro &amp;&amp; (resultadoVerificacion!=null || textoSubsanacion!=null || tipoResolucion!=null || motivoRechazo!=null)">
+            <field name="resultadoVerificacion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="resultadoVerificacion!=null"/>
+            <field name="textoSubsanacion" colSpan="12" readonly="true" showIf="textoSubsanacion!=null"/>
+            <field name="tipoResolucion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="tipoResolucion!=null"/>
+            <field name="motivoRechazo" colSpan="12" readonly="true" showIf="motivoRechazo!=null"/>
+        </panel>
+        <panel name="aviso-ACEPTADA" colSpan="12" showFrame="false">
+            <help variant="info" colSpan="12" showIf="!leToca">El expediente está cerrado: la anulación ha sido aceptada y surte efecto desde la fecha de presentación</help>
+            <field name="leToca" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="esDelCentro" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="presentadoEnPapel" hidden="true"/>
+        </panel>
         <footer>
             <buttons-left/>
             <buttons-right>
@@ -25,23 +49,46 @@
         </footer>
     </form>
 
-    <!-- *********************************************************************************************  -->
-    <!-- ***************************************** RECHAZADA *****************************************  -->
-    <!-- *********************************************************************************************  -->
-    <form state="RECHAZADA">
-        <include-panels>
-            -datos-alumno
-            -matricula
-            -expedienteresoluble.descargar-pdfJustificanteRegistroEntrada
-            -motivo-rechazo-readonly
-            -expedienteresoluble.ver-pdfResolucionFirmadaRegistroSalida
-            -expedienteresoluble.descargar-pdfSolicitudFirmada
+    <form state="RECHAZADA" onLoad="exp-AnulacionMatriculaCicloFormativoV1-CIERRE-RECHAZADA-onLoad-action">
+        <include-panels header="false">
+            subsysExpedientes-template-header-panel
         </include-panels>
-
-        <panel name="avisoEstadoExpediente" colSpan="12" showFrame="false">
-            <help variant="info" colSpan="12">El expediente está cerrado: la anulación ha sido rechazada</help>
+        <include-panels header="false">
+            -solicitanteinteresada.persona-solicitante-readonly
+        </include-panels>
+        <include-panels header="false">
+            -datos-alumno
+        </include-panels>
+        <include-panels header="false">
+            -matricula
+        </include-panels>
+        <panel name="ver-pdfResolucionFirmadaRegistroSalida" title="Resolución registrada" colSpan="12" showIf="pdfResolucionFirmadaRegistroSalida!=null">
+            <field name="visorPdfResolucionFirmadaRegistroSalida" showTitle="false" readonly="true" colSpan="12">
+                <viewer depends="pdfResolucionFirmadaRegistroSalida"><![CDATA[
+                    <>
+                    <Box as="iframe" height="600" border="0" src={`ws/rest/com.axelor.meta.db.MetaFile/${pdfResolucionFirmadaRegistroSalida.id}/content/download?inline=true&name=${pdfResolucionFirmadaRegistroSalida.fileName}`} ></Box>
+                    </>
+                    ]]></viewer>
+            </field>
         </panel>
-
+        <panel name="documentos" title="Documentos" colSpan="12" showIf="pdfSolicitudFirmada!=null || pdfJustificanteRegistroEntrada!=null">
+            <field name="pdfSolicitudFirmada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfSolicitudFirmada!=null"/>
+            <field name="pdfJustificanteRegistroEntrada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfJustificanteRegistroEntrada!=null"/>
+        </panel>
+        <panel name="muestra" title="Resultado" colSpan="12">
+            <field name="motivoRechazo" colSpan="12" readonly="true" showIf="motivoRechazo!=null"/>
+        </panel>
+        <panel name="tramitacion" title="Tramitación" colSpan="12" showIf="esDelCentro &amp;&amp; (resultadoVerificacion!=null || textoSubsanacion!=null || tipoResolucion!=null)">
+            <field name="resultadoVerificacion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="resultadoVerificacion!=null"/>
+            <field name="textoSubsanacion" colSpan="12" readonly="true" showIf="textoSubsanacion!=null"/>
+            <field name="tipoResolucion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="tipoResolucion!=null"/>
+        </panel>
+        <panel name="aviso-RECHAZADA" colSpan="12" showFrame="false">
+            <help variant="info" colSpan="12" showIf="!leToca">El expediente está cerrado: la anulación ha sido rechazada</help>
+            <field name="leToca" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="esDelCentro" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="presentadoEnPapel" hidden="true"/>
+        </panel>
         <footer>
             <buttons-left/>
             <buttons-right>
@@ -49,5 +96,13 @@
             </buttons-right>
         </footer>
     </form>
+
+    <action-group name="exp-AnulacionMatriculaCicloFormativoV1-CIERRE-ACEPTADA-onLoad-action">
+        <action name="tramites-loQuePuede-action"/>
+    </action-group>
+
+    <action-group name="exp-AnulacionMatriculaCicloFormativoV1-CIERRE-RECHAZADA-onLoad-action">
+        <action name="tramites-loQuePuede-action"/>
+    </action-group>
 
 </object-views>

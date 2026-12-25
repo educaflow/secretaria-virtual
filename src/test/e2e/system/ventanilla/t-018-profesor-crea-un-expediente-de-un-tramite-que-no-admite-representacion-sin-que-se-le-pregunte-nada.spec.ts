@@ -40,7 +40,7 @@ const TRAMITES_DEL_PROFESOR = ['Justificación de falta del profesorado', 'Trám
 // Identidad del director tal y como la carga `data-demo/input/usuarios-demo.xml`: es él
 // mismo quien presenta la solicitud (personaInteresada), así que sus propios datos
 // deben aparecer prerrellenados y en solo lectura en el panel "Datos del profesor
-// interesado" (comprobado pilotando la app real: `panel:datos-profesor-readonly`).
+// interesado" (comprobado pilotando la app real: `panel:datos-profesor`).
 const DIRECTOR_NOMBRE = 'Director';
 const DIRECTOR_APELLIDOS = 'CIPFP Mislata';
 const DIRECTOR_DNI = '98803877V';
@@ -67,11 +67,11 @@ const ESTADO_INICIAL = 'Entrada de datos';
 // en su `TramiteInstance.xml`).
 const PANEL_PERSONA_SOLICITANTE = 'panel:persona-solicitante';
 
-// Panel propio del trámite ("Datos del profesor interesado", `datos-profesor-readonly` de
+// Panel propio del trámite ("Datos del profesor interesado", `datos-profesor` de
 // `tramites/profesores/.../v1/views.xml`) que identifica al interesado (el propio
 // profesor). Nace PRERRELLENO y EN SOLO LECTURA con la identidad de quien ha iniciado
 // sesión: es la prueba de que el expediente es "para él mismo".
-const PANEL_PROFESOR = 'panel:datos-profesor-readonly';
+const PANEL_PROFESOR = 'panel:datos-profesor';
 
 // Título de la pestaña del expediente creado: <nº>/<año>-<códigoCentro>-<trámite> V1
 // (p. ej. `00092/2026-46019660-Justificación de falta del profesorado V1`).
@@ -296,9 +296,9 @@ test.describe('Ventanilla — Nuevo expediente', () => {
       await expect(page.getByText('Persona que presenta la solicitud')).toHaveCount(0);
       const panelProfesor = page.getByTestId(PANEL_PROFESOR);
       await expect(panelProfesor).toBeVisible();
-      const campoApellidos = page.getByTestId('field:personaInteresada.apellidos').getByRole('textbox');
-      const campoNombre = page.getByTestId('field:personaInteresada.nombre').getByRole('textbox');
-      const campoDni = page.getByTestId('field:personaInteresada.dni').getByRole('textbox');
+      const campoApellidos = panelProfesor.getByRole('textbox', { name: 'Apellidos' });
+      const campoNombre = panelProfesor.getByRole('textbox', { name: 'Nombre' });
+      const campoDni = panelProfesor.getByRole('textbox', { name: 'DNI' });
       await expect(campoApellidos).toHaveValue(DIRECTOR_APELLIDOS);
       await expect(campoNombre).toHaveValue(DIRECTOR_NOMBRE);
       await expect(campoDni).toHaveValue(DIRECTOR_DNI);

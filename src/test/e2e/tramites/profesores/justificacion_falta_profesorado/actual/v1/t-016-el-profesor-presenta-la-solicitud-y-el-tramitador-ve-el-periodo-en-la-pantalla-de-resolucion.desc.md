@@ -14,7 +14,7 @@ id: T-016
 **Origen ESC:** —
 **Perfil:** `CREADOR` (login `director@mislata.es`) para presentar, `TRAMITADOR` (login `jefeestudios1@mislata.es`) para consultar su pantalla, verificar y consultar la vista genérica, y `DIRECTOR` (el mismo `director@mislata.es`) para consultar la pantalla de resolución
 **Desde:** `ENTRADA` / `PENDIENTE_PRESENTACION`
-**Evento:** `PRESENTAR` — botón «Firmar y Presentar la solicitud» (la firma la hace el servidor con el certificado del profesor); después, para llegar a la pantalla de resolución, `VERIFICAR` — botón «Siguiente» de la jefatura (guarda `resultadoVerificacion=CORRECTO`)
+**Evento:** `PRESENTAR` — botón «Firmar y presentar la solicitud» (la firma la hace el servidor con el certificado del profesor); después, para llegar a la pantalla de resolución, `VERIFICAR` — botón «Siguiente» de la jefatura (guarda `resultadoVerificacion=CORRECTO`)
 **Hasta:** `VERIFICACION` / `PENDIENTE_VERIFICACION` (tras `PRESENTAR`) y `RESOLUCION` / `PENDIENTE_RESOLUCION` (tras `VERIFICAR`)
 **Tipo:** happy
 
@@ -70,8 +70,8 @@ El justificante es un **PDF pequeño** (menos de 1 MB), llamado `justificante.pd
 
 ## Pasos
 
-- **Given** el profesor `director@mislata.es` (contraseña `demo1234`) tiene un expediente de «Justificación de falta del profesorado» en `ENTRADA` / `PENDIENTE_PRESENTACION`, creado con el tipo de jornada faltada «Varios días (todos ellos completos)», «Fecha de Inicio» 10/09/2026, «Fecha de fin» 12/09/2026, «Motivo falta» «Enfermedad común» y `justificante.pdf` adjunto, y el servidor tiene el certificado digital de su DNI (la pantalla muestra el panel «Firma de la solicitud» y el botón «Firmar y Presentar la solicitud»).
-- **When** pulsa «Firmar y Presentar la solicitud» y confirma el aviso de que no podrá deshacer la acción; el servidor firma la solicitud.
+- **Given** el profesor `director@mislata.es` (contraseña `demo1234`) tiene un expediente de «Justificación de falta del profesorado» en `ENTRADA` / `PENDIENTE_PRESENTACION`, creado con el tipo de jornada faltada «Varios días (todos ellos completos)», «Fecha de Inicio» 10/09/2026, «Fecha de fin» 12/09/2026, «Motivo falta» «Enfermedad común» y `justificante.pdf` adjunto, y el servidor tiene el certificado digital de su DNI (la pantalla muestra el panel «Firma de la solicitud» y el botón «Firmar y presentar la solicitud»).
+- **When** pulsa «Firmar y presentar la solicitud» y confirma el aviso de que después no se podrá modificar; el servidor firma la solicitud.
 - **Then** el expediente pasa a la fase `VERIFICACION`, estado `PENDIENTE_VERIFICACION`, y la cabecera muestra «Verificación» y «Pendiente de verificación».
 - **And** en el PDF de la solicitud, el bloque «Declara que» solo pinta la opción del tipo de jornada elegido, con su casilla marcada («Desde el 10/09/2026 hasta el 12/09/2026»), y las otras tres opciones de tipo de jornada no aparecen.
 - **And** al iniciar sesión `jefeestudios1@mislata.es` (contraseña `demo1234`) y abrir el expediente por la lista «Tramitación» → «Pendientes de mí», la pantalla del perfil `TRAMITADOR` —la de verificar la solicitud— muestra en solo lectura el panel «Datos de la falta» con el tipo de jornada faltada «Varios días (todos ellos completos)», «Fecha de Inicio» a 10/09/2026 y «Fecha de fin» a 12/09/2026, sin «Hora de inicio» ni «Hora de fin», y ofrece el panel «Verificación de la solicitud» y el botón «Siguiente».

@@ -1,4 +1,4 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect, Locator, Page } from '@playwright/test';
 import { ensureLoggedOut, login, logout } from '../../../../../_support/auth';
 
 // T-018 — La dirección rechaza la justificación y el estado cerrado sigue mostrando el periodo
@@ -23,10 +23,10 @@ const FOOTER = 'panel:subsysExpedientes-template-footer-panel';
 // RESOLVER genera, firma con el certificado del director y registra de salida: el registrado).
 const PANEL_PDF_RESOLUCION = 'panel:ver-pdfResolucionFirmadaRegistroSalida';
 // Panel de solo lectura con el sentido de la resolución (y el motivo, si es un rechazo).
-const PANEL_RESOLUCION_READONLY = 'panel:resolucion-readonly';
+const PANEL_RESOLUCION_READONLY = 'panel:muestra';
 
 
-const BOTON_PRESENTAR = 'Firmar y Presentar la solicitud';
+const BOTON_PRESENTAR = 'Firmar y presentar la solicitud';
 const BOTON_RESOLVER = 'Resolver el expediente';
 
 const MOTIVO_RECHAZO = 'Los días indicados no constan como falta';
@@ -162,6 +162,21 @@ const FECHA_INICIO = diasAntes(3); // «10/09/2026» en la descripción
 const FECHA_FIN_1 = diasAntes(2); // «11/09/2026» en la descripción
 const FECHA_FIN_2 = diasAntes(1); // «12/09/2026» en la descripción
 
+/**
+ * Comprueba que las opciones (radios) de `zona` son de solo lectura. El front no pone ningún atributo
+ * que lo diga, así que se prueba pulsando las no elegidas: ninguna debe quedar marcada.
+ */
+async function comprobarRadiosDeSoloLectura(zona: Locator): Promise<void> {
+  const radios = zona.getByRole('radio');
+  await expect(radios.first()).toBeVisible();
+  for (const radio of await radios.all()) {
+    if ((await radio.getAttribute('aria-checked')) === 'false') {
+      await radio.click();
+      await expect(radio).toHaveAttribute('aria-checked', 'false');
+    }
+  }
+}
+
 test.describe('Justificación de falta del profesorado — RESOLUCION', () => {
   test(
     'La dirección rechaza la justificación y el estado cerrado sigue mostrando el periodo',
@@ -230,8 +245,7 @@ test.describe('Justificación de falta del profesorado — RESOLUCION', () => {
 
         await page.getByTestId(FOOTER).getByRole('button', { name: BOTON_PRESENTAR }).click();
         const avisoPresentar = page.getByRole('dialog');
-        await expect(avisoPresentar).toContainText('¿Esta seguro que desea presentar la documentación?');
-        await expect(avisoPresentar).toContainText('No podrá deshacer esta acción');
+        await expect(avisoPresentar).toContainText('Va a firmar la solicitud. Después no se podrá modificar');
         await avisoPresentar.getByRole('button', { name: 'Aceptar' }).click();
 
         // El servidor firma la solicitud con el certificado del profesor. Presentar ya no lleva a la
@@ -299,8 +313,7 @@ test.describe('Justificación de falta del profesorado — RESOLUCION', () => {
         // When (cont.): … pulsa «Resolver el expediente» y confirma el aviso.
         await page.getByTestId(FOOTER).getByRole('button', { name: BOTON_RESOLVER }).click();
         const avisoResolver = page.getByRole('dialog');
-        await expect(avisoResolver).toContainText('¿Esta seguro que desea resolver el expediente?');
-        await expect(avisoResolver).toContainText('No podrá deshacer esta acción');
+        await expect(avisoResolver).toContainText('Si acepta o rechaza, se firmará la resolución con el certificado del director y se le notificará al profesor');
         await avisoResolver.getByRole('button', { name: 'Aceptar' }).click();
 
         // La firma de la resolución la hace el servidor con el certificado del director del centro
@@ -322,11 +335,12 @@ test.describe('Justificación de falta del profesorado — RESOLUCION', () => {
         // «Fecha de fin» a 11/09/2026, sin «Hora de fin» …
         const panelFaltaRechazado = pantallaRechazado.getByRole('region', { name: 'Datos de la falta' });
 
-        // El tipo de jornada ya no se pinta como grupo de radios (como en la pantalla del CREADOR)
-        // sino como un `input` de selección en modo solo lectura.
-        const tipoJornada = panelFaltaRechazado.getByRole('combobox', { name: 'Tipo de jornada faltada' });
-        await expect(tipoJornada).toHaveValue('Varios días pero del primer día solo faltó unas horas');
-        await expect(tipoJornada).toHaveAttribute('readonly', '');
+        // El tipo de jornada se pinta con las mismas opciones que en la pantalla del CREADOR, pero en
+        // solo lectura.
+        const tipoJornada = panelFaltaRechazado.getByRole('radio', { name: 'Varios días pero del primer día solo faltó unas horas', exact: true });
+        await expect(tipoJornada).toHaveAttribute('aria-checked', 'true');
+        await comprobarRadiosDeSoloLectura(panelFaltaRechazado);
+        await expect(tipoJornada).toHaveAttribute('aria-checked', 'true');
 
         // Los tres campos del periodo son campos que en la pantalla del perfil CREADOR SÍ son
         // editables (el tramo 1 los tecleó): que aquí estén deshabilitados es lo que hace que la
@@ -355,16 +369,16 @@ test.describe('Justificación de falta del profesorado — RESOLUCION', () => {
         await expect(iframeResolucion).toHaveAttribute('src', /com\.axelor\.meta\.db\.MetaFile\/\d+/);
 
         // And (cont.): … con el motivo del rechazo.
-        // El sentido de la resolución y su motivo se leen en el bloque «Resolución», ambos en solo
+        // El sentido de la resolución y su motivo se leen en el bloque «Resultado», ambos en solo
         // lectura. «Motivo del rechazo» solo se pinta cuando la resolución es un rechazo
         // (`showIf="tipoResolucion == 'RECHAZAR'"`), así que su presencia con el texto tecleado es
         // lo que distingue esta pantalla de la del expediente aceptado.
-        // Se localiza por su `name` y no por su título, que comparte con otros paneles de la pantalla.
         const panelResolucion = pantallaRechazado.getByTestId(PANEL_RESOLUCION_READONLY);
         await expect(panelResolucion).toBeVisible();
-        const resolucion = panelResolucion.getByRole('combobox', { name: 'Resolución' });
-        await expect(resolucion).toHaveValue('Resolver negativamente(Rechazar)');
-        await expect(resolucion).toHaveAttribute('readonly', '');
+        const resolucion = panelResolucion.getByRole('radio', { name: 'Resolver negativamente(Rechazar)', exact: true });
+        await expect(resolucion).toHaveAttribute('aria-checked', 'true');
+        await comprobarRadiosDeSoloLectura(panelResolucion);
+        await expect(resolucion).toHaveAttribute('aria-checked', 'true');
         // «Motivo del rechazo» es un texto largo: en solo lectura no se pinta como caja de texto
         // sino como texto plano, así que se lee del propio campo y se comprueba que no hay ninguna
         // caja donde teclear.

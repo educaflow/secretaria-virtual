@@ -1,24 +1,47 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <object-views xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://axelor.com/xml/ns/object-views" xsi:schemaLocation="http://axelor.com/xml/ns/object-views https://axelor.com/xml/ns/object-views/object-views_8.1.xsd">
 
-    <!-- *********************************************************************************************  -->
-    <!-- ********************************* PENDIENTE_FIRMA_SECRETARIO ********************************  -->
-    <!-- *********************************************************************************************  -->
-    <!-- El estado no tiene botones: sus dos eventos (FIRMAR y RECHAZAR_FIRMA) son de sistema y los dispara el
-         servidor cuando el secretario firma o rechaza la resolución en su bandeja de firmas. -->
+    <!-- Generado a partir de Tramite.kt: MUST NOT editarse a mano. -->
 
-
-    <form state="PENDIENTE_FIRMA_SECRETARIO">
-        <include-panels>
-            -datos-alumno
-            -matricula
-            -expedienteresoluble.ver-pdfResolucion
+    <form state="PENDIENTE_FIRMA_SECRETARIO" onLoad="exp-AnulacionMatriculaCicloFormativoV1-FIRMA-PENDIENTE_FIRMA_SECRETARIO-onLoad-action">
+        <include-panels header="false">
+            subsysExpedientes-template-header-panel
         </include-panels>
-
-        <panel name="avisoEstadoExpediente" colSpan="12" showFrame="false">
-            <help variant="info" colSpan="12">La resolución está pendiente de la firma del secretario</help>
+        <include-panels header="false">
+            -solicitanteinteresada.persona-solicitante-readonly
+        </include-panels>
+        <include-panels header="false">
+            -datos-alumno
+        </include-panels>
+        <include-panels header="false">
+            -matricula
+        </include-panels>
+        <panel name="ver-pdfResolucion" title="Resolución sin firmar" colSpan="12" showIf="pdfResolucion!=null &amp;&amp; esDelCentro">
+            <field name="visorPdfResolucion" showTitle="false" readonly="true" colSpan="12">
+                <viewer depends="pdfResolucion"><![CDATA[
+                    <>
+                    <Box as="iframe" height="600" border="0" src={`ws/rest/com.axelor.meta.db.MetaFile/${pdfResolucion.id}/content/download?inline=true&name=${pdfResolucion.fileName}`} ></Box>
+                    </>
+                    ]]></viewer>
+            </field>
         </panel>
-
+        <panel name="documentos" title="Documentos" colSpan="12" showIf="(pdfResolucionFirmadaRegistroSalida!=null &amp;&amp; esDelCentro) || pdfSolicitudFirmada!=null || pdfJustificanteRegistroEntrada!=null">
+            <field name="pdfResolucionFirmadaRegistroSalida" colSpan="8" widget="binary-link" readonly="true" showIf="pdfResolucionFirmadaRegistroSalida!=null &amp;&amp; esDelCentro"/>
+            <field name="pdfSolicitudFirmada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfSolicitudFirmada!=null"/>
+            <field name="pdfJustificanteRegistroEntrada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfJustificanteRegistroEntrada!=null"/>
+        </panel>
+        <panel name="tramitacion" title="Tramitación" colSpan="12" showIf="esDelCentro &amp;&amp; (resultadoVerificacion!=null || textoSubsanacion!=null || tipoResolucion!=null || motivoRechazo!=null)">
+            <field name="resultadoVerificacion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="resultadoVerificacion!=null"/>
+            <field name="textoSubsanacion" colSpan="12" readonly="true" showIf="textoSubsanacion!=null"/>
+            <field name="tipoResolucion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="tipoResolucion!=null"/>
+            <field name="motivoRechazo" colSpan="12" readonly="true" showIf="motivoRechazo!=null"/>
+        </panel>
+        <panel name="aviso-PENDIENTE_FIRMA_SECRETARIO" colSpan="12" showFrame="false">
+            <help variant="info" colSpan="12" showIf="!leToca">Falta que el secretario firme la resolución</help>
+            <field name="leToca" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="esDelCentro" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="presentadoEnPapel" hidden="true"/>
+        </panel>
         <footer>
             <buttons-left/>
             <buttons-right>
@@ -27,24 +50,45 @@
         </footer>
     </form>
 
-    <!-- *********************************************************************************************  -->
-    <!-- ********************************* PENDIENTE_FIRMA_DIRECTOR **********************************  -->
-    <!-- *********************************************************************************************  -->
-    <!-- El estado no tiene botones: sus dos eventos (FIRMAR y RECHAZAR_FIRMA) son de sistema y los dispara el
-         servidor cuando el director firma o rechaza la resolución en su bandeja de firmas, que
-         ya lleva la firma del secretario. -->
-
-    <form state="PENDIENTE_FIRMA_DIRECTOR">
-        <include-panels>
-            -datos-alumno
-            -matricula
-            -expedienteresoluble.ver-pdfResolucion
+    <form state="PENDIENTE_FIRMA_DIRECTOR" onLoad="exp-AnulacionMatriculaCicloFormativoV1-FIRMA-PENDIENTE_FIRMA_DIRECTOR-onLoad-action">
+        <include-panels header="false">
+            subsysExpedientes-template-header-panel
         </include-panels>
-
-        <panel name="avisoEstadoExpediente" colSpan="12" showFrame="false">
-            <help variant="info" colSpan="12">La resolución está pendiente de la firma del director</help>
+        <include-panels header="false">
+            -solicitanteinteresada.persona-solicitante-readonly
+        </include-panels>
+        <include-panels header="false">
+            -datos-alumno
+        </include-panels>
+        <include-panels header="false">
+            -matricula
+        </include-panels>
+        <panel name="ver-pdfResolucion" title="Resolución sin firmar" colSpan="12" showIf="pdfResolucion!=null &amp;&amp; esDelCentro">
+            <field name="visorPdfResolucion" showTitle="false" readonly="true" colSpan="12">
+                <viewer depends="pdfResolucion"><![CDATA[
+                    <>
+                    <Box as="iframe" height="600" border="0" src={`ws/rest/com.axelor.meta.db.MetaFile/${pdfResolucion.id}/content/download?inline=true&name=${pdfResolucion.fileName}`} ></Box>
+                    </>
+                    ]]></viewer>
+            </field>
         </panel>
-
+        <panel name="documentos" title="Documentos" colSpan="12" showIf="(pdfResolucionFirmadaRegistroSalida!=null &amp;&amp; esDelCentro) || pdfSolicitudFirmada!=null || pdfJustificanteRegistroEntrada!=null">
+            <field name="pdfResolucionFirmadaRegistroSalida" colSpan="8" widget="binary-link" readonly="true" showIf="pdfResolucionFirmadaRegistroSalida!=null &amp;&amp; esDelCentro"/>
+            <field name="pdfSolicitudFirmada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfSolicitudFirmada!=null"/>
+            <field name="pdfJustificanteRegistroEntrada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfJustificanteRegistroEntrada!=null"/>
+        </panel>
+        <panel name="tramitacion" title="Tramitación" colSpan="12" showIf="esDelCentro &amp;&amp; (resultadoVerificacion!=null || textoSubsanacion!=null || tipoResolucion!=null || motivoRechazo!=null)">
+            <field name="resultadoVerificacion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="resultadoVerificacion!=null"/>
+            <field name="textoSubsanacion" colSpan="12" readonly="true" showIf="textoSubsanacion!=null"/>
+            <field name="tipoResolucion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="tipoResolucion!=null"/>
+            <field name="motivoRechazo" colSpan="12" readonly="true" showIf="motivoRechazo!=null"/>
+        </panel>
+        <panel name="aviso-PENDIENTE_FIRMA_DIRECTOR" colSpan="12" showFrame="false">
+            <help variant="info" colSpan="12" showIf="!leToca">Falta que el director firme la resolución</help>
+            <field name="leToca" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="esDelCentro" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="presentadoEnPapel" hidden="true"/>
+        </panel>
         <footer>
             <buttons-left/>
             <buttons-right>
@@ -52,5 +96,13 @@
             </buttons-right>
         </footer>
     </form>
+
+    <action-group name="exp-AnulacionMatriculaCicloFormativoV1-FIRMA-PENDIENTE_FIRMA_SECRETARIO-onLoad-action">
+        <action name="tramites-loQuePuede-action"/>
+    </action-group>
+
+    <action-group name="exp-AnulacionMatriculaCicloFormativoV1-FIRMA-PENDIENTE_FIRMA_DIRECTOR-onLoad-action">
+        <action name="tramites-loQuePuede-action"/>
+    </action-group>
 
 </object-views>

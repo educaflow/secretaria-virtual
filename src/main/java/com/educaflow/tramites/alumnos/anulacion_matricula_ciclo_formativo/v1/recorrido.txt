@@ -1,0 +1,101 @@
+Generado a partir de Tramite.kt: MUST NOT editarse a mano. Es para compararlo con la descripción del trámite.
+
+QUIÉN EMPIEZA
+- lo pide el interesado, por la web o en papel, también en nombre de otra persona.
+- en papel los avisos van al correo de quien entregó la solicitud, que no puede abrir el expediente.
+- la unidad tramitadora son: los administrativos del centro.
+- al crearlo se calcula algo: está en el alCrear de Tramite.kt.
+
+DOCUMENTOS
+- la resolución
+    de dónde sale: se dibuja con resolucion.xml
+    firma: el cargo SECRETARIO en su bandeja de firmas; después, el cargo DIRECTOR en su bandeja de firmas
+    registro y aviso: se registra de salida y se notifica
+- la solicitud
+    de dónde sale: se dibuja con solicitud.xml
+    firma: quien lo emite, en pantalla
+    registro y aviso: se registra de entrada y se manda el resguardo
+
+ESTADOS
+- ENTRADA/PENDIENTE_DOCUMENTO_ESCANEADO «Pendiente de adjuntar la solicitud en papel escaneada»: le toca a quien presenta la solicitud.
+    se le dice: «Adjunte escaneada en PDF la solicitud que ha entregado firmada la persona que la presenta. En el paso siguiente copiará sus datos»
+    los demás leen: «La solicitud todavía no se ha presentado: falta adjuntar escaneada la que se entregó en papel»
+    OJO: si se devuelve la solicitud y no se corrige, se queda aquí para siempre. Se acepta porque este trámite nunca ha tenido un botón para cerrar lo que el alumno no corrige
+    DELETE «Borrar el expediente», solo si todavía no se ha registrado:
+        pregunta antes: «Se va a eliminar el expediente y no podrá recuperarlo»
+        -> se borra el expediente
+    CONTINUAR «Siguiente»:
+        pide pdfSolicitudFirmada «Solicitud firmada»: obligatorio; de tipo pdf; de hasta 10 MB
+        -> pasa a ENTRADA/ENTRADA_DATOS
+- ENTRADA/ENTRADA_DATOS «Entrada de datos»: le toca a quien presenta la solicitud.
+    se le dice: «Para presentar la solicitud necesitará firmarla con su certificado digital desde este mismo ordenador»
+    en papel se le dice: «Copie los datos de la solicitud entregada en papel que ha adjuntado escaneada. Al presentarla se registrará su entrada»
+    los demás leen: «La solicitud todavía no se ha presentado: está pendiente de que el alumno complete o corrija los datos»
+    OJO: si se devuelve la solicitud y no se corrige, se queda aquí para siempre. Se acepta porque este trámite nunca ha tenido un botón para cerrar lo que el alumno no corrige
+    DELETE «Borrar el expediente», solo si todavía no se ha registrado:
+        pregunta antes: «Se va a eliminar el expediente y no podrá recuperarlo»
+        -> se borra el expediente
+    BACK «Atrás», solo si se presentó en papel:
+        -> pasa a ENTRADA/PENDIENTE_DOCUMENTO_ESCANEADO
+    GUARDAR_DATOS «Siguiente»:
+        pide personaSolicitante: apellidos (hasta 150 letras); nombre (hasta 100 letras); dni (optativo); email (hasta 255 letras); telefono (teléfono válido); «Indique los apellidos, el nombre y un DNI o NIE válido de la persona que presenta la solicitud»
+        pide personaInteresada: apellidos (obligatorio, hasta 150 letras); nombre (obligatorio, hasta 100 letras); dni (obligatorio, DNI o NIE válido); nia (obligatorio, NIA válido); direccion (obligatorio, al menos 5 letras, hasta 150 letras); telefono (obligatorio, teléfono válido); municipio (obligatorio); cp (obligatorio, código postal válido); «La persona interesada no puede tener el mismo DNI que quien presenta la solicitud: si la presenta para sí misma, cree el expediente eligiendo «Para la persona que lo presenta»»
+        pide ciclo «Ciclo formativo»: obligatorio; «Ya tiene una solicitud de anulación en curso para este ciclo»
+        si no se presentó en papel: -> se genera la solicitud, pasa a ENTRADA/PENDIENTE_PRESENTACION
+        si se presentó en papel: -> se completa la solicitud, pasa a VERIFICACION/PENDIENTE_VERIFICACION
+- ENTRADA/PENDIENTE_PRESENTACION «Pendiente de presentación»: le toca a quien presenta la solicitud.
+    se le dice: «Compruebe que todo está bien antes de firmarlo; si no, vuelva atrás. Necesitará su certificado digital y, si no lo tiene guardado en la aplicación, el programa de firma en este ordenador»
+    los demás leen: «Falta firmar la solicitud»
+    a la vista: la solicitud
+    OJO: si se devuelve la solicitud y no se corrige, se queda aquí para siempre. Se acepta porque este trámite nunca ha tenido un botón para cerrar lo que el alumno no corrige
+    BACK «Atrás»:
+        -> pasa a ENTRADA/ENTRADA_DATOS, de donde salió
+    PRESENTAR «Firmar y presentar la solicitud»:
+        pregunta antes: «Va a firmar la solicitud. Después no se podrá modificar»
+        -> se completa la solicitud, pasa a VERIFICACION/PENDIENTE_VERIFICACION
+- VERIFICACION/PENDIENTE_VERIFICACION «Pendiente de verificación»: le toca a la unidad tramitadora.
+    se le dice: «Compruebe los datos de la solicitud. Si hay algún error, pida al alumno que lo subsane; si está correcta, en el paso siguiente aceptará o rechazará la anulación»
+    los demás leen: «La solicitud está pendiente de que la secretaría del centro la verifique»
+    a la vista: la solicitud
+    VERIFICAR «Siguiente»:
+        pide resultadoVerificacion «Resultado de la verificación»: obligatorio; se elige CORRECTO «La solicitud es correcta» o SUBSANAR «Pedir subsanación»
+        pide textoSubsanacion «Qué hay que subsanar», solo si resultadoVerificacion es SUBSANAR: obligatorio; al menos 10 letras; hasta 1000 letras
+        si resultadoVerificacion es CORRECTO: -> pasa a RESOLUCION/PENDIENTE_RESOLUCION
+        si resultadoVerificacion es SUBSANAR y se presentó en papel: -> pasa a ENTRADA/PENDIENTE_DOCUMENTO_ESCANEADO, devuelto con la explicación de textoSubsanacion
+        si resultadoVerificacion es SUBSANAR y no se presentó en papel: -> pasa a ENTRADA/ENTRADA_DATOS, devuelto con la explicación de textoSubsanacion
+- RESOLUCION/PENDIENTE_RESOLUCION «Pendiente de resolución»: le toca a la unidad tramitadora.
+    se le dice: «Acepte o rechace la anulación. Se generará la resolución y se le pondrá a firmar al secretario y después al director del centro en su bandeja de firmas»
+    los demás leen: «La solicitud está pendiente de que la secretaría del centro la resuelva»
+    a la vista: la solicitud
+    BACK «Atrás»:
+        -> pasa a VERIFICACION/PENDIENTE_VERIFICACION
+    RESOLVER «Enviar a la firma»:
+        pregunta antes: «Va a generar la resolución y a enviarla a la firma del secretario y del director del centro»
+        pide tipoResolucion «Tipo resolución»: obligatorio; se elige ACEPTAR «Aceptar la anulación» o RECHAZAR «Rechazar la anulación»
+        pide motivoRechazo «Motivo del rechazo», solo si tipoResolucion es RECHAZAR: obligatorio; al menos 10 letras; hasta 1000 letras
+        si tipoResolucion es ACEPTAR: -> se genera la resolución, pasa a FIRMA/PENDIENTE_FIRMA_SECRETARIO
+        si tipoResolucion es RECHAZAR: -> se genera la resolución, pasa a FIRMA/PENDIENTE_FIRMA_SECRETARIO
+- FIRMA/PENDIENTE_FIRMA_SECRETARIO «Pendiente de la firma del secretario»: se espera una firma.
+    se lee: «Falta que el secretario firme la resolución»
+    a la vista: la resolución (solo para el centro)
+    FIRMAR «Firma»:
+        -> pasa a FIRMA/PENDIENTE_FIRMA_DIRECTOR
+    RECHAZAR_FIRMA «Se niega a firmar»:
+        -> pasa a RESOLUCION/PENDIENTE_RESOLUCION, de donde salió
+- FIRMA/PENDIENTE_FIRMA_DIRECTOR «Pendiente de la firma del director»: se espera una firma.
+    se lee: «Falta que el director firme la resolución»
+    a la vista: la resolución (solo para el centro)
+    FIRMAR «Firma»:
+        si tipoResolucion es ACEPTAR: -> se completa la resolución, pasa a CIERRE/ACEPTADA
+        si tipoResolucion es RECHAZAR: -> se completa la resolución, pasa a CIERRE/RECHAZADA
+    RECHAZAR_FIRMA «Se niega a firmar»:
+        -> pasa a RESOLUCION/PENDIENTE_RESOLUCION, de donde salió
+- CIERRE/ACEPTADA «Anulación aceptada»: el expediente está cerrado.
+    se lee: «El expediente está cerrado: la anulación ha sido aceptada y surte efecto desde la fecha de presentación»
+    a la vista: la resolución
+- CIERRE/RECHAZADA «Anulación rechazada»: el expediente está cerrado.
+    se lee: «El expediente está cerrado: la anulación ha sido rechazada»
+    a la vista: la resolución, motivoRechazo «Motivo del rechazo»
+
+CAMPOS QUE NO PIDE NINGÚN BOTÓN (los tiene que escribir un prepara o un alCrear)
+- cursoAcademico.

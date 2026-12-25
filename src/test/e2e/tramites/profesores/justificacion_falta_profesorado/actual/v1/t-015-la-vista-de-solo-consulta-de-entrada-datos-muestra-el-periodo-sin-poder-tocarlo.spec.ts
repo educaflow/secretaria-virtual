@@ -1,4 +1,4 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect, Locator, Page } from '@playwright/test';
 import { ensureLoggedOut, login, logout } from '../../../../../_support/auth';
 
 // T-015 — La vista de solo consulta de ENTRADA_DATOS muestra el periodo sin poder tocarlo
@@ -139,6 +139,21 @@ const FECHA_INICIO = diasAntes(3); // «10/09/2026» en la descripción
 const FECHA_FIN_1 = diasAntes(2); // «11/09/2026» en la descripción
 const FECHA_FIN_2 = diasAntes(1); // «12/09/2026» en la descripción
 
+/**
+ * Comprueba que las opciones (radios) de `zona` son de solo lectura. El front no pone ningún atributo
+ * que lo diga, así que se prueba pulsando las no elegidas: ninguna debe quedar marcada.
+ */
+async function comprobarRadiosDeSoloLectura(zona: Locator): Promise<void> {
+  const radios = zona.getByRole('radio');
+  await expect(radios.first()).toBeVisible();
+  for (const radio of await radios.all()) {
+    if ((await radio.getAttribute('aria-checked')) === 'false') {
+      await radio.click();
+      await expect(radio).toHaveAttribute('aria-checked', 'false');
+    }
+  }
+}
+
 test.describe('Justificación de falta del profesorado — ENTRADA', () => {
   test('La vista de solo consulta de ENTRADA_DATOS muestra el periodo sin poder tocarlo', async ({ page }) => {
     let numero = '';
@@ -199,9 +214,8 @@ test.describe('Justificación de falta del profesorado — ENTRADA', () => {
       // Given (cont.): después `jefeestudios1@mislata.es` (contraseña `demo1234`) inicia sesión
       // y abre ese expediente entrando por «Tramitación» → «Jefatura de estudios» → «Abiertos»
       // (en ENTRADA_DATOS el expediente espera al profesor, así que no está en «Pendientes de
-      // mí»); su perfil sobre el expediente es TRAMITADOR y ENTRADA_DATOS tiene una pantalla
-      // para ese perfil —la de registrar una solicitud entregada en papel—, así que el sistema
-      // abre esa pantalla y no la vista genérica.
+      // mí»); su perfil sobre el expediente es TRAMITADOR y, como ENTRADA_DATOS no tiene pantalla
+      // para ese perfil, el sistema abre la vista genérica.
       await login(page, TRAMITADOR.login, TRAMITADOR.password);
       await abrirDesdeBandeja(page, numero, 'tramitacion-jefaturaDeEstudios-abiertos-menuitem', 'tramitacion-menuitem', 'tramitacion-jefaturaDeEstudios-menuitem');
 
@@ -216,8 +230,6 @@ test.describe('Justificación de falta del profesorado — ENTRADA', () => {
       // And: el panel «Datos de la falta» muestra el tipo de jornada faltada «Unas horas de un
       // único día», «Fecha» a 10/09/2026, «Hora de inicio» a 09:00 y «Hora de fin» a 11:00, y
       // **no** muestra «Fecha de fin» …
-      // La pantalla del perfil TRAMITADOR es la del papel, que pinta el tipo de jornada como grupo
-      // de radios (igual que la del CREADOR), no como el `input` de solo lectura de la genérica.
       const panelTramitador = pantallaTramitador.getByRole('region', { name: 'Datos de la falta' });
       await expect(
         panelTramitador.getByRole('radio', { name: 'Unas horas de un único día', exact: true }),
@@ -229,15 +241,13 @@ test.describe('Justificación de falta del profesorado — ENTRADA', () => {
 
       // And (cont.): … como la solicitud es telemática, la pantalla muestra el aviso «La solicitud
       // está pendiente de que el profesor complete o corrija los datos y la presente» …
-      await expect(pantallaTramitador.getByTestId('panel:avisoEntradaDatosTramitador').getByRole('status')).toContainText(
+      await expect(pantallaTramitador.getByTestId('panel:aviso-ENTRADA_DATOS').getByRole('status')).toContainText(
         'La solicitud está pendiente de que el profesor complete o corrija los datos y la presente',
       );
 
-      // And (cont.): … y **no ofrece ningún botón** (ni «Siguiente», ni «Presentar la solicitud»,
+      // And (cont.): … y el único botón es «Salir» (ni «Siguiente», ni «Presentar la solicitud»,
       // ni «Atrás», ni «Borrar el expediente»), así que no puede guardar ningún cambio.
-      // Los botones de esta pantalla son solo para el papel (`showIf="presentadoEnPapel"`): en un
-      // expediente telemático el footer se queda vacío, sin siquiera «Salir».
-      await expect(pantallaTramitador.getByTestId(FOOTER).getByRole('button')).toHaveCount(0);
+      await expect(pantallaTramitador.getByTestId(FOOTER).getByRole('button')).toHaveText(['Salir']);
 
       await logout(page);
 
@@ -253,16 +263,13 @@ test.describe('Justificación de falta del profesorado — ENTRADA', () => {
 
       // And (cont.): … el panel «Datos de la falta» muestra, en solo lectura, el tipo de jornada
       // faltada «Unas horas de un único día» …
-      // En la vista de solo consulta el tipo de jornada se pinta como un desplegable (`combobox`)
-      // que muestra el valor guardado. Se prueba que no se puede cambiar intentándolo: se pulsa
-      // el desplegable y no se abren opciones, y el valor sigue siendo el mismo.
+      // El tipo de jornada se pinta con las mismas opciones que al rellenarlo. Se prueba que no se
+      // puede cambiar intentándolo: se pulsan las demás y el valor sigue siendo el mismo.
       const panelConsulta = formulario.getByRole('region', { name: 'Datos de la falta' });
-      const tipoJornada = panelConsulta.getByRole('combobox', { name: 'Tipo de jornada faltada' });
-      await expect(tipoJornada).toHaveValue('Unas horas de un único día');
-      await expect(tipoJornada).toHaveAttribute('readonly', '');
-      await tipoJornada.click({ force: true });
-      await expect(page.getByRole('option', { name: 'Un día completo', exact: true })).toHaveCount(0);
-      await expect(tipoJornada).toHaveValue('Unas horas de un único día');
+      const tipoJornada = panelConsulta.getByRole('radio', { name: 'Unas horas de un único día', exact: true });
+      await expect(tipoJornada).toHaveAttribute('aria-checked', 'true');
+      await comprobarRadiosDeSoloLectura(panelConsulta);
+      await expect(tipoJornada).toHaveAttribute('aria-checked', 'true');
 
       // And (cont.): … «Fecha» a 10/09/2026, «Hora de inicio» a 09:00 y «Hora de fin» a 11:00 …
       // Los tres son campos que en la vista del perfil CREADOR SÍ son editables (el tramo 1 los
@@ -281,10 +288,10 @@ test.describe('Justificación de falta del profesorado — ENTRADA', () => {
       await expect(panelConsulta.getByRole('textbox', { name: 'Fecha de fin', exact: true })).toHaveCount(0);
       await expect(panelConsulta.getByText('Fecha de fin', { exact: true })).toHaveCount(0);
 
-      // And (cont.): … se ve el aviso «La solicitud está pendiente de que el profesor complete y
-      // guarde los datos de la falta» …
-      await expect(formulario.getByRole('status')).toContainText(
-        'La solicitud está pendiente de que el profesor complete y guarde los datos de la falta',
+      // And (cont.): … se ve el aviso «La solicitud está pendiente de que el profesor complete o
+      // corrija los datos y la presente», el mismo que ve la jefatura …
+      await expect(formulario.getByTestId('panel:aviso-ENTRADA_DATOS').getByRole('status')).toContainText(
+        'La solicitud está pendiente de que el profesor complete o corrija los datos y la presente',
       );
 
       // And (cont.): … no hay ningún campo editable …

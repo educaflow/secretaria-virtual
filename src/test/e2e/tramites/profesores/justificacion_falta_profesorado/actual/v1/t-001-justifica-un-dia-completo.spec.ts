@@ -202,7 +202,7 @@ test.describe('Justificación de falta del profesorado — ENTRADA', () => {
       // … y ofrece los botones «Atrás» y el de firmar y presentar.
       const footerCreador = page.getByTestId(FOOTER);
       await expect(footerCreador.getByRole('button', { name: 'Atrás' })).toBeVisible();
-      await expect(footerCreador.getByRole('button', { name: /Firmar .*y Presentar la solicitud/ })).toBeVisible();
+      await expect(footerCreador.getByRole('button', { name: 'Firmar y presentar la solicitud', exact: true })).toBeVisible();
 
       // --- Tramo 2: TRAMITADOR (jefeestudios1@mislata.es) ---
       // And: tras cerrar sesión el profesor, `jefeestudios1@mislata.es` (contraseña
@@ -218,10 +218,9 @@ test.describe('Justificación de falta del profesorado — ENTRADA', () => {
       const pdfConsulta = page.getByTestId('panel:ver-pdfSolicitud').locator('iframe');
       await expect(pdfConsulta).toBeVisible();
       await expect(pdfConsulta).toHaveAttribute('src', /MetaFile\/\d+\/content\/download/);
-      // … y el aviso «La solicitud está pendiente de que el profesor la firme y la presente»;
-      await expect(page.getByRole('status')).toContainText(
-        /La solicitud está pendiente de que el profesor la firme y la presente/,
-      );
+      // … y el aviso «Falta firmar la solicitud»;
+      // Se acota a su panel: la pantalla enseña además los datos de la solicitud, con su propio aviso.
+      await expect(page.getByTestId('panel:aviso-PENDIENTE_PRESENTACION').getByRole('status')).toContainText('Falta firmar la solicitud');
       // … no hay ningún campo editable, …
       await expect(page.getByTestId('view:form').locator('input:not([disabled]):not([readonly])')).toHaveCount(0);
       // … el único botón es «Salir» …

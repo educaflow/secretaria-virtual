@@ -25,4 +25,4 @@ El justificante solo es opcional en una baja por «Enfermedad común» de un ún
 - **Given** el profesor `director@mislata.es` ha iniciado sesión, ha creado un expediente nuevo de «Justificación de falta del profesorado» y lo tiene abierto en `ENTRADA` / `ENTRADA_DATOS`.
 - **When** elige el tipo de jornada faltada «Un día completo», rellena «Fecha» con un día de la última semana y «Motivo falta» con «Enfermedad común», **no** adjunta ningún «Foto o PDF del justificante» y pulsa «Siguiente».
 - **Then** el sistema no muestra el error «Es requerido» y el expediente queda en `ENTRADA` / `PENDIENTE_PRESENTACION`.
-- **And** la pantalla muestra la solicitud generada en PDF y ofrece los botones «Atrás» y «Firmar y Presentar la solicitud».
+- **And** la pantalla muestra la solicitud generada en PDF y ofrece los botones «Atrás» y «Firmar y presentar la solicitud».

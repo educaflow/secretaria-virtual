@@ -1,47 +1,118 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <object-views xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://axelor.com/xml/ns/object-views" xsi:schemaLocation="http://axelor.com/xml/ns/object-views https://axelor.com/xml/ns/object-views/object-views_8.1.xsd">
 
-    <!-- **********************************************************************************************  -->
-    <!-- *********************************** PENDIENTE_VERIFICACION ***********************************  -->
-    <!-- **********************************************************************************************  -->
-    <form state="PENDIENTE_VERIFICACION" profile="TRAMITADOR" >
-        <include-panels>
-            -devolucion-readonly
-            -datos-profesor-readonly
-            -datos-falta-readonly
-            -justificante-readonly
-            -expedienteresoluble.ver-pdfSolicitudFirmada
-            expedienteresoluble.verificacion
+    <!-- Generado a partir de Tramite.kt: MUST NOT editarse a mano. -->
+
+    <form state="PENDIENTE_VERIFICACION" profile="TRAMITADOR" onLoad="exp-JustificacionFaltaProfesoradoV1-VERIFICACION-PENDIENTE_VERIFICACION-onLoad-action">
+        <include-panels header="false">
+            subsysExpedientes-template-header-panel
         </include-panels>
-
-        <panel name="avisoPendienteVerificacionTramitador" colSpan="12" showFrame="false">
-            <help variant="info" colSpan="12">Compruebe los datos de la solicitud y el justificante. Si hay algún error, pida al profesor que lo subsane; si está correcta, pasará a la dirección del centro para que la resuelva</help>
+        <include-panels header="false">
+            -datos-profesor
+        </include-panels>
+        <include-panels header="false">
+            -datos-falta
+        </include-panels>
+        <include-panels header="false">
+            -justificante
+        </include-panels>
+        <panel name="devuelto-motivoDevolucion" title="Motivo de la devolución" colSpan="12" showIf="motivoDevolucion!=null &amp;&amp; motivoDevolucion!='' &amp;&amp; leToca">
+            <field name="motivoDevolucion" showTitle="false" readonly="true" colSpan="12"/>
         </panel>
-
+        <panel name="ver-pdfSolicitudFirmada" title="Solicitud firmada" colSpan="12" showIf="pdfSolicitudFirmada!=null">
+            <field name="visorPdfSolicitudFirmada" showTitle="false" readonly="true" colSpan="12">
+                <viewer depends="pdfSolicitudFirmada"><![CDATA[
+                    <>
+                    <Box as="iframe" height="600" border="0" src={`ws/rest/com.axelor.meta.db.MetaFile/${pdfSolicitudFirmada.id}/content/download?inline=true&name=${pdfSolicitudFirmada.fileName}`} ></Box>
+                    </>
+                    ]]></viewer>
+            </field>
+        </panel>
+        <panel name="documentos" title="Documentos" colSpan="12" showIf="pdfResolucionFirmadaRegistroSalida!=null || pdfJustificanteRegistroEntrada!=null">
+            <field name="pdfResolucionFirmadaRegistroSalida" colSpan="8" widget="binary-link" readonly="true" showIf="pdfResolucionFirmadaRegistroSalida!=null"/>
+            <field name="pdfJustificanteRegistroEntrada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfJustificanteRegistroEntrada!=null"/>
+        </panel>
+        <panel name="tramitacion" title="Tramitación" colSpan="12" showIf="esDelCentro &amp;&amp; (tipoResolucion!=null || motivoRechazo!=null)">
+            <field name="tipoResolucion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="tipoResolucion!=null"/>
+            <field name="motivoRechazo" colSpan="12" readonly="true" showIf="motivoRechazo!=null"/>
+        </panel>
+        <panel name="pide-VERIFICAR" title="Verificación de la solicitud" colSpan="12" showIf="puedeVerificar">
+            <field name="resultadoVerificacion" colSpan="12" widget="RadioSelect" x-direction="horizontal" required="true"/>
+            <field name="textoSubsanacion" colSpan="12" showIf="(resultadoVerificacion=='SUBSANAR')" requiredIf="(resultadoVerificacion=='SUBSANAR')"/>
+        </panel>
+        <panel name="aviso-PENDIENTE_VERIFICACION-TRAMITADOR" colSpan="12" showFrame="false">
+            <help variant="info" colSpan="12" showIf="leToca">Compruebe los datos de la solicitud y el justificante. Si hay algún error, pida al profesor que lo subsane; si está correcta, pasará a la dirección del centro para que la resuelva</help>
+            <help variant="info" colSpan="12" showIf="!leToca">La solicitud está pendiente de que la jefatura de estudios la verifique</help>
+            <field name="puedeVerificar" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="leToca" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="esDelCentro" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="presentadoEnPapel" hidden="true"/>
+        </panel>
         <footer>
             <buttons-left/>
             <buttons-right>
-                <button name="VERIFICAR" colSpan="2" title="Siguiente" onClick="subsysTramitador-event-action"/>
+                <button name="VERIFICAR" colSpan="2" title="Siguiente" showIf="puedeVerificar" onClick="subsysTramitador-event-action"/>
+                <button name="EXIT" colSpan="2" title="Salir" onClick="subsysTramitador-event-action" showIf="!puedeVerificar"/>
             </buttons-right>
         </footer>
     </form>
-    <form state="PENDIENTE_VERIFICACION">
-        <include-panels>
-            -datos-profesor-readonly
-            -datos-falta-readonly
-            -expedienteresoluble.ver-pdfJustificanteRegistroEntrada
+
+    <form state="PENDIENTE_VERIFICACION" onLoad="exp-JustificacionFaltaProfesoradoV1-VERIFICACION-PENDIENTE_VERIFICACION-onLoad-action">
+        <include-panels header="false">
+            subsysExpedientes-template-header-panel
         </include-panels>
-
-        <panel name="avisoEstadoExpediente" colSpan="12" showFrame="false">
-            <help variant="info" colSpan="12">La solicitud está pendiente de que la jefatura de estudios la verifique</help>
+        <include-panels header="false">
+            -datos-profesor
+        </include-panels>
+        <include-panels header="false">
+            -datos-falta
+        </include-panels>
+        <include-panels header="false">
+            -justificante
+        </include-panels>
+        <panel name="devuelto-motivoDevolucion" title="Motivo de la devolución" colSpan="12" showIf="motivoDevolucion!=null &amp;&amp; motivoDevolucion!='' &amp;&amp; leToca">
+            <field name="motivoDevolucion" showTitle="false" readonly="true" colSpan="12"/>
         </panel>
-
+        <panel name="ver-pdfSolicitudFirmada" title="Solicitud firmada" colSpan="12" showIf="pdfSolicitudFirmada!=null">
+            <field name="visorPdfSolicitudFirmada" showTitle="false" readonly="true" colSpan="12">
+                <viewer depends="pdfSolicitudFirmada"><![CDATA[
+                    <>
+                    <Box as="iframe" height="600" border="0" src={`ws/rest/com.axelor.meta.db.MetaFile/${pdfSolicitudFirmada.id}/content/download?inline=true&name=${pdfSolicitudFirmada.fileName}`} ></Box>
+                    </>
+                    ]]></viewer>
+            </field>
+        </panel>
+        <panel name="documentos" title="Documentos" colSpan="12" showIf="pdfResolucionFirmadaRegistroSalida!=null || pdfJustificanteRegistroEntrada!=null">
+            <field name="pdfResolucionFirmadaRegistroSalida" colSpan="8" widget="binary-link" readonly="true" showIf="pdfResolucionFirmadaRegistroSalida!=null"/>
+            <field name="pdfJustificanteRegistroEntrada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfJustificanteRegistroEntrada!=null"/>
+        </panel>
+        <panel name="tramitacion" title="Tramitación" colSpan="12" showIf="esDelCentro &amp;&amp; (tipoResolucion!=null || motivoRechazo!=null)">
+            <field name="tipoResolucion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="tipoResolucion!=null"/>
+            <field name="motivoRechazo" colSpan="12" readonly="true" showIf="motivoRechazo!=null"/>
+        </panel>
+        <panel name="pide-VERIFICAR" title="Verificación de la solicitud" colSpan="12" showIf="puedeVerificar">
+            <field name="resultadoVerificacion" colSpan="12" widget="RadioSelect" x-direction="horizontal" required="true"/>
+            <field name="textoSubsanacion" colSpan="12" showIf="(resultadoVerificacion=='SUBSANAR')" requiredIf="(resultadoVerificacion=='SUBSANAR')"/>
+        </panel>
+        <panel name="aviso-PENDIENTE_VERIFICACION" colSpan="12" showFrame="false">
+            <help variant="info" colSpan="12" showIf="leToca">Compruebe los datos de la solicitud y el justificante. Si hay algún error, pida al profesor que lo subsane; si está correcta, pasará a la dirección del centro para que la resuelva</help>
+            <help variant="info" colSpan="12" showIf="!leToca">La solicitud está pendiente de que la jefatura de estudios la verifique</help>
+            <field name="puedeVerificar" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="leToca" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="esDelCentro" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="presentadoEnPapel" hidden="true"/>
+        </panel>
         <footer>
             <buttons-left/>
             <buttons-right>
-                <button name="EXIT" colSpan="2" title="Salir" onClick="subsysTramitador-event-action"/>
+                <button name="VERIFICAR" colSpan="2" title="Siguiente" showIf="puedeVerificar" onClick="subsysTramitador-event-action"/>
+                <button name="EXIT" colSpan="2" title="Salir" onClick="subsysTramitador-event-action" showIf="!puedeVerificar"/>
             </buttons-right>
         </footer>
     </form>
+
+    <action-group name="exp-JustificacionFaltaProfesoradoV1-VERIFICACION-PENDIENTE_VERIFICACION-onLoad-action">
+        <action name="tramites-loQuePuede-action"/>
+    </action-group>
 
 </object-views>

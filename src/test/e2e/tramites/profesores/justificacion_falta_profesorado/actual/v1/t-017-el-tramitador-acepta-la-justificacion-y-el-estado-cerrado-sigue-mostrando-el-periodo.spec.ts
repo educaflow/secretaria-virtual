@@ -1,4 +1,4 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect, Locator, Page } from '@playwright/test';
 import { ensureLoggedOut, login, logout } from '../../../../../_support/auth';
 
 // T-017 — La dirección acepta la justificación y el estado cerrado sigue mostrando el periodo
@@ -23,10 +23,10 @@ const FOOTER = 'panel:subsysExpedientes-template-footer-panel';
 // RESOLVER genera, firma con el certificado del director y registra de salida: el registrado).
 const PANEL_PDF_RESOLUCION = 'panel:ver-pdfResolucionFirmadaRegistroSalida';
 // Panel de solo lectura con el sentido de la resolución (y el motivo, si es un rechazo).
-const PANEL_RESOLUCION_READONLY = 'panel:resolucion-readonly';
+const PANEL_RESOLUCION_READONLY = 'panel:muestra';
 
 
-const BOTON_PRESENTAR = 'Firmar y Presentar la solicitud';
+const BOTON_PRESENTAR = 'Firmar y presentar la solicitud';
 const BOTON_RESOLVER = 'Resolver el expediente';
 
 /**
@@ -160,6 +160,21 @@ const FECHA_INICIO = diasAntes(3); // «10/09/2026» en la descripción
 const FECHA_FIN_1 = diasAntes(2); // «11/09/2026» en la descripción
 const FECHA_FIN_2 = diasAntes(1); // «12/09/2026» en la descripción
 
+/**
+ * Comprueba que las opciones (radios) de `zona` son de solo lectura. El front no pone ningún atributo
+ * que lo diga, así que se prueba pulsando las no elegidas: ninguna debe quedar marcada.
+ */
+async function comprobarRadiosDeSoloLectura(zona: Locator): Promise<void> {
+  const radios = zona.getByRole('radio');
+  await expect(radios.first()).toBeVisible();
+  for (const radio of await radios.all()) {
+    if ((await radio.getAttribute('aria-checked')) === 'false') {
+      await radio.click();
+      await expect(radio).toHaveAttribute('aria-checked', 'false');
+    }
+  }
+}
+
 test.describe('Justificación de falta del profesorado — RESOLUCION', () => {
   test(
     'La dirección acepta la justificación y el estado cerrado sigue mostrando el periodo',
@@ -224,8 +239,7 @@ test.describe('Justificación de falta del profesorado — RESOLUCION', () => {
 
         await page.getByTestId(FOOTER).getByRole('button', { name: BOTON_PRESENTAR }).click();
         const avisoPresentar = page.getByRole('dialog');
-        await expect(avisoPresentar).toContainText('¿Esta seguro que desea presentar la documentación?');
-        await expect(avisoPresentar).toContainText('No podrá deshacer esta acción');
+        await expect(avisoPresentar).toContainText('Va a firmar la solicitud. Después no se podrá modificar');
         await avisoPresentar.getByRole('button', { name: 'Aceptar' }).click();
 
         // El servidor firma la solicitud con el certificado del profesor. Presentar ya no lleva a la
@@ -280,12 +294,11 @@ test.describe('Justificación de falta del profesorado — RESOLUCION', () => {
         // antes, el evento viajaría sin `tipoResolucion` y el expediente no iría a ACEPTADO.
         await expect(resolverPositivamente).toHaveAttribute('aria-checked', 'true');
 
-        // When (cont.): … pulsa «Resolver el expediente» y confirma el aviso de que no podrá
-        // deshacer la acción.
+        // When (cont.): … pulsa «Resolver el expediente» y confirma el aviso de que se
+        // firmará la resolución y se le notificará al profesor.
         await page.getByTestId(FOOTER).getByRole('button', { name: BOTON_RESOLVER }).click();
         const avisoResolver = page.getByRole('dialog');
-        await expect(avisoResolver).toContainText('¿Esta seguro que desea resolver el expediente?');
-        await expect(avisoResolver).toContainText('No podrá deshacer esta acción');
+        await expect(avisoResolver).toContainText('Si acepta o rechaza, se firmará la resolución con el certificado del director y se le notificará al profesor');
         await avisoResolver.getByRole('button', { name: 'Aceptar' }).click();
 
         // La firma de la resolución la hace el servidor con el certificado del director del centro
@@ -307,11 +320,12 @@ test.describe('Justificación de falta del profesorado — RESOLUCION', () => {
         // fin» a 11:00, sin «Fecha de fin» …
         const panelFaltaAceptado = pantallaAceptado.getByRole('region', { name: 'Datos de la falta' });
 
-        // El tipo de jornada ya no se pinta como grupo de radios (como en la pantalla del CREADOR)
-        // sino como un `input` de selección en modo solo lectura.
-        const tipoJornada = panelFaltaAceptado.getByRole('combobox', { name: 'Tipo de jornada faltada' });
-        await expect(tipoJornada).toHaveValue('Unas horas de un único día');
-        await expect(tipoJornada).toHaveAttribute('readonly', '');
+        // El tipo de jornada se pinta con las mismas opciones que en la pantalla del CREADOR, pero en
+        // solo lectura.
+        const tipoJornada = panelFaltaAceptado.getByRole('radio', { name: 'Unas horas de un único día', exact: true });
+        await expect(tipoJornada).toHaveAttribute('aria-checked', 'true');
+        await comprobarRadiosDeSoloLectura(panelFaltaAceptado);
+        await expect(tipoJornada).toHaveAttribute('aria-checked', 'true');
 
         // Los tres campos del periodo son campos que en la pantalla del perfil CREADOR SÍ son
         // editables (el tramo 1 los tecleó): que aquí estén deshabilitados es lo que hace que la
@@ -341,15 +355,15 @@ test.describe('Justificación de falta del profesorado — RESOLUCION', () => {
         await expect(iframeResolucion).toBeVisible();
         await expect(iframeResolucion).toHaveAttribute('src', /com\.axelor\.meta\.db\.MetaFile\/\d+/);
 
-        // And (cont.): … y el bloque «Resolución» …
-        // Se localiza por su `name` y no por su título, que comparte con otros paneles de la pantalla.
+        // And (cont.): … y el bloque «Resultado» …
         const panelResolucion = pantallaAceptado.getByTestId(PANEL_RESOLUCION_READONLY);
         await expect(panelResolucion).toBeVisible();
         // Dentro del bloque, el sentido de la resolución, también en solo lectura: el campo se
-        // titula «Resolución» y lleva lo que el director eligió.
-        const resolucion = panelResolucion.getByRole('combobox', { name: 'Resolución' });
-        await expect(resolucion).toHaveValue('Resolver positivamente');
-        await expect(resolucion).toHaveAttribute('readonly', '');
+        // titula «Tipo resolución» y lleva lo que el director eligió.
+        const resolucion = panelResolucion.getByRole('radio', { name: 'Resolver positivamente', exact: true });
+        await expect(resolucion).toHaveAttribute('aria-checked', 'true');
+        await comprobarRadiosDeSoloLectura(panelResolucion);
+        await expect(resolucion).toHaveAttribute('aria-checked', 'true');
 
         // And (cont.): … no hay ningún campo editable en toda la pantalla …
         // No basta con los campos de arriba: se comprueba que en TODO el formulario del expediente
