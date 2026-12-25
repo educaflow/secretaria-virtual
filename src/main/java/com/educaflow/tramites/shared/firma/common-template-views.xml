@@ -3,7 +3,8 @@
 
     <form name="subsysExpedientes-common-templates-form" title="Expediente" model="com.educaflow.subsystem.expedientes.db.Expediente">
 
-        <!-- La firma de la solicitud por quien la presenta: un panel por situación de firma. situacionFirma y
+        <!-- Para los trámites escritos a mano, sin Tramite.kt.
+             La firma de la solicitud por quien la presenta: un panel por situación de firma. situacionFirma y
              firmaEnServidor son campos de vista, no del modelo: los rellena en el onLoad del form la
              action-record exp-<Code>-set-situacionFirma-action de cada tipo (recetas/firma.md del skill
              k-tipo-expediente). Se incluye SIN guion: con guion claveCertificado quedaría de solo lectura. -->
@@ -37,6 +38,42 @@
 
             <panel name="firmaSolicitudSinDni" title="Firma de la solicitud" colSpan="12" showIf="situacionFirma=='SIN_DNI'">
                 <help variant="warning" colSpan="12"><![CDATA[No es posible firmar la solicitud porque su usuario no tiene un documento de identidad. Póngase en contacto con el administrador.]]></help>
+            </panel>
+        </panel>
+
+        <!-- La que usa el marco: la firma en pantalla de cualquier documento, un panel por situación de firma. situacionFirma y firmaEnServidor
+             son campos de vista, no del modelo: los rellena en el onLoad del form la acción «situacion-firma» que genera
+             el marco en cada estado. Se incluye SIN guion: con guion claveCertificado quedaría de solo lectura. -->
+        <panel name="firma-documento" colSpan="12" showFrame="false">
+            <panel name="firmaDocumentoSituacion" title="" colSpan="12" showFrame="false" readonly="true">
+                <field name="situacionFirma" type="string" showIf="false" readonly="true" x-dirty="false"/>
+                <field name="firmaEnServidor" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            </panel>
+
+            <panel name="firmaDocumentoSinCertificado" title="" colSpan="12" showFrame="false" showIf="situacionFirma=='SIN_CERTIFICADO'">
+                <help variant="info" colSpan="12"><![CDATA[Para firmar debe tener la aplicación de <a href="https://sede.serviciosmin.gob.es/es-es/firmaelectronica/paginas/autofirma.aspx" target="_blank">AutoFirma</a> instalada y un certificado digital válido]]></help>
+            </panel>
+
+            <panel name="firmaDocumentoDispositivoConPin" title="" colSpan="12" showFrame="false" showIf="situacionFirma=='DISPOSITIVO_CON_PIN'">
+                <help variant="info" colSpan="12"><![CDATA[El documento se firmará en el servidor con su certificado digital.]]></help>
+            </panel>
+
+            <panel name="firmaDocumentoDispositivoSinPin" title="" colSpan="12" showFrame="false" showIf="situacionFirma=='DISPOSITIVO_SIN_PIN'">
+                <help variant="info" colSpan="12"><![CDATA[El documento se firmará en el servidor con su certificado digital. Introduzca el PIN de su dispositivo criptográfico.]]></help>
+                <field name="claveCertificado" title="PIN" widget="password" required="true" colSpan="4"/>
+            </panel>
+
+            <panel name="firmaDocumentoFicheroConClave" title="" colSpan="12" showFrame="false" showIf="situacionFirma=='FICHERO_CON_CLAVE'">
+                <help variant="info" colSpan="12"><![CDATA[El documento se firmará en el servidor con su certificado digital.]]></help>
+            </panel>
+
+            <panel name="firmaDocumentoFicheroSinClave" title="" colSpan="12" showFrame="false" showIf="situacionFirma=='FICHERO_SIN_CLAVE'">
+                <help variant="info" colSpan="12"><![CDATA[El documento se firmará en el servidor con su certificado digital. Introduzca la contraseña de su certificado.]]></help>
+                <field name="claveCertificado" title="Contraseña" widget="password" required="true" colSpan="4"/>
+            </panel>
+
+            <panel name="firmaDocumentoSinDni" title="" colSpan="12" showFrame="false" showIf="situacionFirma=='SIN_DNI'">
+                <help variant="warning" colSpan="12"><![CDATA[No es posible firmar porque su usuario no tiene un documento de identidad. Póngase en contacto con el administrador.]]></help>
             </panel>
         </panel>
 

@@ -1,0 +1,24 @@
+// Script de inicio de Gradle: se usa con -I para no tocar el build.gradle.
+//   ./gradlew -q -I src/main/java/com/educaflow/tramites/marco/tramites.gradle generaTramites [-Ptipo=<trozo del paquete>]
+allprojects { proyecto ->
+    afterEvaluate {
+        if (plugins.hasPlugin('java')) {
+            tasks.register('generaTramites', JavaExec) {
+                description = 'Escribe las clases de fase, las pantallas, el diagrama y el recorrido en frases de los trámites a partir de su Tramite.kt.'
+                group = 'build'
+                mainClass = 'com.educaflow.tramites.marco.Generador'
+                // No depende de processResources: preprocesa las vistas, que son justo lo que se va a escribir.
+                dependsOn 'compileJava', 'compileKotlin', 'resolvePdfDocuments'
+                classpath = proyecto.files(sourceSets.main.output.classesDirs, 'build/src-gen/main/resources', 'src/main/java', configurations.runtimeClasspath)
+                workingDir = projectDir
+                // Solo los avisos del marco: Axelor escribe en el log que no hay base de datos, y ya se sabe.
+                doFirst {
+                    def sinLog = new File(temporaryDir, 'logback.xml')
+                    sinLog.text = '<configuration><appender name="C" class="ch.qos.logback.core.ConsoleAppender"><encoder><pattern>%msg%n</pattern></encoder></appender><root level="OFF"/><logger name="com.educaflow.tramites.marco" level="WARN"><appender-ref ref="C"/></logger></configuration>'
+                    systemProperty 'logback.configurationFile', sinLog.path
+                }
+                args(findProperty('tipo') ? [findProperty('tipo')] : [])
+            }
+        }
+    }
+}

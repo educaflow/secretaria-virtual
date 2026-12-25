@@ -24,7 +24,7 @@ Tipos de campo y relaciones de Axelor: `k-sistemas` (`modelos.md`).
 - **MUST NOT** cambiar el `<module>`: todas las entidades de expediente se generan en `com.educaflow.subsystem.expedientes.db` y el código y los tests las buscan ahí.
 - El `name` de la entidad **MUST** ser exactamente el `code` del tipo (code del trámite + `VN`); si no, el build falla.
 - Todo tipo con las fases comunes `ENTRADA`/`VERIFICACION` **MUST** declarar `extends="ExpedienteResoluble"`; `extends="Expediente"` queda solo para los tipos sin esas fases (como `tramites/prueba/v1`).
-  El esqueleto de `CreateFilesTask` ya elige la base según las fases del `TipoExpedienteInstance.xml`; con `Expediente` en un tipo con esas fases los actos no compilan (`recetas/presentacion.md` §1.1) y los paneles `expedienteresoluble.*` se pintan vacíos (`vistas.md` §3).
+  El esqueleto de `CreateFilesTask` ya elige la base según las fases del `TipoExpedienteInstance.xml`; con `Expediente` en un tipo con esas fases los helpers no compilan (`recetas/presentacion.md` §1.1) y los paneles `expedienteresoluble.*` se pintan vacíos (`vistas.md` §3).
   `ExpedienteResoluble` (`tramites/shared/expedienteresoluble/domains.xml`; fuente de verdad: ese `domains.xml`, léelo en tiempo real) es la entidad base compartida.
   - El tipo **hereda y MUST NOT redeclarar** sus campos, por familia (lista completa en su `domains.xml`):
     - `many-to-one` a `MetaFile`, los PDF: `pdfSolicitud`, `pdfSolicitudFirmada`, `pdfJustificanteRegistroEntrada`, `pdfResolucion`, `pdfResolucionFirmada`, `pdfResolucionFirmadaRegistroSalida`;
@@ -33,8 +33,8 @@ Tipos de campo y relaciones de Axelor: `k-sistemas` (`modelos.md`).
   - **MUST** asignar `fechaHoraPdf<X>` justo después de asignar su `pdf<X>`:
     - PDF nuevo: la hora actual; si sale de un asiento del registro, su `getFecha()`.
     - PDF que se vacía: `null`.
-    - `pdfJustificanteRegistroEntrada`: la fija ya `RegistroActos.registrarEntradaSolicitud` (`recetas/presentacion.md` §1.1).
-    - `pdfSolicitudFirmada` / `pdfResolucionFirmada`: la de la **última firma del propio PDF**, que pone `FirmaActos` (`firmarSolicitud`, `firmarResolucionConCertificadoDelCargo`, `fecharResolucionFirmada`) o `TareaFirmaActos.recogerResolucionFirmada` cuando el documento tiene todas sus firmas; en papel (escaneado sin firma electrónica) es el `getCreatedOn()` del `MetaFile` subido, que fija `DocumentosActos.fecharSolicitudEscaneada` (`recetas/presentacion-papel.md`).
+    - `pdfJustificanteRegistroEntrada`: la fija ya `RegistroEntradaSalidaExpedienteHelper.registroEntradaSolicitudYNotificar` (`recetas/presentacion.md` §1.1).
+    - `pdfSolicitudFirmada` / `pdfResolucionFirmada`: la de la **última firma del propio PDF**, que pone `FirmaExpedienteHelper.actualizarFechaHoraPdfSolicitudFirmada` / `...ResolucionFirmada` cuando el documento tiene todas sus firmas; en papel (escaneado sin firma electrónica) es el `getCreatedOn()` del `MetaFile` subido (`recetas/presentacion-papel.md`).
     - Los paneles `expedienteresoluble.ver-pdf*`/`descargar-pdf*` (`vistas-visor-pdf.md`) la pintan junto al PDF.
     - ❌ INCORRECTO: `expediente.setPdfResolucion(null);` sin `expediente.setFechaHoraPdfResolucion(null);` (el panel pinta la fecha de un PDF que ya no está)
     - ❌ INCORRECTO: un campo propio `fechaHoraPresentacion` (es `fechaHoraPdfJustificanteRegistroEntrada`, ya heredado)
@@ -70,7 +70,7 @@ Los datos de una persona (nombre, apellidos, DNI, NIA, email, teléfono, direcci
 
 - Lo que nace vacío **MUST** pedirse y validarse en el estado de entrada de datos (nombre, apellidos y DNI como mínimo): si no, el registro de entrada sale sin interesado o sin solicitante.
   En papel y «para mí» solo se teclea el interesado: el motor copia su identificación y su contacto (email y teléfono) en el solicitante.
-- El email y el teléfono de `personaSolicitante` son a donde se le avisa del expediente (correos y SMS de `NotificacionActos` y `RegistroActos`, `actos.md`).
+- El email y el teléfono de `personaSolicitante` son a donde se le avisa del expediente (correos y SMS de `tramites/shared`).
   En papel **MUST** pedirse también (sin `Required`: no todo el mundo los tiene) y validarse el teléfono con `Phone()`.
 - Para validar o completar datos de una persona, el validador los declara **anidados** sobre la relación, y así entran en la whitelist del evento:
 
@@ -107,7 +107,7 @@ Cada PDF que el expediente guarde es un `many-to-one` a `com.axelor.meta.db.Meta
 
 ### 4.1 Los campos comunes de las fases `ENTRADA` y `VERIFICACION`
 
-Los cinco campos que usan las dos fases se heredan de `ExpedienteResoluble` (§1) con **exactamente estos nombres**, y **MUST NOT** redeclararse: los paneles comunes de los `common-template-views.xml` de `tramites/shared` (`vistas-fases-comunes.md`) y los actos (`actos.md`, `recetas/presentacion.md` §1.1) los nombran así.
+Los cinco campos que usan las dos fases se heredan de `ExpedienteResoluble` (§1) con **exactamente estos nombres**, y **MUST NOT** redeclararse: los paneles comunes de los `common-template-views.xml` de `tramites/shared` (`vistas-fases-comunes.md`) y los helpers comunes (`recetas/presentacion.md` §1.1) los nombran así.
 
 - `pdfSolicitud`, `pdfSolicitudFirmada`, `pdfJustificanteRegistroEntrada`, `resultadoVerificacion` y `textoSubsanacion`.
 - `pdfSolicitudFirmada` es la solicitud que se registra: la firmada por el usuario o, en papel, la escaneada.

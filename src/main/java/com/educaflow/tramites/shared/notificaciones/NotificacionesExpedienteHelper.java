@@ -24,7 +24,7 @@ public class NotificacionesExpedienteHelper {
     public void notificarRegistroEntrada(Expediente expediente, RegistroEntrada registroEntrada)  {
         String numeroExpediente = expediente.getNumeroExpediente();
         String numeroRegistro = registroEntrada.getNumeroRegistro();
-        TextosNotificacion aviso = new TextosNotificacion(I18n.get("Registro de entrada %s").formatted(numeroRegistro), I18n.get("Registro de entrada %s del expediente %s").formatted(numeroRegistro, numeroExpediente), I18n.get("Su solicitud «%s» (expediente %s) se ha registrado de entrada con el número %s.\n\nSe adjunta el resguardo de presentación.").formatted(expediente.getName(), numeroExpediente, numeroRegistro), I18n.get("Expediente %s: registro de entrada num. %s").formatted(numeroExpediente, numeroRegistro));
+        TextosNotificacion aviso = new TextosNotificacion(I18n.get("Registro de entrada %s").formatted(numeroRegistro), I18n.get("Registro de entrada %s del expediente %s").formatted(numeroRegistro, numeroExpediente), I18n.get("Se ha registrado de entrada un documento de su expediente «%s» (expediente %s) con el número %s.\n\nSe adjunta el resguardo de presentación.").formatted(expediente.getName(), numeroExpediente, numeroRegistro), I18n.get("Expediente %s: registro de entrada num. %s").formatted(numeroExpediente, numeroRegistro));
 
         enviarCorreo(expediente, aviso, registroEntrada.getDocumentoResguardoPresentacion());
         enviarSms(expediente, aviso);
@@ -47,21 +47,33 @@ public class NotificacionesExpedienteHelper {
         enviarSms(expediente, aviso);
     }
 
+    /** Un aviso a cualquiera que intervenga en el expediente, sea o no quien presentó la solicitud. */
+    public void notificar(Expediente expediente, Persona destinatario, String asunto, String texto) {
+        TextosNotificacion aviso = new TextosNotificacion(asunto, asunto, texto, I18n.get("Expediente %s: %s").formatted(expediente.getNumeroExpediente(), asunto));
+
+        enviarCorreo(expediente, destinatario, aviso);
+        enviarSms(expediente, destinatario, aviso);
+    }
+
 
     /****************************************************************************/
     /***************************** Métodos privados *****************************/
     /****************************************************************************/
 
     private void enviarCorreo(Expediente expediente, TextosNotificacion aviso, MetaFile... documentosAdjuntos) {
+        enviarCorreo(expediente, expediente.getPersonaSolicitante(), aviso, documentosAdjuntos);
+    }
+
+    private void enviarCorreo(Expediente expediente, Persona destinatario, TextosNotificacion aviso, MetaFile... documentosAdjuntos) {
         CorreoService correoService = (CorreoService) modelServiceFactory.resolve(Correo.class);
-        String para = expediente.getPersonaSolicitante().getEmail();
+        String para = destinatario.getEmail();
 
         if (TextUtil.isNullOrBlank(para)) {
             return;
         }
 
         Correo correo = correoService.create();
-        rellenarDatosComunes(correo, expediente, aviso);
+        rellenarDatosComunes(correo, expediente, destinatario, aviso);
         correo.setPara(para);
         correo.setAsunto(aviso.asunto());
         correo.setCuerpo(aviso.cuerpo());
@@ -76,29 +88,31 @@ public class NotificacionesExpedienteHelper {
     }
 
     private void enviarSms(Expediente expediente, TextosNotificacion aviso) {
+        enviarSms(expediente, expediente.getPersonaSolicitante(), aviso);
+    }
+
+    private void enviarSms(Expediente expediente, Persona destinatario, TextosNotificacion aviso) {
         SmsService smsService = (SmsService) modelServiceFactory.resolve(Sms.class);
-        String telefono = expediente.getPersonaSolicitante().getTelefono();
+        String telefono = destinatario.getTelefono();
 
         if (TextUtil.isNullOrBlank(telefono)) {
             return;
         }
 
         Sms sms = smsService.create();
-        rellenarDatosComunes(sms, expediente, aviso);
+        rellenarDatosComunes(sms, expediente, destinatario, aviso);
         sms.setTelefono(telefono);
         sms.setMensaje(aviso.cuerpoCorto());
 
         smsService.insert(sms);
     }
 
-    private void rellenarDatosComunes(Notificacion notificacion, Expediente expediente, TextosNotificacion aviso) {
-        Persona solicitante = expediente.getPersonaSolicitante();
-
+    private void rellenarDatosComunes(Notificacion notificacion, Expediente expediente, Persona destinatario, TextosNotificacion aviso) {
         notificacion.setName(aviso.motivo());
         notificacion.setHistorialEstado(expediente.getHistorialEstados().getLast());
-        notificacion.setDniDestinatario(solicitante.getDni());
-        notificacion.setNombre(solicitante.getNombre());
-        notificacion.setApellidos(solicitante.getApellidos());
+        notificacion.setDniDestinatario(destinatario.getDni());
+        notificacion.setNombre(destinatario.getNombre());
+        notificacion.setApellidos(destinatario.getApellidos());
         notificacion.setCentro(expediente.getCentro());
     }
 

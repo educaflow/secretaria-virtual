@@ -27,12 +27,12 @@ public class FirmaExpedienteHelper {
 
 
     public void firmarSolicitudEnServidorSiCorresponde(String dniFirmante, ExpedienteResoluble expediente, String nombreCampoFirma) {
-        firmarEnServidor(dniFirmante, expediente.getClaveCertificado(), expediente.getPdfSolicitud(), nombreCampoFirma).ifPresent(expediente::setPdfSolicitudFirmada);
+        firmarEnServidorSiCorresponde(dniFirmante, expediente.getClaveCertificado(), expediente.getPdfSolicitud(), nombreCampoFirma).ifPresent(expediente::setPdfSolicitudFirmada);
     }
 
 
     public void firmarResolucionEnServidorSiCorresponde(String dniFirmante, ExpedienteResoluble expediente, String nombreCampoFirma) {
-        firmarEnServidor(dniFirmante, expediente.getClaveCertificado(), expediente.getPdfResolucion(), nombreCampoFirma).ifPresent(expediente::setPdfResolucionFirmada);
+        firmarEnServidorSiCorresponde(dniFirmante, expediente.getClaveCertificado(), expediente.getPdfResolucion(), nombreCampoFirma).ifPresent(expediente::setPdfResolucionFirmada);
     }
 
 
@@ -48,19 +48,8 @@ public class FirmaExpedienteHelper {
     }
 
 
-    /****************************************************************************/
-    /***************************** Métodos privados *****************************/
-    /****************************************************************************/
-
-
-    private LocalDateTime getFechaUltimaFirmaInPdf(DocumentoPdf documentoPdf) {
-        return documentoPdf.getFirmasPdf().stream()
-                .map(ResultadoFirma::getFechaFirma)
-                .max(Comparator.naturalOrder())
-                .orElseThrow(() -> new IllegalStateException("El documento " + documentoPdf.getFileName() + " no tiene ninguna firma"));
-    }
-
-    private Optional<MetaFile> firmarEnServidor(String dniFirmante, String claveCertificado, MetaFile documentoOriginal, String nombreCampoFirma) {
+    /** Vacío si quien firma tiene su certificado en su equipo: entonces el documento ya ha llegado firmado con AutoFirma. */
+    public Optional<MetaFile> firmarEnServidorSiCorresponde(String dniFirmante, String claveCertificado, MetaFile documentoOriginal, String nombreCampoFirma) {
         final CertificadoDigitalService certificadoDigitalService = (CertificadoDigitalService) modelServiceFactory.resolve(CertificadoDigital.class);
 
         SituacionFirma situacionFirma = certificadoDigitalService.getSituacionFirmaByDni(dniFirmante);
@@ -72,6 +61,19 @@ public class FirmaExpedienteHelper {
         } else {
             return Optional.empty();
         }
+    }
+
+
+    /****************************************************************************/
+    /***************************** Métodos privados *****************************/
+    /****************************************************************************/
+
+
+    private LocalDateTime getFechaUltimaFirmaInPdf(DocumentoPdf documentoPdf) {
+        return documentoPdf.getFirmasPdf().stream()
+                .map(ResultadoFirma::getFechaFirma)
+                .max(Comparator.naturalOrder())
+                .orElseThrow(() -> new IllegalStateException("El documento " + documentoPdf.getFileName() + " no tiene ninguna firma"));
     }
 
 }

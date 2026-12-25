@@ -80,6 +80,12 @@
     </action-attrs>
 
 
+    <!-- La llaman al abrirse las pantallas que genera el marco: qué botones puede pulsar quien las mira. -->
+    <action-method name="tramites-loQuePuede-action">
+        <call class="com.educaflow.tramites.marco.LoQuePuedeController" method="loQuePuede"/>
+    </action-method>
+
+
     <action-view name="subsysExpedientes.Expediente-verHistorialEstados-action" title="Historial estados" model="com.educaflow.subsystem.expedientes.db.Expediente">
         <view type="form" name="subsysExpedientes.Expediente-verHistorialEstados-form"/>
 

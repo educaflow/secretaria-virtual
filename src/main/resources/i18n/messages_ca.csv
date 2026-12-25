@@ -983,3 +983,92 @@
 "{0} customized view is deleted.","{0} vista personalitzada eliminada.",,
 "{0} customized views are deleted.","{0} vistes personalitzades eliminades.",,
 "Validation Error","L'acció no es va completar pels següents motius",,
+"no ha indicado el motivo","no ha indicat el motiu",,
+"Rechazo firmar %s: %s","Rebutge signar %s: %s",,
+"el documento","el document",,
+"Este paso del expediente solo lo puede dar %s","Aquest pas de l'expedient només el pot fer %s",,
+"No se puede seguir con el expediente %s: %s. Avise a quien administra la secretaría virtual","No es pot continuar amb l'expedient %s: %s. Avise qui administra la secretaria virtual",,
+"falta por elegir %s","falta triar %s",,
+"falta el fichero de %s","falta aquest fitxer: %s",,
+"falta por decidir %s","falta decidir %s",,
+"se ha llegado a algo que no estaba previsto","s'ha arribat a una cosa que no estava prevista",,
+"no le toca a nadie firmar %s","no li toca a ningú signar %s",,
+"Es requerido","És obligatori",,
+"Ahora no se puede hacer «%s» en este expediente","Ara no es pot fer «%s» en aquest expedient",,
+"Este trámite solo se puede presentar por la web, no en papel","Aquest tràmit només es pot presentar per la web, no en paper",,
+"Este trámite no se puede presentar en representación de otra persona","Aquest tràmit no es pot presentar en representació d'una altra persona",,
+"Lo tiene que firmar quien lo ha escrito. Si ahora le toca a usted, vuelva atrás y hágalo de nuevo","L'ha de signar qui l'ha escrit. Si ara li toca a vosté, torne arrere i faça'l de nou",,
+"Firmar %s del expediente %s: %s","Signar %s de l'expedient %s: %s",,
+"Ha llegado %s al expediente %s, «%s». Puede verlo en la secretaría virtual.","Ha arribat %s a l'expedient %s, «%s». Pot veure-ho en la secretaria virtual.",,
+"Hay novedades en su expediente","Hi ha novetats en el seu expedient",,
+"Es el expediente %s, «%s».","És l'expedient %s, «%s».",,
+"No se ha avisado %s: en el centro no hay nadie con ese cargo","No s'ha avisat %s: en el centre no hi ha ningú amb aquest càrrec",,
+"No se ha avisado %s: no tiene correo ni teléfono en la aplicación","No s'ha avisat %s: no té correu ni telèfon en l'aplicació",,
+"El expediente %s, «%s», está esperando a que usted actúe. Entre en la secretaría virtual: lo encontrará en sus expedientes pendientes.","L'expedient %s, «%s», està esperant que vosté actue. Entre en la secretaria virtual: el trobarà en els seus expedients pendents.",,
+"Tiene un trámite pendiente","Té un tràmit pendent",,
+"Devuelto %s por: %s","Retornat %s per: %s",,
+"Tiene que revisar lo que hizo en el expediente %s, «%s»:
+
+%s","Ha de revisar el que va fer en l'expedient %s, «%s»:
+
+%s",,
+"Le han devuelto un trámite","Li han retornat un tràmit",,
+"Solo puede actuar en sus propias solicitudes","Només pot actuar en les seues pròpies sol·licituds",,
+"Solo puede tramitar expedientes de su propio centro","Només pot tramitar expedients del seu propi centre",,
+"No le corresponde a usted este paso del expediente","No li correspon a vosté aquest pas de l'expedient",,
+"La persona interesada no puede tener el mismo DNI que quien presenta la solicitud: si la presenta para sí misma, cree el expediente eligiendo «Para la persona que lo presenta»","La persona interessada no pot tindre el mateix DNI que qui presenta la sol·licitud: si la presenta per a si mateixa, cree l'expedient triant «Para la persona que lo presenta»",,
+"Indique los apellidos, el nombre y un DNI o NIE válido de la persona que presenta la solicitud","Indique els cognoms, el nom i un DNI o NIE vàlid de la persona que presenta la sol·licitud",,
+"la unidad tramitadora","la unitat tramitadora",,
+"el secretario","el secretari",,
+"el director","el director",,
+"la jefatura de estudios","la direcció d'estudis",,
+"el vicedirector","el vicedirector",,
+"el vicesecretario","el vicesecretari",,
+"No es posible firmar la solicitud: %s","No és possible signar la sol·licitud: %s",,
+"Registro de entrada %s","Registre d'entrada %s",,
+"Registro de entrada %s del expediente %s","Registre d'entrada %s de l'expedient %s",,
+"Se ha registrado de entrada un documento de su expediente «%s» (expediente %s) con el número %s.
+
+Se adjunta el resguardo de presentación.","S'ha registrat d'entrada un document del seu expedient «%s» (expedient %s) amb el número %s.
+
+S'adjunta el resguard de presentació.",,
+"Expediente %s: registro de entrada num. %s","Expedient %s: registre d'entrada núm. %s",,
+"Registro de salida %s","Registre d'eixida %s",,
+"Registro de salida %s del expediente %s","Registre d'eixida %s de l'expedient %s",,
+"Se ha emitido un documento de su expediente «%s» (expediente %s) con el número de registro de salida %s.
+
+Se adjunta el documento.","S'ha emés un document del seu expedient «%s» (expedient %s) amb el número de registre d'eixida %s.
+
+S'adjunta el document.",,
+"Expediente %s: registro de salida num. %s","Expedient %s: registre d'eixida núm. %s",,
+"Subsanación del expediente %s","Esmena de l'expedient %s",,
+"Tiene que subsanar su solicitud del expediente %s","Ha d'esmenar la seua sol·licitud de l'expedient %s",,
+"Se ha revisado su solicitud «%s» (expediente %s) y hay que subsanarla antes de continuar con su tramitación:
+
+%s
+
+Entre en la secretaría virtual, corrija la solicitud en ese mismo expediente y vuelva a presentarla.","S'ha revisat la seua sol·licitud «%s» (expedient %s) i cal esmenar-la abans de continuar amb la seua tramitació:
+
+%s
+
+Entre en la secretaria virtual, corregisca la sol·licitud en aquest mateix expedient i torne a presentar-la.",,
+"Expediente %s: tiene que subsanar su solicitud","Expedient %s: ha d'esmenar la seua sol·licitud",,
+"Expediente %s: %s","Expedient %s: %s",,
+"el certificado","el certificat",,
+"el justificante del pago","el justificant del pagament",,
+"la inadmisión","la inadmissió",,
+"la resolución","la resolució",,
+"la respuesta del organismo","la resposta de l'organisme",,
+"el profesor que informa","el professor que informa",,
+"Esa persona no puede ser el profesor que informa de este expediente","Aquesta persona no pot ser el professor que informa d'aquest expedient",,
+"Tiene que pagar la tasa","Ha de pagar la taxa",,
+"Pague la tasa del certificado y adjunte el justificante en este mismo expediente de la secretaría virtual.","Pague la taxa del certificat i adjunte el justificant en aquest mateix expedient de la secretaria virtual.",,
+"Se ha cerrado su solicitud de certificado","S'ha tancat la seua sol·licitud de certificat",,
+"No se ha recibido el pago de la tasa. Si todavía necesita el certificado, vuelva a pedirlo en la secretaría virtual.","No s'ha rebut el pagament de la taxa. Si encara necessita el certificat, torne a demanar-lo en la secretaria virtual.",,
+"Su solicitud la resuelve otro organismo","La seua sol·licitud la resol un altre organisme",,
+"La convalidación que pide es competencia de otro organismo y le hemos enviado su solicitud. Le avisaremos cuando responda.","La convalidació que demana és competència d'un altre organisme i li hem enviat la seua sol·licitud. L'avisarem quan responga.",,
+"Se ha cerrado su solicitud","S'ha tancat la seua sol·licitud",,
+"Su solicitud se le devolvió para que la corrigiera y no lo ha hecho, así que se ha cerrado.","La seua sol·licitud se li va retornar perquè la corregira i no ho ha fet, així que s'ha tancat.",,
+"Su solicitud de exención se le devolvió para que la corrigiera y no lo ha hecho, así que se ha cerrado.","La seua sol·licitud d'exempció se li va retornar perquè la corregira i no ho ha fet, així que s'ha tancat.",,
+"El centro no tiene configurado el curso académico","El centre no té configurat el curs acadèmic",,
+"Ya tiene una solicitud de anulación en curso para este ciclo","Ja té una sol·licitud d'anul·lació en curs per a aquest cicle",,

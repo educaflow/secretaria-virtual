@@ -56,7 +56,7 @@ Si CPD marca una repetición, es una de estas dos cosas:
 
 Un javadoc que diga «escrito en línea CPD rompería el build» es la señal de que el método no debía existir.
 
-- ❌ INCORRECTO: `static boolean estaEn(Expediente expediente, State estado)` en un acto de `tramites/actos`, cuando el motor ya tenía `ExpedienteUtil.getState(expediente)` (el dueño ya lo expone: dos formas de hacer lo mismo)
+- ❌ INCORRECTO: `static boolean estaEn(Expediente expediente, State estado)` en un helper de `tramites/shared`, cuando el motor ya tenía `ExpedienteUtil.getState(expediente)` (el dueño ya lo expone: dos formas de hacer lo mismo)
 - ✅ CORRECTO: `ExpedienteUtil.getState(original) == States.Entrada.ENTRADA_DATOS` en línea en el `triggerBack`
 
 ---

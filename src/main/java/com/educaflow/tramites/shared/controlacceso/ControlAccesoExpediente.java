@@ -52,9 +52,13 @@ public final class ControlAccesoExpediente {
             return;
         }
 
+        exigeOstentarElPerfil(expediente, perfilDelEstado, mensaje);
+    }
+
+    public static void exigeOstentarElPerfil(Expediente expediente, Profile perfil, String mensaje) throws BusinessException {
         Set<Profile> perfilesDelUsuario = Beans.get(PerfilesUsuarioService.class).getPerfilesSobreExpediente(expediente, SecurityUtil.getUser());
 
-        if (perfilesDelUsuario.contains(perfilDelEstado) == false) {
+        if (perfilesDelUsuario.contains(perfil) == false) {
             throw new BusinessException(I18n.get(mensaje));
         }
     }

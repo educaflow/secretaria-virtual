@@ -21,7 +21,8 @@ Consulta el índice [`agent_docs/README.md`](agent_docs/README.md) y carga únic
 Compila **y arranca** siempre con **`just stop build start`** (recetas del [`justfile`](justfile); `just` a secas solo lista las recetas): para la app, hace `./gradlew clean build` —compila y ejecuta los tests— y arranca la BD (Docker) y la app en segundo plano con la config privada en los puertos que dice `just info` (por defecto 8080 y 5432 para la BD; se cambian en `.env`); vuelve cuando la app responde y deja el log en `.run/back.log`. `just build` solo compila y ejecuta los tests, `just start` solo arranca, `just status` dice qué está arrancado. `just dev` es **solo para el humano** (arranca en primer plano con el log en directo y no termina): los agentes **MUST NOT** usarlo. **NO** uses `gradlew run` a mano ni `--debug-jvm`. Cómo probar tests, compilar sin arrancar, la BD, resetearla y acceder con `psql`: ver [`agent_docs/deploy.md`](agent_docs/deploy.md).
 Para parar la app o liberar su puerto **MUST** usarse **`just stop`**: mata **solo** el PID que escucha en el puerto del back (`just info`), y solo si es del usuario actual y de este worktree. **MUST NOT** matar por nombre o línea de comandos (`pkill -f`, `killall`, `pgrep`) ni con `fuser -k` a pelo, porque alcanza los procesos del contenedor `/build` y los de otros worktrees.
 
-Los esqueletos que le falten a un tipo de expediente se generan **solo** con `./gradlew -q CreateFilesTask -Ptipo=<carpeta del tipo>` (el build no los genera): detalle en el skill `k-tipo-expediente`.
+Lo generado de un trámite con `Tramite.kt` (clases de fase, validadores, pantallas, `estados.puml` y `recorrido.txt`) **MUST NOT** editarse a mano: se cambia `Tramite.kt` y se vuelve a generar con `./gradlew -q -I src/main/java/com/educaflow/tramites/marco/tramites.gradle generaTramites -Ptipo=<mi_tramite>`; el build falla si no está al día.
+En los trámites escritos a mano, y **solo** en ellos (con el marco no se usa), los esqueletos que le falten a un tipo de expediente se generan **solo** con `./gradlew -q CreateFilesTask -Ptipo=<carpeta del tipo>` (el build no los genera): detalle en el skill `k-tipo-expediente`.
 
 `just build` (y por tanto `just stop build start`) **falla** si hay código duplicado (`cpdCheck`) o si algún método supera el umbral de CRAP (`crapCheck`), y ejecuta además `GenerateDocs` (PNG de los PlantUML) y `countLines`.
 Un duplicado se arregla extrayendo el código común en su sitio, no con `// CPD-OFF`; si editas un `.puml` **MUST** regenerar su PNG.
@@ -39,7 +40,7 @@ Debido a que toda la aplicación está fuertemente acoplada al framework Axelor 
 Los skills se agrupan en **cinco familias por prefijo** (las reglas de autoría de cada una están en `/k-skill`):
 - `k-*` → **knowledge**: conocimiento de dominio reutilizable (convenciones, patrones, vocabulario). No hacen cosas, las describen; otros skills los cargan como referencia.
 - `sdd-*` → **action**: los pasos del pipeline SDD (ver [`agent_docs/sdd-workflow.md`](agent_docs/sdd-workflow.md)).
-- `developer-*` → **action**: procesos que producen o revisan código real en el árbol del proyecto (`developer-code-implementer`, `developer-*-reviewer`, `developer-create-*-tests`).
+- `developer-*` → **action**: procesos que producen o revisan código real en el árbol del proyecto (`developer-code-implementer`, `developer-create-expediente`, `developer-*-reviewer`, `developer-create-*-tests`).
 - `skill-*` → **action (meta)**: ayudan a otros skills de forma abstracta, sin conocimiento del dominio (`skill-orquestador-reviewer`, `skill-eval`, `skill-test`, `skill-reviewer`, `skill-compact`).
 - `git-*` → **action**: operaciones sobre el repositorio Git (p.ej. `git-commit-planner`).
 
@@ -52,8 +53,9 @@ Qué skill usar para cada parte de Axelor (su `description` dice el resto):
 - cableado DI con Guice → `k-guice`: siempre que la construcción de un objeto no sea trivial
 - seguridad (`k-seguridad`) → ⚠️ **OBSOLETO — NO USAR**: no coincide con las clases reales; para roles/permisos lee el código de `src/main/java/com/educaflow/subsystem/security/`
 - codificación segura → `k-secure-coding`: **CRITICAL**, obligatorio en cualquier cambio que toque entidades, servicios o controladores
-- trámites (`tramites/<tramite>/`, `TramiteInstance.xml`) → `k-tramite`
-- cualquier fichero bajo una carpeta de versión `tramites/<tramite>/<vN>/` (fases, máquina de estados, `PhaseEventManager`, `StateEventValidator`, vistas, PDF, recetas) → `k-tipo-expediente`
+- crear un trámite, o cambiar uno que tiene `Tramite.kt` → `developer-create-expediente`
+- la ficha de un trámite (`tramites/<tramite>/`, `TramiteInstance.xml`) → `k-tramite`
+- cualquier fichero bajo una carpeta de versión `tramites/<tramite>/<vN>/` **sin** `Tramite.kt`: los trámites que abre el centro de oficio y los ya escritos a mano (fases, máquina de estados, `PhaseEventManager`, `StateEventValidator`, vistas, PDF, recetas) → `k-tipo-expediente`
   Un estado es la pareja `(codePhase, codeState)` y en código se nombra por su constante de la clase generada `States` (`States.Entrada.ENTRADA_DATOS`).
 
 Es imperativo que siempre uses los skills correspondientes para cualquier acción relacionada con Axelor, ya que siguen una arquitectura propia de la secretaría virtual y del framework Axelor.
@@ -64,7 +66,7 @@ Siempre que crees o modifiques un skill (cualquier `SKILL.md` en `.claude/skills
 
 ## Flujo SDD (Spec-Driven Development)
 
-El desarrollo de cualquier funcionalidad nueva se hace siguiendo el pipeline de skills `/sdd-*`. La descripción de cada skill, su orden de ejecución y los skills auxiliares está en [`agent_docs/sdd-workflow.md`](agent_docs/sdd-workflow.md). Consúltalo siempre que vayas a trabajar con el pipeline SDD.
+El desarrollo de cualquier funcionalidad nueva se hace siguiendo el pipeline de skills `/sdd-*`, salvo los trámites, que se programan con `/developer-create-expediente`. La descripción de cada skill, su orden de ejecución y los skills auxiliares está en [`agent_docs/sdd-workflow.md`](agent_docs/sdd-workflow.md). Consúltalo siempre que vayas a trabajar con el pipeline SDD.
 
 La carpeta `.sdd/` (specs, diseños, tareas, drafts y archive) es **material de trabajo del pipeline**, NO documentación del proyecto.
 **MUST NOT** leerla ni citarla como fuente para entender qué hace el código, ni para responder preguntas, ni para diseñar o implementar cambios fuera del pipeline.
@@ -77,8 +79,8 @@ La fuente de verdad es siempre el código, y para lo normativo `CLAUDE.md`, `age
 La arquitectura (paquetes de `com.educaflow`, sistemas vs subsistemas, expedientes) está en [`agent_docs/architecture.md`](agent_docs/architecture.md) y sus invariantes verificables en [`agent_docs/architecture-rules.md`](agent_docs/architecture-rules.md); **ambos MUST mantenerse coherentes**. Cárgalos solo cuando trabajes con la arquitectura.
 
 Los expedientes son dos subsistemas hermanos: `subsystem/expedientes` (dominio) y `subsystem/tramitador` (motor de tramitación), con la dependencia `tramites → subsystem/tramitador → subsystem/expedientes` que **MUST NOT** ir al revés (regla C25).
-**`subsystem/tramitador` MUST mantenerse lo más pequeño posible**: lo que necesita un expediente concreto va a `tramites/shared/<propósito>/` (si lo comparten varios tipos) o a su carpeta de versión.
-Se decide **al diseñar**: antes de colocar cualquier pieza nueva en el motor lee los `CLAUDE.md` de [`subsystem/tramitador`](src/main/java/com/educaflow/subsystem/tramitador/CLAUDE.md), [`subsystem/expedientes`](src/main/java/com/educaflow/subsystem/expedientes/CLAUDE.md) y [`tramites/shared`](src/main/java/com/educaflow/tramites/shared/CLAUDE.md).
+**`subsystem/tramitador` MUST mantenerse lo más pequeño posible**: lo que necesita un expediente concreto va a su carpeta de versión; lo que comparten varios tipos, a `tramites/marco/` si es parte de cómo se escribe o se tramita un `Tramite.kt`, o a `tramites/shared/<propósito>/` si no.
+Se decide **al diseñar**: antes de colocar cualquier pieza nueva en el motor lee los `CLAUDE.md` de [`subsystem/tramitador`](src/main/java/com/educaflow/subsystem/tramitador/CLAUDE.md), [`subsystem/expedientes`](src/main/java/com/educaflow/subsystem/expedientes/CLAUDE.md), [`tramites/marco`](src/main/java/com/educaflow/tramites/marco/CLAUDE.md) y [`tramites/shared`](src/main/java/com/educaflow/tramites/shared/CLAUDE.md).
 
 ## Tests de convenciones
 

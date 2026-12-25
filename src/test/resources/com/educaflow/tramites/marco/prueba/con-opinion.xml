@@ -1,0 +1,9 @@
+<documentoTexto>
+    <titulo>
+        <castellano>INFORME</castellano>
+    </titulo>
+    <parrafo>
+        <castellano>${self.opinion}</castellano>
+    </parrafo>
+    <espacio alto="88.56" campoFirma="firmaDirector"/>
+</documentoTexto>

@@ -1,12 +1,18 @@
 ---
 name: k-tipo-expediente
-description: Cómo crear o modificar un tipo de expediente (una versión `v1`/`v2`… de un trámite) en `tramites/<tramite>/<vN>/`: el fichero maestro `TipoExpedienteInstance.xml` con sus **fases** y la máquina de estados (las dos primeras, `ENTRADA` y `VERIFICACION`, son comunes a todos los tipos), el modelo (`domains.xml`), y por cada fase su `PhaseEventManager`, su `StateEventValidator` y sus vistas preprocesadas; los **actos** de `tramites/actos` (lo único que llaman los `trigger*`: registrar, firmar, notificar, documentos, guardas de acceso); las funciones propias del tipo en `<Code>Util`; los documentos PDF (`documentospdf/`) y las recetas de `recetas/`: las fases comunes (presentar hasta el registro de entrada, y verificar), firmar documentos (el usuario, el certificado del centro, poner a firmar a otro) y duplicar un tipo para la versión siguiente. Cárgalo siempre que crees o modifiques cualquier fichero bajo una carpeta de versión de un trámite.
+description: Cómo se programa a mano, sin `Tramite.kt`, un tipo de expediente en `tramites/<tramite>/<vN>/`. Úsalo solo para un trámite que abre el centro de oficio, sin que nadie lo solicite, o para tocar uno ya escrito a mano (como `tramites/prueba`). Para crear un trámite que pide alguien, o cambiar uno con `Tramite.kt`, NO lo cargues: es de `developer-create-expediente`. Cubre el fichero maestro `TipoExpedienteInstance.xml` (fases y máquina de estados), el modelo (`domains.xml`), el `PhaseEventManager`, el `StateEventValidator` y las vistas preprocesadas de cada fase, la clase `<Code>Util`, los documentos PDF y las recetas de presentar, verificar, firmar y versionar.
 ---
 
 # k-tipo-expediente
 
 Un tipo de expediente es la implementación **versionada** de un trámite: la carpeta `tramites/<tramite>/<vN>/` con su máquina de estados, entidad, vistas, validaciones y documentos.
 El trámite (`TramiteInstance.xml` padre) es de `k-tramite`.
+
+**CRITICAL**: este skill es solo para los trámites **escritos a mano**, sin `Tramite.kt`: los que abre el centro de oficio y los que ya lo estaban (`tramites/prueba`).
+
+- Crear un trámite que pide alguien, o cambiar uno que tiene `Tramite.kt` → `/developer-create-expediente`. **MUST NOT** seguir este skill: lo que aquí se escribe a mano, allí lo genera el marco (`tramites/marco`) y lo sobrescribe.
+- **MUST NOT** copiar de un trámite con `Tramite.kt` sus clases de fase, sus validadores ni sus pantallas: son generados y solo funcionan con su guion.
+
 Lo cargan `template-expediente` del pipeline SDD, `k-tramite` y quien toque una carpeta de versión.
 
 **MUST NOT** tocar el motor (`subsystem/tramitador`) desde una tarea de un trámite (`subsystem/tramitador/CLAUDE.md`).
@@ -24,8 +30,7 @@ La versión no tiene por qué colgar del trámite (`recetas/versionado.md`).
 | `code-util.md` | `<Code>Util`: cuándo, predicado/guarda/mutación, validación vs assert | Al crear una función fuera de `trigger*`/`onEnter*`/`rules { }` |
 | `phaseeventmanager.md` | `InitialEventManagerImpl` y `PhaseEventManagerImpl`: `trigger*`/`onEnter*`, `EventContext` | Al escribir el alta o los `trigger*`/`onEnter*` de una fase |
 | `eventos-sistema.md` | Cómo dispara el servidor un **evento de sistema** | Si el tipo declara `systemEvents` o se dispara un evento desde un callback |
-| `actos.md` | Los **actos** de `tramites/actos/`: catálogo, lista blanca de imports (E6), qué queda en el tipo y qué hacer si falta un acto | Al escribir cualquier `trigger*` o si falla E6 |
-| `acciones-evento.md` | Acciones de un evento (PDF, registros, firmas, avisos), cada una con su acto | Cuando un `trigger*` haga una de esas acciones |
+| `acciones-evento.md` | **Catálogo de acciones** de un evento: PDF, registros, firmas, correos, otros subsistemas | Cuando un `trigger*` haga una de esas acciones |
 | `validator.md` | `StateEventValidatorImpl` (Kotlin): DSL por (estado, evento), whitelist, catálogo de reglas | Al escribir el validador de una fase |
 | `validator-fases-comunes.md` | Reglas del validador de `ENTRADA` y `VERIFICACION` | Al escribir el validador de `entrada/` o `verificacion/` |
 | `vistas.md` | Vistas **preprocesadas** (NO sigue `k-vistas`): form plantilla, `<form state>`, `include-panels`, `footer` | Al escribir cualquier `views.xml` del tipo |
@@ -95,16 +100,16 @@ La única excepción es `tramites/prueba` (`RECEPCION`/`TRAMITACION`): **MUST NO
 
 **Qué es común y qué repite cada tipo.**
 
-- Mecánica común (los actos de `tramites/actos/`; casi todos reciben `ExpedienteResoluble`, `actos.md` §2) → `actos.md` y `recetas/presentacion.md` §1.1; sus reglas de validación, en el validador de cada tipo → `validator-fases-comunes.md`.
-- Paneles comunes → `vistas-fases-comunes.md`.
+- Lógica común (en `tramites/shared/`, exige `ExpedienteResoluble`) → `recetas/presentacion.md` §1.1; sus reglas de validación, en el validador de cada tipo → `validator-fases-comunes.md` (cárgalo al escribir el validador de esas dos fases).
+- Paneles comunes → `vistas-fases-comunes.md` (cárgalo al escribir sus forms).
 - Se queda en cada tipo (sin herencia ni includes entre tipos):
   - las dos `<fase>` del XML;
   - la declaración de sus campos propios (los comunes se heredan de `ExpedienteResoluble`, `modelo.md` §1);
-  - los `trigger*`, finos: delegan en los actos (`actos.md`) y hacen su `updateState` (cada tipo solo nombra su `States`);
+  - los `trigger*`, finos: delegan en lo común y hacen su `updateState` (cada tipo solo nombra su `States`);
   - los `getForState…InEvent…`;
   - los `<form state>` con sus botones y sus acciones `exp-<Code>-…`.
-- **MUST NOT** copiar a un tipo la mecánica de un acto (→ `actos.md`, `recetas/presentacion.md` §1.1): CPD rompe el build si dos trámites repiten código.
-- Un tipo nuevo copia `entrada/` y `verificacion/` de uno existente → `recetas/copiar-fase.md`.
+- **MUST NOT** copiar a un tipo la lógica que ya está en `tramites/shared/` (→ `recetas/presentacion.md` §1.1): CPD rompe el build si dos trámites repiten código.
+- Un tipo nuevo copia `entrada/` y `verificacion/` de un trámite escrito a mano, que se miran en `git show bf99c2ce:<ruta>` → `recetas/copiar-fase.md` (cárgala al copiar una fase a otro tipo).
 
 ### 1.3 Contenido de la carpeta del tipo
 
@@ -149,29 +154,26 @@ La pareja `(codePhase, codeState)`, sin nombre compuesto, y su constante `States
 
 ### 1.6 Qué hace el motor por ti
 
-→ `motor.md` (también para saber en qué orden actúa).
-Los `trigger*` solo llaman a los actos → `actos.md`.
-Acciones de un `trigger*` (PDF, registros, firmas, avisos) → `acciones-evento.md`; evento de sistema → `eventos-sistema.md`.
+→ `motor.md` (cárgalo al escribir un `trigger*`, `onEnter*` o `triggerInitialEvent`, o para saber en qué orden actúa el motor).
+Acciones de un `trigger*` (PDF, registros, firmas, correos) → `acciones-evento.md`; evento de sistema → `eventos-sistema.md`.
 
 ### 1.7 `<Code>Util` — las funciones propias del tipo
 
 → `code-util.md`.
 
-### 1.8 Lo compartido entre tipos: `tramites/actos`, `tramites/operaciones` y `tramites/shared`
+### 1.8 Lo compartido entre tipos: `tramites/shared`
 
 Tres carpetas de `tramites/` guardan lo que usan varios tipos; ninguna tiene `TipoExpedienteInstance.xml`.
 
-- `tramites/actos/`: el vocabulario cerrado de los `trigger*`; lo único compartido que llama un tipo → `actos.md`.
-- `tramites/operaciones/`: el pegamento de bajo nivel de los actos; un tipo **MUST NOT** llamarlo ni importarlo → `actos.md` §5.
-- `tramites/shared/`: **solo** modelo (entidades base), paneles y Java de las vistas y del DSL del validador (`FirmaClienteController`, `FirmaServidorRules.kt`…), sin helpers de lógica.
-  - En la raíz:
-    - `system-template-views.xml`: paneles `subsysExpedientes-*` (cabecera, footer, notas, historial); los pone el preprocesador solo (`vistas.md` §3–§4).
-    - `common-template-views.xml`: paneles comunes que se incluyen con nombre simple (`vistas.md` §3).
-  - Las subcarpetas **no tienen estructura fija**: por propósito, cada una con lo que necesite:
-    - un `common-template-views.xml` con paneles, incluidos con nombre punteado `<carpeta>.<panel>` (`vistas.md` §3);
-    - un `domains.xml` con una **entidad base** de la que heredan los tipos (mismo `<module>` que `Expediente`, `modelo.md` §1);
-    - el Java de esos paneles y esa entidad (qué puede entrar: `tramites/shared/CLAUDE.md`).
-- Incluir paneles con campos de una entidad base exige heredar de ella (`firma/` vale para cualquier tipo) → `vistas.md` §3 y §3.2.
+- En la raíz:
+  - `system-template-views.xml`: paneles `subsysExpedientes-*` (cabecera, footer, notas, historial); los pone el preprocesador solo (`vistas.md` §3–§4).
+  - `common-template-views.xml`: paneles comunes que se incluyen con nombre simple (`vistas.md` §3).
+- Las subcarpetas **no tienen estructura fija**: por propósito, cada una con lo que necesite:
+  - un `common-template-views.xml` con paneles, incluidos con nombre punteado `<carpeta>.<panel>` (`vistas.md` §3);
+  - un `domains.xml` con una **entidad base** de la que heredan los tipos (mismo `<module>` que `Expediente`, `modelo.md` §1);
+  - el código común de esos paneles y esa entidad (qué puede entrar: `tramites/shared/CLAUDE.md`).
+- Incluir paneles que usan campos de una entidad base exige heredar de ella (`firma/` vale para cualquier tipo) → `vistas.md` §3 y §3.2.
+- Las subcarpetas actuales se ven listando `tramites/shared`.
 
 ---
 
@@ -214,7 +216,7 @@ Para **añadir una fase**: añade su `<fase>` moviendo a ella sus `<state>`, rel
 ## Quick Guidelines
 
 - Todo se deriva de la carpeta de versión; nombres de clase fijos (§1.1).
-- `ENTRADA` y `VERIFICACION` iguales en todos los tipos: se copian; mecánica en los actos de `tramites/actos`, paneles en `tramites/shared` (§1.2).
+- `ENTRADA` y `VERIFICACION` iguales en todos los tipos: se copian; lógica y paneles en `tramites/shared` (§1.2).
 - Estado = pareja (fase, estado); en código `States.<Fase>.<ESTADO>` (§1.5).
 - `events` obligatorio aunque vacío; `systemEvents` sin botón; sin `initial` (`tipo-expediente-instance.md` §2.1).
 - Las `BusinessException` de un `trigger*` van al principio (`motor.md`).

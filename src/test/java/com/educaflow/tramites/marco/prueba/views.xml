@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<object-views xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://axelor.com/xml/ns/object-views" xsi:schemaLocation="http://axelor.com/xml/ns/object-views https://axelor.com/xml/ns/object-views/object-views_8.1.xsd">
+
+    <form name="exp-Ayuda-Templates" width="large" title="Ayuda para comprar material" model="com.educaflow.tramites.marco.prueba.Ayuda">
+
+        <!-- El único panel propio del trámite de prueba: lo demás lo pinta el marco. Lo lee PantallaDePruebaTest, no la aplicación. -->
+        <panel name="quien-es" title="Persona interesada" colSpan="12">
+            <field name="personaInteresada" showTitle="false" colSpan="12">
+                <editor>
+                    <field name="apellidos" required="true"/>
+                    <field name="nombre" required="true"/>
+                    <field name="dni" required="true"/>
+                    <field name="email"/>
+                </editor>
+            </field>
+        </panel>
+    </form>
+</object-views>

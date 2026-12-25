@@ -1,0 +1,9 @@
+<documentoTexto>
+    <titulo>
+        <castellano>RESOLUCION</castellano>
+    </titulo>
+    <parrafo visible="self.decision == com.educaflow.tramites.marco.prueba.Ayuda.Decision.DENEGAR">
+        <castellano>Se deniega porque ${self.motivoDenegacion}.</castellano>
+    </parrafo>
+    <espacio alto="88.56" campoFirma="firmaDirector"/>
+</documentoTexto>

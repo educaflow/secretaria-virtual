@@ -10,7 +10,7 @@ que necesites para la tarea concreta, **no** todos.
 |-----------------------------------------------------------------------------------------------------------|--------------------------------------------------|
 | Saber versiones/librerías del proyecto (Java, Axelor, PostgreSQL, etc.)                                   | [`tech-stack.md`](tech-stack.md)                 |
 | Entender cómo está organizado el proyecto (paquetes, sistemas/subsistemas)                                 | [`architecture.md`](architecture.md)             |
-| Entender la arquitectura de **expedientes** y trámites                                                    | skills `k-tramite` y `k-tipo-expediente`         |
+| Entender la arquitectura de **expedientes** y trámites                                                    | skills `k-tramite`, `developer-create-expediente` (con `Tramite.kt`) y `k-tipo-expediente` (a mano) |
 | Reglas de arquitectura que se verifican con ArchUnit (capas, Controller→Service→Repository, nomenclatura) | [`architecture-rules.md`](architecture-rules.md) |
 | Reglas de las vistas Axelor que se verifican con JUnit sobre los XML (nombres, botones, action-groups, modales, grids) | [`view-rules.md`](view-rules.md) |
 | Trabajar con el pipeline SDD (`/sdd-*`): qué hace cada skill, en qué orden y con qué familia de plantillas (sistema / expediente) | [`sdd-workflow.md`](sdd-workflow.md) |

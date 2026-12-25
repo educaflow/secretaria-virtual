@@ -2,7 +2,7 @@
 
 1. **Trámite**: asegúrate de que existe `tramites/<tramite>/TramiteInstance.xml` (`k-tramite`); si es la primera versión, sin `<defaultTipoExpediente>` aún.
 2. **Carpeta**: crea `tramites/<tramite>/v1/` con `estados.puml` (`estados-puml.md`) y `TipoExpedienteInstance.xml` (`tipo-expediente-instance.md`), los dos con las fases comunes `ENTRADA` y `VERIFICACION` tal cual (`SKILL.md` §1.2) y, detrás, las fases propias del tipo.
-3. **Fases comunes**: copia `entrada/` y `verificacion/` de un tipo existente → `recetas/copiar-fase.md`; después adapta lo del tipo → `recetas/presentacion.md`.
+3. **Fases comunes**: copia `entrada/` y `verificacion/` de un trámite escrito a mano, que se miran en `git show bf99c2ce:<ruta>` → `recetas/copiar-fase.md`; después adapta lo del tipo → `recetas/presentacion.md`.
 4. **Esqueletos**: `./gradlew -q CreateFilesTask -Ptipo=src/main/java/com/educaflow/tramites/<tramite>/v1` (`SKILL.md` §3.1). No pisa las fases copiadas: genera la raíz y las fases propias.
 5. **Modelo**: añade los campos a `domains.xml` sin redeclarar nada heredado → `modelo.md` §1.
 6. **Documentos**: crea `documentospdf/` → `documentos.md` (y `documentotexto.md` si es en prosa); con más de un documento, los fragmentos comunes → `documentos-fragmentos.md`.

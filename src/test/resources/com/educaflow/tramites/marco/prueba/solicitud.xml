@@ -1,0 +1,9 @@
+<documentoTexto>
+    <titulo>
+        <castellano>SOLICITUD</castellano>
+    </titulo>
+    <parrafo>
+        <castellano>${self.personaSolicitante.nombre} pide una ayuda para lo que compró el ${self.fechaCompra}.</castellano>
+    </parrafo>
+    <espacio alto="88.56" campoFirma="firmaSolicitante"/>
+</documentoTexto>
