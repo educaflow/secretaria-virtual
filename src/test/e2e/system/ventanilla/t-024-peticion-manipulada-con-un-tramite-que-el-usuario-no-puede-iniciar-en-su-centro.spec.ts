@@ -1,4 +1,4 @@
-import { test, expect, Page, Route } from '@playwright/test';
+import { test, expect, APIRequestContext, Page, Route } from '@playwright/test';
 import { ensureLoggedOut, login, logout } from '../../_support/auth';
 
 // T-024 — Petición manipulada con un trámite que el usuario no puede iniciar en su centro
@@ -24,14 +24,22 @@ const CENTRO = 'CIPFP Mislata';
 const TRAMITE = 'Anulación de matrícula en ciclo formativo';
 
 // El trámite que el listado NO le ofrece al alumno (es del tipo «Trámites para el
-// profesor») y que la petición manipulada intenta pedir. Su `id`/`code`/`name`/`version`
-// son los que Axelor asigna en el data-init de trámites (`expedientes_tramite`).
-const TRAMITE_AJENO = {
-  id: 2,
-  code: 'JustificacionFaltaProfesorado',
-  name: 'Justificación de falta del profesorado',
-  version: 1,
-};
+// profesor») y que la petición manipulada intenta pedir. Su `id` lo asigna la BD al cargar
+// los datos iniciales y cambia al añadir trámites: MUST NOT escribirse aquí, se busca por
+// este código en cada ejecución (`buscarTramiteAjeno`).
+const CODIGO_TRAMITE_AJENO = 'JustificacionFaltaProfesorado';
+const NOMBRE_TRAMITE_AJENO = 'Justificación de falta del profesorado';
+
+// Quien sí puede leer ese trámite. El alumno no tiene permiso para verlo, así que su `id`
+// no se puede averiguar con la sesión del navegador.
+const PROFESOR = 'profesor1@mislata.es';
+
+interface TramiteEnPeticion {
+  id: number;
+  version: number;
+  code: string;
+  name: string;
+}
 
 // Fragmento de la acción que dispara "Crear expediente"
 // (`sysVentanilla.ElegirFormaPresentacion@AsistenteNuevoExpediente-btnCrear-action`, a
@@ -89,6 +97,32 @@ async function desplegarGruposDeTramites(page: Page): Promise<void> {
 }
 
 /**
+ * Lee del servidor el trámite ajeno con la sesión de un profesor. `request` tiene sus
+ * propias cookies: no toca la sesión del alumno que lleva el navegador.
+ */
+async function buscarTramiteAjeno(request: APIRequestContext): Promise<TramiteEnPeticion> {
+  const acceso = await request.post('/callback', { data: { username: PROFESOR, password: CONTRASENA } });
+  expect(acceso.ok(), `${PROFESOR} tiene que poder iniciar sesión`).toBe(true);
+  const { cookies } = await request.storageState();
+  const csrf = cookies.find((cookie) => cookie.name === 'CSRF-TOKEN')?.value ?? '';
+
+  const respuesta = await request.post('/ws/rest/com.educaflow.subsystem.expedientes.db.Tramite/search', {
+    headers: { 'X-CSRF-Token': csrf },
+    data: {
+      offset: 0,
+      limit: 2,
+      fields: ['code', 'name'],
+      data: { operator: 'and', criteria: [{ fieldName: 'code', operator: '=', value: CODIGO_TRAMITE_AJENO }] },
+    },
+  });
+  const { data } = (await respuesta.json()) as { data?: TramiteEnPeticion[] };
+  expect(data, `el trámite ${CODIGO_TRAMITE_AJENO} tiene que existir en la BD`).toHaveLength(1);
+  const { id, version, code, name } = data![0];
+  expect(name).toBe(NOMBRE_TRAMITE_AJENO);
+  return { id, version, code, name };
+}
+
+/**
  * Intercepta la petición que dispara "Crear expediente" (`POST /ws/action`) y sustituye,
  * en el `context` que viaja en el cuerpo, el `tramite` que fijó la pantalla por uno que el
  * listado NO le ofrece al alumno — dejando el resto de la petición tal cual la construyó
@@ -98,7 +132,7 @@ async function desplegarGruposDeTramites(page: Page): Promise<void> {
  * dejando el resto como lo fijó la pantalla". Las demás peticiones a `/ws/action` (login,
  * menús, otras acciones del asistente) siguen intactas.
  */
-async function manipularTramiteEnPeticionDeCrear(page: Page): Promise<void> {
+async function manipularTramiteEnPeticionDeCrear(page: Page, tramiteAjeno: TramiteEnPeticion): Promise<void> {
   await page.route('**/ws/action', async (route: Route) => {
     const request = route.request();
     const body = request.postDataJSON() as
@@ -106,7 +140,7 @@ async function manipularTramiteEnPeticionDeCrear(page: Page): Promise<void> {
       | undefined;
     const context = body?.data?.context;
     if (context && typeof context['tramite'] === 'object' && String(body?.['action'] ?? '').includes(ACCION_CREAR)) {
-      context['tramite'] = TRAMITE_AJENO;
+      context['tramite'] = tramiteAjeno;
       await route.continue({ postData: JSON.stringify(body) });
     } else {
       await route.continue();
@@ -115,7 +149,9 @@ async function manipularTramiteEnPeticionDeCrear(page: Page): Promise<void> {
 }
 
 test.describe('Ventanilla — Nuevo expediente', () => {
-  test('Petición manipulada con un trámite que el usuario no puede iniciar en su centro', async ({ page }) => {
+  test('Petición manipulada con un trámite que el usuario no puede iniciar en su centro', async ({ page, request }) => {
+    const tramiteAjeno = await buscarTramiteAjeno(request);
+
     await ensureLoggedOut(page);
 
     // Paso 1: Dado que el alumno `alumno1@mislata.es` ha iniciado sesión con la
@@ -141,7 +177,7 @@ test.describe('Ventanilla — Nuevo expediente', () => {
       // trámite enviado sea "Justificación de falta del profesorado", que el listado no
       // le ofrece, dejando el resto como lo fijó la pantalla: el centro "CIPFP Mislata",
       // presentado por el propio alumno y para él mismo.
-      await manipularTramiteEnPeticionDeCrear(page);
+      await manipularTramiteEnPeticionDeCrear(page, tramiteAjeno);
       await page.getByRole('button', { name: 'Crear expediente' }).click();
 
       // Resultado esperado: bajo el título "No es posible crear el expediente" muestra
