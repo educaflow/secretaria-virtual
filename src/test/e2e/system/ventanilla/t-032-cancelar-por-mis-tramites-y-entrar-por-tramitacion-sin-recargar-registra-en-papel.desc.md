@@ -19,8 +19,11 @@ Estado previo (datos maestros gestionados por otros subsistemas) del que parten 
 
 - Dos centros: «CIPFP Mislata» y «CIPFP Batoi».
 - Dos tipos de trámite: «Trámites para el alumno» (dirigido al tipo de usuario Alumno) y «Trámites para el profesor» (dirigido al tipo de usuario Profesor).
-- Tres trámites, todos con su texto de ayuda y activos en los dos centros:
+- Seis trámites, todos con su texto de ayuda y activos en los dos centros:
   - «Anulación de matrícula en ciclo formativo», del tipo «Trámites para el alumno», **admite** presentarse en representación.
+  - «Certificado académico», del tipo «Trámites para el alumno», **admite** presentarse en representación.
+  - «Convalidación de módulos», del tipo «Trámites para el alumno», **admite** presentarse en representación.
+  - «Exención de la formación en empresa», del tipo «Trámites para el alumno», **no** admite representación ni presentarse en papel.
   - «Justificación de falta del profesorado», del tipo «Trámites para el profesor», **no** admite representación.
   - «Trámite de prueba», del tipo «Trámites para el profesor», **no** admite representación.
 - Permisos por defecto para iniciar trámites (los que ya carga el data-init de `subsystem/security`): Profesor, Alumno y Familiar pueden iniciarlos **presentándolos ellos mismos**; Administrativo (sobre los trámites del alumno) y Jefe de estudios (sobre los del profesor) pueden iniciarlos **registrándolos en papel**.
@@ -50,10 +53,10 @@ Estado previo (datos maestros gestionados por otros subsistemas) del que parten 
 
 ## Pasos
 1. **Dado** que `administrativo2@mislata.es` (Administrativo y Alumno, con los perfiles TRAMITADOR y CREADOR sobre los trámites del alumno) ha iniciado sesión con la contraseña `demo1234`.
-2. **Cuando** abre el menú "Mis trámites", pulsa "Nuevo trámite" y, en "Nuevo expediente: elija el trámite" (con el centro "CIPFP Mislata" y únicamente "Trámites para el alumno" → "Anulación de matrícula en ciclo formativo"), pulsa la fila del trámite.
+2. **Cuando** abre el menú "Mis trámites", pulsa "Nuevo trámite" y, en "Nuevo expediente: elija el trámite" (con el centro "CIPFP Mislata" y únicamente "Trámites para el alumno" → "Anulación de matrícula en ciclo formativo", "Certificado académico", "Convalidación de módulos" y "Exención de la formación en empresa", por orden alfabético), pulsa la fila de "Anulación de matrícula en ciclo formativo".
 3. **Entonces** "Nuevo expediente" no pregunta "¿Para quién es el expediente?" (presentándolo él mismo, como alumno que no es familiar, solo puede ser para él).
 4. **Cuando** pulsa "Atrás" y, en "elija el trámite", "Cancelar", el asistente se cierra.
-5. **Y**, sin recargar la aplicación, abre el menú "Tramitación", pulsa "Trámite en papel" y, en "elija el trámite" (con el mismo centro y el mismo trámite), pulsa la fila del trámite.
+5. **Y**, sin recargar la aplicación, abre el menú "Tramitación", pulsa "Trámite en papel" y, en "elija el trámite" (con el mismo centro y el mismo trámite), pulsa la fila de "Anulación de matrícula en ciclo formativo".
 6. **Entonces** "Nuevo expediente" sí pregunta "¿Para quién es el expediente?", con "Para la persona que lo presenta" y "Para otra persona a la que representa quien lo presenta (hijo/a menor de edad o persona tutelada)" sin marcar.
 7. **Cuando** marca "Para la persona que lo presenta", elige el idioma "Castellano" y pulsa "Crear expediente".
 

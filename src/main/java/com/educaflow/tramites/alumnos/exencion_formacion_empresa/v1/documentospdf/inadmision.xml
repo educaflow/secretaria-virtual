@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<documentoTexto xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/educaflow/EducaFlowBuildTools/master/src/main/resources/com/educaflow/common/buildtools/xml2pdf/documentoTexto.xsd">
+    <titulo>
+        <castellano>RESOLUCIÓN DE INADMISIÓN</castellano>
+    </titulo>
+    <parrafo visible="self.tipoExencionSolicitada == com.educaflow.subsystem.expedientes.db.TipoExencionExencionFormacionEmpresaV1.TOTAL">
+        <castellano>${self.personaInteresada.nombre} ${self.personaInteresada.apellidos}, con DNI ${self.personaInteresada.dni}, ha solicitado la exención total de la formación en empresa (expediente ${self.numeroExpediente}).</castellano>
+    </parrafo>
+    <parrafo visible="self.tipoExencionSolicitada == com.educaflow.subsystem.expedientes.db.TipoExencionExencionFormacionEmpresaV1.PARCIAL">
+        <castellano>${self.personaInteresada.nombre} ${self.personaInteresada.apellidos}, con DNI ${self.personaInteresada.dni}, ha solicitado la exención parcial de la formación en empresa (expediente ${self.numeroExpediente}).</castellano>
+    </parrafo>
+    <parrafo visible="self.resultadoComprobacion == com.educaflow.subsystem.expedientes.db.ResultadoComprobacionExencionFormacionEmpresaV1.INADMITIR_FUERA_DE_PLAZO">
+        <castellano>La dirección del centro ${self.centro.name} resuelve inadmitir la solicitud por haberse presentado fuera de plazo.</castellano>
+    </parrafo>
+    <parrafo visible="self.resultadoComprobacion == com.educaflow.subsystem.expedientes.db.ResultadoComprobacionExencionFormacionEmpresaV1.INADMITIR_NO_MATRICULADO">
+        <castellano>La dirección del centro ${self.centro.name} resuelve inadmitir la solicitud por no estar matriculado el solicitante.</castellano>
+    </parrafo>
+    <parrafo>
+        <castellano>Motivo: ${self.motivoInadmision}</castellano>
+    </parrafo>
+    <espacio alto="14.76"/>
+    <espacio alto="88.56" campoFirma="firmaDirector"/>
+</documentoTexto>

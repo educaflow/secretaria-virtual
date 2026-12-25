@@ -1,0 +1,95 @@
+Generado a partir de Tramite.kt: MUST NOT editarse a mano. Es para compararlo con la descripción del trámite.
+
+QUIÉN EMPIEZA
+- lo pide el interesado, por la web o en papel, también en nombre de otra persona.
+- en papel los avisos van al correo de quien entregó la solicitud, que no puede abrir el expediente.
+- la unidad tramitadora son: los administrativos del centro.
+
+DOCUMENTOS
+- el certificado
+    de dónde sale: se dibuja con certificado.xml
+    firma: el cargo SECRETARIO en su bandeja de firmas; después, el cargo DIRECTOR en su bandeja de firmas
+    registro y aviso: se registra de salida y se notifica
+- el justificante del pago
+    de dónde sale: es el fichero de justificantePago «Justificante del pago de la tasa»
+    firma: nadie, porque es un recibo del banco
+    registro y aviso: se registra de entrada y se manda el resguardo
+- la solicitud
+    de dónde sale: se dibuja con solicitud.xml
+    firma: quien lo emite, en pantalla
+    registro y aviso: se registra de entrada y se manda el resguardo
+
+ESTADOS
+- ENTRADA/PENDIENTE_DOCUMENTO_ESCANEADO «Pendiente de adjuntar la solicitud en papel escaneada»: le toca a quien presenta la solicitud.
+    se le dice: «Adjunte escaneada en PDF la solicitud que ha entregado firmada la persona que la presenta. En el paso siguiente copiará sus datos»
+    los demás leen: «La solicitud todavía no se ha presentado: falta adjuntar escaneada la que se entregó en papel»
+    DELETE «Borrar el expediente», solo si todavía no se ha registrado:
+        pregunta antes: «Se va a eliminar el expediente y no podrá recuperarlo»
+        -> se borra el expediente
+    CONTINUAR «Siguiente»:
+        pide pdfSolicitudFirmada «Solicitud firmada»: obligatorio; de tipo pdf; de hasta 10 MB
+        -> pasa a ENTRADA/ENTRADA_DATOS
+- ENTRADA/ENTRADA_DATOS «Entrada de datos»: le toca a quien presenta la solicitud.
+    en papel se le dice: «Copie los datos de la solicitud entregada en papel que ha adjuntado escaneada. Al presentarla se registrará su entrada»
+    los demás leen: «La solicitud todavía no se ha presentado: falta que se completen o corrijan los datos»
+    DELETE «Borrar el expediente», solo si todavía no se ha registrado:
+        pregunta antes: «Se va a eliminar el expediente y no podrá recuperarlo»
+        -> se borra el expediente
+    BACK «Atrás», solo si se presentó en papel:
+        -> pasa a ENTRADA/PENDIENTE_DOCUMENTO_ESCANEADO
+    GUARDAR_DATOS «Siguiente»:
+        pide personaSolicitante: apellidos (hasta 150 letras); nombre (hasta 100 letras); dni (optativo); email (hasta 255 letras); telefono (teléfono válido); «Indique los apellidos, el nombre y un DNI o NIE válido de la persona que presenta la solicitud»
+        pide personaInteresada: apellidos (obligatorio, hasta 150 letras); nombre (obligatorio, hasta 100 letras); dni (obligatorio, DNI o NIE válido); email (hasta 255 letras); telefono (obligatorio, teléfono válido); direccion (obligatorio, al menos 5 letras, hasta 150 letras); municipio (obligatorio); cp (obligatorio, código postal válido); «La persona interesada no puede tener el mismo DNI que quien presenta la solicitud: si la presenta para sí misma, cree el expediente eligiendo «Para la persona que lo presenta»»
+        pide tipoCertificado «Qué certificado necesita»: obligatorio; se elige NOTAS «Certificado de notas» o MATRICULA «Certificado de estar matriculado»
+        pide finalidad «Para qué lo necesita»: optativo; al menos 10 letras; hasta 1000 letras
+        si no se presentó en papel: -> se genera la solicitud, pasa a ENTRADA/PENDIENTE_PRESENTACION
+        si se presentó en papel: -> se completa la solicitud, pasa a VERIFICACION/PENDIENTE_PAGO, avisando a quien presentó la solicitud: «Tiene que pagar la tasa. Pague la tasa del certificado y adjunte el justificante en este mismo expediente de la secretaría virtual.»
+- ENTRADA/PENDIENTE_PRESENTACION «Pendiente de presentación»: le toca a quien presenta la solicitud.
+    se le dice: «Compruebe que todo está bien antes de firmarlo; si no, vuelva atrás. Necesitará su certificado digital y, si no lo tiene guardado en la aplicación, el programa de firma en este ordenador»
+    los demás leen: «Falta firmar la solicitud»
+    a la vista: la solicitud
+    BACK «Atrás»:
+        -> pasa a ENTRADA/ENTRADA_DATOS, de donde salió
+    PRESENTAR «Firmar y presentar la solicitud»:
+        pregunta antes: «Va a firmar la solicitud. Después no se podrá modificar»
+        -> se completa la solicitud, pasa a VERIFICACION/PENDIENTE_PAGO, avisando a quien presentó la solicitud: «Tiene que pagar la tasa. Pague la tasa del certificado y adjunte el justificante en este mismo expediente de la secretaría virtual.»
+- VERIFICACION/PENDIENTE_PAGO «Pendiente del pago de la tasa»: le toca a quien presenta la solicitud.
+    se le dice: «Pague la tasa y adjunte aquí el justificante»
+    los demás leen: «Falta que el interesado pague la tasa»
+    APORTAR_PAGO «Presentar el pago»:
+        pide fechaPago «Fecha del pago»: obligatorio; hoy o antes
+        pide justificantePago «Justificante del pago de la tasa»: obligatorio; de tipo pdf, png, jpeg, gif; de hasta 10 MB
+        -> se completa el justificante del pago, pasa a VERIFICACION/PENDIENTE_VERIFICACION
+    CERRAR_SIN_PAGO «Cerrar porque no ha pagado», lo pulsa la unidad tramitadora:
+        pregunta antes: «El expediente se cerrará y se le avisará al interesado»
+        -> pasa a CIERRE/SIN_PAGAR, SIN NINGÚN DOCUMENTO porque sin la tasa no hay nada que resolver y puede volver a pedirlo, avisando a quien presentó la solicitud: «Se ha cerrado su solicitud de certificado. No se ha recibido el pago de la tasa. Si todavía necesita el certificado, vuelva a pedirlo en la secretaría virtual.»
+- VERIFICACION/PENDIENTE_VERIFICACION «Pendiente de comprobar el pago»: le toca a la unidad tramitadora.
+    los demás leen: «El centro está comprobando el pago»
+    a la vista: el justificante del pago
+    VERIFICAR «Siguiente»:
+        pide resultadoVerificacion «Resultado de la verificación»: obligatorio; se elige CORRECTO «La solicitud es correcta» o SUBSANAR «Pedir subsanación»
+        pide textoSubsanacion «Qué hay que subsanar», solo si resultadoVerificacion es SUBSANAR: obligatorio; al menos 10 letras; hasta 1000 letras
+        si resultadoVerificacion es CORRECTO: -> se genera el certificado, pasa a FIRMA/PENDIENTE_FIRMA_SECRETARIO
+        si resultadoVerificacion es SUBSANAR: -> pasa a VERIFICACION/PENDIENTE_PAGO, devuelto con la explicación de textoSubsanacion
+- FIRMA/PENDIENTE_FIRMA_SECRETARIO «Pendiente de la firma del secretario»: se espera una firma.
+    se lee: «Falta que el secretario firme el certificado»
+    a la vista: el certificado (solo para el centro)
+    FIRMAR «Firma»:
+        -> pasa a FIRMA/PENDIENTE_VISTO_BUENO_DIRECTOR
+    RECHAZAR_FIRMA «Se niega a firmar»:
+        -> pasa a VERIFICACION/PENDIENTE_VERIFICACION, de donde salió
+- FIRMA/PENDIENTE_VISTO_BUENO_DIRECTOR «Pendiente del visto bueno del director»: se espera una firma.
+    se lee: «Falta que el director firme el certificado»
+    a la vista: el certificado (solo para el centro)
+    FIRMAR «Firma»:
+        -> se completa el certificado, pasa a CIERRE/EMITIDO
+    RECHAZAR_FIRMA «Se niega a firmar»:
+        -> pasa a VERIFICACION/PENDIENTE_VERIFICACION, de donde salió
+- CIERRE/EMITIDO «Certificado emitido»: el expediente está cerrado.
+    se lee: «El certificado se ha emitido»
+    a la vista: el certificado
+- CIERRE/SIN_PAGAR «Cerrado porque no se ha pagado la tasa»: el expediente está cerrado.
+    se lee: «El expediente se cerró porque no se pagó la tasa»
+
+LO QUE HAY QUE COMPROBAR A MANO (el generador no entiende las condiciones escritas con palabras ni lo que calcula un prepara)
+- OJO: En el botón GUARDAR_DATOS de ENTRADA/ENTRADA_DATOS: finalidad lo imprime la solicitud, y puede salir en blanco. Solo se rellena si quieren, porque es optativo.

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<documentoTexto xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/educaflow/EducaFlowBuildTools/master/src/main/resources/com/educaflow/common/buildtools/xml2pdf/documentoTexto.xsd">
+
+    <titulo>
+        <castellano>CERTIFICADO ACADÉMICO</castellano>
+    </titulo>
+
+    <parrafo>
+        <castellano>El secretario del centro ${self.centro.name} certifica que ${self.personaInteresada.nombre} ${self.personaInteresada.apellidos}, con DNI__!! ${self.personaInteresada.dni}, consta en los archivos de este centro.</castellano>
+    </parrafo>
+    <espacio alto="14.76"/>
+
+    <parrafo>
+        <castellano>Y para que conste se expide este ${self.tipoCertificado}.</castellano>
+    </parrafo>
+    <espacio alto="14.76"/>
+
+    <tabla columnas="2">
+        <fila>
+            <parrafo alineamiento="centrado">
+                <castellano>EL SECRETARIO / LA SECRETARIA</castellano>
+            </parrafo>
+            <parrafo alineamiento="centrado">
+                <castellano>VISTO BUENO DEL DIRECTOR / DE LA DIRECTORA</castellano>
+            </parrafo>
+        </fila>
+        <fila>
+            <espacio alto="88.56" campoFirma="firmaSecretario"/>
+            <espacio alto="88.56" campoFirma="firmaDirector"/>
+        </fila>
+    </tabla>
+
+</documentoTexto>

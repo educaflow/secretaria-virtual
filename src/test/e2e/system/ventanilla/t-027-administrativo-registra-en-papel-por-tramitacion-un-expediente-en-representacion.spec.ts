@@ -25,6 +25,11 @@ const ADMINISTRATIVO_NOMBRE_COMPLETO = 'Administrativo1 CIPFP Mislata';
 
 const CENTRO = 'CIPFP Mislata';
 const TRAMITE = 'Anulación de matrícula en ciclo formativo';
+// Los cuatro trámites del tipo «Trámites para el alumno», EN ORDEN ALFABÉTICO: el orden
+// del array es parte de la aserción (`toHaveText` compara posición a posición).
+// «Exención de la formación en empresa» sale aunque no se admite en papel: el listado se
+// filtra solo por el perfil del usuario y el rechazo llega al crear el expediente.
+const TRAMITES_DEL_ALUMNO = [TRAMITE, 'Certificado académico', 'Convalidación de módulos', 'Exención de la formación en empresa'];
 const TIPO_TRAMITE_ALUMNO = 'Trámites para el alumno';
 const TIPO_TRAMITE_PROFESOR = 'Trámites para el profesor';
 
@@ -123,6 +128,11 @@ function filasDeTramites(page: Page): Locator {
   return page.getByTestId('panel:tramitesPanel').locator('[role="row"][aria-level="2"]');
 }
 
+/** La fila del trámite que se llama exactamente `nombre`. */
+function filaDelTramite(page: Page, nombre: string): Locator {
+  return filasDeTramites(page).filter({ has: page.getByText(nombre, { exact: true }) });
+}
+
 /** Filas de agrupación (los tipos de trámite) del árbol de trámites. */
 function gruposDeTipoTramite(page: Page): Locator {
   return page.getByTestId('panel:tramitesPanel').locator('[role="row"][aria-level="1"]');
@@ -212,22 +222,22 @@ test.describe('Ventanilla — Nuevo expediente', () => {
       await abrirEntradaDeMenu(page, 'tramitacion-menuitem', 'tramitacion-tramiteEnPapel-menuitem');
 
       // Paso 3: Entonces se abre directamente "Nuevo expediente: elija el trámite" (un solo
-      // centro) con "CIPFP Mislata" y únicamente "Trámites para el alumno" → "Anulación de
-      // matrícula en ciclo formativo", y un único botón, "Cancelar".
+      // centro) con "CIPFP Mislata" y únicamente "Trámites para el alumno" con los cuatro
+      // trámites del alumno dentro, por orden alfabético, y un único botón, "Cancelar".
       await expect(page.getByRole('tab', { name: PANTALLA_TRAMITE, exact: true })).toBeVisible();
       await expect(page.getByRole('tab', { name: PANTALLA_CENTRO, exact: true })).toHaveCount(0);
       await expect(page.getByTestId('field:centro').getByRole('textbox')).toHaveValue(CENTRO);
       await desplegarGruposDeTramites(page);
       await expect(gruposDeTipoTramite(page)).toHaveCount(1);
       await expect(gruposDeTipoTramite(page).first()).toContainText(TIPO_TRAMITE_ALUMNO);
-      await expect(filasDeTramites(page)).toHaveText([TRAMITE]);
+      await expect(filasDeTramites(page)).toHaveText(TRAMITES_DEL_ALUMNO);
       await expect(page.getByText(TIPO_TRAMITE_PROFESOR)).toHaveCount(0);
       const botonera = page.getByTestId('panel:buttons-panel');
       await expect(botonera.getByRole('button')).toHaveCount(1);
       await expect(botonera.getByRole('button', { name: 'Cancelar' })).toBeVisible();
 
       // Paso 4: Cuando pulsa la fila "Anulación de matrícula en ciclo formativo".
-      await filasDeTramites(page).first().click();
+      await filaDelTramite(page, TRAMITE).click();
 
       // Paso 5: Entonces se abre "Nuevo expediente" con el trámite y el centro en solo
       // lectura, SIN "¿Cómo se presenta?" (la forma la fija la entrada) y CON "¿Para quién

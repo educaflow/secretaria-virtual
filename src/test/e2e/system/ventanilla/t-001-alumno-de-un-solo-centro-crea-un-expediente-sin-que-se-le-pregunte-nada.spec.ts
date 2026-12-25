@@ -27,6 +27,9 @@ const CONTRASENA = 'demo1234';
 // Datos del estado inicial de la BD que el test da por sentados.
 const CENTRO = 'CIPFP Mislata';
 const TRAMITE = 'Anulación de matrícula en ciclo formativo';
+// Los cuatro trámites del tipo «Trámites para el alumno», EN ORDEN ALFABÉTICO: el orden
+// del array es parte de la aserción (`toHaveText` compara posición a posición).
+const TRAMITES_DEL_ALUMNO = [TRAMITE, 'Certificado académico', 'Convalidación de módulos', 'Exención de la formación en empresa'];
 const TIPO_TRAMITE_ALUMNO = 'Trámites para el alumno';
 const TIPO_TRAMITE_PROFESOR = 'Trámites para el profesor';
 // Identidad del alumno tal y como la carga `data-demo/input/usuarios-demo.xml`.
@@ -74,6 +77,11 @@ const TITULO_EXPEDIENTE = new RegExp(`^\\d+/\\d{4}-\\d+-${TRAMITE} V1$`);
  */
 function filasDeTramites(page: Page) {
   return page.getByTestId('panel:tramitesPanel').locator('[role="row"][aria-level="2"]');
+}
+
+/** La fila del trámite que se llama exactamente `nombre`. */
+function filaDelTramite(page: Page, nombre: string) {
+  return filasDeTramites(page).filter({ has: page.getByText(nombre, { exact: true }) });
 }
 
 /** Filas de agrupación por tipo de trámite del árbol de trámites. */
@@ -177,10 +185,9 @@ test.describe('Ventanilla — Nuevo expediente', () => {
       expect(cajaCentro!.y).toBeLessThan(cajaTramites!.y);
 
       // …el listado muestra ÚNICAMENTE el tipo de trámite "Trámites para el alumno"
-      // y, dentro, únicamente "Anulación de matrícula en ciclo formativo".
+      // y, dentro, los cuatro trámites del alumno, por orden alfabético.
       await desplegarGruposDeTramites(page);
-      await expect(filasDeTramites(page)).toHaveCount(1);
-      await expect(filasDeTramites(page).first()).toHaveText(TRAMITE);
+      await expect(filasDeTramites(page)).toHaveText(TRAMITES_DEL_ALUMNO);
       await expect(gruposDeTipoTramite(page)).toHaveCount(1);
       await expect(gruposDeTipoTramite(page).first()).toContainText(TIPO_TRAMITE_ALUMNO);
       // …no aparece "Trámites para el profesor".
@@ -193,7 +200,7 @@ test.describe('Ventanilla — Nuevo expediente', () => {
       await expect(botonera.getByRole('button', { name: 'Atrás' })).toHaveCount(0);
 
       // Paso 4: Cuando pulsa la fila "Anulación de matrícula en ciclo formativo".
-      await filasDeTramites(page).first().click();
+      await filaDelTramite(page, TRAMITE).click();
 
       // Paso 5: Entonces se abre "Nuevo expediente" con el nombre del trámite, su
       // texto de ayuda y el centro "CIPFP Mislata" en solo lectura.

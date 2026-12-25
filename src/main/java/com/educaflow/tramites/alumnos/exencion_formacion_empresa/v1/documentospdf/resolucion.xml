@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<documentoTexto xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/educaflow/EducaFlowBuildTools/master/src/main/resources/com/educaflow/common/buildtools/xml2pdf/documentoTexto.xsd">
+    <titulo>
+        <castellano>RESOLUCIÓN SOBRE LA EXENCIÓN DE LA FORMACIÓN EN EMPRESA</castellano>
+    </titulo>
+    <parrafo visible="self.tipoExencionSolicitada == com.educaflow.subsystem.expedientes.db.TipoExencionExencionFormacionEmpresaV1.TOTAL">
+        <castellano>${self.personaInteresada.nombre} ${self.personaInteresada.apellidos}, con DNI ${self.personaInteresada.dni}, ha solicitado la exención total de la formación en empresa (expediente ${self.numeroExpediente}).</castellano>
+    </parrafo>
+    <parrafo visible="self.tipoExencionSolicitada == com.educaflow.subsystem.expedientes.db.TipoExencionExencionFormacionEmpresaV1.PARCIAL">
+        <castellano>${self.personaInteresada.nombre} ${self.personaInteresada.apellidos}, con DNI ${self.personaInteresada.dni}, ha solicitado la exención parcial de la formación en empresa (expediente ${self.numeroExpediente}).</castellano>
+    </parrafo>
+    <parrafo>
+        <castellano>Alega haber trabajado ${self.horasTrabajadas} horas en la empresa ${self.nombreEmpresa}, desde el ${self.fechaInicio} hasta el ${self.fechaFin}.</castellano>
+    </parrafo>
+    <parrafo>
+        <castellano>Visto el informe del profesor, la dirección del centro ${self.centro.name} resuelve:</castellano>
+    </parrafo>
+    <parrafo visible="self.tipoResolucion == com.educaflow.subsystem.expedientes.db.TipoResolucionExencionFormacionEmpresaV1.TOTAL">
+        <castellano>Conceder la exención total de la formación en empresa.</castellano>
+    </parrafo>
+    <parrafo visible="self.tipoResolucion == com.educaflow.subsystem.expedientes.db.TipoResolucionExencionFormacionEmpresaV1.PARCIAL">
+        <castellano>Conceder la exención parcial de la formación en empresa, por un total de ${self.horasEximidas} horas.</castellano>
+    </parrafo>
+    <parrafo visible="self.tipoResolucion == com.educaflow.subsystem.expedientes.db.TipoResolucionExencionFormacionEmpresaV1.DENEGADA">
+        <castellano>Denegar la exención de la formación en empresa por el siguiente motivo: ${self.motivoDenegacion}</castellano>
+    </parrafo>
+    <espacio alto="14.76"/>
+    <espacio alto="88.56" campoFirma="firmaDirector"/>
+</documentoTexto>

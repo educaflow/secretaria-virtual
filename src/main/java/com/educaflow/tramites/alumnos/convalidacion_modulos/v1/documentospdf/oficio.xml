@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<documentoTexto xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/educaflow/EducaFlowBuildTools/master/src/main/resources/com/educaflow/common/buildtools/xml2pdf/documentoTexto.xsd">
+
+    <titulo>
+        <castellano>REMISIÓN DE SOLICITUD DE CONVALIDACIÓN</castellano>
+    </titulo>
+
+    <parrafo>
+        <castellano>Se remite para su resolución la solicitud del expediente ${self.numeroExpediente}, presentada por ${self.personaInteresada.nombre} ${self.personaInteresada.apellidos}, con DNI__!! ${self.personaInteresada.dni}, con la documentación que la acompaña.</castellano>
+    </parrafo>
+    <espacio alto="14.76"/>
+
+    <parrafo>
+        <castellano>Módulos: ${self.modulos}</castellano>
+    </parrafo>
+    <espacio alto="14.76"/>
+
+    <tabla columnas="1">
+        <fila>
+            <parrafo alineamiento="centrado">
+                <castellano>EL DIRECTOR / LA DIRECTORA</castellano>
+            </parrafo>
+        </fila>
+        <fila>
+            <espacio alto="88.56" campoFirma="firmaDirector"/>
+        </fila>
+    </tabla>
+
+</documentoTexto>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<documentoTexto xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/educaflow/EducaFlowBuildTools/master/src/main/resources/com/educaflow/common/buildtools/xml2pdf/documentoTexto.xsd">
+
+    <titulo>
+        <castellano>RESOLUCIÓN DE LA SOLICITUD DE CONVALIDACIÓN</castellano>
+    </titulo>
+
+    <parrafo>
+        <castellano>En el expediente ${self.numeroExpediente}, iniciado a instancia de ${self.personaInteresada.nombre} ${self.personaInteresada.apellidos}, con DNI__!! ${self.personaInteresada.dni}, visto el informe del departamento, se resuelve:</castellano>
+    </parrafo>
+    <espacio alto="14.76"/>
+
+    <parrafo visible="self.tipoResolucion == com.educaflow.subsystem.expedientes.db.TipoResolucionConvalidacionModulosV1.ESTIMAR">
+        <castellano>Estimar la convalidación de: ${self.modulos}</castellano>
+    </parrafo>
+    <espacio alto="14.76"/>
+
+    <parrafo visible="self.tipoResolucion == com.educaflow.subsystem.expedientes.db.TipoResolucionConvalidacionModulosV1.DESESTIMAR">
+        <castellano>Desestimar la convalidación de: ${self.modulos}. Motivo: ${self.motivoDesestimacion}</castellano>
+    </parrafo>
+    <espacio alto="14.76"/>
+
+    <tabla columnas="1">
+        <fila>
+            <parrafo alineamiento="centrado">
+                <castellano>EL DIRECTOR / LA DIRECTORA</castellano>
+            </parrafo>
+        </fila>
+        <fila>
+            <espacio alto="88.56" campoFirma="firmaDirector"/>
+        </fila>
+    </tabla>
+
+</documentoTexto>

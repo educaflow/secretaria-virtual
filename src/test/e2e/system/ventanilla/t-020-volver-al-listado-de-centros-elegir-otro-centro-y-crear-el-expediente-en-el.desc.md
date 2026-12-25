@@ -23,8 +23,11 @@ Estado previo (datos maestros gestionados por otros subsistemas) del que parten 
 
 - Dos centros: «CIPFP Mislata» y «CIPFP Batoi».
 - Dos tipos de trámite: «Trámites para el alumno» (dirigido al tipo de usuario Alumno) y «Trámites para el profesor» (dirigido al tipo de usuario Profesor).
-- Tres trámites, todos con su texto de ayuda y activos en los dos centros:
+- Seis trámites, todos con su texto de ayuda y activos en los dos centros:
   - «Anulación de matrícula en ciclo formativo», del tipo «Trámites para el alumno», **admite** presentarse en representación.
+  - «Certificado académico», del tipo «Trámites para el alumno», **admite** presentarse en representación.
+  - «Convalidación de módulos», del tipo «Trámites para el alumno», **admite** presentarse en representación.
+  - «Exención de la formación en empresa», del tipo «Trámites para el alumno», **no** admite representación ni presentarse en papel.
   - «Justificación de falta del profesorado», del tipo «Trámites para el profesor», **no** admite representación.
   - «Trámite de prueba», del tipo «Trámites para el profesor», **no** admite representación.
 - Permisos por defecto para iniciar trámites (los que ya carga el data-init de `subsystem/security`): Profesor, Alumno y Familiar pueden iniciarlos **presentándolos ellos mismos**; Administrativo (sobre los trámites del alumno) y Jefe de estudios (sobre los del profesor) pueden iniciarlos **registrándolos en papel**.
@@ -57,7 +60,7 @@ Estado previo (datos maestros gestionados por otros subsistemas) del que parten 
 6. **Cuando** pulsa "Atrás" debajo del listado.
 7. **Entonces** vuelve a "Nuevo expediente: elija el centro" con las filas "CIPFP Batoi" y "CIPFP Mislata".
 8. **Cuando** pulsa la fila "CIPFP Batoi".
-9. **Entonces** se abre "Nuevo expediente: elija el trámite" con el centro "CIPFP Batoi" encima del listado, únicamente "Trámites para el alumno" con "Anulación de matrícula en ciclo formativo" dentro, y un único botón debajo, "Atrás".
+9. **Entonces** se abre "Nuevo expediente: elija el trámite" con el centro "CIPFP Batoi" encima del listado, únicamente "Trámites para el alumno" con "Anulación de matrícula en ciclo formativo", "Certificado académico", "Convalidación de módulos" y "Exención de la formación en empresa" dentro, por orden alfabético, y un único botón debajo, "Atrás".
 10. **Cuando** pulsa la fila "Anulación de matrícula en ciclo formativo".
 11. **Entonces** se abre "Nuevo expediente" con ese trámite, su ayuda y el centro "CIPFP Batoi" en solo lectura, sin las dos preguntas.
 12. **Cuando** pulsa "Crear expediente".

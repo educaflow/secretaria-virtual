@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Tramite>
+
+    <code>CertificadoAcademico</code>
+    <name>Certificado académico</name>
+    <tipoUsuario>ALUMNO</tipoUsuario>
+    <unidadTramitadora>SECRETARIA</unidadTramitadora>
+    <defaultTipoExpediente>v1</defaultTipoExpediente>
+    <permitidoPresentarEnRepresentacion>true</permitidoPresentarEnRepresentacion>
+    <help><![CDATA[
+        Con este trámite puedes pedir un certificado académico. Después de presentar la solicitud tendrás que pagar la tasa y adjuntar aquí mismo el justificante del pago.<br>
+        Cuando la secretaría compruebe el pago, el certificado lo firmarán el secretario y el director, y te lo enviaremos por correo.
+    ]]></help>
+</Tramite>

@@ -23,8 +23,11 @@ Estado previo (datos maestros gestionados por otros subsistemas) del que parten 
 
 - Dos centros: «CIPFP Mislata» y «CIPFP Batoi».
 - Dos tipos de trámite: «Trámites para el alumno» (dirigido al tipo de usuario Alumno) y «Trámites para el profesor» (dirigido al tipo de usuario Profesor).
-- Tres trámites, todos con su texto de ayuda y activos en los dos centros:
+- Seis trámites, todos con su texto de ayuda y activos en los dos centros:
   - «Anulación de matrícula en ciclo formativo», del tipo «Trámites para el alumno», **admite** presentarse en representación.
+  - «Certificado académico», del tipo «Trámites para el alumno», **admite** presentarse en representación.
+  - «Convalidación de módulos», del tipo «Trámites para el alumno», **admite** presentarse en representación.
+  - «Exención de la formación en empresa», del tipo «Trámites para el alumno», **no** admite representación ni presentarse en papel.
   - «Justificación de falta del profesorado», del tipo «Trámites para el profesor», **no** admite representación.
   - «Trámite de prueba», del tipo «Trámites para el profesor», **no** admite representación.
 - Permisos por defecto para iniciar trámites (los que ya carga el data-init de `subsystem/security`): Profesor, Alumno y Familiar pueden iniciarlos **presentándolos ellos mismos**; Administrativo (sobre los trámites del alumno) y Jefe de estudios (sobre los del profesor) pueden iniciarlos **registrándolos en papel**.
@@ -51,7 +54,7 @@ Estado previo (datos maestros gestionados por otros subsistemas) del que parten 
 ## Pasos
 1. **Dado** que el alumno `alumno1@mislata.es` ha iniciado sesión con la contraseña `demo1234`.
 2. **Cuando** abre el menú "Mis trámites" y pulsa "Nuevo trámite".
-3. **Entonces** se abre directamente "Nuevo expediente: elija el trámite" con el centro "CIPFP Mislata" encima del listado y un único botón debajo, "Cancelar".
+3. **Entonces** se abre directamente "Nuevo expediente: elija el trámite" con el centro "CIPFP Mislata" encima del listado, únicamente "Trámites para el alumno" con "Anulación de matrícula en ciclo formativo", "Certificado académico", "Convalidación de módulos" y "Exención de la formación en empresa" dentro, por orden alfabético, y un único botón debajo, "Cancelar".
 4. **Cuando** pulsa la fila "Anulación de matrícula en ciclo formativo".
 5. **Entonces** se abre "Nuevo expediente" con ese trámite, su ayuda y el centro en solo lectura, sin las dos preguntas, y con los botones "Atrás" y "Crear expediente".
 6. **Cuando** pulsa "Atrás".

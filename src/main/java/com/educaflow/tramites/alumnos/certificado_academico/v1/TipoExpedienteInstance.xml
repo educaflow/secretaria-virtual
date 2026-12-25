@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<TipoExpediente>
+    <fases>
+        <fase name="ENTRADA" title="Entrada">
+            <state name="PENDIENTE_DOCUMENTO_ESCANEADO" events="DELETE,CONTINUAR" profile="TRAMITADOR" title="Pendiente de adjuntar la solicitud en papel escaneada"/>
+            <state name="ENTRADA_DATOS" events="DELETE,BACK,GUARDAR_DATOS" profile="CREADOR" title="Entrada de datos"/>
+            <state name="PENDIENTE_PRESENTACION" events="BACK,PRESENTAR" profile="CREADOR" title="Pendiente de presentación"/>
+        </fase>
+        <fase name="VERIFICACION" title="Pago y verificación">
+            <state name="PENDIENTE_PAGO" events="APORTAR_PAGO,CERRAR_SIN_PAGO" profile="" title="Pendiente del pago de la tasa"/>
+            <state name="PENDIENTE_VERIFICACION" events="VERIFICAR" profile="TRAMITADOR" title="Pendiente de comprobar el pago"/>
+        </fase>
+        <fase name="FIRMA" title="Firma del certificado">
+            <state name="PENDIENTE_FIRMA_SECRETARIO" events="" systemEvents="FIRMAR,RECHAZAR_FIRMA" profile="" title="Pendiente de la firma del secretario"/>
+            <state name="PENDIENTE_VISTO_BUENO_DIRECTOR" events="" systemEvents="FIRMAR,RECHAZAR_FIRMA" profile="" title="Pendiente del visto bueno del director"/>
+        </fase>
+        <fase name="CIERRE" title="Cierre">
+            <state name="EMITIDO" events="" profile="" title="Certificado emitido" closed="true"/>
+            <state name="SIN_PAGAR" events="" profile="" title="Cerrado porque no se ha pagado la tasa" closed="true"/>
+        </fase>
+    </fases>
+</TipoExpediente>

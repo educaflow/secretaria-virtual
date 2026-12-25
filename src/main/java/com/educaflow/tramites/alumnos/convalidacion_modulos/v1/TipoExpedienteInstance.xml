@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<TipoExpediente>
+    <fases>
+        <fase name="ENTRADA" title="Entrada">
+            <state name="PENDIENTE_DOCUMENTO_ESCANEADO" events="DELETE,CONTINUAR,DAR_POR_DESISTIDA" profile="TRAMITADOR" title="Pendiente de adjuntar la solicitud en papel escaneada"/>
+            <state name="ENTRADA_DATOS" events="DELETE,BACK,GUARDAR_DATOS,DAR_POR_DESISTIDA" profile="" title="Entrada de datos"/>
+            <state name="PENDIENTE_PRESENTACION" events="BACK,PRESENTAR,DAR_POR_DESISTIDA" profile="" title="Pendiente de presentación"/>
+        </fase>
+        <fase name="VERIFICACION" title="Verificación">
+            <state name="PENDIENTE_VERIFICACION" events="VERIFICAR,INADMITIR,DESISTIR" profile="" title="Pendiente de verificación"/>
+            <state name="PENDIENTE_FIRMA_INADMISION" events="" systemEvents="FIRMAR,RECHAZAR_FIRMA" profile="" title="Pendiente de la firma de la inadmisión"/>
+        </fase>
+        <fase name="INSTRUCCION" title="Instrucción">
+            <state name="PENDIENTE_INFORME" events="INFORMAR,REASIGNAR,DESISTIR" profile="" title="Pendiente del informe del departamento"/>
+            <state name="PENDIENTE_ORGANISMO" events="INCORPORAR_RESPUESTA,DESISTIR" profile="" title="Pendiente de la respuesta del organismo externo"/>
+        </fase>
+        <fase name="RESOLUCION" title="Resolución">
+            <state name="PENDIENTE_RESOLUCION" events="RESOLVER,DESISTIR" profile="" title="Pendiente de resolución"/>
+            <state name="ESTIMADA" events="" profile="" title="Convalidación estimada" closed="true"/>
+            <state name="DESESTIMADA" events="" profile="" title="Convalidación desestimada" closed="true"/>
+            <state name="INADMITIDA" events="" profile="" title="Solicitud inadmitida" closed="true"/>
+            <state name="DESISTIDA" events="" profile="" title="El interesado ha desistido" closed="true"/>
+        </fase>
+    </fases>
+</TipoExpediente>

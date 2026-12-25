@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<documentoTexto xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/educaflow/EducaFlowBuildTools/master/src/main/resources/com/educaflow/common/buildtools/xml2pdf/documentoTexto.xsd">
+
+    <titulo>
+        <castellano>INADMISIÓN DE LA SOLICITUD DE CONVALIDACIÓN</castellano>
+    </titulo>
+
+    <parrafo>
+        <castellano>Se inadmite la solicitud del expediente ${self.numeroExpediente}, presentada por ${self.personaInteresada.nombre} ${self.personaInteresada.apellidos}, con DNI__!! ${self.personaInteresada.dni}.</castellano>
+    </parrafo>
+    <espacio alto="14.76"/>
+
+    <parrafo>
+        <castellano>Motivo: ${self.motivoInadmision}</castellano>
+    </parrafo>
+    <espacio alto="14.76"/>
+
+    <tabla columnas="1">
+        <fila>
+            <parrafo alineamiento="centrado">
+                <castellano>EL DIRECTOR / LA DIRECTORA</castellano>
+            </parrafo>
+        </fila>
+        <fila>
+            <espacio alto="88.56" campoFirma="firmaDirector"/>
+        </fila>
+    </tabla>
+
+</documentoTexto>

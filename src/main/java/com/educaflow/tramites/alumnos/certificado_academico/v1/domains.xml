@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<domain-models xmlns="http://axelor.com/xml/ns/domain-models" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://axelor.com/xml/ns/domain-models https://axelor.com/xml/ns/domain-models/domain-models_8.1.xsd">
+
+    <module name="expedientes" package="com.educaflow.subsystem.expedientes.db"/>
+
+    <entity name="CertificadoAcademicoV1" extends="ExpedienteResoluble">
+
+        <!-- Lo que se pide -->
+        <enum name="tipoCertificado" title="Qué certificado necesita" ref="TipoCertificadoAcademicoV1"/>
+        <string name="finalidad" title="Para qué lo necesita" large="true"/>
+
+        <!-- El pago de la tasa -->
+        <date name="fechaPago" title="Fecha del pago"/>
+        <many-to-one name="justificantePago" title="Justificante del pago de la tasa" ref="com.axelor.meta.db.MetaFile"/>
+        <many-to-one name="pdfPago" title="Justificante del pago sin registrar" ref="com.axelor.meta.db.MetaFile"/>
+        <many-to-one name="pdfPagoRegistrado" title="Resguardo del justificante del pago" ref="com.axelor.meta.db.MetaFile"/>
+
+        <!-- El certificado -->
+        <many-to-one name="pdfCertificado" title="Certificado sin firmar" ref="com.axelor.meta.db.MetaFile"/>
+        <many-to-one name="pdfCertificadoFirmado" title="Certificado firmado" ref="com.axelor.meta.db.MetaFile"/>
+        <many-to-one name="pdfCertificadoRegistrado" title="Certificado" ref="com.axelor.meta.db.MetaFile"/>
+        <extra-code-model>
+        <![CDATA[
+
+            public enum TipoDocumentoPdf {
+                SOLICITUD("/com/educaflow/tramites/alumnos/certificado_academico/v1/documentospdf/solicitud.xml"),
+                CERTIFICADO("/com/educaflow/tramites/alumnos/certificado_academico/v1/documentospdf/certificado.xml");
+
+                private final String fileName;
+
+                // Constructor privado del enum
+                TipoDocumentoPdf(String fileName) {
+                    this.fileName = fileName;
+                }
+
+                // Getter
+                public String getFileName() {
+                    return fileName;
+                }
+            }
+
+
+            public com.educaflow.base.infrastructure.pdf.DocumentoPdf getDocumentoPdf(TipoDocumentoPdf tipoDocumentoPdf) {
+                return com.educaflow.subsystem.expedientes.util.ExpedienteDocumentoPdfUtil.getDocumentoPdf(this, tipoDocumentoPdf.getFileName());
+            }
+
+        ]]>
+        </extra-code-model>
+    </entity>
+
+    <enum name="TipoCertificadoAcademicoV1">
+        <item name="NOTAS" title="Certificado de notas"/>
+        <item name="MATRICULA" title="Certificado de estar matriculado"/>
+    </enum>
+
+</domain-models>

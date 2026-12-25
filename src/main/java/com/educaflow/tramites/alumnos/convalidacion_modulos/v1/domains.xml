@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<domain-models xmlns="http://axelor.com/xml/ns/domain-models" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://axelor.com/xml/ns/domain-models https://axelor.com/xml/ns/domain-models/domain-models_8.1.xsd">
+
+    <module name="expedientes" package="com.educaflow.subsystem.expedientes.db"/>
+
+    <entity name="ConvalidacionModulosV1" extends="ExpedienteResoluble">
+
+        <!-- La solicitud -->
+        <string name="modulos" title="Módulos que quiere convalidar" large="true"/>
+        <many-to-one name="certificadoEstudios" title="Certificado de los estudios que aporta" ref="com.axelor.meta.db.MetaFile"/>
+        <many-to-one name="programas" title="Programas de esos estudios" ref="com.axelor.meta.db.MetaFile"/>
+
+        <!-- La inadmisión -->
+        <string name="motivoInadmision" title="Motivo de la inadmisión" large="true"/>
+        <many-to-one name="pdfInadmision" title="Inadmisión sin firmar" ref="com.axelor.meta.db.MetaFile"/>
+        <many-to-one name="pdfInadmisionFirmado" title="Inadmisión firmada" ref="com.axelor.meta.db.MetaFile"/>
+        <many-to-one name="pdfInadmisionRegistrado" title="Inadmisión" ref="com.axelor.meta.db.MetaFile"/>
+
+        <!-- El informe del departamento -->
+        <many-to-one name="informante" title="Quién hace el informe" ref="com.axelor.auth.db.User"/>
+        <enum name="sentidoInforme" title="Sentido del informe" ref="SentidoConvalidacionModulosV1"/>
+        <string name="textoInforme" title="Informe" large="true"/>
+
+        <!-- La resolución -->
+        <enum name="tipoResolucion" title="Decisión" ref="TipoResolucionConvalidacionModulosV1"/>
+        <string name="motivoDesestimacion" title="Motivo" large="true"/>
+
+        <!-- La remisión a otro organismo y su respuesta -->
+        <many-to-one name="pdfOficio" title="Oficio de remisión sin firmar" ref="com.axelor.meta.db.MetaFile"/>
+        <many-to-one name="pdfOficioFirmado" title="Oficio de remisión firmado" ref="com.axelor.meta.db.MetaFile"/>
+        <many-to-one name="pdfOficioRegistrado" title="Oficio de remisión" ref="com.axelor.meta.db.MetaFile"/>
+        <enum name="sentidoOrganismo" title="Sentido de la respuesta" ref="SentidoConvalidacionModulosV1"/>
+        <many-to-one name="respuestaOrganismo" title="Respuesta del organismo" ref="com.axelor.meta.db.MetaFile"/>
+        <extra-code-model>
+        <![CDATA[
+
+            public enum TipoDocumentoPdf {
+                SOLICITUD("/com/educaflow/tramites/alumnos/convalidacion_modulos/v1/documentospdf/solicitud.xml"),
+                INADMISION("/com/educaflow/tramites/alumnos/convalidacion_modulos/v1/documentospdf/inadmision.xml"),
+                OFICIO("/com/educaflow/tramites/alumnos/convalidacion_modulos/v1/documentospdf/oficio.xml"),
+                RESOLUCION("/com/educaflow/tramites/alumnos/convalidacion_modulos/v1/documentospdf/resolucion.xml");
+
+                private final String fileName;
+
+                // Constructor privado del enum
+                TipoDocumentoPdf(String fileName) {
+                    this.fileName = fileName;
+                }
+
+                // Getter
+                public String getFileName() {
+                    return fileName;
+                }
+            }
+
+
+            public com.educaflow.base.infrastructure.pdf.DocumentoPdf getDocumentoPdf(TipoDocumentoPdf tipoDocumentoPdf) {
+                return com.educaflow.subsystem.expedientes.util.ExpedienteDocumentoPdfUtil.getDocumentoPdf(this, tipoDocumentoPdf.getFileName());
+            }
+
+        ]]>
+        </extra-code-model>
+    </entity>
+
+    <enum name="SentidoConvalidacionModulosV1">
+        <item name="FAVORABLE" title="Favorable"/>
+        <item name="DESFAVORABLE" title="Desfavorable"/>
+    </enum>
+
+    <enum name="TipoResolucionConvalidacionModulosV1">
+        <item name="ESTIMAR" title="Estimar"/>
+        <item name="DESESTIMAR" title="Desestimar"/>
+        <item name="REMITIR" title="Remitir al organismo competente"/>
+    </enum>
+
+</domain-models>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Tramite>
+    <code>ExencionFormacionEmpresa</code>
+    <name>Exención de la formación en empresa</name>
+    <tipoUsuario>ALUMNO</tipoUsuario>
+    <unidadTramitadora>SECRETARIA</unidadTramitadora>
+    <defaultTipoExpediente>v1</defaultTipoExpediente>
+    <permitidoPresentarEnRepresentacion>false</permitidoPresentarEnRepresentacion>
+    <help><![CDATA[
+        <p>Permite al alumnado de formación profesional pedir la exención total o parcial de la formación en empresa por tener experiencia laboral relacionada con su ciclo. Solo se puede pedir por la web y para uno mismo.</p>
+        <p>Hace falta adjuntar en PDF la vida laboral y el contrato de trabajo. Si es autónomo, el alta en autónomos es obligatoria y el contrato es opcional.</p>
+        <p>La secretaría comprobará la documentación, un profesor emitirá un informe y la dirección del centro resolverá. Recibirá la resolución por correo electrónico. Mientras el expediente lo tenga la secretaría o el profesor, puede desistir de la solicitud.</p>
+    ]]></help>
+</Tramite>

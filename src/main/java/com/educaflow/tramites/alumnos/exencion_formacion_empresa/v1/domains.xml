@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<domain-models xmlns="http://axelor.com/xml/ns/domain-models" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://axelor.com/xml/ns/domain-models https://axelor.com/xml/ns/domain-models/domain-models_8.1.xsd">
+
+    <module name="expedientes" package="com.educaflow.subsystem.expedientes.db"/>
+
+    <entity name="ExencionFormacionEmpresaV1" extends="ExpedienteResoluble">
+
+        <!-- Lo que pide el alumno -->
+        <many-to-one name="ciclo" title="Ciclo" ref="com.educaflow.subsystem.sistemaeducativo.db.Ciclo"/>
+        <enum name="tipoExencionSolicitada" title="Exención que solicita" ref="TipoExencionExencionFormacionEmpresaV1"/>
+        <string name="nombreEmpresa" title="Nombre de la empresa"/>
+        <date name="fechaInicio" title="Inicio de la experiencia laboral"/>
+        <date name="fechaFin" title="Fin de la experiencia laboral"/>
+        <integer name="horasTrabajadas" title="Horas trabajadas"/>
+        <many-to-one name="vidaLaboral" title="Vida laboral (PDF)" ref="com.axelor.meta.db.MetaFile"/>
+        <boolean name="esAutonomo" title="Soy autónomo"/>
+        <many-to-one name="contrato" title="Contrato de trabajo (PDF)" ref="com.axelor.meta.db.MetaFile"/>
+        <many-to-one name="altaAutonomos" title="Alta en autónomos (PDF)" ref="com.axelor.meta.db.MetaFile"/>
+
+        <!-- La comprobación de la secretaría -->
+        <enum name="resultadoComprobacion" title="Resultado de la comprobación" ref="ResultadoComprobacionExencionFormacionEmpresaV1"/>
+        <string name="motivoInadmision" title="Motivo de la inadmisión" large="true"/>
+        <many-to-one name="pdfInadmision" title="Inadmisión sin firmar" ref="com.axelor.meta.db.MetaFile"/>
+        <many-to-one name="pdfInadmisionFirmado" title="Inadmisión firmada" ref="com.axelor.meta.db.MetaFile"/>
+        <many-to-one name="pdfInadmisionRegistrado" title="Inadmisión" ref="com.axelor.meta.db.MetaFile"/>
+        <many-to-one name="tutor" title="Profesor que debe informar" ref="com.axelor.auth.db.User"/>
+
+        <!-- El informe del profesor -->
+        <enum name="sentidoInforme" title="Sentido del informe" ref="SentidoInformeExencionFormacionEmpresaV1"/>
+        <string name="explicacionInforme" title="Explicación" large="true"/>
+        <many-to-one name="pdfInforme" title="Informe sin firmar" ref="com.axelor.meta.db.MetaFile"/>
+        <many-to-one name="pdfInformeFirmado" title="Informe" ref="com.axelor.meta.db.MetaFile"/>
+
+        <!-- La decisión del director -->
+        <string name="aclaracionInforme" title="Qué debe aclarar el profesor" large="true"/>
+        <enum name="tipoResolucion" title="Resolución" ref="TipoResolucionExencionFormacionEmpresaV1"/>
+        <integer name="horasEximidas" title="Horas que se le eximen"/>
+        <string name="motivoDenegacion" title="Motivo de la denegación" large="true"/>
+
+        <!-- El desistimiento -->
+        <many-to-one name="pdfDesistimiento" title="Desistimiento sin firmar" ref="com.axelor.meta.db.MetaFile"/>
+        <many-to-one name="pdfDesistimientoFirmado" title="Desistimiento firmado" ref="com.axelor.meta.db.MetaFile"/>
+        <many-to-one name="pdfDesistimientoRegistrado" title="Resguardo del desistimiento" ref="com.axelor.meta.db.MetaFile"/>
+        <extra-code-model>
+        <![CDATA[
+
+            public enum TipoDocumentoPdf {
+                INFORME("/com/educaflow/tramites/alumnos/exencion_formacion_empresa/v1/documentospdf/informe.xml"),
+                SOLICITUD("/com/educaflow/tramites/alumnos/exencion_formacion_empresa/v1/documentospdf/solicitud.xml"),
+                DESISTIMIENTO("/com/educaflow/tramites/alumnos/exencion_formacion_empresa/v1/documentospdf/desistimiento.xml"),
+                INADMISION("/com/educaflow/tramites/alumnos/exencion_formacion_empresa/v1/documentospdf/inadmision.xml"),
+                RESOLUCION("/com/educaflow/tramites/alumnos/exencion_formacion_empresa/v1/documentospdf/resolucion.xml");
+
+                private final String fileName;
+
+                // Constructor privado del enum
+                TipoDocumentoPdf(String fileName) {
+                    this.fileName = fileName;
+                }
+
+                // Getter
+                public String getFileName() {
+                    return fileName;
+                }
+            }
+
+
+            public com.educaflow.base.infrastructure.pdf.DocumentoPdf getDocumentoPdf(TipoDocumentoPdf tipoDocumentoPdf) {
+                return com.educaflow.subsystem.expedientes.util.ExpedienteDocumentoPdfUtil.getDocumentoPdf(this, tipoDocumentoPdf.getFileName());
+            }
+
+        ]]>
+        </extra-code-model>
+    </entity>
+
+    <enum name="TipoExencionExencionFormacionEmpresaV1">
+        <item name="TOTAL" title="Total"/>
+        <item name="PARCIAL" title="Parcial"/>
+    </enum>
+
+    <enum name="ResultadoComprobacionExencionFormacionEmpresaV1">
+        <item name="CORRECTA" title="Correcta"/>
+        <item name="SUBSANAR" title="A subsanar"/>
+        <item name="INADMITIR_FUERA_DE_PLAZO" title="Inadmitir por fuera de plazo"/>
+        <item name="INADMITIR_NO_MATRICULADO" title="Inadmitir por no estar matriculado"/>
+    </enum>
+
+    <enum name="SentidoInformeExencionFormacionEmpresaV1">
+        <item name="FAVORABLE_TOTAL" title="Favorable a la exención total"/>
+        <item name="FAVORABLE_PARCIAL" title="Favorable a la exención parcial"/>
+        <item name="DESFAVORABLE" title="Desfavorable"/>
+    </enum>
+
+    <enum name="TipoResolucionExencionFormacionEmpresaV1">
+        <item name="TOTAL" title="Exención total"/>
+        <item name="PARCIAL" title="Exención parcial"/>
+        <item name="DENEGADA" title="Denegada"/>
+    </enum>
+
+</domain-models>

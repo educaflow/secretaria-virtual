@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<documentoTexto xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/educaflow/EducaFlowBuildTools/master/src/main/resources/com/educaflow/common/buildtools/xml2pdf/documentoTexto.xsd">
+    <titulo>
+        <castellano>INFORME SOBRE LA EXENCIÓN DE LA FORMACIÓN EN EMPRESA</castellano>
+    </titulo>
+    <parrafo visible="self.tipoExencionSolicitada == com.educaflow.subsystem.expedientes.db.TipoExencionExencionFormacionEmpresaV1.TOTAL">
+        <castellano>${self.personaInteresada.nombre} ${self.personaInteresada.apellidos}, con DNI ${self.personaInteresada.dni}, ha solicitado la exención total de la formación en empresa (expediente ${self.numeroExpediente}).</castellano>
+    </parrafo>
+    <parrafo visible="self.tipoExencionSolicitada == com.educaflow.subsystem.expedientes.db.TipoExencionExencionFormacionEmpresaV1.PARCIAL">
+        <castellano>${self.personaInteresada.nombre} ${self.personaInteresada.apellidos}, con DNI ${self.personaInteresada.dni}, ha solicitado la exención parcial de la formación en empresa (expediente ${self.numeroExpediente}).</castellano>
+    </parrafo>
+    <parrafo>
+        <castellano>Alega haber trabajado ${self.horasTrabajadas} horas en la empresa ${self.nombreEmpresa}, desde el ${self.fechaInicio} hasta el ${self.fechaFin}.</castellano>
+    </parrafo>
+    <parrafo>
+        <castellano>El profesor ${self.tutor.name}, una vez revisada la documentación aportada, emite un informe:</castellano>
+    </parrafo>
+    <parrafo visible="self.sentidoInforme == com.educaflow.subsystem.expedientes.db.SentidoInformeExencionFormacionEmpresaV1.FAVORABLE_TOTAL">
+        <castellano>Favorable a la exención total.</castellano>
+    </parrafo>
+    <parrafo visible="self.sentidoInforme == com.educaflow.subsystem.expedientes.db.SentidoInformeExencionFormacionEmpresaV1.FAVORABLE_PARCIAL">
+        <castellano>Favorable a la exención parcial.</castellano>
+    </parrafo>
+    <parrafo visible="self.sentidoInforme == com.educaflow.subsystem.expedientes.db.SentidoInformeExencionFormacionEmpresaV1.DESFAVORABLE">
+        <castellano>Desfavorable a la exención.</castellano>
+    </parrafo>
+    <parrafo>
+        <castellano>Explicación: ${self.explicacionInforme}</castellano>
+    </parrafo>
+    <espacio alto="14.76"/>
+    <espacio alto="88.56" campoFirma="firmaTutor"/>
+</documentoTexto>

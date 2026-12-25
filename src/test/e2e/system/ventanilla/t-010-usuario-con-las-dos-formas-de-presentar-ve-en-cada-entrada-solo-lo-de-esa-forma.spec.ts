@@ -29,6 +29,12 @@ const CONTRASENA = 'demo1234';
 
 const CENTRO = 'CIPFP Mislata';
 const TRAMITE = 'Anulación de matrícula en ciclo formativo';
+// Los cuatro trámites del tipo «Trámites para el alumno», EN ORDEN ALFABÉTICO: el orden
+// del array es parte de la aserción (`toHaveText` compara posición a posición).
+// Son los mismos por las dos entradas. En papel, «Exención de la formación en empresa» sale
+// aunque no se admite: el listado se filtra solo por el perfil del usuario y el rechazo
+// llega al crear el expediente.
+const TRAMITES_DEL_ALUMNO = [TRAMITE, 'Certificado académico', 'Convalidación de módulos', 'Exención de la formación en empresa'];
 const TIPO_TRAMITE_ALUMNO = 'Trámites para el alumno';
 
 const PANTALLA_TRAMITE = 'Nuevo expediente: elija el trámite';
@@ -42,6 +48,11 @@ const OPCION_EN_REPRESENTACION =
 
 function filasDeTramites(page: Page): Locator {
   return page.getByTestId('panel:tramitesPanel').locator('[role="row"][aria-level="2"]');
+}
+
+/** La fila del trámite que se llama exactamente `nombre`. */
+function filaDelTramite(page: Page, nombre: string): Locator {
+  return filasDeTramites(page).filter({ has: page.getByText(nombre, { exact: true }) });
 }
 
 function gruposDeTipoTramite(page: Page): Locator {
@@ -86,8 +97,9 @@ function opcionParaQuien(page: Page, texto: string): Locator {
 }
 
 /**
- * Comprueba el paso 2 (un solo centro, así que se abre directamente) y que solo se ofrece
- * «Anulación de matrícula en ciclo formativo», y pulsa su fila para llegar al paso 3.
+ * Comprueba el paso 2 (un solo centro, así que se abre directamente) y que solo se ofrecen
+ * los cuatro trámites del alumno, y pulsa la fila de «Anulación de matrícula en ciclo
+ * formativo» para llegar al paso 3.
  */
 async function elegirElTramite(page: Page): Promise<void> {
   await expect(page.getByRole('tab', { name: PANTALLA_TRAMITE, exact: true })).toBeVisible();
@@ -95,8 +107,8 @@ async function elegirElTramite(page: Page): Promise<void> {
   await desplegarGruposDeTramites(page);
   await expect(gruposDeTipoTramite(page)).toHaveCount(1);
   await expect(gruposDeTipoTramite(page).first()).toContainText(TIPO_TRAMITE_ALUMNO);
-  await expect(filasDeTramites(page)).toHaveText([TRAMITE]);
-  await filasDeTramites(page).first().click();
+  await expect(filasDeTramites(page)).toHaveText(TRAMITES_DEL_ALUMNO);
+  await filaDelTramite(page, TRAMITE).click();
 
   await expect(page.getByRole('tab', { name: PANTALLA_CONTEXTO, exact: true })).toBeVisible();
   await expect(page.getByTestId('field:nombreTramite').getByRole('textbox')).toHaveValue(TRAMITE);

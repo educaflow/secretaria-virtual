@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<object-views xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://axelor.com/xml/ns/object-views" xsi:schemaLocation="http://axelor.com/xml/ns/object-views https://axelor.com/xml/ns/object-views/object-views_8.1.xsd">
+
+    <form name="exp-ExencionFormacionEmpresaV1-Templates" width="large" title="Exención de la formación en empresa" model="com.educaflow.subsystem.expedientes.db.ExencionFormacionEmpresaV1" groups="admins,users">
+        <panel name="ciclo" title="Estudios" colSpan="12">
+            <field name="ciclo" required="true" colSpan="12" grid-view="subsysSistemaEducativo.Ref@Ciclo-grid" form-view="subsysSistemaEducativo.Ref@Ciclo-form"/>
+        </panel>
+    </form>
+</object-views>

@@ -1,0 +1,159 @@
+Generado a partir de Tramite.kt: MUST NOT editarse a mano. Es para compararlo con la descripción del trámite.
+
+QUIÉN EMPIEZA
+- lo pide el interesado, solo por la web, solo para sí mismo.
+- la unidad tramitadora son: los administrativos del centro.
+
+DOCUMENTOS
+- la inadmisión
+    de dónde sale: se dibuja con inadmision.xml
+    firma: el cargo DIRECTOR en su bandeja de firmas
+    registro y aviso: se registra de salida y se notifica
+- el informe
+    de dónde sale: se dibuja con informe.xml
+    firma: quien lo emite, en pantalla
+    registro y aviso: no se registra
+- la resolución
+    de dónde sale: se dibuja con resolucion.xml
+    firma: el certificado del centro del cargo DIRECTOR
+    registro y aviso: se registra de salida y se notifica
+- el desistimiento
+    de dónde sale: se dibuja con desistimiento.xml
+    firma: quien lo emite, en pantalla
+    registro y aviso: se registra de entrada y se manda el resguardo
+- la solicitud
+    de dónde sale: se dibuja con solicitud.xml
+    firma: quien lo emite, en pantalla
+    registro y aviso: se registra de entrada y se manda el resguardo
+    anexos: vidaLaboral «Vida laboral (PDF)», contrato «Contrato de trabajo (PDF)», altaAutonomos «Alta en autónomos (PDF)»
+
+ESTADOS
+- ENTRADA/ENTRADA_DATOS «Entrada de datos»: le toca a quien presenta la solicitud.
+    los demás leen: «La solicitud todavía no se ha presentado: falta que se completen o corrijan los datos»
+    DELETE «Borrar el expediente», solo si todavía no se ha registrado:
+        pregunta antes: «Se va a eliminar el expediente y no podrá recuperarlo»
+        -> se borra el expediente
+    GUARDAR_DATOS «Siguiente»:
+        pide ciclo «Ciclo»: obligatorio
+        pide tipoExencionSolicitada «Exención que solicita»: obligatorio; se elige TOTAL «Total» o PARCIAL «Parcial»
+        pide nombreEmpresa «Nombre de la empresa»: obligatorio; hasta 255 letras
+        pide fechaInicio «Inicio de la experiencia laboral»: obligatorio
+        pide fechaFin «Fin de la experiencia laboral»: obligatorio; mayor que fechaInicio; hoy o antes
+        pide horasTrabajadas «Horas trabajadas»: obligatorio; como mínimo 1
+        pide vidaLaboral «Vida laboral (PDF)»: obligatorio; de tipo pdf; de hasta 10 MB
+        pide esAutonomo «Soy autónomo»: casilla
+        pide contrato «Contrato de trabajo (PDF)»: obligatorio solo si esAutonomo no está marcado; de tipo pdf; de hasta 10 MB
+        pide altaAutonomos «Alta en autónomos (PDF)», solo si esAutonomo está marcado: obligatorio; de tipo pdf; de hasta 10 MB
+        -> se genera la solicitud, pasa a ENTRADA/PENDIENTE_PRESENTACION
+    DAR_POR_DESISTIDA «Cerrar sin corregir», lo pulsa la unidad tramitadora, solo si ya se había presentado:
+        pregunta antes: «La solicitud se devolvió para corregirla y no se ha corregido: el expediente se cerrará»
+        -> pasa a CIERRE/DESISTIDA, SIN NINGÚN DOCUMENTO porque no ha corregido la solicitud, avisando a quien presentó la solicitud: «Se ha cerrado su solicitud. Su solicitud de exención se le devolvió para que la corrigiera y no lo ha hecho, así que se ha cerrado.»
+- ENTRADA/PENDIENTE_PRESENTACION «Pendiente de presentación»: le toca a quien presenta la solicitud.
+    se le dice: «Compruebe que todo está bien antes de firmarlo; si no, vuelva atrás. Necesitará su certificado digital y, si no lo tiene guardado en la aplicación, el programa de firma en este ordenador»
+    los demás leen: «Falta firmar la solicitud»
+    a la vista: la solicitud
+    BACK «Atrás»:
+        -> pasa a ENTRADA/ENTRADA_DATOS, de donde salió
+    PRESENTAR «Firmar y presentar la solicitud»:
+        pregunta antes: «Va a firmar la solicitud. Después no se podrá modificar»
+        -> se completa la solicitud, pasa a VERIFICACION/PENDIENTE_VERIFICACION
+    DAR_POR_DESISTIDA «Cerrar sin corregir», lo pulsa la unidad tramitadora, solo si ya se había presentado:
+        pregunta antes: «La solicitud se devolvió para corregirla y no se ha corregido: el expediente se cerrará»
+        -> pasa a CIERRE/DESISTIDA, SIN NINGÚN DOCUMENTO porque no ha corregido la solicitud, avisando a quien presentó la solicitud: «Se ha cerrado su solicitud. Su solicitud de exención se le devolvió para que la corrigiera y no lo ha hecho, así que se ha cerrado.»
+- VERIFICACION/PENDIENTE_VERIFICACION «Pendiente de comprobar la documentación»: le toca a la unidad tramitadora.
+    los demás leen: «La secretaría está comprobando la documentación»
+    a la vista: la solicitud
+    VERIFICAR «Siguiente»:
+        pide resultadoComprobacion «Resultado de la comprobación»: obligatorio; se elige CORRECTA «Correcta» o SUBSANAR «A subsanar» o INADMITIR_FUERA_DE_PLAZO «Inadmitir por fuera de plazo» o INADMITIR_NO_MATRICULADO «Inadmitir por no estar matriculado»
+        pide tutor «Profesor que debe informar», solo si resultadoComprobacion es CORRECTA: obligatorio; solo se ofrece a usuarios del centro de tipo PROFESOR; «Esa persona no puede ser el profesor que informa de este expediente»
+        pide textoSubsanacion «Qué hay que subsanar», solo si resultadoComprobacion es SUBSANAR: obligatorio; al menos 10 letras; hasta 1000 letras
+        pide motivoInadmision «Motivo de la inadmisión», solo si resultadoComprobacion es INADMITIR_FUERA_DE_PLAZO: obligatorio; al menos 10 letras; hasta 1000 letras
+        pide motivoInadmision «Motivo de la inadmisión», solo si resultadoComprobacion es INADMITIR_NO_MATRICULADO: obligatorio; al menos 10 letras; hasta 1000 letras
+        si resultadoComprobacion es CORRECTA: -> pasa a INFORME/PENDIENTE_INFORME
+        si resultadoComprobacion es SUBSANAR: -> pasa a ENTRADA/ENTRADA_DATOS, devuelto con la explicación de textoSubsanacion
+        si resultadoComprobacion es INADMITIR_FUERA_DE_PLAZO: -> se genera la inadmisión, pasa a VERIFICACION/PENDIENTE_FIRMA_INADMISION
+        si resultadoComprobacion es INADMITIR_NO_MATRICULADO: -> se genera la inadmisión, pasa a VERIFICACION/PENDIENTE_FIRMA_INADMISION
+    DESISTIR «Desistir de la solicitud», lo pulsa quien presenta la solicitud:
+        pregunta antes: «Va a desistir de su solicitud. Tendrá que firmarlo en el paso siguiente»
+        -> se genera el desistimiento, pasa a DESISTIMIENTO/PENDIENTE_FIRMA_DESISTIMIENTO
+- VERIFICACION/PENDIENTE_FIRMA_INADMISION «Pendiente de que el director firme la inadmisión»: se espera una firma.
+    se lee: «Falta que el director firme la inadmisión»
+    a la vista: la inadmisión (solo para el centro)
+    FIRMAR «Firma»:
+        -> se completa la inadmisión, pasa a CIERRE/INADMITIDA
+    RECHAZAR_FIRMA «Se niega a firmar»:
+        -> pasa a VERIFICACION/PENDIENTE_VERIFICACION, de donde salió
+- INFORME/PENDIENTE_INFORME «Pendiente del informe del profesor»: le toca al profesor que informa.
+    se le dice: «Informe sobre si procede la exención. En el paso siguiente lo firmará»
+    los demás leen: «Un profesor está informando sobre la solicitud»
+    a la vista: la solicitud
+    EMITIR_INFORME «Siguiente»:
+        pide sentidoInforme «Sentido del informe»: obligatorio; se elige FAVORABLE_TOTAL «Favorable a la exención total» o FAVORABLE_PARCIAL «Favorable a la exención parcial» o DESFAVORABLE «Desfavorable»
+        pide explicacionInforme «Explicación»: obligatorio; al menos 10 letras; hasta 1000 letras
+        -> se genera el informe, pasa a INFORME/PENDIENTE_FIRMA_INFORME
+    REASIGNAR «Cambiar a otra persona», lo pulsa la unidad tramitadora:
+        pide tutor «Profesor que debe informar»: obligatorio; solo se ofrece a usuarios del centro de tipo PROFESOR; «Esa persona no puede ser el profesor que informa de este expediente»
+        -> pasa a INFORME/PENDIENTE_INFORME
+    DESISTIR «Desistir de la solicitud», lo pulsa quien presenta la solicitud:
+        pregunta antes: «Va a desistir de su solicitud. Tendrá que firmarlo en el paso siguiente»
+        -> se genera el desistimiento, pasa a DESISTIMIENTO/PENDIENTE_FIRMA_DESISTIMIENTO
+- INFORME/PENDIENTE_FIRMA_INFORME «Pendiente de que el profesor firme su informe»: le toca al profesor que informa.
+    se le dice: «Compruebe que todo está bien antes de firmarlo; si no, vuelva atrás. Necesitará su certificado digital y, si no lo tiene guardado en la aplicación, el programa de firma en este ordenador. Solo lo puede firmar quien lo ha escrito: si ahora le toca a usted, vuelva atrás y hágalo de nuevo»
+    los demás leen: «Falta que el profesor que informa firme el informe»
+    a la vista: el informe (solo para el centro)
+    BACK «Atrás»:
+        -> pasa a INFORME/PENDIENTE_INFORME, de donde salió
+    FIRMAR_INFORME «Firmar y enviar», solo quien lo ha escrito:
+        pregunta antes: «Va a firmar el informe. Después no se podrá modificar»
+        -> se completa el informe, pasa a RESOLUCION/PENDIENTE_RESOLUCION
+    RETOMAR «Seguir sin esperar», lo pulsa la unidad tramitadora:
+        pregunta antes: «Se descartará el informe, que está sin firmar, y el expediente seguirá donde estaba»
+        -> pasa a INFORME/PENDIENTE_INFORME, de donde salió
+    DESISTIR «Desistir de la solicitud», lo pulsa quien presenta la solicitud:
+        pregunta antes: «Va a desistir de su solicitud. Tendrá que firmarlo en el paso siguiente»
+        -> se genera el desistimiento, pasa a DESISTIMIENTO/PENDIENTE_FIRMA_DESISTIMIENTO
+- RESOLUCION/PENDIENTE_RESOLUCION «Pendiente de resolución»: le toca al director.
+    los demás leen: «La dirección está resolviendo la solicitud»
+    a la vista: el informe (solo para el centro)
+    DEVOLVER_INFORME «Devolver al profesor»:
+        pide aclaracionInforme «Qué debe aclarar el profesor»: obligatorio; al menos 10 letras; hasta 1000 letras
+        -> pasa a INFORME/PENDIENTE_INFORME, devuelto con la explicación de aclaracionInforme
+    RESOLVER «Resolver»:
+        pregunta antes: «La resolución se firmará ahora con el certificado del director y se le notificará al alumno»
+        pide tipoResolucion «Resolución»: obligatorio; se elige TOTAL «Exención total» o PARCIAL «Exención parcial» o DENEGADA «Denegada»
+        pide horasEximidas «Horas que se le eximen», solo si tipoResolucion es PARCIAL: obligatorio; como mínimo 1; menor que horasTrabajadas
+        pide motivoDenegacion «Motivo de la denegación», solo si tipoResolucion es DENEGADA: obligatorio; al menos 10 letras; hasta 1000 letras
+        si tipoResolucion es TOTAL: -> se completa la resolución, pasa a CIERRE/EXENCION_TOTAL
+        si tipoResolucion es PARCIAL: -> se completa la resolución, pasa a CIERRE/EXENCION_PARCIAL
+        si tipoResolucion es DENEGADA: -> se completa la resolución, pasa a CIERRE/DENEGADA
+- DESISTIMIENTO/PENDIENTE_FIRMA_DESISTIMIENTO «Pendiente de que el alumno firme el desistimiento»: le toca a quien presenta la solicitud.
+    se le dice: «Compruebe que todo está bien antes de firmarlo; si no, vuelva atrás. Necesitará su certificado digital y, si no lo tiene guardado en la aplicación, el programa de firma en este ordenador»
+    los demás leen: «Falta firmar el desistimiento»
+    a la vista: el desistimiento
+    BACK «Atrás»:
+        -> pasa a VERIFICACION/PENDIENTE_VERIFICACION, de donde salió
+        -> pasa a INFORME/PENDIENTE_INFORME, de donde salió
+        -> pasa a INFORME/PENDIENTE_FIRMA_INFORME, de donde salió
+    FIRMAR_DESISTIMIENTO «Firmar y presentar el desistimiento»:
+        pregunta antes: «Va a firmar el desistimiento. Después no se podrá modificar»
+        -> se completa el desistimiento, pasa a CIERRE/DESISTIDA
+    RETOMAR «Seguir sin esperar», lo pulsa la unidad tramitadora:
+        pregunta antes: «Se descartará el desistimiento, que está sin firmar, y el expediente seguirá donde estaba»
+        -> pasa a VERIFICACION/PENDIENTE_VERIFICACION, de donde salió
+        -> pasa a INFORME/PENDIENTE_INFORME, de donde salió
+        -> pasa a INFORME/PENDIENTE_FIRMA_INFORME, de donde salió
+- CIERRE/EXENCION_TOTAL «Exención total concedida»: el expediente está cerrado.
+    se lee: «Se ha concedido la exención total»
+    a la vista: la resolución
+- CIERRE/EXENCION_PARCIAL «Exención parcial concedida»: el expediente está cerrado.
+    se lee: «Se ha concedido la exención parcial»
+    a la vista: la resolución, horasEximidas «Horas que se le eximen»
+- CIERRE/DENEGADA «Exención denegada»: el expediente está cerrado.
+    se lee: «Se ha denegado la exención»
+    a la vista: la resolución, motivoDenegacion «Motivo de la denegación»
+- CIERRE/INADMITIDA «Solicitud inadmitida»: el expediente está cerrado.
+    se lee: «La solicitud se ha inadmitido»
+    a la vista: la inadmisión, motivoInadmision «Motivo de la inadmisión»
+- CIERRE/DESISTIDA «El alumno ha desistido»: el expediente está cerrado.
+    se lee: «El alumno ha desistido de su solicitud o no la ha corregido»
+    a la vista: el desistimiento

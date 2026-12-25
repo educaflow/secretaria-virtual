@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<object-views xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://axelor.com/xml/ns/object-views" xsi:schemaLocation="http://axelor.com/xml/ns/object-views https://axelor.com/xml/ns/object-views/object-views_8.1.xsd">
+
+    <!-- Generado a partir de Tramite.kt: MUST NOT editarse a mano. -->
+
+    <form state="PENDIENTE_PAGO" onLoad="exp-CertificadoAcademicoV1-VERIFICACION-PENDIENTE_PAGO-onLoad-action">
+        <include-panels header="false">
+            subsysExpedientes-template-header-panel
+        </include-panels>
+        <include-panels header="false">
+            -solicitanteinteresada.persona-solicitante-readonly
+        </include-panels>
+        <include-panels header="false">
+            -solicitanteinteresada.persona-interesada
+        </include-panels>
+        <panel name="datos-de-la-solicitud" title="Datos de la solicitud" colSpan="12">
+            <field name="tipoCertificado" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true"/>
+            <field name="finalidad" colSpan="12" readonly="true"/>
+        </panel>
+        <panel name="devuelto-textoSubsanacion" title="Qué hay que subsanar" colSpan="12" showIf="textoSubsanacion!=null &amp;&amp; textoSubsanacion!='' &amp;&amp; leToca">
+            <field name="textoSubsanacion" showTitle="false" readonly="true" colSpan="12"/>
+        </panel>
+        <panel name="documentos" title="Documentos" colSpan="12" showIf="pdfCertificadoRegistrado!=null || pdfPago!=null || pdfPagoRegistrado!=null || pdfSolicitudFirmada!=null || pdfJustificanteRegistroEntrada!=null">
+            <field name="pdfCertificadoRegistrado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfCertificadoRegistrado!=null"/>
+            <field name="pdfPago" colSpan="8" widget="binary-link" readonly="true" showIf="pdfPago!=null"/>
+            <field name="pdfPagoRegistrado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfPagoRegistrado!=null"/>
+            <field name="pdfSolicitudFirmada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfSolicitudFirmada!=null"/>
+            <field name="pdfJustificanteRegistroEntrada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfJustificanteRegistroEntrada!=null"/>
+        </panel>
+        <panel name="tramitacion" title="Tramitación" colSpan="12" showIf="esDelCentro &amp;&amp; (resultadoVerificacion!=null)">
+            <field name="resultadoVerificacion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="resultadoVerificacion!=null"/>
+        </panel>
+        <panel name="pide-APORTAR_PAGO" title="Presentar el pago" colSpan="12" showIf="puedeAportarPago">
+            <field name="fechaPago" colSpan="4" required="true"/>
+            <field name="justificantePago" colSpan="8" widget="binary-link" required="true" x-accept=".pdf,.png,.jpg,.jpeg,.gif"/>
+        </panel>
+        <panel name="aviso-PENDIENTE_PAGO" colSpan="12" showFrame="false">
+            <help variant="info" colSpan="12" showIf="leToca">Pague la tasa y adjunte aquí el justificante</help>
+            <help variant="info" colSpan="12" showIf="!leToca">Falta que el interesado pague la tasa</help>
+            <field name="puedeAportarPago" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="puedeCerrarSinPago" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="leToca" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="esDelCentro" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="presentadoEnPapel" hidden="true"/>
+        </panel>
+        <footer>
+            <buttons-left/>
+            <buttons-right>
+                <button name="APORTAR_PAGO" colSpan="3" title="Presentar el pago" showIf="puedeAportarPago" onClick="subsysTramitador-event-action"/>
+                <button name="CERRAR_SIN_PAGO" colSpan="3" title="Cerrar porque no ha pagado" showIf="puedeCerrarSinPago" onClick="subsysTramitador-event-action" prompt="El expediente se cerrará y se le avisará al interesado"/>
+                <button name="EXIT" colSpan="2" title="Salir" onClick="subsysTramitador-event-action" showIf="!puedeAportarPago &amp;&amp; !puedeCerrarSinPago"/>
+            </buttons-right>
+        </footer>
+    </form>
+
+    <form state="PENDIENTE_VERIFICACION" profile="TRAMITADOR" onLoad="exp-CertificadoAcademicoV1-VERIFICACION-PENDIENTE_VERIFICACION-onLoad-action">
+        <include-panels header="false">
+            subsysExpedientes-template-header-panel
+        </include-panels>
+        <include-panels header="false">
+            -solicitanteinteresada.persona-solicitante-readonly
+        </include-panels>
+        <include-panels header="false">
+            -solicitanteinteresada.persona-interesada
+        </include-panels>
+        <panel name="datos-de-la-solicitud" title="Datos de la solicitud" colSpan="12">
+            <field name="tipoCertificado" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true"/>
+            <field name="finalidad" colSpan="12" readonly="true"/>
+        </panel>
+        <panel name="ver-pdfPago" title="Justificante del pago sin registrar" colSpan="12" showIf="pdfPago!=null">
+            <field name="visorPdfPago" showTitle="false" readonly="true" colSpan="12">
+                <viewer depends="pdfPago"><![CDATA[
+                    <>
+                    <Box as="iframe" height="600" border="0" src={`ws/rest/com.axelor.meta.db.MetaFile/${pdfPago.id}/content/download?inline=true&name=${pdfPago.fileName}`} ></Box>
+                    </>
+                    ]]></viewer>
+            </field>
+        </panel>
+        <panel name="documentos" title="Documentos" colSpan="12" showIf="pdfCertificadoRegistrado!=null || pdfPagoRegistrado!=null || pdfSolicitudFirmada!=null || pdfJustificanteRegistroEntrada!=null">
+            <field name="pdfCertificadoRegistrado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfCertificadoRegistrado!=null"/>
+            <field name="pdfPagoRegistrado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfPagoRegistrado!=null"/>
+            <field name="pdfSolicitudFirmada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfSolicitudFirmada!=null"/>
+            <field name="pdfJustificanteRegistroEntrada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfJustificanteRegistroEntrada!=null"/>
+        </panel>
+        <panel name="tramitacion" title="Tramitación" colSpan="12" showIf="esDelCentro &amp;&amp; (fechaPago!=null || justificantePago!=null)">
+            <field name="fechaPago" colSpan="4" readonly="true" showIf="fechaPago!=null"/>
+            <field name="justificantePago" colSpan="8" widget="binary-link" readonly="true" showIf="justificantePago!=null"/>
+        </panel>
+        <panel name="pide-VERIFICAR" title="Siguiente" colSpan="12" showIf="puedeVerificar">
+            <field name="resultadoVerificacion" colSpan="12" widget="RadioSelect" x-direction="horizontal" required="true"/>
+            <field name="textoSubsanacion" colSpan="12" showIf="(resultadoVerificacion=='SUBSANAR')" requiredIf="(resultadoVerificacion=='SUBSANAR')"/>
+        </panel>
+        <panel name="aviso-PENDIENTE_VERIFICACION-TRAMITADOR" colSpan="12" showFrame="false">
+            <help variant="info" colSpan="12" showIf="!leToca">El centro está comprobando el pago</help>
+            <field name="puedeVerificar" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="leToca" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="esDelCentro" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="presentadoEnPapel" hidden="true"/>
+        </panel>
+        <footer>
+            <buttons-left/>
+            <buttons-right>
+                <button name="VERIFICAR" colSpan="2" title="Siguiente" showIf="puedeVerificar" onClick="subsysTramitador-event-action"/>
+                <button name="EXIT" colSpan="2" title="Salir" onClick="subsysTramitador-event-action" showIf="!puedeVerificar"/>
+            </buttons-right>
+        </footer>
+    </form>
+
+    <form state="PENDIENTE_VERIFICACION" onLoad="exp-CertificadoAcademicoV1-VERIFICACION-PENDIENTE_VERIFICACION-onLoad-action">
+        <include-panels header="false">
+            subsysExpedientes-template-header-panel
+        </include-panels>
+        <include-panels header="false">
+            -solicitanteinteresada.persona-solicitante-readonly
+        </include-panels>
+        <include-panels header="false">
+            -solicitanteinteresada.persona-interesada
+        </include-panels>
+        <panel name="datos-de-la-solicitud" title="Datos de la solicitud" colSpan="12">
+            <field name="tipoCertificado" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true"/>
+            <field name="finalidad" colSpan="12" readonly="true"/>
+        </panel>
+        <panel name="ver-pdfPago" title="Justificante del pago sin registrar" colSpan="12" showIf="pdfPago!=null">
+            <field name="visorPdfPago" showTitle="false" readonly="true" colSpan="12">
+                <viewer depends="pdfPago"><![CDATA[
+                    <>
+                    <Box as="iframe" height="600" border="0" src={`ws/rest/com.axelor.meta.db.MetaFile/${pdfPago.id}/content/download?inline=true&name=${pdfPago.fileName}`} ></Box>
+                    </>
+                    ]]></viewer>
+            </field>
+        </panel>
+        <panel name="documentos" title="Documentos" colSpan="12" showIf="pdfCertificadoRegistrado!=null || pdfPagoRegistrado!=null || pdfSolicitudFirmada!=null || pdfJustificanteRegistroEntrada!=null">
+            <field name="pdfCertificadoRegistrado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfCertificadoRegistrado!=null"/>
+            <field name="pdfPagoRegistrado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfPagoRegistrado!=null"/>
+            <field name="pdfSolicitudFirmada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfSolicitudFirmada!=null"/>
+            <field name="pdfJustificanteRegistroEntrada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfJustificanteRegistroEntrada!=null"/>
+        </panel>
+        <panel name="tramitacion" title="Tramitación" colSpan="12" showIf="esDelCentro &amp;&amp; (fechaPago!=null || justificantePago!=null)">
+            <field name="fechaPago" colSpan="4" readonly="true" showIf="fechaPago!=null"/>
+            <field name="justificantePago" colSpan="8" widget="binary-link" readonly="true" showIf="justificantePago!=null"/>
+        </panel>
+        <panel name="pide-VERIFICAR" title="Siguiente" colSpan="12" showIf="puedeVerificar">
+            <field name="resultadoVerificacion" colSpan="12" widget="RadioSelect" x-direction="horizontal" required="true"/>
+            <field name="textoSubsanacion" colSpan="12" showIf="(resultadoVerificacion=='SUBSANAR')" requiredIf="(resultadoVerificacion=='SUBSANAR')"/>
+        </panel>
+        <panel name="aviso-PENDIENTE_VERIFICACION" colSpan="12" showFrame="false">
+            <help variant="info" colSpan="12" showIf="!leToca">El centro está comprobando el pago</help>
+            <field name="puedeVerificar" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="leToca" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="esDelCentro" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="presentadoEnPapel" hidden="true"/>
+        </panel>
+        <footer>
+            <buttons-left/>
+            <buttons-right>
+                <button name="VERIFICAR" colSpan="2" title="Siguiente" showIf="puedeVerificar" onClick="subsysTramitador-event-action"/>
+                <button name="EXIT" colSpan="2" title="Salir" onClick="subsysTramitador-event-action" showIf="!puedeVerificar"/>
+            </buttons-right>
+        </footer>
+    </form>
+
+    <action-group name="exp-CertificadoAcademicoV1-VERIFICACION-PENDIENTE_PAGO-onLoad-action">
+        <action name="tramites-loQuePuede-action"/>
+    </action-group>
+
+    <action-group name="exp-CertificadoAcademicoV1-VERIFICACION-PENDIENTE_VERIFICACION-onLoad-action">
+        <action name="tramites-loQuePuede-action"/>
+    </action-group>
+
+</object-views>

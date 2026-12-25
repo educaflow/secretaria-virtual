@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<object-views xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://axelor.com/xml/ns/object-views" xsi:schemaLocation="http://axelor.com/xml/ns/object-views https://axelor.com/xml/ns/object-views/object-views_8.1.xsd">
+
+    <!-- Generado a partir de Tramite.kt: MUST NOT editarse a mano. -->
+
+    <form state="PENDIENTE_INFORME" onLoad="exp-ConvalidacionModulosV1-INSTRUCCION-PENDIENTE_INFORME-onLoad-action">
+        <include-panels header="false">
+            subsysExpedientes-template-header-panel
+        </include-panels>
+        <include-panels header="false">
+            -solicitanteinteresada.persona-solicitante-readonly
+        </include-panels>
+        <include-panels header="false">
+            -solicitanteinteresada.persona-interesada
+        </include-panels>
+        <panel name="datos-de-la-solicitud" title="Datos de la solicitud" colSpan="12">
+            <field name="modulos" colSpan="12" readonly="true"/>
+            <field name="certificadoEstudios" colSpan="8" widget="binary-link" readonly="true"/>
+            <field name="programas" colSpan="8" widget="binary-link" readonly="true"/>
+        </panel>
+        <panel name="ver-pdfSolicitudFirmada" title="Solicitud firmada" colSpan="12" showIf="pdfSolicitudFirmada!=null">
+            <field name="visorPdfSolicitudFirmada" showTitle="false" readonly="true" colSpan="12">
+                <viewer depends="pdfSolicitudFirmada"><![CDATA[
+                    <>
+                    <Box as="iframe" height="600" border="0" src={`ws/rest/com.axelor.meta.db.MetaFile/${pdfSolicitudFirmada.id}/content/download?inline=true&name=${pdfSolicitudFirmada.fileName}`} ></Box>
+                    </>
+                    ]]></viewer>
+            </field>
+        </panel>
+        <panel name="documentos" title="Documentos" colSpan="12" showIf="pdfInadmisionRegistrado!=null || pdfResolucionFirmadaRegistroSalida!=null || pdfOficioRegistrado!=null || respuestaOrganismo!=null || pdfJustificanteRegistroEntrada!=null">
+            <field name="pdfInadmisionRegistrado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfInadmisionRegistrado!=null"/>
+            <field name="pdfResolucionFirmadaRegistroSalida" colSpan="8" widget="binary-link" readonly="true" showIf="pdfResolucionFirmadaRegistroSalida!=null"/>
+            <field name="pdfOficioRegistrado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfOficioRegistrado!=null"/>
+            <field name="respuestaOrganismo" colSpan="8" widget="binary-link" readonly="true" showIf="respuestaOrganismo!=null"/>
+            <field name="pdfJustificanteRegistroEntrada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfJustificanteRegistroEntrada!=null"/>
+        </panel>
+        <panel name="tramitacion" title="Tramitación" colSpan="12" showIf="esDelCentro &amp;&amp; (resultadoVerificacion!=null || textoSubsanacion!=null || motivoInadmision!=null || tipoResolucion!=null || motivoDesestimacion!=null || sentidoOrganismo!=null)">
+            <field name="resultadoVerificacion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="resultadoVerificacion!=null"/>
+            <field name="textoSubsanacion" colSpan="12" readonly="true" showIf="textoSubsanacion!=null"/>
+            <field name="motivoInadmision" colSpan="12" readonly="true" showIf="motivoInadmision!=null"/>
+            <field name="tipoResolucion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="tipoResolucion!=null"/>
+            <field name="motivoDesestimacion" colSpan="12" readonly="true" showIf="motivoDesestimacion!=null"/>
+            <field name="sentidoOrganismo" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="sentidoOrganismo!=null"/>
+        </panel>
+        <panel name="pide-INFORMAR" title="Enviar el informe" colSpan="12" showIf="puedeInformar">
+            <field name="sentidoInforme" colSpan="12" widget="RadioSelect" x-direction="horizontal" required="true"/>
+            <field name="textoInforme" colSpan="12" required="true"/>
+        </panel>
+        <panel name="pide-REASIGNAR" title="Cambiar a otra persona" colSpan="12" showIf="puedeReasignar">
+            <field name="informante" colSpan="8" canNew="false" canEdit="false" grid-view="subsysCommon.Ref@Usuario-grid" form-view="subsysCommon.Ref@Usuario-form" required="true" domain="self.id IN (SELECT cu.usuario.id FROM CentroUsuario cu WHERE cu.centro = :centro AND EXISTS (SELECT 1 FROM CentroUsuarioTipoUsuario t WHERE t.centroUsuario = cu AND t.tipoUsuario.codigo = 'PROFESOR'))"/>
+            <field name="centro" hidden="true"/>
+        </panel>
+        <panel name="aviso-PENDIENTE_INFORME" colSpan="12" showFrame="false">
+            <help variant="info" colSpan="12" showIf="leToca">Informe sobre si procede la convalidación</help>
+            <help variant="info" colSpan="12" showIf="!leToca">Un profesor está informando sobre la solicitud</help>
+            <field name="puedeInformar" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="puedeReasignar" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="puedeDesistir" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="leToca" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="esDelCentro" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="presentadoEnPapel" hidden="true"/>
+        </panel>
+        <footer>
+            <buttons-left/>
+            <buttons-right>
+                <button name="INFORMAR" colSpan="3" title="Enviar el informe" showIf="puedeInformar" onClick="subsysTramitador-event-action"/>
+                <button name="REASIGNAR" colSpan="3" title="Cambiar a otra persona" showIf="puedeReasignar" onClick="subsysTramitador-event-action"/>
+                <button name="DESISTIR" colSpan="3" title="Desistir de la solicitud" showIf="puedeDesistir" onClick="subsysTramitador-event-action" prompt="Va a desistir de su solicitud y el expediente se cerrará"/>
+                <button name="EXIT" colSpan="2" title="Salir" onClick="subsysTramitador-event-action" showIf="!puedeInformar &amp;&amp; !puedeReasignar &amp;&amp; !puedeDesistir"/>
+            </buttons-right>
+        </footer>
+    </form>
+
+    <form state="PENDIENTE_ORGANISMO" onLoad="exp-ConvalidacionModulosV1-INSTRUCCION-PENDIENTE_ORGANISMO-onLoad-action">
+        <include-panels header="false">
+            subsysExpedientes-template-header-panel
+        </include-panels>
+        <include-panels header="false">
+            -solicitanteinteresada.persona-solicitante-readonly
+        </include-panels>
+        <include-panels header="false">
+            -solicitanteinteresada.persona-interesada
+        </include-panels>
+        <panel name="datos-de-la-solicitud" title="Datos de la solicitud" colSpan="12">
+            <field name="modulos" colSpan="12" readonly="true"/>
+            <field name="certificadoEstudios" colSpan="8" widget="binary-link" readonly="true"/>
+            <field name="programas" colSpan="8" widget="binary-link" readonly="true"/>
+        </panel>
+        <panel name="ver-pdfOficioRegistrado" title="Oficio de remisión" colSpan="12" showIf="pdfOficioRegistrado!=null">
+            <field name="visorPdfOficioRegistrado" showTitle="false" readonly="true" colSpan="12">
+                <viewer depends="pdfOficioRegistrado"><![CDATA[
+                    <>
+                    <Box as="iframe" height="600" border="0" src={`ws/rest/com.axelor.meta.db.MetaFile/${pdfOficioRegistrado.id}/content/download?inline=true&name=${pdfOficioRegistrado.fileName}`} ></Box>
+                    </>
+                    ]]></viewer>
+            </field>
+        </panel>
+        <panel name="documentos" title="Documentos" colSpan="12" showIf="pdfInadmisionRegistrado!=null || pdfResolucionFirmadaRegistroSalida!=null || pdfSolicitudFirmada!=null || pdfJustificanteRegistroEntrada!=null">
+            <field name="pdfInadmisionRegistrado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfInadmisionRegistrado!=null"/>
+            <field name="pdfResolucionFirmadaRegistroSalida" colSpan="8" widget="binary-link" readonly="true" showIf="pdfResolucionFirmadaRegistroSalida!=null"/>
+            <field name="pdfSolicitudFirmada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfSolicitudFirmada!=null"/>
+            <field name="pdfJustificanteRegistroEntrada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfJustificanteRegistroEntrada!=null"/>
+        </panel>
+        <panel name="tramitacion" title="Tramitación" colSpan="12" showIf="esDelCentro &amp;&amp; (resultadoVerificacion!=null || informante!=null || textoSubsanacion!=null || motivoInadmision!=null || sentidoInforme!=null || textoInforme!=null || tipoResolucion!=null || motivoDesestimacion!=null)">
+            <field name="resultadoVerificacion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="resultadoVerificacion!=null"/>
+            <field name="informante" colSpan="8" canNew="false" canEdit="false" grid-view="subsysCommon.Ref@Usuario-grid" form-view="subsysCommon.Ref@Usuario-form" readonly="true" showIf="informante!=null"/>
+            <field name="textoSubsanacion" colSpan="12" readonly="true" showIf="textoSubsanacion!=null"/>
+            <field name="motivoInadmision" colSpan="12" readonly="true" showIf="motivoInadmision!=null"/>
+            <field name="sentidoInforme" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="sentidoInforme!=null"/>
+            <field name="textoInforme" colSpan="12" readonly="true" showIf="textoInforme!=null"/>
+            <field name="tipoResolucion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="tipoResolucion!=null"/>
+            <field name="motivoDesestimacion" colSpan="12" readonly="true" showIf="motivoDesestimacion!=null"/>
+        </panel>
+        <panel name="pide-INCORPORAR_RESPUESTA" title="Incorporar la respuesta" colSpan="12" showIf="puedeIncorporarRespuesta">
+            <field name="sentidoOrganismo" colSpan="12" widget="RadioSelect" x-direction="horizontal" required="true"/>
+            <field name="respuestaOrganismo" colSpan="8" widget="binary-link" required="true" x-accept=".pdf"/>
+        </panel>
+        <panel name="aviso-PENDIENTE_ORGANISMO" colSpan="12" showFrame="false">
+            <help variant="info" colSpan="12" showIf="leToca">Cuando llegue la respuesta del organismo, incorpórela</help>
+            <help variant="info" colSpan="12" showIf="!leToca">Se está esperando la respuesta de otro organismo</help>
+            <field name="puedeIncorporarRespuesta" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="puedeDesistir" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="leToca" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="esDelCentro" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="presentadoEnPapel" hidden="true"/>
+        </panel>
+        <footer>
+            <buttons-left/>
+            <buttons-right>
+                <button name="INCORPORAR_RESPUESTA" colSpan="3" title="Incorporar la respuesta" showIf="puedeIncorporarRespuesta" onClick="subsysTramitador-event-action"/>
+                <button name="DESISTIR" colSpan="3" title="Desistir de la solicitud" showIf="puedeDesistir" onClick="subsysTramitador-event-action" prompt="Va a desistir de su solicitud y el expediente se cerrará"/>
+                <button name="EXIT" colSpan="2" title="Salir" onClick="subsysTramitador-event-action" showIf="!puedeIncorporarRespuesta &amp;&amp; !puedeDesistir"/>
+            </buttons-right>
+        </footer>
+    </form>
+
+    <action-group name="exp-ConvalidacionModulosV1-INSTRUCCION-PENDIENTE_INFORME-onLoad-action">
+        <action name="tramites-loQuePuede-action"/>
+    </action-group>
+
+    <action-group name="exp-ConvalidacionModulosV1-INSTRUCCION-PENDIENTE_ORGANISMO-onLoad-action">
+        <action name="tramites-loQuePuede-action"/>
+    </action-group>
+
+</object-views>

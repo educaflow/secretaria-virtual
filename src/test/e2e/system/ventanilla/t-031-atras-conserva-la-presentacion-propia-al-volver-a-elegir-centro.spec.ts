@@ -37,6 +37,9 @@ const CENTROS = ['CIPFP Batoi', 'CIPFP Mislata'];
 const CENTRO_PRIMERO = 'CIPFP Mislata';
 const CENTRO_FINAL = 'CIPFP Batoi';
 const TRAMITE = 'Anulación de matrícula en ciclo formativo';
+// Los cuatro trámites del tipo «Trámites para el alumno», EN ORDEN ALFABÉTICO: el orden
+// del array es parte de la aserción (`toHaveText` compara posición a posición).
+const TRAMITES_DEL_ALUMNO = [TRAMITE, 'Certificado académico', 'Convalidación de módulos', 'Exención de la formación en empresa'];
 const TIPO_TRAMITE_ALUMNO = 'Trámites para el alumno';
 
 const PANTALLA_CENTRO = 'Nuevo expediente: elija el centro';
@@ -105,6 +108,11 @@ function filasDeTramites(page: Page): Locator {
   return page.getByTestId('panel:tramitesPanel').locator('[role="row"][aria-level="2"]');
 }
 
+/** La fila del trámite que se llama exactamente `nombre`. */
+function filaDelTramite(page: Page, nombre: string): Locator {
+  return filasDeTramites(page).filter({ has: page.getByText(nombre, { exact: true }) });
+}
+
 function gruposDeTipoTramite(page: Page): Locator {
   return page.getByTestId('panel:tramitesPanel').locator('[role="row"][aria-level="1"]');
 }
@@ -151,14 +159,14 @@ async function comprobarEleccionDeCentro(page: Page): Promise<void> {
   await expect(botonDelAsistente(page, 'Cancelar')).toBeVisible();
 }
 
-/** Paso 2 del asistente: el centro elegido y únicamente la anulación de matrícula. */
+/** Paso 2 del asistente: el centro elegido y únicamente los cuatro trámites del alumno. */
 async function comprobarEleccionDeTramite(page: Page, centro: string): Promise<void> {
   await expect(page.getByRole('tab', { name: PANTALLA_TRAMITE, exact: true })).toBeVisible();
   await expect(page.getByTestId('field:centro').getByRole('textbox')).toHaveValue(centro);
   await desplegarGruposDeTramites(page);
   await expect(gruposDeTipoTramite(page)).toHaveCount(1);
   await expect(gruposDeTipoTramite(page).first()).toContainText(TIPO_TRAMITE_ALUMNO);
-  await expect(filasDeTramites(page)).toHaveText([TRAMITE]);
+  await expect(filasDeTramites(page)).toHaveText(TRAMITES_DEL_ALUMNO);
   await expect(botonDelAsistente(page, 'Atrás')).toBeVisible();
 }
 
@@ -222,7 +230,7 @@ test.describe('Ventanilla — Nuevo expediente', () => {
       // de matrícula en ciclo formativo".
       await filasDeCentros(page).filter({ hasText: CENTRO_PRIMERO }).click();
       await comprobarEleccionDeTramite(page, CENTRO_PRIMERO);
-      await filasDeTramites(page).first().click();
+      await filaDelTramite(page, TRAMITE).click();
 
       // Paso 5: Entonces "Nuevo expediente" no pregunta cómo se presenta y sí para quién es.
       await comprobarContexto(page, CENTRO_PRIMERO);
@@ -243,7 +251,7 @@ test.describe('Ventanilla — Nuevo expediente', () => {
       // y pulsa "Crear expediente".
       await filasDeCentros(page).filter({ hasText: CENTRO_FINAL }).click();
       await comprobarEleccionDeTramite(page, CENTRO_FINAL);
-      await filasDeTramites(page).first().click();
+      await filaDelTramite(page, TRAMITE).click();
       await comprobarContexto(page, CENTRO_FINAL);
       const radioParaMi = opcionParaQuien(page, OPCION_PARA_MI);
       await radioParaMi.click();

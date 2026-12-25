@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<object-views xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://axelor.com/xml/ns/object-views" xsi:schemaLocation="http://axelor.com/xml/ns/object-views https://axelor.com/xml/ns/object-views/object-views_8.1.xsd">
+
+    <!-- Generado a partir de Tramite.kt: MUST NOT editarse a mano. -->
+
+    <form state="PENDIENTE_FIRMA_DESISTIMIENTO" onLoad="exp-ExencionFormacionEmpresaV1-DESISTIMIENTO-PENDIENTE_FIRMA_DESISTIMIENTO-onLoad-action">
+        <include-panels header="false">
+            subsysExpedientes-template-header-panel
+        </include-panels>
+        <include-panels header="false">
+            -ciclo
+        </include-panels>
+        <panel name="interesado" title="Persona interesada" colSpan="12">
+            <field name="personaInteresada.apellidos" title="Apellidos" colSpan="5" readonly="true"/>
+            <field name="personaInteresada.nombre" title="Nombre" colSpan="4" readonly="true"/>
+            <field name="personaInteresada.dni" title="DNI/NIE" colSpan="3" readonly="true"/>
+        </panel>
+        <panel name="datos-de-la-solicitud" title="Datos de la solicitud" colSpan="12">
+            <field name="tipoExencionSolicitada" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true"/>
+            <field name="nombreEmpresa" colSpan="6" readonly="true"/>
+            <field name="fechaInicio" colSpan="4" readonly="true"/>
+            <field name="fechaFin" colSpan="4" readonly="true"/>
+            <field name="horasTrabajadas" colSpan="4" readonly="true"/>
+            <field name="vidaLaboral" colSpan="8" widget="binary-link" readonly="true"/>
+            <field name="esAutonomo" colSpan="4" readonly="true"/>
+            <field name="contrato" colSpan="8" widget="binary-link" readonly="true"/>
+            <field name="altaAutonomos" colSpan="8" widget="binary-link" readonly="true"/>
+        </panel>
+        <panel name="devuelto-textoSubsanacion" title="Qué hay que subsanar" colSpan="12" showIf="textoSubsanacion!=null &amp;&amp; textoSubsanacion!='' &amp;&amp; leToca">
+            <field name="textoSubsanacion" showTitle="false" readonly="true" colSpan="12"/>
+        </panel>
+        <panel name="ver-pdfDesistimiento" title="Desistimiento sin firmar" colSpan="12" showIf="pdfDesistimiento!=null">
+            <field name="visorPdfDesistimiento" showTitle="false" readonly="true" colSpan="12">
+                <viewer depends="pdfDesistimiento"><![CDATA[
+                    <>
+                    <Box as="iframe" height="600" border="0" src={`ws/rest/com.axelor.meta.db.MetaFile/${pdfDesistimiento.id}/content/download?inline=true&name=${pdfDesistimiento.fileName}`} ></Box>
+                    </>
+                    ]]></viewer>
+            </field>
+        </panel>
+        <panel name="documentos" title="Documentos" colSpan="12" showIf="pdfInadmisionRegistrado!=null || (pdfInformeFirmado!=null &amp;&amp; esDelCentro) || pdfResolucionFirmadaRegistroSalida!=null || pdfDesistimientoFirmado!=null || pdfDesistimientoRegistrado!=null || pdfSolicitudFirmada!=null || pdfJustificanteRegistroEntrada!=null">
+            <field name="pdfInadmisionRegistrado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfInadmisionRegistrado!=null"/>
+            <field name="pdfInformeFirmado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfInformeFirmado!=null &amp;&amp; esDelCentro"/>
+            <field name="pdfResolucionFirmadaRegistroSalida" colSpan="8" widget="binary-link" readonly="true" showIf="pdfResolucionFirmadaRegistroSalida!=null"/>
+            <field name="pdfDesistimientoFirmado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfDesistimientoFirmado!=null"/>
+            <field name="pdfDesistimientoRegistrado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfDesistimientoRegistrado!=null"/>
+            <field name="pdfSolicitudFirmada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfSolicitudFirmada!=null"/>
+            <field name="pdfJustificanteRegistroEntrada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfJustificanteRegistroEntrada!=null"/>
+        </panel>
+        <panel name="tramitacion" title="Tramitación" colSpan="12" showIf="esDelCentro &amp;&amp; (resultadoComprobacion!=null || tutor!=null || motivoInadmision!=null || sentidoInforme!=null || explicacionInforme!=null || aclaracionInforme!=null || tipoResolucion!=null || horasEximidas!=null || motivoDenegacion!=null)">
+            <field name="resultadoComprobacion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="resultadoComprobacion!=null"/>
+            <field name="tutor" colSpan="8" canNew="false" canEdit="false" grid-view="subsysCommon.Ref@Usuario-grid" form-view="subsysCommon.Ref@Usuario-form" readonly="true" showIf="tutor!=null"/>
+            <field name="motivoInadmision" colSpan="12" readonly="true" showIf="motivoInadmision!=null"/>
+            <field name="sentidoInforme" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="sentidoInforme!=null"/>
+            <field name="explicacionInforme" colSpan="12" readonly="true" showIf="explicacionInforme!=null"/>
+            <field name="aclaracionInforme" colSpan="12" readonly="true" showIf="aclaracionInforme!=null"/>
+            <field name="tipoResolucion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="tipoResolucion!=null"/>
+            <field name="horasEximidas" colSpan="4" readonly="true" showIf="horasEximidas!=null"/>
+            <field name="motivoDenegacion" colSpan="12" readonly="true" showIf="motivoDenegacion!=null"/>
+        </panel>
+        <panel name="firma" title="Firma del desistimiento" colSpan="12" showIf="puedeFirmarDesistimiento">
+            <include-panels header="false">
+                firma.firma-documento
+            </include-panels>
+        </panel>
+        <panel name="aviso-PENDIENTE_FIRMA_DESISTIMIENTO" colSpan="12" showFrame="false">
+            <help variant="info" colSpan="12" showIf="leToca">Compruebe que todo está bien antes de firmarlo; si no, vuelva atrás. Necesitará su certificado digital y, si no lo tiene guardado en la aplicación, el programa de firma en este ordenador</help>
+            <help variant="info" colSpan="12" showIf="!leToca">Falta firmar el desistimiento</help>
+            <field name="puedeBack" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="puedeFirmarDesistimiento" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="puedeRetomar" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="leToca" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="esDelCentro" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+        </panel>
+        <footer>
+            <buttons-left>
+                <button name="BACK" colSpan="2" outline="true" title="Atrás" showIf="puedeBack" onClick="subsysTramitador-event-action"/>
+            </buttons-left>
+            <buttons-right>
+                <button name="FIRMAR_DESISTIMIENTO" colSpan="3" title="Firmar y presentar el desistimiento" showIf="puedeFirmarDesistimiento &amp;&amp; situacionFirma=='SIN_CERTIFICADO'" onClick="serial:exp-ExencionFormacionEmpresaV1-DESISTIMIENTO-PENDIENTE_FIRMA_DESISTIMIENTO-firmar-action,subsysTramitador-event-action" prompt="Va a firmar el desistimiento. Después no se podrá modificar"/>
+                <button name="FIRMAR_DESISTIMIENTO" colSpan="3" title="Firmar y presentar el desistimiento" showIf="puedeFirmarDesistimiento &amp;&amp; firmaEnServidor" onClick="serial:subsysTramitador-event-action,exp-ExencionFormacionEmpresaV1-DESISTIMIENTO-PENDIENTE_FIRMA_DESISTIMIENTO-olvidar-clave-action" prompt="Va a firmar el desistimiento. Después no se podrá modificar"/>
+                <button name="RETOMAR" colSpan="3" title="Seguir sin esperar" showIf="puedeRetomar" onClick="subsysTramitador-event-action" prompt="Se descartará el desistimiento, que está sin firmar, y el expediente seguirá donde estaba"/>
+                <button name="EXIT" colSpan="2" title="Salir" onClick="subsysTramitador-event-action" showIf="!puedeBack &amp;&amp; !puedeFirmarDesistimiento &amp;&amp; !puedeRetomar"/>
+            </buttons-right>
+        </footer>
+    </form>
+
+    <action-group name="exp-ExencionFormacionEmpresaV1-DESISTIMIENTO-PENDIENTE_FIRMA_DESISTIMIENTO-onLoad-action">
+        <action name="tramites-loQuePuede-action"/>
+        <action name="exp-ExencionFormacionEmpresaV1-DESISTIMIENTO-PENDIENTE_FIRMA_DESISTIMIENTO-situacion-firma-action"/>
+    </action-group>
+
+    <action-record name="exp-ExencionFormacionEmpresaV1-DESISTIMIENTO-PENDIENTE_FIRMA_DESISTIMIENTO-situacion-firma-action" model="com.educaflow.subsystem.expedientes.db.ExencionFormacionEmpresaV1">
+        <field name="situacionFirma" expr="call:com.educaflow.subsystem.criptografia.controller.CertificadoDigitalController:getSituacionFirma()"/>
+        <field name="firmaEnServidor" expr="call:com.educaflow.subsystem.criptografia.controller.CertificadoDigitalController:isFirmaEnServidor()"/>
+    </action-record>
+    <action-method name="exp-ExencionFormacionEmpresaV1-DESISTIMIENTO-PENDIENTE_FIRMA_DESISTIMIENTO-firmar-action">
+        <call class="com.educaflow.tramites.shared.firma.FirmaClienteController" method='firmarDocumentoEnCampo(id,"pdfDesistimiento","pdfDesistimientoFirmado","firmaInteresado")'/>
+    </action-method>
+    <action-record name="exp-ExencionFormacionEmpresaV1-DESISTIMIENTO-PENDIENTE_FIRMA_DESISTIMIENTO-olvidar-clave-action" model="com.educaflow.subsystem.expedientes.db.ExencionFormacionEmpresaV1">
+        <field name="claveCertificado" expr="eval: null"/>
+    </action-record>
+
+</object-views>

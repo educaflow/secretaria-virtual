@@ -77,7 +77,7 @@ const AVISO_EN_PAPEL =
 // de la persona interesada. Lo incluyen los forms de ENTRADA_DATOS —donde nacería el
 // expediente por la vía telemática—, pero NO el de PENDIENTE_DOCUMENTO_ESCANEADO con
 // perfil TRAMITADOR: su ausencia es la otra cara de la misma comprobación.
-const PANEL_DATOS_PROFESOR = 'panel:datos-profesor-readonly';
+const PANEL_DATOS_PROFESOR = 'panel:datos-profesor';
 
 // Modelo JPA del tipo de expediente: lo necesita la lectura por REST del expediente ya
 // persistido (ver `leerExpedientePersistido`).
@@ -165,6 +165,11 @@ async function leerExpedientePersistido(page: Page, numero: string): Promise<Exp
  */
 function filasDeTramites(page: Page): Locator {
   return page.getByTestId('panel:tramitesPanel').locator('[role="row"][aria-level="2"]');
+}
+
+/** La fila del trámite que se llama exactamente `nombre`. */
+function filaDelTramite(page: Page, nombre: string): Locator {
+  return filasDeTramites(page).filter({ has: page.getByText(nombre, { exact: true }) });
 }
 
 /** Filas de agrupación por tipo de trámite del árbol de trámites. */
@@ -296,7 +301,7 @@ test.describe('Ventanilla — Nuevo expediente', () => {
       await expect(botonera.getByRole('button', { name: 'Cancelar' })).toBeVisible();
 
       // Paso 4: Cuando pulsa la fila "Justificación de falta del profesorado".
-      await filasDeTramites(page).first().click();
+      await filaDelTramite(page, TRAMITE).click();
 
       // Paso 5: Entonces se abre "Nuevo expediente" con ese trámite, su ayuda y el
       // centro en solo lectura.

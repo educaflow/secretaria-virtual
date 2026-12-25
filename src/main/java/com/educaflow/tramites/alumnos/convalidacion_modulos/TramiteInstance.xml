@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Tramite>
+
+    <code>ConvalidacionModulos</code>
+    <name>Convalidación de módulos</name>
+    <tipoUsuario>ALUMNO</tipoUsuario>
+    <unidadTramitadora>SECRETARIA</unidadTramitadora>
+    <defaultTipoExpediente>v1</defaultTipoExpediente>
+    <permitidoPresentarEnRepresentacion>true</permitidoPresentarEnRepresentacion>
+    <help><![CDATA[
+        Con este trámite puedes pedir que se te convaliden módulos de tu ciclo formativo. Necesitarás el certificado de los estudios que aportas y, si los tienes, sus programas.<br>
+        Mientras no se haya resuelto podrás desistir de tu solicitud desde este mismo expediente.
+    ]]></help>
+    <acl>
+        <ace perfil="AUDITOR">
+            <usuario cargo="JEFE_ESTUDIOS"/>
+        </ace>
+    </acl>
+</Tramite>

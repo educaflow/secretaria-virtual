@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<documentoTexto xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/educaflow/EducaFlowBuildTools/master/src/main/resources/com/educaflow/common/buildtools/xml2pdf/documentoTexto.xsd">
+    <titulo>
+        <castellano>DESISTIMIENTO</castellano>
+    </titulo>
+    <parrafo visible="self.tipoExencionSolicitada == com.educaflow.subsystem.expedientes.db.TipoExencionExencionFormacionEmpresaV1.TOTAL">
+        <castellano>${self.personaInteresada.nombre} ${self.personaInteresada.apellidos}, con DNI ${self.personaInteresada.dni}, ha solicitado la exención total de la formación en empresa (expediente ${self.numeroExpediente}).</castellano>
+    </parrafo>
+    <parrafo visible="self.tipoExencionSolicitada == com.educaflow.subsystem.expedientes.db.TipoExencionExencionFormacionEmpresaV1.PARCIAL">
+        <castellano>${self.personaInteresada.nombre} ${self.personaInteresada.apellidos}, con DNI ${self.personaInteresada.dni}, ha solicitado la exención parcial de la formación en empresa (expediente ${self.numeroExpediente}).</castellano>
+    </parrafo>
+    <parrafo>
+        <castellano>Manifiesta que desiste de su solicitud y pide al centro ${self.centro.name} que cierre el expediente sin resolverlo.</castellano>
+    </parrafo>
+    <espacio alto="14.76"/>
+    <espacio alto="88.56" campoFirma="firmaInteresado"/>
+</documentoTexto>

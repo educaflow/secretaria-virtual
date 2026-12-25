@@ -1,0 +1,357 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<object-views xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://axelor.com/xml/ns/object-views" xsi:schemaLocation="http://axelor.com/xml/ns/object-views https://axelor.com/xml/ns/object-views/object-views_8.1.xsd">
+
+    <!-- Generado a partir de Tramite.kt: MUST NOT editarse a mano. -->
+
+    <form state="EXENCION_TOTAL" onLoad="exp-ExencionFormacionEmpresaV1-CIERRE-EXENCION_TOTAL-onLoad-action">
+        <include-panels header="false">
+            subsysExpedientes-template-header-panel
+        </include-panels>
+        <include-panels header="false">
+            -ciclo
+        </include-panels>
+        <panel name="interesado" title="Persona interesada" colSpan="12">
+            <field name="personaInteresada.apellidos" title="Apellidos" colSpan="5" readonly="true"/>
+            <field name="personaInteresada.nombre" title="Nombre" colSpan="4" readonly="true"/>
+            <field name="personaInteresada.dni" title="DNI/NIE" colSpan="3" readonly="true"/>
+        </panel>
+        <panel name="datos-de-la-solicitud" title="Datos de la solicitud" colSpan="12">
+            <field name="tipoExencionSolicitada" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true"/>
+            <field name="nombreEmpresa" colSpan="6" readonly="true"/>
+            <field name="fechaInicio" colSpan="4" readonly="true"/>
+            <field name="fechaFin" colSpan="4" readonly="true"/>
+            <field name="horasTrabajadas" colSpan="4" readonly="true"/>
+            <field name="vidaLaboral" colSpan="8" widget="binary-link" readonly="true"/>
+            <field name="esAutonomo" colSpan="4" readonly="true"/>
+            <field name="contrato" colSpan="8" widget="binary-link" readonly="true"/>
+            <field name="altaAutonomos" colSpan="8" widget="binary-link" readonly="true"/>
+        </panel>
+        <panel name="ver-pdfResolucionFirmadaRegistroSalida" title="Resolución registrada" colSpan="12" showIf="pdfResolucionFirmadaRegistroSalida!=null">
+            <field name="visorPdfResolucionFirmadaRegistroSalida" showTitle="false" readonly="true" colSpan="12">
+                <viewer depends="pdfResolucionFirmadaRegistroSalida"><![CDATA[
+                    <>
+                    <Box as="iframe" height="600" border="0" src={`ws/rest/com.axelor.meta.db.MetaFile/${pdfResolucionFirmadaRegistroSalida.id}/content/download?inline=true&name=${pdfResolucionFirmadaRegistroSalida.fileName}`} ></Box>
+                    </>
+                    ]]></viewer>
+            </field>
+        </panel>
+        <panel name="documentos" title="Documentos" colSpan="12" showIf="pdfInadmisionRegistrado!=null || (pdfInformeFirmado!=null &amp;&amp; esDelCentro) || pdfDesistimientoFirmado!=null || pdfDesistimientoRegistrado!=null || pdfSolicitudFirmada!=null || pdfJustificanteRegistroEntrada!=null">
+            <field name="pdfInadmisionRegistrado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfInadmisionRegistrado!=null"/>
+            <field name="pdfInformeFirmado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfInformeFirmado!=null &amp;&amp; esDelCentro"/>
+            <field name="pdfDesistimientoFirmado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfDesistimientoFirmado!=null"/>
+            <field name="pdfDesistimientoRegistrado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfDesistimientoRegistrado!=null"/>
+            <field name="pdfSolicitudFirmada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfSolicitudFirmada!=null"/>
+            <field name="pdfJustificanteRegistroEntrada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfJustificanteRegistroEntrada!=null"/>
+        </panel>
+        <panel name="tramitacion" title="Tramitación" colSpan="12" showIf="esDelCentro &amp;&amp; (resultadoComprobacion!=null || tutor!=null || textoSubsanacion!=null || motivoInadmision!=null || sentidoInforme!=null || explicacionInforme!=null || aclaracionInforme!=null || tipoResolucion!=null || horasEximidas!=null || motivoDenegacion!=null)">
+            <field name="resultadoComprobacion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="resultadoComprobacion!=null"/>
+            <field name="tutor" colSpan="8" canNew="false" canEdit="false" grid-view="subsysCommon.Ref@Usuario-grid" form-view="subsysCommon.Ref@Usuario-form" readonly="true" showIf="tutor!=null"/>
+            <field name="textoSubsanacion" colSpan="12" readonly="true" showIf="textoSubsanacion!=null"/>
+            <field name="motivoInadmision" colSpan="12" readonly="true" showIf="motivoInadmision!=null"/>
+            <field name="sentidoInforme" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="sentidoInforme!=null"/>
+            <field name="explicacionInforme" colSpan="12" readonly="true" showIf="explicacionInforme!=null"/>
+            <field name="aclaracionInforme" colSpan="12" readonly="true" showIf="aclaracionInforme!=null"/>
+            <field name="tipoResolucion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="tipoResolucion!=null"/>
+            <field name="horasEximidas" colSpan="4" readonly="true" showIf="horasEximidas!=null"/>
+            <field name="motivoDenegacion" colSpan="12" readonly="true" showIf="motivoDenegacion!=null"/>
+        </panel>
+        <panel name="aviso-EXENCION_TOTAL" colSpan="12" showFrame="false">
+            <help variant="info" colSpan="12" showIf="!leToca">Se ha concedido la exención total</help>
+            <field name="leToca" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="esDelCentro" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+        </panel>
+        <footer>
+            <buttons-left/>
+            <buttons-right>
+                <button name="EXIT" colSpan="2" title="Salir" onClick="subsysTramitador-event-action"/>
+            </buttons-right>
+        </footer>
+    </form>
+
+    <form state="EXENCION_PARCIAL" onLoad="exp-ExencionFormacionEmpresaV1-CIERRE-EXENCION_PARCIAL-onLoad-action">
+        <include-panels header="false">
+            subsysExpedientes-template-header-panel
+        </include-panels>
+        <include-panels header="false">
+            -ciclo
+        </include-panels>
+        <panel name="interesado" title="Persona interesada" colSpan="12">
+            <field name="personaInteresada.apellidos" title="Apellidos" colSpan="5" readonly="true"/>
+            <field name="personaInteresada.nombre" title="Nombre" colSpan="4" readonly="true"/>
+            <field name="personaInteresada.dni" title="DNI/NIE" colSpan="3" readonly="true"/>
+        </panel>
+        <panel name="datos-de-la-solicitud" title="Datos de la solicitud" colSpan="12">
+            <field name="tipoExencionSolicitada" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true"/>
+            <field name="nombreEmpresa" colSpan="6" readonly="true"/>
+            <field name="fechaInicio" colSpan="4" readonly="true"/>
+            <field name="fechaFin" colSpan="4" readonly="true"/>
+            <field name="horasTrabajadas" colSpan="4" readonly="true"/>
+            <field name="vidaLaboral" colSpan="8" widget="binary-link" readonly="true"/>
+            <field name="esAutonomo" colSpan="4" readonly="true"/>
+            <field name="contrato" colSpan="8" widget="binary-link" readonly="true"/>
+            <field name="altaAutonomos" colSpan="8" widget="binary-link" readonly="true"/>
+        </panel>
+        <panel name="ver-pdfResolucionFirmadaRegistroSalida" title="Resolución registrada" colSpan="12" showIf="pdfResolucionFirmadaRegistroSalida!=null">
+            <field name="visorPdfResolucionFirmadaRegistroSalida" showTitle="false" readonly="true" colSpan="12">
+                <viewer depends="pdfResolucionFirmadaRegistroSalida"><![CDATA[
+                    <>
+                    <Box as="iframe" height="600" border="0" src={`ws/rest/com.axelor.meta.db.MetaFile/${pdfResolucionFirmadaRegistroSalida.id}/content/download?inline=true&name=${pdfResolucionFirmadaRegistroSalida.fileName}`} ></Box>
+                    </>
+                    ]]></viewer>
+            </field>
+        </panel>
+        <panel name="documentos" title="Documentos" colSpan="12" showIf="pdfInadmisionRegistrado!=null || (pdfInformeFirmado!=null &amp;&amp; esDelCentro) || pdfDesistimientoFirmado!=null || pdfDesistimientoRegistrado!=null || pdfSolicitudFirmada!=null || pdfJustificanteRegistroEntrada!=null">
+            <field name="pdfInadmisionRegistrado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfInadmisionRegistrado!=null"/>
+            <field name="pdfInformeFirmado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfInformeFirmado!=null &amp;&amp; esDelCentro"/>
+            <field name="pdfDesistimientoFirmado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfDesistimientoFirmado!=null"/>
+            <field name="pdfDesistimientoRegistrado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfDesistimientoRegistrado!=null"/>
+            <field name="pdfSolicitudFirmada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfSolicitudFirmada!=null"/>
+            <field name="pdfJustificanteRegistroEntrada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfJustificanteRegistroEntrada!=null"/>
+        </panel>
+        <panel name="muestra" title="Resultado" colSpan="12">
+            <field name="horasEximidas" colSpan="4" readonly="true" showIf="horasEximidas!=null"/>
+        </panel>
+        <panel name="tramitacion" title="Tramitación" colSpan="12" showIf="esDelCentro &amp;&amp; (resultadoComprobacion!=null || tutor!=null || textoSubsanacion!=null || motivoInadmision!=null || sentidoInforme!=null || explicacionInforme!=null || aclaracionInforme!=null || tipoResolucion!=null || motivoDenegacion!=null)">
+            <field name="resultadoComprobacion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="resultadoComprobacion!=null"/>
+            <field name="tutor" colSpan="8" canNew="false" canEdit="false" grid-view="subsysCommon.Ref@Usuario-grid" form-view="subsysCommon.Ref@Usuario-form" readonly="true" showIf="tutor!=null"/>
+            <field name="textoSubsanacion" colSpan="12" readonly="true" showIf="textoSubsanacion!=null"/>
+            <field name="motivoInadmision" colSpan="12" readonly="true" showIf="motivoInadmision!=null"/>
+            <field name="sentidoInforme" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="sentidoInforme!=null"/>
+            <field name="explicacionInforme" colSpan="12" readonly="true" showIf="explicacionInforme!=null"/>
+            <field name="aclaracionInforme" colSpan="12" readonly="true" showIf="aclaracionInforme!=null"/>
+            <field name="tipoResolucion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="tipoResolucion!=null"/>
+            <field name="motivoDenegacion" colSpan="12" readonly="true" showIf="motivoDenegacion!=null"/>
+        </panel>
+        <panel name="aviso-EXENCION_PARCIAL" colSpan="12" showFrame="false">
+            <help variant="info" colSpan="12" showIf="!leToca">Se ha concedido la exención parcial</help>
+            <field name="leToca" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="esDelCentro" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+        </panel>
+        <footer>
+            <buttons-left/>
+            <buttons-right>
+                <button name="EXIT" colSpan="2" title="Salir" onClick="subsysTramitador-event-action"/>
+            </buttons-right>
+        </footer>
+    </form>
+
+    <form state="DENEGADA" onLoad="exp-ExencionFormacionEmpresaV1-CIERRE-DENEGADA-onLoad-action">
+        <include-panels header="false">
+            subsysExpedientes-template-header-panel
+        </include-panels>
+        <include-panels header="false">
+            -ciclo
+        </include-panels>
+        <panel name="interesado" title="Persona interesada" colSpan="12">
+            <field name="personaInteresada.apellidos" title="Apellidos" colSpan="5" readonly="true"/>
+            <field name="personaInteresada.nombre" title="Nombre" colSpan="4" readonly="true"/>
+            <field name="personaInteresada.dni" title="DNI/NIE" colSpan="3" readonly="true"/>
+        </panel>
+        <panel name="datos-de-la-solicitud" title="Datos de la solicitud" colSpan="12">
+            <field name="tipoExencionSolicitada" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true"/>
+            <field name="nombreEmpresa" colSpan="6" readonly="true"/>
+            <field name="fechaInicio" colSpan="4" readonly="true"/>
+            <field name="fechaFin" colSpan="4" readonly="true"/>
+            <field name="horasTrabajadas" colSpan="4" readonly="true"/>
+            <field name="vidaLaboral" colSpan="8" widget="binary-link" readonly="true"/>
+            <field name="esAutonomo" colSpan="4" readonly="true"/>
+            <field name="contrato" colSpan="8" widget="binary-link" readonly="true"/>
+            <field name="altaAutonomos" colSpan="8" widget="binary-link" readonly="true"/>
+        </panel>
+        <panel name="ver-pdfResolucionFirmadaRegistroSalida" title="Resolución registrada" colSpan="12" showIf="pdfResolucionFirmadaRegistroSalida!=null">
+            <field name="visorPdfResolucionFirmadaRegistroSalida" showTitle="false" readonly="true" colSpan="12">
+                <viewer depends="pdfResolucionFirmadaRegistroSalida"><![CDATA[
+                    <>
+                    <Box as="iframe" height="600" border="0" src={`ws/rest/com.axelor.meta.db.MetaFile/${pdfResolucionFirmadaRegistroSalida.id}/content/download?inline=true&name=${pdfResolucionFirmadaRegistroSalida.fileName}`} ></Box>
+                    </>
+                    ]]></viewer>
+            </field>
+        </panel>
+        <panel name="documentos" title="Documentos" colSpan="12" showIf="pdfInadmisionRegistrado!=null || (pdfInformeFirmado!=null &amp;&amp; esDelCentro) || pdfDesistimientoFirmado!=null || pdfDesistimientoRegistrado!=null || pdfSolicitudFirmada!=null || pdfJustificanteRegistroEntrada!=null">
+            <field name="pdfInadmisionRegistrado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfInadmisionRegistrado!=null"/>
+            <field name="pdfInformeFirmado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfInformeFirmado!=null &amp;&amp; esDelCentro"/>
+            <field name="pdfDesistimientoFirmado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfDesistimientoFirmado!=null"/>
+            <field name="pdfDesistimientoRegistrado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfDesistimientoRegistrado!=null"/>
+            <field name="pdfSolicitudFirmada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfSolicitudFirmada!=null"/>
+            <field name="pdfJustificanteRegistroEntrada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfJustificanteRegistroEntrada!=null"/>
+        </panel>
+        <panel name="muestra" title="Resultado" colSpan="12">
+            <field name="motivoDenegacion" colSpan="12" readonly="true" showIf="motivoDenegacion!=null"/>
+        </panel>
+        <panel name="tramitacion" title="Tramitación" colSpan="12" showIf="esDelCentro &amp;&amp; (resultadoComprobacion!=null || tutor!=null || textoSubsanacion!=null || motivoInadmision!=null || sentidoInforme!=null || explicacionInforme!=null || aclaracionInforme!=null || tipoResolucion!=null || horasEximidas!=null)">
+            <field name="resultadoComprobacion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="resultadoComprobacion!=null"/>
+            <field name="tutor" colSpan="8" canNew="false" canEdit="false" grid-view="subsysCommon.Ref@Usuario-grid" form-view="subsysCommon.Ref@Usuario-form" readonly="true" showIf="tutor!=null"/>
+            <field name="textoSubsanacion" colSpan="12" readonly="true" showIf="textoSubsanacion!=null"/>
+            <field name="motivoInadmision" colSpan="12" readonly="true" showIf="motivoInadmision!=null"/>
+            <field name="sentidoInforme" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="sentidoInforme!=null"/>
+            <field name="explicacionInforme" colSpan="12" readonly="true" showIf="explicacionInforme!=null"/>
+            <field name="aclaracionInforme" colSpan="12" readonly="true" showIf="aclaracionInforme!=null"/>
+            <field name="tipoResolucion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="tipoResolucion!=null"/>
+            <field name="horasEximidas" colSpan="4" readonly="true" showIf="horasEximidas!=null"/>
+        </panel>
+        <panel name="aviso-DENEGADA" colSpan="12" showFrame="false">
+            <help variant="info" colSpan="12" showIf="!leToca">Se ha denegado la exención</help>
+            <field name="leToca" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="esDelCentro" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+        </panel>
+        <footer>
+            <buttons-left/>
+            <buttons-right>
+                <button name="EXIT" colSpan="2" title="Salir" onClick="subsysTramitador-event-action"/>
+            </buttons-right>
+        </footer>
+    </form>
+
+    <form state="INADMITIDA" onLoad="exp-ExencionFormacionEmpresaV1-CIERRE-INADMITIDA-onLoad-action">
+        <include-panels header="false">
+            subsysExpedientes-template-header-panel
+        </include-panels>
+        <include-panels header="false">
+            -ciclo
+        </include-panels>
+        <panel name="interesado" title="Persona interesada" colSpan="12">
+            <field name="personaInteresada.apellidos" title="Apellidos" colSpan="5" readonly="true"/>
+            <field name="personaInteresada.nombre" title="Nombre" colSpan="4" readonly="true"/>
+            <field name="personaInteresada.dni" title="DNI/NIE" colSpan="3" readonly="true"/>
+        </panel>
+        <panel name="datos-de-la-solicitud" title="Datos de la solicitud" colSpan="12">
+            <field name="tipoExencionSolicitada" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true"/>
+            <field name="nombreEmpresa" colSpan="6" readonly="true"/>
+            <field name="fechaInicio" colSpan="4" readonly="true"/>
+            <field name="fechaFin" colSpan="4" readonly="true"/>
+            <field name="horasTrabajadas" colSpan="4" readonly="true"/>
+            <field name="vidaLaboral" colSpan="8" widget="binary-link" readonly="true"/>
+            <field name="esAutonomo" colSpan="4" readonly="true"/>
+            <field name="contrato" colSpan="8" widget="binary-link" readonly="true"/>
+            <field name="altaAutonomos" colSpan="8" widget="binary-link" readonly="true"/>
+        </panel>
+        <panel name="ver-pdfInadmisionRegistrado" title="Inadmisión" colSpan="12" showIf="pdfInadmisionRegistrado!=null">
+            <field name="visorPdfInadmisionRegistrado" showTitle="false" readonly="true" colSpan="12">
+                <viewer depends="pdfInadmisionRegistrado"><![CDATA[
+                    <>
+                    <Box as="iframe" height="600" border="0" src={`ws/rest/com.axelor.meta.db.MetaFile/${pdfInadmisionRegistrado.id}/content/download?inline=true&name=${pdfInadmisionRegistrado.fileName}`} ></Box>
+                    </>
+                    ]]></viewer>
+            </field>
+        </panel>
+        <panel name="documentos" title="Documentos" colSpan="12" showIf="(pdfInformeFirmado!=null &amp;&amp; esDelCentro) || pdfResolucionFirmadaRegistroSalida!=null || pdfDesistimientoFirmado!=null || pdfDesistimientoRegistrado!=null || pdfSolicitudFirmada!=null || pdfJustificanteRegistroEntrada!=null">
+            <field name="pdfInformeFirmado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfInformeFirmado!=null &amp;&amp; esDelCentro"/>
+            <field name="pdfResolucionFirmadaRegistroSalida" colSpan="8" widget="binary-link" readonly="true" showIf="pdfResolucionFirmadaRegistroSalida!=null"/>
+            <field name="pdfDesistimientoFirmado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfDesistimientoFirmado!=null"/>
+            <field name="pdfDesistimientoRegistrado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfDesistimientoRegistrado!=null"/>
+            <field name="pdfSolicitudFirmada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfSolicitudFirmada!=null"/>
+            <field name="pdfJustificanteRegistroEntrada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfJustificanteRegistroEntrada!=null"/>
+        </panel>
+        <panel name="muestra" title="Resultado" colSpan="12">
+            <field name="motivoInadmision" colSpan="12" readonly="true" showIf="motivoInadmision!=null"/>
+        </panel>
+        <panel name="tramitacion" title="Tramitación" colSpan="12" showIf="esDelCentro &amp;&amp; (resultadoComprobacion!=null || tutor!=null || textoSubsanacion!=null || sentidoInforme!=null || explicacionInforme!=null || aclaracionInforme!=null || tipoResolucion!=null || horasEximidas!=null || motivoDenegacion!=null)">
+            <field name="resultadoComprobacion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="resultadoComprobacion!=null"/>
+            <field name="tutor" colSpan="8" canNew="false" canEdit="false" grid-view="subsysCommon.Ref@Usuario-grid" form-view="subsysCommon.Ref@Usuario-form" readonly="true" showIf="tutor!=null"/>
+            <field name="textoSubsanacion" colSpan="12" readonly="true" showIf="textoSubsanacion!=null"/>
+            <field name="sentidoInforme" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="sentidoInforme!=null"/>
+            <field name="explicacionInforme" colSpan="12" readonly="true" showIf="explicacionInforme!=null"/>
+            <field name="aclaracionInforme" colSpan="12" readonly="true" showIf="aclaracionInforme!=null"/>
+            <field name="tipoResolucion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="tipoResolucion!=null"/>
+            <field name="horasEximidas" colSpan="4" readonly="true" showIf="horasEximidas!=null"/>
+            <field name="motivoDenegacion" colSpan="12" readonly="true" showIf="motivoDenegacion!=null"/>
+        </panel>
+        <panel name="aviso-INADMITIDA" colSpan="12" showFrame="false">
+            <help variant="info" colSpan="12" showIf="!leToca">La solicitud se ha inadmitido</help>
+            <field name="leToca" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="esDelCentro" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+        </panel>
+        <footer>
+            <buttons-left/>
+            <buttons-right>
+                <button name="EXIT" colSpan="2" title="Salir" onClick="subsysTramitador-event-action"/>
+            </buttons-right>
+        </footer>
+    </form>
+
+    <form state="DESISTIDA" onLoad="exp-ExencionFormacionEmpresaV1-CIERRE-DESISTIDA-onLoad-action">
+        <include-panels header="false">
+            subsysExpedientes-template-header-panel
+        </include-panels>
+        <include-panels header="false">
+            -ciclo
+        </include-panels>
+        <panel name="interesado" title="Persona interesada" colSpan="12">
+            <field name="personaInteresada.apellidos" title="Apellidos" colSpan="5" readonly="true"/>
+            <field name="personaInteresada.nombre" title="Nombre" colSpan="4" readonly="true"/>
+            <field name="personaInteresada.dni" title="DNI/NIE" colSpan="3" readonly="true"/>
+        </panel>
+        <panel name="datos-de-la-solicitud" title="Datos de la solicitud" colSpan="12">
+            <field name="tipoExencionSolicitada" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true"/>
+            <field name="nombreEmpresa" colSpan="6" readonly="true"/>
+            <field name="fechaInicio" colSpan="4" readonly="true"/>
+            <field name="fechaFin" colSpan="4" readonly="true"/>
+            <field name="horasTrabajadas" colSpan="4" readonly="true"/>
+            <field name="vidaLaboral" colSpan="8" widget="binary-link" readonly="true"/>
+            <field name="esAutonomo" colSpan="4" readonly="true"/>
+            <field name="contrato" colSpan="8" widget="binary-link" readonly="true"/>
+            <field name="altaAutonomos" colSpan="8" widget="binary-link" readonly="true"/>
+        </panel>
+        <panel name="ver-pdfDesistimientoFirmado" title="Desistimiento firmado" colSpan="12" showIf="pdfDesistimientoFirmado!=null">
+            <field name="visorPdfDesistimientoFirmado" showTitle="false" readonly="true" colSpan="12">
+                <viewer depends="pdfDesistimientoFirmado"><![CDATA[
+                    <>
+                    <Box as="iframe" height="600" border="0" src={`ws/rest/com.axelor.meta.db.MetaFile/${pdfDesistimientoFirmado.id}/content/download?inline=true&name=${pdfDesistimientoFirmado.fileName}`} ></Box>
+                    </>
+                    ]]></viewer>
+            </field>
+        </panel>
+        <panel name="documentos" title="Documentos" colSpan="12" showIf="pdfInadmisionRegistrado!=null || (pdfInformeFirmado!=null &amp;&amp; esDelCentro) || pdfResolucionFirmadaRegistroSalida!=null || pdfDesistimientoRegistrado!=null || pdfSolicitudFirmada!=null || pdfJustificanteRegistroEntrada!=null">
+            <field name="pdfInadmisionRegistrado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfInadmisionRegistrado!=null"/>
+            <field name="pdfInformeFirmado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfInformeFirmado!=null &amp;&amp; esDelCentro"/>
+            <field name="pdfResolucionFirmadaRegistroSalida" colSpan="8" widget="binary-link" readonly="true" showIf="pdfResolucionFirmadaRegistroSalida!=null"/>
+            <field name="pdfDesistimientoRegistrado" colSpan="8" widget="binary-link" readonly="true" showIf="pdfDesistimientoRegistrado!=null"/>
+            <field name="pdfSolicitudFirmada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfSolicitudFirmada!=null"/>
+            <field name="pdfJustificanteRegistroEntrada" colSpan="8" widget="binary-link" readonly="true" showIf="pdfJustificanteRegistroEntrada!=null"/>
+        </panel>
+        <panel name="tramitacion" title="Tramitación" colSpan="12" showIf="esDelCentro &amp;&amp; (resultadoComprobacion!=null || tutor!=null || textoSubsanacion!=null || motivoInadmision!=null || sentidoInforme!=null || explicacionInforme!=null || aclaracionInforme!=null || tipoResolucion!=null || horasEximidas!=null || motivoDenegacion!=null)">
+            <field name="resultadoComprobacion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="resultadoComprobacion!=null"/>
+            <field name="tutor" colSpan="8" canNew="false" canEdit="false" grid-view="subsysCommon.Ref@Usuario-grid" form-view="subsysCommon.Ref@Usuario-form" readonly="true" showIf="tutor!=null"/>
+            <field name="textoSubsanacion" colSpan="12" readonly="true" showIf="textoSubsanacion!=null"/>
+            <field name="motivoInadmision" colSpan="12" readonly="true" showIf="motivoInadmision!=null"/>
+            <field name="sentidoInforme" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="sentidoInforme!=null"/>
+            <field name="explicacionInforme" colSpan="12" readonly="true" showIf="explicacionInforme!=null"/>
+            <field name="aclaracionInforme" colSpan="12" readonly="true" showIf="aclaracionInforme!=null"/>
+            <field name="tipoResolucion" colSpan="12" widget="RadioSelect" x-direction="horizontal" readonly="true" showIf="tipoResolucion!=null"/>
+            <field name="horasEximidas" colSpan="4" readonly="true" showIf="horasEximidas!=null"/>
+            <field name="motivoDenegacion" colSpan="12" readonly="true" showIf="motivoDenegacion!=null"/>
+        </panel>
+        <panel name="aviso-DESISTIDA" colSpan="12" showFrame="false">
+            <help variant="info" colSpan="12" showIf="!leToca">El alumno ha desistido de su solicitud o no la ha corregido</help>
+            <field name="leToca" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+            <field name="esDelCentro" type="boolean" showIf="false" readonly="true" x-dirty="false"/>
+        </panel>
+        <footer>
+            <buttons-left/>
+            <buttons-right>
+                <button name="EXIT" colSpan="2" title="Salir" onClick="subsysTramitador-event-action"/>
+            </buttons-right>
+        </footer>
+    </form>
+
+    <action-group name="exp-ExencionFormacionEmpresaV1-CIERRE-EXENCION_TOTAL-onLoad-action">
+        <action name="tramites-loQuePuede-action"/>
+    </action-group>
+
+    <action-group name="exp-ExencionFormacionEmpresaV1-CIERRE-EXENCION_PARCIAL-onLoad-action">
+        <action name="tramites-loQuePuede-action"/>
+    </action-group>
+
+    <action-group name="exp-ExencionFormacionEmpresaV1-CIERRE-DENEGADA-onLoad-action">
+        <action name="tramites-loQuePuede-action"/>
+    </action-group>
+
+    <action-group name="exp-ExencionFormacionEmpresaV1-CIERRE-INADMITIDA-onLoad-action">
+        <action name="tramites-loQuePuede-action"/>
+    </action-group>
+
+    <action-group name="exp-ExencionFormacionEmpresaV1-CIERRE-DESISTIDA-onLoad-action">
+        <action name="tramites-loQuePuede-action"/>
+    </action-group>
+
+</object-views>

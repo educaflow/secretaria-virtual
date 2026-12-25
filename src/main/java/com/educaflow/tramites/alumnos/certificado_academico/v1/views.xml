@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<object-views xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://axelor.com/xml/ns/object-views" xsi:schemaLocation="http://axelor.com/xml/ns/object-views https://axelor.com/xml/ns/object-views/object-views_8.1.xsd">
+
+    <form name="exp-CertificadoAcademicoV1-Templates" width="large" title="Certificado académico" model="com.educaflow.subsystem.expedientes.db.CertificadoAcademicoV1" groups="admins,users">
+    </form>
+</object-views>

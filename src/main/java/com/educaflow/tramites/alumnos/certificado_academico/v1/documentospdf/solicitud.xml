@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<documentoFormulario xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/educaflow/EducaFlowBuildTools/master/src/main/resources/com/educaflow/common/buildtools/xml2pdf/documentoFormulario.xsd">
+    <titulo>
+        <valenciano>SOL·LICITUD DE CERTIFICAT ACADÈMIC</valenciano>
+        <castellano>SOLICITUD DE CERTIFICADO ACADÉMICO</castellano>
+    </titulo>
+    <seccion>
+        <valenciano>Dades de la persona interessada</valenciano>
+        <castellano>Datos de la persona interesada</castellano>
+        <fila>
+            <campo nombreCampo="self.personaInteresada.apellidos" colspan="5">
+                <valenciano>Cognoms</valenciano>
+                <castellano>Apellidos</castellano>
+            </campo>
+            <campo nombreCampo="self.personaInteresada.nombre" colspan="4">
+                <valenciano>Nom</valenciano>
+                <castellano>Nombre</castellano>
+            </campo>
+            <campo nombreCampo="self.personaInteresada.dni" colspan="3">
+                <valenciano>DNI__!! / NIE__!!</valenciano>
+                <castellano>DNI__!! / NIE__!!</castellano>
+            </campo>
+        </fila>
+        <fila visible="self.presentadoEnRepresentacion == true">
+            <campo nombreCampo='self.personaSolicitante.nombre + " " + self.personaSolicitante.apellidos + " (" + self.personaSolicitante.dni + ")"' colspan="12">
+                <valenciano>Presentada en el seu nom per</valenciano>
+                <castellano>Presentada en su nombre por</castellano>
+            </campo>
+        </fila>
+    </seccion>
+
+    <seccion>
+        <valenciano>Certificat que sol·licita</valenciano>
+        <castellano>Certificado que solicita</castellano>
+        <fila>
+            <campo nombreCampo="self.tipoCertificado" colspan="12">
+                <valenciano>Certificat</valenciano>
+                <castellano>Certificado</castellano>
+            </campo>
+        </fila>
+        <fila>
+            <campo nombreCampo="self.finalidad" colspan="12">
+                <valenciano>Finalitat</valenciano>
+                <castellano>Finalidad</castellano>
+            </campo>
+        </fila>
+        <fila>
+            <texto colspan="12" rowSpan="4" campoFirma="firmaSolicitante">
+                <valenciano>La persona sol·licitant</valenciano>
+                <castellano>La persona solicitante</castellano>
+            </texto>
+        </fila>
+    </seccion>
+</documentoFormulario>

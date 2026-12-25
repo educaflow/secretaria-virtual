@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<TipoExpediente>
+    <fases>
+        <fase name="ENTRADA" title="Entrada">
+            <state name="ENTRADA_DATOS" events="DELETE,GUARDAR_DATOS,DAR_POR_DESISTIDA" profile="" title="Entrada de datos"/>
+            <state name="PENDIENTE_PRESENTACION" events="BACK,PRESENTAR,DAR_POR_DESISTIDA" profile="" title="Pendiente de presentación"/>
+        </fase>
+        <fase name="VERIFICACION" title="Verificación">
+            <state name="PENDIENTE_VERIFICACION" events="VERIFICAR,DESISTIR" profile="" title="Pendiente de comprobar la documentación"/>
+            <state name="PENDIENTE_FIRMA_INADMISION" events="" systemEvents="FIRMAR,RECHAZAR_FIRMA" profile="" title="Pendiente de que el director firme la inadmisión"/>
+        </fase>
+        <fase name="INFORME" title="Informe del profesor">
+            <state name="PENDIENTE_INFORME" events="EMITIR_INFORME,REASIGNAR,DESISTIR" profile="" title="Pendiente del informe del profesor"/>
+            <state name="PENDIENTE_FIRMA_INFORME" events="BACK,FIRMAR_INFORME,RETOMAR,DESISTIR" profile="" title="Pendiente de que el profesor firme su informe"/>
+        </fase>
+        <fase name="RESOLUCION" title="Resolución">
+            <state name="PENDIENTE_RESOLUCION" events="DEVOLVER_INFORME,RESOLVER" profile="DIRECTOR" title="Pendiente de resolución"/>
+        </fase>
+        <fase name="DESISTIMIENTO" title="Desistimiento">
+            <state name="PENDIENTE_FIRMA_DESISTIMIENTO" events="BACK,FIRMAR_DESISTIMIENTO,RETOMAR" profile="" title="Pendiente de que el alumno firme el desistimiento"/>
+        </fase>
+        <fase name="CIERRE" title="Cierre">
+            <state name="EXENCION_TOTAL" events="" profile="" title="Exención total concedida" closed="true"/>
+            <state name="EXENCION_PARCIAL" events="" profile="" title="Exención parcial concedida" closed="true"/>
+            <state name="DENEGADA" events="" profile="" title="Exención denegada" closed="true"/>
+            <state name="INADMITIDA" events="" profile="" title="Solicitud inadmitida" closed="true"/>
+            <state name="DESISTIDA" events="" profile="" title="El alumno ha desistido" closed="true"/>
+        </fase>
+    </fases>
+</TipoExpediente>

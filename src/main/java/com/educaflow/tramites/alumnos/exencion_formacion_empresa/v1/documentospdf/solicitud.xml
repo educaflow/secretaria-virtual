@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<documentoFormulario xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/educaflow/EducaFlowBuildTools/master/src/main/resources/com/educaflow/common/buildtools/xml2pdf/documentoFormulario.xsd">
+
+    <seccion>
+        <castellano>Datos de la persona interesada</castellano>
+        <fila>
+            <campo nombreCampo="self.personaInteresada.apellidos" colspan="5">
+                <castellano>Apellidos</castellano>
+            </campo>
+            <campo nombreCampo="self.personaInteresada.nombre" colspan="4">
+                <castellano>Nombre</castellano>
+            </campo>
+            <campo nombreCampo="self.personaInteresada.dni" colspan="3">
+                <castellano>DNI__!! / NIE__!!</castellano>
+            </campo>
+        </fila>
+    </seccion>
+
+    <seccion>
+        <castellano>Solicita</castellano>
+        <fila>
+            <campo nombreCampo="self.ciclo.name" colspan="12">
+                <castellano>Ciclo</castellano>
+            </campo>
+        </fila>
+        <fila>
+            <check nombreCampo="true" colspan="12" visible="self.tipoExencionSolicitada == com.educaflow.subsystem.expedientes.db.TipoExencionExencionFormacionEmpresaV1.TOTAL">
+                <castellano>Solicita la exención total de la formación en empresa</castellano>
+            </check>
+            <check nombreCampo="true" colspan="12" visible="self.tipoExencionSolicitada == com.educaflow.subsystem.expedientes.db.TipoExencionExencionFormacionEmpresaV1.PARCIAL">
+                <castellano>Solicita la exención parcial de la formación en empresa</castellano>
+            </check>
+        </fila>
+        <fila>
+            <campo nombreCampo="self.nombreEmpresa" colspan="12">
+                <castellano>Nombre de la empresa</castellano>
+            </campo>
+        </fila>
+        <fila>
+            <campo nombreCampo="self.fechaInicio" colspan="4">
+                <castellano>Inicio de la experiencia laboral</castellano>
+            </campo>
+            <campo nombreCampo="self.fechaFin" colspan="4">
+                <castellano>Fin de la experiencia laboral</castellano>
+            </campo>
+            <campo nombreCampo="self.horasTrabajadas" colspan="4">
+                <castellano>Horas trabajadas</castellano>
+            </campo>
+        </fila>
+        <fila>
+            <check nombreCampo="true" colspan="12" visible="self.esAutonomo == true">
+                <castellano>Declara que es autónomo</castellano>
+            </check>
+        </fila>
+    </seccion>
+
+    <seccion>
+        <castellano>Documentos que adjunta</castellano>
+        <fila>
+            <check nombreCampo="true" colspan="12" visible="self.vidaLaboral != null">
+                <castellano>Vida laboral</castellano>
+            </check>
+            <check nombreCampo="true" colspan="12" visible="self.contrato != null">
+                <castellano>Contrato de trabajo</castellano>
+            </check>
+            <check nombreCampo="true" colspan="12" visible="self.altaAutonomos != null">
+                <castellano>Alta en autónomos</castellano>
+            </check>
+        </fila>
+    </seccion>
+
+    <seccion>
+        <castellano>Firma</castellano>
+        <fila>
+            <texto colspan="12" rowSpan="4" campoFirma="firmaSolicitante">
+                <castellano>Firma:</castellano>
+            </texto>
+        </fila>
+    </seccion>
+
+</documentoFormulario>

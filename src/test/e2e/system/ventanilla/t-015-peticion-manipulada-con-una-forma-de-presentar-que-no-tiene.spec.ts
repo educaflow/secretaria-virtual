@@ -58,6 +58,11 @@ function filasDeTramites(page: Page) {
   return page.getByTestId('panel:tramitesPanel').locator('[role="row"][aria-level="2"]');
 }
 
+/** La fila del trámite que se llama exactamente `nombre`. */
+function filaDelTramite(page: Page, nombre: string) {
+  return filasDeTramites(page).filter({ has: page.getByText(nombre, { exact: true }) });
+}
+
 /** Filas de agrupación por tipo de trámite del árbol de trámites. */
 function gruposDeTipoTramite(page: Page) {
   return page.getByTestId('panel:tramitesPanel').locator('[role="row"][aria-level="1"]');
@@ -125,7 +130,7 @@ test.describe('Ventanilla — Nuevo expediente', () => {
       // (la entrada fija que lo presenta él mismo).
       await abrirNuevoExpediente(page);
       await desplegarGruposDeTramites(page);
-      await filasDeTramites(page).first().click();
+      await filaDelTramite(page, TRAMITE).click();
 
       const pantallaContexto = page.getByRole('tab', { name: 'Nuevo expediente', exact: true });
       await expect(pantallaContexto).toBeVisible();

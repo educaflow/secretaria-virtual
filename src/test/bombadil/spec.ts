@@ -125,6 +125,6 @@ const crearExpedienteEnPagina = registerCustomAction("crearExpediente", async (d
 });
 
 const PESO_CREAR_EXPEDIENTE = 10;
-const TRAMITES_A_PROBAR = [0, 1, 2];
+const TRAMITES_A_PROBAR = [0, 1, 2, 3];
 
 export const crearExpediente = actions(() => TRAMITES_A_PROBAR.flatMap((indice) => Array.from({ length: PESO_CREAR_EXPEDIENTE }, () => crearExpedienteEnPagina(indice)))).when(() => !loginVisible.current && !hayDialogo.current);

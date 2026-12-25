@@ -33,6 +33,9 @@ const CONTRASENA = 'demo1234';
 // Datos del estado inicial de la BD que el test da por sentados.
 const CENTRO = 'CIPFP Mislata';
 const TRAMITE = 'Anulación de matrícula en ciclo formativo';
+// Los cuatro trámites del tipo «Trámites para el alumno», EN ORDEN ALFABÉTICO: el orden
+// del array es parte de la aserción (`toHaveText` compara posición a posición).
+const TRAMITES_DEL_ALUMNO = [TRAMITE, 'Certificado académico', 'Convalidación de módulos', 'Exención de la formación en empresa'];
 const TIPO_TRAMITE_ALUMNO = 'Trámites para el alumno';
 const TIPO_TRAMITE_PROFESOR = 'Trámites para el profesor';
 
@@ -65,6 +68,11 @@ const TITULO_EXPEDIENTE = /^\d+\/\d{4}-.+ V1\*?$/;
  */
 function filasDeTramites(page: Page) {
   return page.getByTestId('panel:tramitesPanel').locator('[role="row"][aria-level="2"]');
+}
+
+/** La fila del trámite que se llama exactamente `nombre`. */
+function filaDelTramite(page: Page, nombre: string) {
+  return filasDeTramites(page).filter({ has: page.getByText(nombre, { exact: true }) });
 }
 
 /** Filas de agrupación por tipo de trámite del árbol de trámites. */
@@ -150,12 +158,12 @@ test.describe('Ventanilla — Nuevo expediente', () => {
       expect(cajaTramites).not.toBeNull();
       expect(cajaCentro!.y).toBeLessThan(cajaTramites!.y);
 
-      // …con únicamente "Trámites para el alumno" y, dentro, únicamente "Anulación de
-      // matrícula en ciclo formativo"; no aparece "Trámites para el profesor".
+      // …con únicamente "Trámites para el alumno" y, dentro, los cuatro trámites
+      // del alumno por orden alfabético; no aparece "Trámites para el profesor".
       await desplegarGruposDeTramites(page);
       await expect(gruposDeTipoTramite(page)).toHaveCount(1);
       await expect(gruposDeTipoTramite(page).first()).toContainText(TIPO_TRAMITE_ALUMNO);
-      await expect(filasDeTramites(page)).toHaveText([TRAMITE]);
+      await expect(filasDeTramites(page)).toHaveText(TRAMITES_DEL_ALUMNO);
       await expect(page.getByText(TIPO_TRAMITE_PROFESOR)).toHaveCount(0);
 
       // …y un único botón debajo, "Cancelar".
@@ -163,7 +171,7 @@ test.describe('Ventanilla — Nuevo expediente', () => {
       await expect(botonera(page).getByRole('button', { name: 'Cancelar' })).toBeVisible();
 
       // Paso 4: Cuando pulsa la fila "Anulación de matrícula en ciclo formativo".
-      await filasDeTramites(page).first().click();
+      await filaDelTramite(page, TRAMITE).click();
 
       // Paso 5: Entonces se abre "Nuevo expediente" con ese trámite, su ayuda y el
       // centro en solo lectura, sin las dos preguntas, y con los botones "Atrás" y
@@ -219,7 +227,7 @@ test.describe('Ventanilla — Nuevo expediente', () => {
       // "Atrás"): al no haber habido elección de centro, no hay pantalla anterior a
       // la que ofrecer volver.
       await desplegarGruposDeTramites(page);
-      await expect(filasDeTramites(page)).toHaveText([TRAMITE]);
+      await expect(filasDeTramites(page)).toHaveText(TRAMITES_DEL_ALUMNO);
       await expect(botonera(page).getByRole('button')).toHaveCount(1);
       await expect(botonera(page).getByRole('button', { name: 'Cancelar' })).toBeVisible();
       await expect(botonera(page).getByRole('button', { name: 'Atrás' })).toHaveCount(0);
