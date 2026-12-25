@@ -19,6 +19,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -99,6 +101,41 @@ class MenuSecurityServiceImplTest {
 
         assertTrue(service.isVisible("tramitacion-menuitem"));
         assertFalse(service.isVisible("tramitacion-menuitem"));
+    }
+
+    @Test
+    void isVisible_tramitacionConUnEncargoEnUnExpediente_esVisibleSinMirarSiTramita() {
+        usuario(false, false);
+        when(perfilesUsuarioService.tieneAlgunEncargo(user)).thenReturn(true);
+
+        assertTrue(service.isVisible("tramitacion-menuitem"));
+        verify(perfilesUsuarioService, never()).isTramitador(user);
+    }
+
+    @Test
+    void isVisible_tramiteEnPapel_soloParaQuienTramitaAunqueTengaUnEncargo() {
+        usuario(false, false);
+        lenient().when(perfilesUsuarioService.tieneAlgunEncargo(user)).thenReturn(true);
+        when(perfilesUsuarioService.isTramitador(user)).thenReturn(false, true);
+
+        assertFalse(service.isVisible("tramitacion-tramiteEnPapel-menuitem"));
+        assertTrue(service.isVisible("tramitacion-tramiteEnPapel-menuitem"));
+    }
+
+    @Test
+    void isVisible_tramiteEnPapelParaElAdministrador_esVisible() {
+        usuario(true, false);
+
+        assertTrue(service.isVisible("tramitacion-tramiteEnPapel-menuitem"));
+    }
+
+    @Test
+    void isVisible_lasListasDeCadaUnidadConUnEncargoYSinTramitar_noSonVisibles() {
+        usuario(false, false);
+        lenient().when(perfilesUsuarioService.tieneAlgunEncargo(user)).thenReturn(true);
+
+        assertFalse(service.isVisible("tramitacion-jefaturaDeEstudios-menuitem"));
+        assertFalse(service.isVisible("tramitacion-secretaria-menuitem"));
     }
 
     @Test

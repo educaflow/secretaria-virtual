@@ -25,6 +25,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -613,4 +614,13 @@ class PerfilesUsuarioServiceImplTest {
                         () -> service.getPerfilesSobreTramite(tramite, usuarioDelCentro, centroElegido).add(Profile.CREADOR)));
     }
 
+    @Test
+    void tieneAlgunEncargo_loDiceLaTablaDelExpedienteYNoMiraNingunaOtra() {
+        User usuario = usuario(5L);
+        when(aceProfileExpedienteRepository.existeEnUnExpedienteAbierto(usuario)).thenReturn(true, false);
+
+        assertTrue(service.tieneAlgunEncargo(usuario));
+        assertFalse(service.tieneAlgunEncargo(usuario));
+        verifyNoInteractions(aceProfileGlobalRepository, aceProfileTipoUsuarioTramiteRepository, aceProfileTramiteRepository, aceProfileTipoExpedienteRepository, aceProfileCentroRepository);
+    }
 }

@@ -29,7 +29,10 @@ public class MenuSecurityServiceImpl implements MenuSecurityService {
 
         return switch (menuName) {
             case "firmas-delCentro-menuitem", "miCentro-menuitem" -> supervisor;
-            case "tramitacion-menuitem" -> admin || perfilesUsuarioService.isTramitador(user);
+            // A quien se le ha encargado algo en un expediente concreto (hacer un informe) también le salen ahí sus pendientes. Se mira antes porque es una sola consulta.
+            case "tramitacion-menuitem" -> admin || perfilesUsuarioService.tieneAlgunEncargo(user) || perfilesUsuarioService.isTramitador(user);
+            // A quien solo tiene un encargo le sale el menú que lo contiene, pero no puede registrar nada en papel.
+            case "tramitacion-tramiteEnPapel-menuitem" -> admin || perfilesUsuarioService.isTramitador(user);
             case "tramitacion-jefaturaDeEstudios-menuitem" -> perfilesUsuarioService.isTramitador(user, UnidadTramitadoraCodigo.JEFATURA_ESTUDIOS);
             case "tramitacion-secretaria-menuitem" -> perfilesUsuarioService.isTramitador(user, UnidadTramitadoraCodigo.SECRETARIA);
             case "registro-menuitem" -> admin || perfilesUsuarioService.isTramitador(user, UnidadTramitadoraCodigo.SECRETARIA) || supervisor;

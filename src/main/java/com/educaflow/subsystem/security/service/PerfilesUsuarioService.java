@@ -55,4 +55,10 @@ public interface PerfilesUsuarioService {
 
     /** Como {@link #isTramitador(User)}, pero solo en los trámites de esa unidad tramitadora. */
     boolean isTramitador(User user, UnidadTramitadoraCodigo codigoUnidadTramitadora);
+
+    /**
+     * Si se le ha encargado algo en un expediente concreto que sigue abierto, de alguno de sus centros: tiene una fila de
+     * {@code AceProfileExpediente} que no es de {@code CREADOR}. No hace falta que tramite ningún trámite.
+     */
+    boolean tieneAlgunEncargo(User user);
 }

@@ -140,6 +140,13 @@ public class PerfilesUsuarioServiceImpl implements PerfilesUsuarioService {
         return tramitaAlgunTramite(user, tramite -> codigoUnidadTramitadora == codigoUnidadTramitadora(tramite.getUnidadTramitadora()));
     }
 
+    @Override
+    public boolean tieneAlgunEncargo(User user) {
+        Objects.requireNonNull(user, "user no puede ser nulo");
+
+        return aceProfileExpedienteRepository.existeEnUnExpedienteAbierto(user);
+    }
+
     /**************************************************************************************/
     /******************************* Métodos de Validación ********************************/
     /**************************************************************************************/
