@@ -84,3 +84,6 @@ playwright/.sessions/
 
 # Semillas de fallos de jqwik cuando se ejecuta fuera de Gradle (jqwikTest y pitest lo guardan en build/)
 .jqwik-database
+
+# Datos locales de la aplicación (adjuntos, certificados y logs)
+/.axelor-data/
