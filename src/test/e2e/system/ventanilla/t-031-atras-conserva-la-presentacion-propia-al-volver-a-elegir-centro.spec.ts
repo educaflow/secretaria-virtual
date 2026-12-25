@@ -190,6 +190,21 @@ function filasDeExpedientes(page: Page): Locator {
   return page.getByRole('grid').locator('[data-testid^="row:"]');
 }
 
+/**
+ * La cabecera «Información general» del expediente sale plegada al abrirlo
+ * (`canCollapse="true" collapseIf="true"`). El front monta el panel desplegado y lo pliega
+ * un instante después, cuando evalúa `collapseIf`: pulsar antes de ese plegado lo dejaría
+ * plegado al final. Por eso primero se espera a que el botón de plegar/desplegar de la
+ * región declare `aria-expanded="false"` (el plegado ya aplicado), luego se pulsa y por
+ * último se espera a `aria-expanded="true"`.
+ */
+async function desplegarCabeceraInformacionGeneral(page: Page): Promise<void> {
+  const botonPlegar = page.getByRole('region', { name: 'Información general' }).getByRole('button').first();
+  await expect(botonPlegar).toHaveAttribute('aria-expanded', 'false');
+  await botonPlegar.click();
+  await expect(botonPlegar).toHaveAttribute('aria-expanded', 'true');
+}
+
 /** Borra el expediente `numero` reabriéndolo desde la bandeja de su estado inicial. */
 async function borrarExpediente(page: Page, numero: string): Promise<void> {
   await page.goto('/#/');
@@ -264,6 +279,7 @@ test.describe('Ventanilla — Nuevo expediente', () => {
       await expect(pestanaExpediente).toBeVisible();
       const tituloExpediente = (await pestanaExpediente.getByTestId('title').innerText()).trim();
       numeroExpediente = tituloExpediente.slice(0, -SUFIJO_TITULO_EXPEDIENTE.length);
+      await desplegarCabeceraInformacionGeneral(page);
       await expect(page.getByTestId('field:nameState').getByRole('textbox')).toHaveValue(ESTADO_INICIAL);
       await expect(page.getByRole('tab', { name: PANTALLA_CONTEXTO, exact: true })).toHaveCount(0);
 
