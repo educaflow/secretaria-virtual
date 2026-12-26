@@ -27,7 +27,7 @@ Todo el proyecto cuelga del paquete `com.educaflow`. Bajo él existen 6 grandes 
   en [`src/main/java/com/educaflow/base/infrastructure/CLAUDE.md`](../src/main/java/com/educaflow/base/infrastructure/CLAUDE.md).
 - `subsystem` — Subsistemas con una función completa dentro de la aplicación.
 - `system` — Sistemas completos con una función completa dentro de la aplicación.
-- `tramites` — Los trámites y sus tipos de expediente, con **arquitectura propia** (ver [Expedientes](#expedientes)); en `tramites/marco`, el marco con el que se escriben.
+- `tramites` — Los trámites y sus tipos de expediente, con **arquitectura propia** (ver [Expedientes](#expedientes)); en `tramites/marco`, el Marco con el que se escriben los que pide alguien.
 - `secretariavirtual` — Donde están los menús y las tareas de inicialización.
 
 El mapa de capas (`base/util ← base/infrastructure ← subsystem ← system ← secretariavirtual`)
@@ -61,7 +61,7 @@ por ello siguen una **arquitectura diferente** al resto de la aplicación.
 > `subsystem/expedientes`, `subsystem/tramitador` o `tramites/**`.
 >
 > Esta arquitectura propia es exactamente el motivo por el que [`architecture-rules.md`](architecture-rules.md)
-> declara `..expedientes..` y `..tramites..` **paquetes exentos** de sus reglas.
+> declara `..expedientes..` y `..tramites..` **paquetes exentos** de sus reglas, salvo de las que dicen expresamente que se les aplican.
 > `subsystem/tramitador` **no** es exento: se le aplican todas.
 >
 > **Dos subsistemas, no uno.** El dominio del expediente (`subsystem/expedientes`: entidades, persistencia y datos
@@ -74,15 +74,37 @@ por ello siguen una **arquitectura diferente** al resto de la aplicación.
 > `com.educaflow.subsystem.expedientes.db`, así que un `<extra-code-model>` que llame al motor acopla el dominio entero—,
 > y **C24**, que dentro del tramitador prohíbe que el motor dependa de su servicio o de sus controladores.
 >
-> **El marco de los trámites.** `tramites/marco` lee el `Tramite.kt` de cada tipo de expediente, genera de él las clases de fase, los validadores y las pantallas que busca el motor, y en ellos es el único que firma, registra, avisa y da accesos.
+> **El Marco de los trámites.** `tramites/marco` sirve para programar un trámite escribiendo un solo fichero, `Tramite.kt`.
+> Lo lee como un dato, el guion; de él genera las clases de fase, los validadores y las pantallas que busca el motor, y cuando alguien pulsa un botón es el único que firma, registra, avisa y da accesos.
 > Lo generado **MUST NOT** editarse a mano.
-> La dirección de dependencias es `tramites/<tipo> → tramites/marco → tramites/shared → subsystem → base`: el marco **MUST NOT** conocer ningún trámite concreto.
-> Por qué: en cada trámite escrito a mano se mezclaban sus pasos con firmar, registrar o dar accesos; sacarlo a clases compartidas («actos» y «operaciones») se probó y se descartó, porque quien programaba seguía encadenándolo a mano.
-> Los trámites que abre el centro de oficio quedan fuera del marco, por decisión del dueño, y se escriben a mano.
-> Cómo está hecho y dónde se añade cada cosa: [`src/main/java/com/educaflow/tramites/marco/CLAUDE.md`](../src/main/java/com/educaflow/tramites/marco/CLAUDE.md).
+> Los trámites que abre el centro de oficio quedan fuera del Marco, por decisión del dueño, y se escriben a mano.
+>
+> En su raíz están las tres entradas: la clase de la que hereda todo `Tramite`, el controlador que llaman las pantallas y el generador que lanza Gradle.
+> Lo demás está en seis carpetas:
+> - `vocabulario` — lo que se nombra en todas partes: quién, cuándo, qué avisos, qué reglas.
+> - `guion` — lo que dice el trámite, guardado como un dato.
+> - `bloques` — las palabras que se pueden escribir dentro de cada `{ }`.
+> - `comprobacion` — que el trámite esté bien escrito; en `comprobacion/alcompilar`, lo que solo se puede mirar al compilar.
+> - `ejecucion` — lo que pasa con un expediente de verdad.
+> - `generacion` — los ficheros que se escriben solos.
+>
+> La dirección de dependencias es `tramites/<tipo> → tramites/marco → tramites/shared → subsystem → base`.
+> La hacen cumplir tres reglas de [`architecture-rules.md`](architecture-rules.md):
+> - **C30** — las carpetas del Marco solo se usan en un sentido, y a una `internal` solo entra la carpeta que la contiene.
+> - **C31** — un trámite solo usa del Marco lo que es para quien escribe trámites.
+> - **C32** — el Marco no conoce ningún trámite concreto, ni `tramites/shared` conoce el Marco.
+>
+> Las decisiones que lo sostienen, y por qué:
+> - **Un Marco, y no clases compartidas.** En cada trámite escrito a mano se mezclaban sus pasos con firmar, registrar o dar accesos; sacarlo a clases compartidas («actos» y «operaciones») se probó y se descartó, porque quien programaba seguía encadenándolo a mano.
+> - **Seis carpetas y tres entradas en la raíz, con las dependencias en un solo sentido.** La carpeta dice para qué es cada cosa, y se puede leer una sin conocer las que la usan.
+> - **El trámite tiene un guion; no es un guion.** Quien hereda de `TramiteConSolicitud` solo encuentra las palabras que puede escribir.
+> - **Lo que se escribe, lo que se guarda y lo que se ejecuta son clases distintas** (`bloques`, `guion` y `ejecucion`). Un dato que no hace nada se puede comprobar, dibujar y contar sin ejecutar el trámite.
+> - **Las carpetas las hacen cumplir reglas de ArchUnit.** El `internal` de Kotlin no impide nada entre clases que se compilan juntas.
+>
+> Cómo está hecho por dentro y dónde se añade cada cosa: [`src/main/java/com/educaflow/tramites/marco/CLAUDE.md`](../src/main/java/com/educaflow/tramites/marco/CLAUDE.md).
 >
 > **Invariante normativa del motor.** `subsystem/tramitador` es **solo el motor de tramitación** y **MUST** mantenerse lo más pequeño posible: todo lo que se le añade lo heredan todos los tipos de expediente.
-> Lo que un expediente concreto necesita para implementarse **MUST NOT** ir ahí — va a `tramites/shared/` si lo comparten varios tipos, o a su carpeta de versión si es de uno solo.
+> Lo que un expediente concreto necesita para implementarse **MUST NOT** ir ahí — si lo comparten varios tipos va a `tramites/marco/`, si es parte de cómo se escribe o se tramita un `Tramite.kt`, o a `tramites/shared/`, si no; y a su carpeta de versión si es de uno solo.
 > La regla completa (dónde va cada cosa, las señales de que una pieza no es del motor, la dirección de dependencias y cuándo sí es legítimo ampliarlo) está en [`src/main/java/com/educaflow/subsystem/tramitador/CLAUDE.md`](../src/main/java/com/educaflow/subsystem/tramitador/CLAUDE.md), qué entra en el dominio en [`src/main/java/com/educaflow/subsystem/expedientes/CLAUDE.md`](../src/main/java/com/educaflow/subsystem/expedientes/CLAUDE.md), y el criterio de entrada al común de trámites en [`src/main/java/com/educaflow/tramites/shared/CLAUDE.md`](../src/main/java/com/educaflow/tramites/shared/CLAUDE.md).
 >
 > **Deuda pendiente**: el resto de la estructura interna de los dos subsistemas no la cubre ningún

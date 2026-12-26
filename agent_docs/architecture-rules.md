@@ -165,7 +165,7 @@ Modelo en capas con dependencia **solo ascendente**: una capa solo puede ser usa
 
 # Categoría 2 — Estructura interna (Controller → Service → Repository)
 
-Dentro de un sistema/subsistema la dependencia fluye Controller → Service → Repository → Entidad. Todas las reglas de esta categoría excluyen de su sujeto los paquetes exentos.
+Dentro de un sistema/subsistema la dependencia fluye Controller → Service → Repository → Entidad. Las reglas de esta categoría excluyen de su sujeto los paquetes exentos, salvo las que declaran expresamente lo contrario.
 
 ### C9 — Un controlador no accede a un repositorio (pasa por el servicio)
 
@@ -346,6 +346,91 @@ Leer con él una entidad de otra unidad se salta sus servicios exactamente igual
 - `secretariavirtual.startup.CriptografiaStartup` lee `DispositivoCriptografico` (de `subsystem/criptografia`).
 - `subsystem.registrousuario.service.impl.RegistroServiceImpl` lee `User` (ampliada en `subsystem/common`).
 - `subsystem.tramitador.tramitacion.util.ExpedienteUtil` lee `Expediente` (de `subsystem/expedientes`).
+
+### C30 — Las carpetas del Marco solo se usan en un sentido
+
+**Contexto.** El Marco (`com.educaflow.tramites.marco`) está repartido en carpetas para que se pueda leer una sin conocer las demás, y eso solo dura mientras las dependencias entre ellas vayan en un sentido.
+En Kotlin `internal` es por módulo de compilación, y el Marco se compila junto con los trámites y los tests: avisa a quien lee, pero no impide nada.
+Una subcarpeta `internal` significa siempre lo mismo: solo la usa la carpeta de la que cuelga.
+Lo que comprueba o genera al compilar lee ficheros fuente que en la aplicación arrancada no existen, así que nada de lo que corre en ella puede llegar hasta ahí.
+
+**Decisión.** Cada carpeta del Marco usa solo las de su fila, a una carpeta `internal` solo se entra desde la que la contiene, y nada de lo que corre en la aplicación llega a `comprobacion.alcompilar` ni a `generacion`.
+
+**Verificación.**
+- Sujeto: clases de `com.educaflow.tramites.marco..`, incluidas las anidadas, las sintéticas y las de fichero (`XxxKt`).
+- Carpeta de una clase: su paquete exacto, escrito aquí sin el prefijo `com.educaflow.tramites.marco.`; la **raíz** es el propio paquete `com.educaflow.tramites.marco`, sin sus subpaquetes.
+- Condición: toda dependencia hacia una clase de **otra** carpeta del Marco es una de las permitidas; lo que no está en esta lista, incluida una carpeta nueva, incumple la regla:
+  - `vocabulario` → ninguna;
+  - `guion` → `vocabulario`;
+  - `comprobacion` → `guion` y `vocabulario`;
+  - `ejecucion` → `guion`, `vocabulario` y, de `comprobacion`, solo la clase `ComprobacionDelGuion`;
+  - `bloques` → `guion`, `vocabulario` y, de `ejecucion`, solo la clase `HistorialDelExpediente`;
+  - `comprobacion.alcompilar` → `comprobacion`, `guion` y `vocabulario`;
+  - `generacion` → `comprobacion`, `comprobacion.alcompilar`, `guion` y `vocabulario`;
+  - raíz → `bloques`, `ejecucion`, `comprobacion`, `guion` y `vocabulario`; y además `comprobacion.alcompilar` y `generacion`, pero solo desde la clase `GeneradorDeTramites`, que es la única de la raíz que no corre en la aplicación;
+  - `X.internal`, sea cual sea `X` → la propia `X` y lo mismo que tiene permitido `X`;
+  - `X` → su propia `X.internal`, y nadie más: ni la raíz, ni la carpeta que contiene a `X`.
+- Nombrar una carpeta en la lista no incluye sus subcarpetas: `comprobacion` no permite `comprobacion.internal` ni `comprobacion.alcompilar`.
+- Nombrar una clase incluye sus clases anidadas, pero no la de su fichero: `ComprobacionDelGuion` no permite `ComprobacionDelGuionKt`.
+- Exenciones: no aplican. **CRITICAL**: esta regla declara expresamente que **NO** se le aplica la exención global de `..tramites..`: su sujeto es justamente parte de ese paquete.
+- Vacuidad: si no se encuentra ninguna clase del sujeto, la regla **MUST** fallar (sin `allowEmptyShould(true)`).
+- Lo que no ve: el uso de una constante `const val`, porque el compilador copia su valor y no deja rastro en el bytecode.
+- Mensaje: «las carpetas del Marco solo se usan en un sentido, a una carpeta internal solo entra la que la contiene, y nada de lo que corre en la aplicación llega a comprobacion.alcompilar ni a generacion».
+
+**Cumplimiento.** ✅ CUMPLE.
+
+### C31 — Un trámite solo usa del Marco lo que es suyo
+
+**Contexto.** Quien escribe un trámite necesita conocer solo las palabras del Marco: la raíz, `bloques` y `vocabulario`, y dos tipos de `guion` que solo se nombran, `Documento` y `Destino`.
+Si un trámite pudiera usar lo de dentro, cambiar el Marco por dentro rompería trámites.
+Como en C30, el `internal` de Kotlin no lo impide, porque todo se compila en el mismo módulo.
+
+**Decisión.** Un trámite solo depende de la raíz del Marco, de `bloques`, de `vocabulario`, de `guion.Documento` y de `guion.Destino`, y no usa nada que en Kotlin sea `internal`.
+
+**Verificación.**
+- Sujeto: clases de `com.educaflow.tramites..`, excluidas las de `com.educaflow.tramites.marco..` y las de `com.educaflow.tramites.shared..`.
+  Entran las escritas a mano y las generadas.
+- Condición: se cumplen las dos:
+  - **Dónde está.** Toda clase del Marco (`com.educaflow.tramites.marco..`) de la que depende reside en uno de estos paquetes exactos, sin subpaquetes: `com.educaflow.tramites.marco`, `com.educaflow.tramites.marco.bloques` o `com.educaflow.tramites.marco.vocabulario`; o es exactamente `com.educaflow.tramites.marco.guion.Documento` o `com.educaflow.tramites.marco.guion.Destino`, sin sus clases anidadas.
+  - **Que no sea `internal`.** Por cada acceso de la clase (llamada, referencia a función o constructor, y lectura o escritura de un campo) se busca el miembro donde está **declarado** (`resolveMember()` de ArchUnit), porque un miembro heredado, como `Tramite.guion`, se llama a través de la clase del trámite.
+    Si lo declara una clase del Marco, no se da **ninguna** de estas tres señales, que hacen falta las tres porque ninguna lo ve todo:
+    1. el nombre del miembro contiene `$secretaria_virtual`, la marca que deja Kotlin en los miembros `internal` de una clase (`getGuion$secretaria_virtual`);
+    2. el miembro es un método o un constructor y su función de Kotlin (`ReflectJvmMapping.getKotlinFunction`, de `kotlin-reflect`) tiene visibilidad `INTERNAL`; es la que ve las funciones sueltas (`alReves`) y los constructores, que no llevan la marca;
+    3. la clase que declara el miembro, o una de las que la contienen, tiene en Kotlin visibilidad `INTERNAL`; es la que ve las clases `internal` enteras (`GeneradorDeTramites`, `Quien.DeUnCargo`), cuyos miembros son públicos y sin marca.
+- Qué se da por bueno en las señales:
+  - en la 2, que `getKotlinFunction` conteste `null`: es lo que contesta a los getters y a las llamadas con parámetros por defecto, que usan todos los trámites;
+  - en la 3, una clase que no es una clase de Kotlin (sin `kotlin.Metadata`, o con su `k` distinto de 1, como las de fichero `XxxKt`): no hay una clase escrita a la que preguntarle la visibilidad.
+- Exenciones: no aplican. **CRITICAL**: esta regla declara expresamente que **NO** se le aplica la exención global de `..tramites..`: su sujeto es justamente parte de ese paquete.
+- Vacuidad: si no se encuentra ninguna clase del sujeto, la regla **MUST** fallar (sin `allowEmptyShould(true)`).
+  Una clase que no usa el Marco, como las de un trámite escrito a mano, la cumple.
+- Lo que no ve:
+  - una propiedad `internal` suelta (`CargoCodigo.enFrase`), porque se usa por su getter;
+  - un constructor o una función suelta `internal` llamados con parámetros por defecto;
+  - una clase `internal` de la que solo se nombra el tipo, sin acceder a ningún miembro suyo (`GeneradorDeTramites::class`);
+  - una constante `const val`, porque el compilador copia su valor.
+- Mensaje: «un trámite solo usa del Marco la raíz, bloques, vocabulario, guion.Documento y guion.Destino, y nada que en Kotlin sea internal».
+
+**Cumplimiento.** ✅ CUMPLE.
+
+### C32 — El Marco no conoce ningún trámite, y `tramites/shared` no conoce el Marco
+
+**Contexto.** La dependencia va en un solo sentido: `tramites/<tipo> → tramites/marco → tramites/shared → subsystem → base`.
+Si el Marco conociera un trámite concreto, dejaría de servir igual para todos.
+`tramites/shared` lo usan también los trámites escritos a mano, que no usan el Marco: si dependiera de él, los ataría a los dos.
+
+**Decisión.** Ninguna clase del Marco depende de una de un trámite concreto, y ninguna de `tramites/shared` depende de una del Marco.
+
+**Verificación.** Dos comprobaciones (a/b), una por cada sentido prohibido:
+- **C32a** — Sujeto: clases de `com.educaflow.tramites.marco..`. Condición: ninguna depende de clases de `com.educaflow.tramites..` que estén fuera de `com.educaflow.tramites.marco..` y de `com.educaflow.tramites.shared..`.
+- **C32b** — Sujeto: clases de `com.educaflow.tramites.shared..`. Condición: ninguna depende de clases de `com.educaflow.tramites.marco..`.
+- Exenciones: no aplican. **CRITICAL**: esta regla declara expresamente que **NO** se le aplica la exención global de `..tramites..`, ni como origen ni como destino.
+- Vacuidad: si una de las dos no encuentra ninguna clase de su sujeto, **MUST** fallar (sin `allowEmptyShould(true)`).
+- Lo que no ve:
+  - lo que se nombra en un XML, que no es una dependencia entre clases: `system-template-views.xml`, de `tramites/shared`, nombra `BotonesDisponiblesController`, y es correcto;
+  - la entidad de un trámite, que se genera en `com.educaflow.subsystem.expedientes.db`.
+- Mensaje: «la dependencia va de cada trámite al Marco y del Marco a tramites/shared, nunca al revés».
+
+**Cumplimiento.** ✅ CUMPLE.
 
 ---
 

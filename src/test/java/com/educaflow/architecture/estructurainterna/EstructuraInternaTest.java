@@ -6,10 +6,12 @@
 package com.educaflow.architecture.estructurainterna;
 
 import com.tngtech.archunit.core.domain.Dependency;
+import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaCall;
 import com.tngtech.archunit.core.domain.JavaCodeUnit;
 import com.tngtech.archunit.core.domain.JavaConstructor;
+import com.tngtech.archunit.core.domain.JavaMember;
 import com.tngtech.archunit.core.domain.ReferencedClassObject;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -19,6 +21,12 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+
+import kotlin.Metadata;
+import kotlin.jvm.JvmClassMappingKt;
+import kotlin.reflect.KFunction;
+import kotlin.reflect.KVisibility;
+import kotlin.reflect.jvm.ReflectJvmMapping;
 
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -31,10 +39,13 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideOutsideOfPackages;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
@@ -233,6 +244,90 @@ class EstructuraInternaTest {
                 .that().resideInAPackage("com.educaflow..")
                 .should(crearJpaRepositorySoloSobreEntidadesDeSuUnidad())
                 .because("JpaRepository solo lee entidades de su propia unidad: las de otra unidad se piden a uno de sus servicios"));
+
+    // [C30] Verificación:
+    //   - Sujeto: clases de `com.educaflow.tramites.marco..`, incluidas las anidadas, las sintéticas y las de fichero (`XxxKt`).
+    //   - Carpeta de una clase: su paquete exacto, escrito aquí sin el prefijo `com.educaflow.tramites.marco.`; la **raíz** es el propio paquete `com.educaflow.tramites.marco`, sin sus subpaquetes.
+    //   - Condición: toda dependencia hacia una clase de **otra** carpeta del Marco es una de las permitidas; lo que no está en esta lista, incluida una carpeta nueva, incumple la regla:
+    //     - `vocabulario` → ninguna;
+    //     - `guion` → `vocabulario`;
+    //     - `comprobacion` → `guion` y `vocabulario`;
+    //     - `ejecucion` → `guion`, `vocabulario` y, de `comprobacion`, solo la clase `ComprobacionDelGuion`;
+    //     - `bloques` → `guion`, `vocabulario` y, de `ejecucion`, solo la clase `HistorialDelExpediente`;
+    //     - `comprobacion.alcompilar` → `comprobacion`, `guion` y `vocabulario`;
+    //     - `generacion` → `comprobacion`, `comprobacion.alcompilar`, `guion` y `vocabulario`;
+    //     - raíz → `bloques`, `ejecucion`, `comprobacion`, `guion` y `vocabulario`; y además `comprobacion.alcompilar` y `generacion`, pero solo desde la clase `GeneradorDeTramites`, que es la única de la raíz que no corre en la aplicación;
+    //     - `X.internal`, sea cual sea `X` → la propia `X` y lo mismo que tiene permitido `X`;
+    //     - `X` → su propia `X.internal`, y nadie más: ni la raíz, ni la carpeta que contiene a `X`.
+    //   - Nombrar una carpeta en la lista no incluye sus subcarpetas: `comprobacion` no permite `comprobacion.internal` ni `comprobacion.alcompilar`.
+    //   - Nombrar una clase incluye sus clases anidadas, pero no la de su fichero: `ComprobacionDelGuion` no permite `ComprobacionDelGuionKt`.
+    //   - Exenciones: no aplican. **CRITICAL**: esta regla declara expresamente que **NO** se le aplica la exención global de `..tramites..`: su sujeto es justamente parte de ese paquete.
+    //   - Vacuidad: si no se encuentra ninguna clase del sujeto, la regla **MUST** fallar (sin `allowEmptyShould(true)`).
+    //   - Lo que no ve: el uso de una constante `const val`, porque el compilador copia su valor y no deja rastro en el bytecode.
+    //   - Mensaje: «las carpetas del Marco solo se usan en un sentido, a una carpeta internal solo entra la que la contiene, y nada de lo que corre en la aplicación llega a comprobacion.alcompilar ni a generacion».
+    @ArchTest
+    static final ArchRule c30_carpetasDelMarcoSoloSeUsanEnUnSentido =
+        classes()
+            .that().resideInAPackage("com.educaflow.tramites.marco..")
+            .should(usarSoloLasCarpetasDelMarcoPermitidas())
+            .because("las carpetas del Marco solo se usan en un sentido, a una carpeta internal solo entra la que la contiene, y nada de lo que corre en la aplicación llega a comprobacion.alcompilar ni a generacion");
+
+    // [C31] Verificación:
+    //   - Sujeto: clases de `com.educaflow.tramites..`, excluidas las de `com.educaflow.tramites.marco..` y las de `com.educaflow.tramites.shared..`.
+    //     Entran las escritas a mano y las generadas.
+    //   - Condición: se cumplen las dos:
+    //     - **Dónde está.** Toda clase del Marco (`com.educaflow.tramites.marco..`) de la que depende reside en uno de estos paquetes exactos, sin subpaquetes: `com.educaflow.tramites.marco`, `com.educaflow.tramites.marco.bloques` o `com.educaflow.tramites.marco.vocabulario`; o es exactamente `com.educaflow.tramites.marco.guion.Documento` o `com.educaflow.tramites.marco.guion.Destino`, sin sus clases anidadas.
+    //     - **Que no sea `internal`.** Por cada acceso de la clase (llamada, referencia a función o constructor, y lectura o escritura de un campo) se busca el miembro donde está **declarado** (`resolveMember()` de ArchUnit), porque un miembro heredado, como `Tramite.guion`, se llama a través de la clase del trámite.
+    //       Si lo declara una clase del Marco, no se da **ninguna** de estas tres señales, que hacen falta las tres porque ninguna lo ve todo:
+    //       1. el nombre del miembro contiene `$secretaria_virtual`, la marca que deja Kotlin en los miembros `internal` de una clase (`getGuion$secretaria_virtual`);
+    //       2. el miembro es un método o un constructor y su función de Kotlin (`ReflectJvmMapping.getKotlinFunction`, de `kotlin-reflect`) tiene visibilidad `INTERNAL`; es la que ve las funciones sueltas (`alReves`) y los constructores, que no llevan la marca;
+    //       3. la clase que declara el miembro, o una de las que la contienen, tiene en Kotlin visibilidad `INTERNAL`; es la que ve las clases `internal` enteras (`GeneradorDeTramites`, `Quien.DeUnCargo`), cuyos miembros son públicos y sin marca.
+    //   - Qué se da por bueno en las señales:
+    //     - en la 2, que `getKotlinFunction` conteste `null`: es lo que contesta a los getters y a las llamadas con parámetros por defecto, que usan todos los trámites;
+    //     - en la 3, una clase que no es una clase de Kotlin (sin `kotlin.Metadata`, o con su `k` distinto de 1, como las de fichero `XxxKt`): no hay una clase escrita a la que preguntarle la visibilidad.
+    //   - Exenciones: no aplican. **CRITICAL**: esta regla declara expresamente que **NO** se le aplica la exención global de `..tramites..`: su sujeto es justamente parte de ese paquete.
+    //   - Vacuidad: si no se encuentra ninguna clase del sujeto, la regla **MUST** fallar (sin `allowEmptyShould(true)`).
+    //     Una clase que no usa el Marco, como las de un trámite escrito a mano, la cumple.
+    //   - Lo que no ve:
+    //     - una propiedad `internal` suelta (`CargoCodigo.enFrase`), porque se usa por su getter;
+    //     - un constructor o una función suelta `internal` llamados con parámetros por defecto;
+    //     - una clase `internal` de la que solo se nombra el tipo, sin acceder a ningún miembro suyo (`GeneradorDeTramites::class`);
+    //     - una constante `const val`, porque el compilador copia su valor.
+    //   - Mensaje: «un trámite solo usa del Marco la raíz, bloques, vocabulario, guion.Documento y guion.Destino, y nada que en Kotlin sea internal».
+    @ArchTest
+    static final ArchRule c31_tramiteSoloUsaDelMarcoLoQueEsSuyo =
+        classes()
+            .that().resideInAPackage("com.educaflow.tramites..")
+                .and().resideOutsideOfPackages("com.educaflow.tramites.marco..", "com.educaflow.tramites.shared..")
+            .should(usarSoloLoPublicoDelMarco())
+            .because("un trámite solo usa del Marco la raíz, bloques, vocabulario, guion.Documento y guion.Destino, y nada que en Kotlin sea internal");
+
+    // [C32] Verificación:
+    //   Dos comprobaciones (a/b), una por cada sentido prohibido:
+    //   - **C32a** — Sujeto: clases de `com.educaflow.tramites.marco..`. Condición: ninguna depende de clases de `com.educaflow.tramites..` que estén fuera de `com.educaflow.tramites.marco..` y de `com.educaflow.tramites.shared..`.
+    //   - **C32b** — Sujeto: clases de `com.educaflow.tramites.shared..`. Condición: ninguna depende de clases de `com.educaflow.tramites.marco..`.
+    //   - Exenciones: no aplican. **CRITICAL**: esta regla declara expresamente que **NO** se le aplica la exención global de `..tramites..`, ni como origen ni como destino.
+    //   - Vacuidad: si una de las dos no encuentra ninguna clase de su sujeto, **MUST** fallar (sin `allowEmptyShould(true)`).
+    //   - Lo que no ve:
+    //     - lo que se nombra en un XML, que no es una dependencia entre clases: `system-template-views.xml`, de `tramites/shared`, nombra `BotonesDisponiblesController`, y es correcto;
+    //     - la entidad de un trámite, que se genera en `com.educaflow.subsystem.expedientes.db`.
+    //   - Mensaje: «la dependencia va de cada trámite al Marco y del Marco a tramites/shared, nunca al revés».
+    @ArchTest
+    static final ArchRule c32a_marcoNoConoceNingunTramite =
+        noClasses()
+            .that().resideInAPackage("com.educaflow.tramites.marco..")
+            .should().dependOnClassesThat(
+                resideInAPackage("com.educaflow.tramites..")
+                    .and(resideOutsideOfPackages("com.educaflow.tramites.marco..", "com.educaflow.tramites.shared..")))
+            .because("la dependencia va de cada trámite al Marco y del Marco a tramites/shared, nunca al revés");
+
+    // [C32] (continuación)
+    @ArchTest
+    static final ArchRule c32b_tramitesSharedNoConoceElMarco =
+        noClasses()
+            .that().resideInAPackage("com.educaflow.tramites.shared..")
+            .should().dependOnClassesThat().resideInAPackage("com.educaflow.tramites.marco..")
+            .because("la dependencia va de cada trámite al Marco y del Marco a tramites/shared, nunca al revés");
 
     private static ArchCondition<JavaClass> serUsadoSoloPorSuDueno() {
         return new ArchCondition<JavaClass>("ser usado solo por su unidad dueña") {
@@ -476,5 +571,136 @@ class EstructuraInternaTest {
                 return metodo.getRawParameterTypes().stream().map(JavaClass::getName).toList();
             }
         };
+    }
+
+    private static ArchCondition<JavaClass> usarSoloLasCarpetasDelMarcoPermitidas() {
+        return new ArchCondition<JavaClass>("usar solo las carpetas del Marco que tiene permitidas la suya") {
+            @Override
+            public void check(JavaClass clase, ConditionEvents events) {
+                for (Dependency dependencia : clase.getDirectDependenciesFromSelf()) {
+                    if (!CarpetasDelMarco.permite(clase, dependencia.getTargetClass().getBaseComponentType())) {
+                        events.add(SimpleConditionEvent.violated(dependencia, dependencia.getDescription()));
+                    }
+                }
+            }
+        };
+    }
+
+    /** Qué carpetas del Marco puede usar cada una (la lista de la condición de C30). Una carpeta es su paquete exacto; la raíz es el del Marco. */
+    private static final class CarpetasDelMarco {
+
+        private static final String RAIZ = "com.educaflow.tramites.marco";
+        private static final String VOCABULARIO = RAIZ + ".vocabulario";
+        private static final String GUION = RAIZ + ".guion";
+        private static final String COMPROBACION = RAIZ + ".comprobacion";
+        private static final String AL_COMPILAR = COMPROBACION + ".alcompilar";
+        private static final String EJECUCION = RAIZ + ".ejecucion";
+        private static final String BLOQUES = RAIZ + ".bloques";
+        private static final String GENERACION = RAIZ + ".generacion";
+        private static final String INTERNAL = ".internal";
+
+        private static final Map<String, Set<String>> CARPETAS_PERMITIDAS = Map.of(
+            VOCABULARIO, Set.of(),
+            GUION, Set.of(VOCABULARIO),
+            COMPROBACION, Set.of(GUION, VOCABULARIO),
+            EJECUCION, Set.of(GUION, VOCABULARIO),
+            BLOQUES, Set.of(GUION, VOCABULARIO),
+            AL_COMPILAR, Set.of(COMPROBACION, GUION, VOCABULARIO),
+            GENERACION, Set.of(COMPROBACION, AL_COMPILAR, GUION, VOCABULARIO),
+            RAIZ, Set.of(BLOQUES, EJECUCION, COMPROBACION, GUION, VOCABULARIO));
+
+        /** De una carpeta que no tiene permitida, la única clase que sí puede usar. */
+        private static final Map<String, String> UNICA_CLASE_PERMITIDA = Map.of(
+            EJECUCION, COMPROBACION + ".ComprobacionDelGuion",
+            BLOQUES, EJECUCION + ".HistorialDelExpediente");
+
+        private static final String GENERADOR = RAIZ + ".GeneradorDeTramites";
+        private static final Set<String> SOLO_DESDE_EL_GENERADOR = Set.of(AL_COMPILAR, GENERACION);
+
+        static boolean permite(JavaClass origen, JavaClass destino) {
+            String carpetaOrigen = origen.getPackageName();
+            String carpetaDestino = destino.getPackageName();
+            if (!esDelMarco(destino) || carpetaDestino.equals(carpetaOrigen)) {
+                return true;
+            }
+            String carpeta = carpetaOrigen.endsWith(INTERNAL) ? carpetaOrigen.substring(0, carpetaOrigen.length() - INTERNAL.length()) : carpetaOrigen;
+            return carpetaDestino.equals(carpeta)
+                || carpetaDestino.equals(carpeta + INTERNAL)
+                || CARPETAS_PERMITIDAS.getOrDefault(carpeta, Set.of()).contains(carpetaDestino)
+                || esLaClase(destino, UNICA_CLASE_PERMITIDA.get(carpeta))
+                || (esLaClase(origen, GENERADOR) && SOLO_DESDE_EL_GENERADOR.contains(carpetaDestino));
+        }
+
+        static boolean esDelMarco(JavaClass clase) {
+            return clase.getPackageName().equals(RAIZ) || clase.getPackageName().startsWith(RAIZ + ".");
+        }
+
+        /** Si es esa clase o una de sus anidadas; la de su fichero (XxxKt) no lo es. */
+        private static boolean esLaClase(JavaClass clase, String nombre) {
+            return nombre != null && (clase.getName().equals(nombre) || clase.getName().startsWith(nombre + "$"));
+        }
+    }
+
+    private static ArchCondition<JavaClass> usarSoloLoPublicoDelMarco() {
+        return new ArchCondition<JavaClass>("usar del Marco solo lo que es para los trámites") {
+
+            private static final Set<String> PAQUETES_PUBLICOS = Set.of("com.educaflow.tramites.marco", "com.educaflow.tramites.marco.bloques", "com.educaflow.tramites.marco.vocabulario");
+            private static final Set<String> CLASES_PUBLICAS = Set.of("com.educaflow.tramites.marco.guion.Documento", "com.educaflow.tramites.marco.guion.Destino");
+
+            @Override
+            public void check(JavaClass clase, ConditionEvents events) {
+                for (Dependency dependencia : clase.getDirectDependenciesFromSelf()) {
+                    JavaClass destino = dependencia.getTargetClass().getBaseComponentType();
+                    if (CarpetasDelMarco.esDelMarco(destino) && !PAQUETES_PUBLICOS.contains(destino.getPackageName()) && !CLASES_PUBLICAS.contains(destino.getName())) {
+                        events.add(SimpleConditionEvent.violated(dependencia, dependencia.getDescription() + " [no está en un sitio del Marco permitido a los trámites]"));
+                    }
+                }
+                for (JavaAccess<?> acceso : clase.getAccessesFromSelf()) {
+                    acceso.getTarget().resolveMember()
+                        .filter(miembro -> CarpetasDelMarco.esDelMarco(miembro.getOwner()))
+                        .map(miembro -> InternalDeKotlin.senales(miembro))
+                        .filter(senales -> !senales.isEmpty())
+                        .ifPresent(senales -> events.add(SimpleConditionEvent.violated(acceso, acceso.getDescription() + " [es internal en Kotlin: " + String.join("; ", senales) + "]")));
+                }
+            }
+        };
+    }
+
+    /** Las tres señales de C31 de que un miembro es internal en Kotlin. */
+    private static final class InternalDeKotlin {
+
+        private static final String MARCA = "$secretaria_virtual";
+        private static final int CLASE_DE_KOTLIN = 1;
+
+        static List<String> senales(JavaMember miembro) {
+            List<String> senales = new ArrayList<>();
+            if (miembro.getName().contains(MARCA)) {
+                senales.add("señal 1, el nombre lleva la marca " + MARCA);
+            }
+            if (esFuncionInternal(miembro)) {
+                senales.add("señal 2, la función o el constructor " + miembro.getFullName() + " es internal");
+            }
+            for (Class<?> clase = miembro.getOwner().reflect(); clase != null; clase = clase.getEnclosingClass()) {
+                if (esClaseInternal(clase)) {
+                    senales.add("señal 3, la clase " + clase.getName() + " es internal");
+                }
+            }
+            return senales;
+        }
+
+        private static boolean esFuncionInternal(JavaMember miembro) {
+            KFunction<?> funcion = null;
+            if (miembro instanceof JavaMethod metodo) {
+                funcion = ReflectJvmMapping.getKotlinFunction(metodo.reflect());
+            } else if (miembro instanceof JavaConstructor constructor) {
+                funcion = ReflectJvmMapping.getKotlinFunction(constructor.reflect());
+            }
+            return funcion != null && funcion.getVisibility() == KVisibility.INTERNAL;
+        }
+
+        private static boolean esClaseInternal(Class<?> clase) {
+            Metadata metadata = clase.getAnnotation(Metadata.class);
+            return metadata != null && metadata.k() == CLASE_DE_KOTLIN && JvmClassMappingKt.getKotlinClass(clase).getVisibility() == KVisibility.INTERNAL;
+        }
     }
 }
