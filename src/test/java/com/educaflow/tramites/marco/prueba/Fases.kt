@@ -10,16 +10,17 @@ import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.PhaseEventMan
 import com.educaflow.subsystem.tramitador.tramitacion.internal.ExpedienteLocator
 import com.educaflow.subsystem.tramitador.tramitacion.validation.BeanValidationRulesForStateAndEvent
 import com.educaflow.subsystem.tramitador.tramitacion.validation.StateEventValidator
-import com.educaflow.tramites.marco.Guion
+import com.educaflow.tramites.marco.ejecucion.EjecucionDelTramite
+import com.educaflow.tramites.marco.TramiteConSolicitud
 import com.google.inject.Injector
 
-// Lo que en un trámite de la aplicación escribe el Generador, aquí a mano: así el servidor se prueba aunque el generador se estropee.
+// Lo que en un trámite de la aplicación escribe GeneradorDeTramites, aquí a mano: así el servidor se prueba aunque el generador se estropee.
 
 /** El guion que se está tramitando. Todos usan los mismos estados y eventos, los de [States]. */
-internal var enCurso: Guion<Ayuda> = Tramite
+internal var enCurso: TramiteConSolicitud<Ayuda> = Tramite
 
 internal class Alta : InitialEventManager<Ayuda> {
-    override fun triggerInitialEvent(contexto: InitialEventContext<Ayuda>) = enCurso.alta(contexto)
+    override fun triggerInitialEvent(contexto: InitialEventContext<Ayuda>) = EjecucionDelTramite(enCurso.guion).empieza(contexto)
 }
 
 internal open class Fase(private val codigo: String) : PhaseEventManager<Ayuda>(Ayuda::class.java) {

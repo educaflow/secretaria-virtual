@@ -5,30 +5,30 @@ import com.educaflow.subsystem.common.db.CargoCodigo
 import com.educaflow.subsystem.expedientes.db.CertificadoAcademicoV1.TipoDocumentoPdf
 import com.educaflow.subsystem.expedientes.db.ExpedienteResoluble
 import com.educaflow.subsystem.expedientes.db.ResultadoVerificacion
-import com.educaflow.tramites.marco.Aviso
-import com.educaflow.tramites.marco.GuionConSolicitud
-import com.educaflow.tramites.marco.PDF_O_FOTO
-import com.educaflow.tramites.marco.Quien
-import com.educaflow.tramites.marco.nunca
+import com.educaflow.tramites.marco.vocabulario.Aviso
+import com.educaflow.tramites.marco.TramiteConSolicitud
+import com.educaflow.tramites.marco.vocabulario.PDF_O_FOTO
+import com.educaflow.tramites.marco.vocabulario.Quien
+import com.educaflow.tramites.marco.vocabulario.nunca
 import com.educaflow.subsystem.expedientes.db.CertificadoAcademicoV1 as Expediente
 
-object Tramite : GuionConSolicitud<Expediente>(Expediente::class.java, States.INSTANCE, enPapel = true, enRepresentacion = true) {
+object Tramite : TramiteConSolicitud<Expediente>(Expediente::class.java, States.INSTANCE, admitePapel = true, admiteRepresentacion = true) {
 
     init {
-        datos("solicitanteinteresada.persona-interesada")
+        panelesDeDatos("solicitanteinteresada.persona-interesada")
 
-        val certificado = documentoDeSalida(Expediente::getPdfCertificado, "el certificado", TipoDocumentoPdf.CERTIFICADO.fileName) {
-            firmaEnBandeja(CargoCodigo.SECRETARIO, hueco = "firmaSecretario", espera = States.Firma.PENDIENTE_FIRMA_SECRETARIO)
-            firmaEnBandeja(CargoCodigo.DIRECTOR, hueco = "firmaDirector", espera = States.Firma.PENDIENTE_VISTO_BUENO_DIRECTOR)
+        val certificado = documentoConRegistroDeSalida(Expediente::getPdfCertificado, "el certificado", TipoDocumentoPdf.CERTIFICADO.fileName) {
+            firmaEnBandeja(CargoCodigo.SECRETARIO, recuadroDeFirma = "firmaSecretario", estadoDeEspera = States.Firma.PENDIENTE_FIRMA_SECRETARIO)
+            firmaEnBandeja(CargoCodigo.DIRECTOR, recuadroDeFirma = "firmaDirector", estadoDeEspera = States.Firma.PENDIENTE_VISTO_BUENO_DIRECTOR)
             alCompletarse { vaA(States.Cierre.EMITIDO) }
         }
 
-        val pago = documentoDeEntrada(Expediente::getPdfPago, "el justificante del pago", fichero = Expediente::getJustificantePago) {
+        val pago = documentoConRegistroDeEntrada(Expediente::getPdfPago, "el justificante del pago", ficheroSubido = Expediente::getJustificantePago) {
             noLoFirmaNadie("es un recibo del banco")
             alCompletarse { vaA(States.Verificacion.PENDIENTE_VERIFICACION) }
         }
 
-        entrada(
+        faseDeEntrada(
             plantilla = TipoDocumentoPdf.SOLICITUD.fileName,
             pide = {
                 interesadoConSuContacto()
@@ -38,7 +38,7 @@ object Tramite : GuionConSolicitud<Expediente>(Expediente::class.java, States.IN
             alPresentarla = { vaA(States.Verificacion.PENDIENTE_PAGO, avisando = Aviso("Tiene que pagar la tasa", "Pague la tasa del certificado y adjunte el justificante en este mismo expediente de la secretaría virtual.")) },
         )
 
-        en(States.Verificacion.PENDIENTE_PAGO, turno = Quien.SOLICITANTE, ayuda = "Pague la tasa y adjunte aquí el justificante", mientras = "Falta que el interesado pague la tasa") {
+        en(States.Verificacion.PENDIENTE_PAGO, turno = Quien.SOLICITANTE, ayuda = "Pague la tasa y adjunte aquí el justificante", losDemasLeen = "Falta que el interesado pague la tasa") {
             boton("APORTAR_PAGO", "Presentar el pago") {
                 pide {
                     campo(Expediente::getFechaPago, PastOrToday())
@@ -46,19 +46,19 @@ object Tramite : GuionConSolicitud<Expediente>(Expediente::class.java, States.IN
                 }
                 emite(pago)
             }
-            boton("CERRAR_SIN_PAGO", "Cerrar porque no ha pagado", confirma = "El expediente se cerrará y se le avisará al interesado", quien = Quien.UNIDAD_TRAMITADORA) {
+            boton("CERRAR_SIN_PAGO", "Cerrar porque no ha pagado", confirma = "El expediente se cerrará y se le avisará al interesado", loPulsa = Quien.UNIDAD_TRAMITADORA) {
                 cierraSinDocumento(States.Cierre.SIN_PAGAR, "sin la tasa no hay nada que resolver y puede volver a pedirlo", avisando = Aviso("Se ha cerrado su solicitud de certificado", "No se ha recibido el pago de la tasa. Si todavía necesita el certificado, vuelva a pedirlo en la secretaría virtual."))
             }
         }
 
-        en(States.Verificacion.PENDIENTE_VERIFICACION, turno = Quien.UNIDAD_TRAMITADORA, mientras = "El centro está comprobando el pago", aLaVista = pago) {
+        en(States.Verificacion.PENDIENTE_VERIFICACION, turno = Quien.UNIDAD_TRAMITADORA, losDemasLeen = "El centro está comprobando el pago", aLaVista = pago) {
             boton("VERIFICAR", "Siguiente") {
-                decide(ExpedienteResoluble::getResultadoVerificacion) {
+                pideYDecide(ExpedienteResoluble::getResultadoVerificacion) {
                     when (it) {
                         ResultadoVerificacion.CORRECTO -> emite(certificado)
                         ResultadoVerificacion.SUBSANAR -> {
                             pide { texto(ExpedienteResoluble::getTextoSubsanacion) }
-                            devuelve(States.Verificacion.PENDIENTE_PAGO, porque = ExpedienteResoluble::getTextoSubsanacion)
+                            devuelveA(States.Verificacion.PENDIENTE_PAGO, motivo = ExpedienteResoluble::getTextoSubsanacion)
                         }
                     }
                 }

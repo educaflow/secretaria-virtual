@@ -12,39 +12,39 @@ import com.educaflow.subsystem.expedientes.db.ExpedienteResoluble
 import com.educaflow.subsystem.expedientes.db.JustificacionFaltaProfesoradoV1.TipoDocumentoPdf
 import com.educaflow.subsystem.expedientes.db.MotivoFaltaJustificacionFaltaProfesoradoV1
 import com.educaflow.subsystem.expedientes.db.TipoResolucionJustificacionFaltaProfesoradoV1
-import com.educaflow.tramites.marco.GuionConSolicitud
-import com.educaflow.tramites.marco.NoHaceMasDe
-import com.educaflow.tramites.marco.PDF_O_FOTO
-import com.educaflow.tramites.marco.Quien
-import com.educaflow.tramites.marco.cuando
+import com.educaflow.tramites.marco.TramiteConSolicitud
+import com.educaflow.tramites.marco.vocabulario.NoHaceMasDe
+import com.educaflow.tramites.marco.vocabulario.PDF_O_FOTO
+import com.educaflow.tramites.marco.vocabulario.Quien
+import com.educaflow.tramites.marco.vocabulario.cuando
 import com.educaflow.subsystem.expedientes.db.JustificacionFaltaProfesoradoV1 as Expediente
 import com.educaflow.tramites.profesores.justificacion_falta_profesorado.actual.v1.JustificacionFaltaProfesoradoV1Util as util
 
-object Tramite : GuionConSolicitud<Expediente>(Expediente::class.java, States.INSTANCE, enPapel = true, enRepresentacion = false) {
+object Tramite : TramiteConSolicitud<Expediente>(Expediente::class.java, States.INSTANCE, admitePapel = true, admiteRepresentacion = false) {
 
     init {
-        datos("datos-profesor", "datos-falta", "justificante")
+        panelesDeDatos("datos-profesor", "datos-falta", "justificante")
 
-        val resolucion = documentoDeSalida(ExpedienteResoluble::getPdfResolucion, "la resolución", TipoDocumentoPdf.RESOLUCION.fileName) {
-            firmaConCertificado(CargoCodigo.DIRECTOR, hueco = "firmaDirector")
+        val resolucion = documentoConRegistroDeSalida(ExpedienteResoluble::getPdfResolucion, "la resolución", TipoDocumentoPdf.RESOLUCION.fileName) {
+            firmaConCertificado(CargoCodigo.DIRECTOR, recuadroDeFirma = "firmaDirector")
             conAnexos(Expediente::getJustificante)
             alCompletarse {
                 segun(Expediente::getTipoResolucion) {
                     when (it) {
                         TipoResolucionJustificacionFaltaProfesoradoV1.ACEPTAR -> vaA(States.Resolucion.ACEPTADO)
                         TipoResolucionJustificacionFaltaProfesoradoV1.RECHAZAR -> vaA(States.Resolucion.RECHAZADO)
-                        TipoResolucionJustificacionFaltaProfesoradoV1.DEVOLVER -> noPuedeSer()
+                        TipoResolucionJustificacionFaltaProfesoradoV1.DEVOLVER -> aquiNoSeLlega()
                     }
                 }
             }
         }
 
-        val solicitud = entrada(
+        val solicitud = faseDeEntrada(
             plantilla = TipoDocumentoPdf.SOLICITUD.fileName,
-            mientras = "La solicitud está pendiente de que el profesor complete o corrija los datos y la presente",
-            nadieMasPuede = "este trámite nunca ha tenido un botón para cerrar lo que el profesor no corrige",
+            losDemasLeen = "La solicitud está pendiente de que el profesor complete o corrija los datos y la presente",
+            puedeQuedarseAbiertoPorque = "este trámite nunca ha tenido un botón para cerrar lo que el profesor no corrige",
             anexos = listOf(Expediente::getJustificante),
-            detras = Expediente::getJustificante,
+            alFinalDelPdf = Expediente::getJustificante,
             pide = {
                 interesado {
                     opcional(Persona::getEmail, MaxLength(255))
@@ -62,11 +62,11 @@ object Tramite : GuionConSolicitud<Expediente>(Expediente::class.java, States.IN
             alPresentarla = { vaA(States.Verificacion.PENDIENTE_VERIFICACION) },
         )
 
-        verificacion(aLaVista = solicitud, ayuda = "Compruebe los datos de la solicitud y el justificante. Si hay algún error, pida al profesor que lo subsane; si está correcta, pasará a la dirección del centro para que la resuelva", mientras = "La solicitud está pendiente de que la jefatura de estudios la verifique", siEsCorrecta = { vaA(States.Resolucion.PENDIENTE_RESOLUCION) })
+        estadoDeVerificacion(aLaVista = solicitud, ayuda = "Compruebe los datos de la solicitud y el justificante. Si hay algún error, pida al profesor que lo subsane; si está correcta, pasará a la dirección del centro para que la resuelva", losDemasLeen = "La solicitud está pendiente de que la jefatura de estudios la verifique", siEsCorrecta = { vaA(States.Resolucion.PENDIENTE_RESOLUCION) })
 
-        en(States.Resolucion.PENDIENTE_RESOLUCION, turno = Quien.DIRECTOR, mientras = "La solicitud está pendiente de que la dirección del centro la resuelva", aLaVista = solicitud) {
-            boton("RESOLVER", "Resolver el expediente", panel = "Resolver expediente", confirma = "Si acepta o rechaza, se firmará la resolución con el certificado del director y se le notificará al profesor") {
-                decide(Expediente::getTipoResolucion) {
+        en(States.Resolucion.PENDIENTE_RESOLUCION, turno = Quien.DIRECTOR, losDemasLeen = "La solicitud está pendiente de que la dirección del centro la resuelva", aLaVista = solicitud) {
+            boton("RESOLVER", "Resolver el expediente", tituloDelPanel = "Resolver expediente", confirma = "Si acepta o rechaza, se firmará la resolución con el certificado del director y se le notificará al profesor") {
+                pideYDecide(Expediente::getTipoResolucion) {
                     when (it) {
                         TipoResolucionJustificacionFaltaProfesoradoV1.ACEPTAR -> emite(resolucion)
                         TipoResolucionJustificacionFaltaProfesoradoV1.RECHAZAR -> {
@@ -75,7 +75,7 @@ object Tramite : GuionConSolicitud<Expediente>(Expediente::class.java, States.IN
                         }
                         TipoResolucionJustificacionFaltaProfesoradoV1.DEVOLVER -> {
                             pide { texto(Expediente::getMotivoDevolucion, minimo = 0) }
-                            devuelve(States.Verificacion.PENDIENTE_VERIFICACION, porque = Expediente::getMotivoDevolucion)
+                            devuelveA(States.Verificacion.PENDIENTE_VERIFICACION, motivo = Expediente::getMotivoDevolucion)
                         }
                     }
                 }

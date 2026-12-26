@@ -1,15 +1,26 @@
 package com.educaflow.tramites.marco
 
+import com.educaflow.tramites.marco.vocabulario.hoy
 import com.educaflow.base.util.Convert
 import com.educaflow.subsystem.common.db.Persona
 import com.educaflow.subsystem.expedientes.db.AnulacionMatriculaCicloFormativoV1
 import com.educaflow.subsystem.expedientes.db.Expediente
 import com.educaflow.subsystem.expedientes.db.HistorialEstado
 import com.educaflow.subsystem.expedientes.db.JustificacionFaltaProfesoradoV1
-import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.State
 import com.educaflow.subsystem.expedientes.db.MotivoFaltaJustificacionFaltaProfesoradoV1
+import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.State
 import com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1.States
+import com.educaflow.tramites.marco.ejecucion.HistorialDelExpediente
+import com.educaflow.tramites.marco.guion.RequeridoAunqueSeaCero
 import com.educaflow.tramites.marco.prueba.Ayuda
+import com.educaflow.tramites.marco.vocabulario.DentroDeAlMenos
+import com.educaflow.tramites.marco.vocabulario.NoHaceMasDe
+import com.educaflow.tramites.marco.vocabulario.ReglasDePersonas
+import com.educaflow.tramites.marco.vocabulario.comprobandoUnCampo
+import com.educaflow.tramites.marco.vocabulario.cuando
+import com.educaflow.tramites.marco.vocabulario.cuandoNo
+import com.educaflow.tramites.marco.vocabulario.nunca
+import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -17,7 +28,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.time.LocalDate
 
 class ReglasTest {
 
@@ -78,7 +88,7 @@ class ReglasTest {
         }
     }
 
-    private fun fechaDePresentacion(solicitud: AnulacionMatriculaCicloFormativoV1) = GuionDeMuchos.fechaDePresentacion(solicitud)
+    private fun fechaDePresentacion(solicitud: AnulacionMatriculaCicloFormativoV1) = HistorialDelExpediente(GuionDeMuchos).fechaDePresentacion(solicitud)
 
     @Test
     fun fechaDePresentacion_devueltaDosVeces_laPrimera() {

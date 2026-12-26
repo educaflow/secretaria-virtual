@@ -60,6 +60,7 @@ import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.ContextoTrami
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.EventContext
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.State
 import com.educaflow.subsystem.tramitador.tramitacion.internal.ExpedienteLocator
+import com.educaflow.tramites.marco.ejecucion.BotonesDisponibles
 import com.educaflow.tramites.marco.prueba.Ayuda
 import com.educaflow.tramites.marco.prueba.Localizador
 import com.educaflow.tramites.marco.prueba.States
@@ -86,7 +87,7 @@ import java.util.Optional
  *
  * De mentira solo está lo de fuera, que en vez de hacerse se apunta en [hecho], en el orden en que ocurre: la base de datos, los PDF, los certificados, el registro y el correo.
  */
-internal class CentroDePrueba(private val guion: Guion<Ayuda> = Tramite) : AutoCloseable {
+internal class CentroDePrueba(private val guion: TramiteConSolicitud<Ayuda> = Tramite) : AutoCloseable {
 
     /** Lo que ha pasado fuera del expediente desde el último evento. */
     val hecho = mutableListOf<String>()
@@ -169,7 +170,6 @@ internal class CentroDePrueba(private val guion: Guion<Ayuda> = Tramite) : AutoC
 
     init {
         enCurso = guion
-        Tramites.exigeQueEsteBien(Tramite) // Antes de que haya una base de datos de mentira: mira si se está compilando.
     }
 
     private val estaticos = listOf(
@@ -431,18 +431,18 @@ internal class CentroDePrueba(private val guion: Guion<Ayuda> = Tramite) : AutoC
     /** Lo que se le ofrece a alguien al abrir la pantalla. */
     fun botonesDe(alguien: User): Set<String> {
         quien = alguien
-        return LoQuePuede(guion, expediente).botones.map { it.evento }.toSet()
+        return BotonesDisponibles(guion.guion, expediente).botones.map { it.evento }.toSet()
     }
 
     /** Lo que la pantalla le marca como obligatorio sin que haya contestado nada. */
     fun obligatoriosPara(alguien: User): List<String> {
         quien = alguien
-        return LoQuePuede(guion, expediente).obligatorios()
+        return BotonesDisponibles(guion.guion, expediente).obligatorios()
     }
 
     fun enPantallaDe(alguien: User): Map<String, Boolean> {
         quien = alguien
-        return LoQuePuede(guion, expediente).enPantalla()
+        return BotonesDisponibles(guion.guion, expediente).camposDePantalla()
     }
 
     /** Lo que se lee en la bandeja de quien tiene que firmar. */

@@ -82,7 +82,7 @@
 
     <!-- La llaman al abrirse las pantallas que genera el marco: qué botones puede pulsar quien las mira. -->
     <action-method name="tramites-loQuePuede-action">
-        <call class="com.educaflow.tramites.marco.LoQuePuedeController" method="loQuePuede"/>
+        <call class="com.educaflow.tramites.marco.BotonesDisponiblesController" method="botonesDisponibles"/>
     </action-method>
 
 

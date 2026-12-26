@@ -8,16 +8,16 @@ import com.educaflow.subsystem.expedientes.db.Profile
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.Phase
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.State
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.TipoExpedienteStates
-import com.educaflow.tramites.marco.Destino
-import com.educaflow.tramites.marco.Guion
-import com.educaflow.tramites.marco.GuionConSolicitud
-import com.educaflow.tramites.marco.Pide
-import com.educaflow.tramites.marco.Quien
-import com.educaflow.tramites.marco.Salidas
-import com.educaflow.tramites.marco.cuando
-import com.educaflow.tramites.marco.cuandoNo
-import com.educaflow.tramites.marco.hoy
-import com.educaflow.tramites.marco.nunca
+import com.educaflow.tramites.marco.guion.Destino
+import com.educaflow.tramites.marco.guion.Guion
+import com.educaflow.tramites.marco.TramiteConSolicitud
+import com.educaflow.tramites.marco.bloques.BloqueDeCampos
+import com.educaflow.tramites.marco.vocabulario.Quien
+import com.educaflow.tramites.marco.bloques.BloqueDeDestino
+import com.educaflow.tramites.marco.vocabulario.cuando
+import com.educaflow.tramites.marco.vocabulario.cuandoNo
+import com.educaflow.tramites.marco.vocabulario.hoy
+import com.educaflow.tramites.marco.vocabulario.nunca
 import com.educaflow.tramites.marco.prueba.Ayuda.Decision
 import com.educaflow.tramites.marco.prueba.Ayuda.Forma
 import java.math.BigDecimal
@@ -31,28 +31,28 @@ internal class PedirDocumentacionLasVecesQueHagaFalta : Inventado() {
         val d = fin("DENEGADA")
         val r = resol(fir) {
             segun(Ayuda::getDecision) {
-                when (it) { Decision.CONCEDER -> vaA(a); Decision.DENEGAR -> vaA(d); Decision.DEVOLVER -> noPuedeSer() }
+                when (it) { Decision.CONCEDER -> vaA(a); Decision.DENEGAR -> vaA(d); Decision.DEVOLVER -> aquiNoSeLlega() }
             }
         }
-        val f = documentoDeEntrada(Ayuda::getPdfFactura, "la factura", fichero = Ayuda::getFactura) {
+        val f = documentoConRegistroDeEntrada(Ayuda::getPdfFactura, "la factura", ficheroSubido = Ayuda::getFactura) {
             noLoFirmaNadie("x")
             alCompletarse { vaA(res) }
         }
         sol({ vaA(res) })
         en(res, Quien.JEFATURA_ESTUDIOS) {
             boton("RESOLVER", "R") {
-                decide(Ayuda::getDecision) {
+                pideYDecide(Ayuda::getDecision) {
                     when (it) {
                         Decision.CONCEDER -> emite(r)
                         Decision.DENEGAR -> { pide { texto(Ayuda::getMotivoDenegacion) }; emite(r) }
-                        Decision.DEVOLVER -> { pide { texto(Ayuda::getMotivoDevolucion) }; devuelve(apo, Ayuda::getMotivoDevolucion) }
+                        Decision.DEVOLVER -> { pide { texto(Ayuda::getMotivoDevolucion) }; devuelveA(apo, Ayuda::getMotivoDevolucion) }
                     }
                 }
             }
         }
         en(apo, Quien.SOLICITANTE) {
             boton("APORTAR", "A") { pide { adjunto(Ayuda::getFactura) }; emite(f) }
-            boton("SEGUIR", "S", quien = oficina) { vaA(res) }
+            boton("SEGUIR", "S", loPulsa = oficina) { vaA(res) }
         }
     }
 }
@@ -64,7 +64,7 @@ internal class PersonaQueSoloHaceFaltaAVeces : Inventado() {
         val a = fin("RESUELTA")
         val r = resol(fir) { vaA(a) }
         val i = documentoInterno(Ayuda::getPdfInforme, "el informe", "informe.xml") {
-            firmaQuienLoEmite("firmaTutor", ftu, "FI")
+            firmaQuienPulsaElBoton("firmaTutor", ftu, "FI")
             alCompletarse { vaA(res) }
         }
         sol({ vaA(ver) }) { campo(Ayuda::getUrgente) }
@@ -74,7 +74,7 @@ internal class PersonaQueSoloHaceFaltaAVeces : Inventado() {
                 si(cuando(Ayuda::getUrgente), vaA(inf), vaA(res))
             }
         }
-        en(inf, tutor) { boton("INFORMAR", "I") { pide { texto(Ayuda::getOpinion) }; emite(i) }; seLePuedeCambiar() }
+        en(inf, tutor) { boton("INFORMAR", "I") { pide { texto(Ayuda::getOpinion) }; emite(i) }; sePuedeReasignar() }
         en(res, Quien.DIRECTOR) { boton("RESOLVER", "R") { emite(r) } }
     }
 }
@@ -94,7 +94,7 @@ internal class PersonaQueSePideDeUnaManeraODeOtra : Inventado() {
                 vaA(inf)
             }
         }
-        en(inf, tutor) { boton("INFORMAR", "I") { cierraSinDocumento(a, "x") }; seLePuedeCambiar() }
+        en(inf, tutor) { boton("INFORMAR", "I") { cierraSinDocumento(a, "x") }; sePuedeReasignar() }
     }
 }
 
@@ -103,7 +103,7 @@ internal class FicheroOptativoQueSeRegistraSiLoAdjunta : Inventado() {
     init {
         val res = estado("RES")
         val a = fin("CERRADA")
-        val f = documentoDeEntrada(Ayuda::getPdfFactura, "la factura", fichero = Ayuda::getFactura) {
+        val f = documentoConRegistroDeEntrada(Ayuda::getPdfFactura, "la factura", ficheroSubido = Ayuda::getFactura) {
             noLoFirmaNadie("x")
             alCompletarse { vaA(res) }
         }
@@ -113,7 +113,7 @@ internal class FicheroOptativoQueSeRegistraSiLoAdjunta : Inventado() {
                 pide { texto(Ayuda::getOpinion); adjunto(Ayuda::getFactura, obligatorio = nunca) }
                 si(cuando("ha adjuntado la factura") { it.factura != null }, emite(f), vaA(res))
             }
-            boton("SEGUIR", "S", quien = oficina) { vaA(res) }
+            boton("SEGUIR", "S", loPulsa = oficina) { vaA(res) }
         }
         en(res, oficina) { boton("RESOLVER", "R") { cierraSinDocumento(a, "x") } }
     }
@@ -124,7 +124,7 @@ internal class FicheroQueSeRegistraSegunUnaCasilla : Inventado() {
     init {
         val res = estado("RES")
         val a = fin("CERRADA")
-        val f = documentoDeEntrada(Ayuda::getPdfFactura, "la factura", fichero = Ayuda::getFactura) {
+        val f = documentoConRegistroDeEntrada(Ayuda::getPdfFactura, "la factura", ficheroSubido = Ayuda::getFactura) {
             noLoFirmaNadie("x")
             alCompletarse { vaA(res) }
         }
@@ -138,7 +138,7 @@ internal class FicheroQueSeRegistraSegunUnaCasilla : Inventado() {
                 }
                 si(cuando(Ayuda::getUrgente), emite(f), vaA(res))
             }
-            boton("SEGUIR", "S", quien = oficina) { vaA(res) }
+            boton("SEGUIR", "S", loPulsa = oficina) { vaA(res) }
         }
         en(res, oficina) { boton("RESOLVER", "R") { cierraSinDocumento(a, "x") } }
     }
@@ -150,7 +150,7 @@ internal class InformeOptativoQueSePuedeDevolverSiLoHay : Inventado() {
         val (inf, ftu, res) = estados("INF", "FTU", "RES")
         val a = fin("CERRADA")
         val i = documentoInterno(Ayuda::getPdfInforme, "el informe", "informe.xml") {
-            firmaQuienLoEmite("firmaTutor", ftu, "FI")
+            firmaQuienPulsaElBoton("firmaTutor", ftu, "FI")
             alCompletarse { vaA(res) }
         }
         sol({ vaA(res) })
@@ -158,11 +158,11 @@ internal class InformeOptativoQueSePuedeDevolverSiLoHay : Inventado() {
             boton("PEDIR_INFORME", "P") { pide { elige(tutor) }; vaA(inf) }
             boton("DEVOLVER", "D", soloSi = cuando("hay informe") { it.pdfInformeFirmado != null }) {
                 pide { texto(Ayuda::getMotivoDevolucion) }
-                devuelve(inf, Ayuda::getMotivoDevolucion)
+                devuelveA(inf, Ayuda::getMotivoDevolucion)
             }
             boton("RESOLVER", "R") { cierraSinDocumento(a, "x") }
         }
-        en(inf, tutor) { boton("INFORMAR", "I") { pide { texto(Ayuda::getOpinion) }; emite(i) }; seLePuedeCambiar() }
+        en(inf, tutor) { boton("INFORMAR", "I") { pide { texto(Ayuda::getOpinion) }; emite(i) }; sePuedeReasignar() }
     }
 }
 
@@ -172,7 +172,7 @@ internal class InformeOptativoApuntadoEnUnaCasillaPorUnPrepara : Inventado() {
         val (inf, ftu, res) = estados("INF", "FTU", "RES")
         val a = fin("CERRADA")
         val i = documentoInterno(Ayuda::getPdfInforme, "el informe", "informe.xml") {
-            firmaQuienLoEmite("firmaTutor", ftu, "FI")
+            firmaQuienPulsaElBoton("firmaTutor", ftu, "FI")
             alCompletarse { vaA(res) }
         }
         sol({ vaA(res) })
@@ -180,11 +180,11 @@ internal class InformeOptativoApuntadoEnUnaCasillaPorUnPrepara : Inventado() {
             boton("PEDIR_INFORME", "P") { pide { elige(tutor) }; prepara { it.urgente = true }; vaA(inf) }
             boton("DEVOLVER", "D", soloSi = cuando(Ayuda::getUrgente)) {
                 pide { texto(Ayuda::getMotivoDevolucion) }
-                devuelve(inf, Ayuda::getMotivoDevolucion)
+                devuelveA(inf, Ayuda::getMotivoDevolucion)
             }
             boton("RESOLVER", "R") { cierraSinDocumento(a, "x") }
         }
-        en(inf, tutor) { boton("INFORMAR", "I") { pide { texto(Ayuda::getOpinion) }; emite(i) }; seLePuedeCambiar() }
+        en(inf, tutor) { boton("INFORMAR", "I") { pide { texto(Ayuda::getOpinion) }; emite(i) }; sePuedeReasignar() }
     }
 }
 
@@ -196,7 +196,7 @@ internal class UnoProponeYOtroConfirmaODevuelve : Inventado() {
         val d = fin("DENEGADA")
         val r = resol(fir) {
             segun(Ayuda::getDecision) {
-                when (it) { Decision.CONCEDER -> vaA(a); Decision.DENEGAR -> vaA(d); Decision.DEVOLVER -> noPuedeSer() }
+                when (it) { Decision.CONCEDER -> vaA(a); Decision.DENEGAR -> vaA(d); Decision.DEVOLVER -> aquiNoSeLlega() }
             }
         }
         sol({ vaA(pro) })
@@ -205,10 +205,10 @@ internal class UnoProponeYOtroConfirmaODevuelve : Inventado() {
         }
         en(dir, Quien.DIRECTOR) {
             boton("RESOLVER", "R") {
-                decide(Ayuda::getDecision) {
+                pideYDecide(Ayuda::getDecision) {
                     when (it) {
                         Decision.CONCEDER, Decision.DENEGAR -> emite(r)
-                        Decision.DEVOLVER -> { pide { texto(Ayuda::getMotivoDevolucion) }; devuelve(pro, Ayuda::getMotivoDevolucion) }
+                        Decision.DEVOLVER -> { pide { texto(Ayuda::getMotivoDevolucion) }; devuelveA(pro, Ayuda::getMotivoDevolucion) }
                     }
                 }
             }
@@ -227,14 +227,14 @@ internal class RecurrirUnaVez : Inventado() {
                 when (it) {
                     Decision.CONCEDER -> vaA(a)
                     Decision.DENEGAR -> si(cuando(Ayuda::getUrgente), vaA(d), vaA(rec))
-                    Decision.DEVOLVER -> noPuedeSer()
+                    Decision.DEVOLVER -> aquiNoSeLlega()
                 }
             }
         }
         sol({ vaA(res) })
         en(res, Quien.DIRECTOR) {
             boton("RESOLVER", "R") {
-                decide(Ayuda::getDecision) {
+                pideYDecide(Ayuda::getDecision) {
                     when (it) {
                         Decision.CONCEDER -> emite(r)
                         Decision.DENEGAR -> emite(r)
@@ -245,7 +245,7 @@ internal class RecurrirUnaVez : Inventado() {
         }
         en(rec, Quien.SOLICITANTE) {
             boton("RECURRIR", "A") { pide { texto(Ayuda::getOpinion) }; prepara { it.urgente = true }; vaA(res) }
-            boton("FIRME", "S", quien = oficina) { cierraSinDocumento(d, "no ha recurrido") }
+            boton("FIRME", "S", loPulsa = oficina) { cierraSinDocumento(d, "no ha recurrido") }
         }
     }
 }
@@ -255,7 +255,7 @@ internal class FirmaUnoUOtroSegunElImporte : Inventado() {
     init {
         val (res, f1, f2) = estados("RES", "F1", "F2")
         val a = fin("RESUELTA")
-        val r = documentoDeSalida(ExpedienteResoluble::getPdfResolucion, "la resolución", "resolucion.xml") {
+        val r = documentoConRegistroDeSalida(ExpedienteResoluble::getPdfResolucion, "la resolución", "resolucion.xml") {
             firmaEnBandeja(CargoCodigo.SECRETARIO, "firmaSecretario", f1, cuando("hasta 600") { it.importe <= BigDecimal(600) })
             firmaEnBandeja(CargoCodigo.DIRECTOR, "firmaDirector", f2, cuando("más de 600") { it.importe > BigDecimal(600) })
             alCompletarse { vaA(a) }
@@ -277,7 +277,7 @@ internal class ElInteresadoProponeTutorSiQuiere : Inventado() {
             soloSi(cuando(Ayuda::getUrgente)) { elige(tutor) }
         }
         en(ele, oficina) { boton("ELEGIR", "V") { pide { elige(tutor) }; vaA(inf) } }
-        en(inf, tutor) { boton("INFORMAR", "I") { cierraSinDocumento(a, "x") }; seLePuedeCambiar() }
+        en(inf, tutor) { boton("INFORMAR", "I") { cierraSinDocumento(a, "x") }; sePuedeReasignar() }
     }
 }
 
@@ -300,7 +300,7 @@ internal class DosRamasQueSeJuntanYSeSeparanOtraVez : Inventado() {
                 segun(Ayuda::getForma) { if (it == Forma.EFECTIVO) vaA(inf) else vaA(res) }
             }
         }
-        en(inf, tutor) { boton("INFORMAR", "I") { vaA(res) }; seLePuedeCambiar() }
+        en(inf, tutor) { boton("INFORMAR", "I") { vaA(res) }; sePuedeReasignar() }
         en(res, oficina) { boton("RESOLVER", "R") { cierraSinDocumento(a, "x") } }
     }
 }
@@ -324,7 +324,7 @@ internal class DecisionQueCalculaUnPrepara : Inventado() {
                     when (it) {
                         Decision.CONCEDER -> cierraSinDocumento(a, "x")
                         Decision.DENEGAR -> cierraSinDocumento(d, "x")
-                        Decision.DEVOLVER -> noPuedeSer()
+                        Decision.DEVOLVER -> aquiNoSeLlega()
                     }
                 }
             }
@@ -342,7 +342,7 @@ internal class PlazoDesdeLaFechaQueGuardoUnPrepara : Inventado() {
         en(ver, oficina) { boton("REQUERIR", "R") { prepara { it.fechaConcesion = hoy() }; vaA(esp) } }
         en(esp, Quien.SOLICITANTE) {
             boton("ACEPTAR", "A") { cierraSinDocumento(a, "x") }
-            boton("VENCER", "V", quien = oficina, soloSi = cuando("han pasado diez días") { hoy() > it.fechaConcesion.plusDays(10) }) {
+            boton("VENCER", "V", loPulsa = oficina, soloSi = cuando("han pasado diez días") { hoy() > it.fechaConcesion.plusDays(10) }) {
                 cierraSinDocumento(d, "x")
             }
         }
@@ -355,19 +355,19 @@ internal class FirmaElCentroYDespuesElInteresado : Inventado() {
         val (fir, ace, fin2) = estados("FIR", "ACE", "FAC")
         val a = fin("PRESTADO")
         val d = fin("CADUCADO")
-        val c = documentoDeSalida(ExpedienteResoluble::getPdfResolucion, "el contrato", "resolucion.xml") {
+        val c = documentoConRegistroDeSalida(ExpedienteResoluble::getPdfResolucion, "el contrato", "resolucion.xml") {
             firmaEnBandeja(CargoCodigo.DIRECTOR, "firmaDirector", fir)
             alCompletarse { vaA(ace) }
         }
-        val ac = documentoDeEntrada(Ayuda::getPdfCertificado, "la aceptación", "solicitud.xml") {
-            firmaQuienLoEmite("firmaSolicitante", fin2, "FA")
+        val ac = documentoConRegistroDeEntrada(Ayuda::getPdfCertificado, "la aceptación", "solicitud.xml") {
+            firmaQuienPulsaElBoton("firmaSolicitante", fin2, "FA")
             alCompletarse { vaA(a) }
         }
         sol({ vaA(ver) })
         en(ver, oficina) { boton("PREPARAR", "P") { emite(c) } }
         en(ace, Quien.SOLICITANTE) {
             boton("ACEPTAR", "A") { emite(ac) }
-            boton("CADUCAR", "V", quien = oficina) { cierraSinDocumento(d, "x") }
+            boton("CADUCAR", "V", loPulsa = oficina) { cierraSinDocumento(d, "x") }
         }
     }
 }
@@ -378,11 +378,11 @@ internal class MuchasVueltas : Inventado() {
         val e = estados("A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8")
         val a = fin("CERRADA")
         sol({ vaA(e[0]) }) { campo(Ayuda::getForma); campo(Ayuda::getUrgente) }
-        val campos = listOf<Pide<Ayuda>.() -> Unit>({ texto(Ayuda::getOpinion) }, { texto(Ayuda::getMotivoUrgencia) }, { texto(Ayuda::getMotivoDenegacion) }, { adjunto(Ayuda::getFactura) }, { adjunto(Ayuda::getRespuesta) }, { campo(Ayuda::getImporte) }, { campo(Ayuda::getFechaCompra) }, { campo(Ayuda::getFechaConcesion) })
+        val campos = listOf<BloqueDeCampos<Ayuda>.() -> Unit>({ texto(Ayuda::getOpinion) }, { texto(Ayuda::getMotivoUrgencia) }, { texto(Ayuda::getMotivoDenegacion) }, { adjunto(Ayuda::getFactura) }, { adjunto(Ayuda::getRespuesta) }, { campo(Ayuda::getImporte) }, { campo(Ayuda::getFechaCompra) }, { campo(Ayuda::getFechaConcesion) })
         e.forEachIndexed { i, x ->
             en(x, oficina) {
                 boton("DECIDIR", "D") {
-                    decide(Ayuda::getDecision) {
+                    pideYDecide(Ayuda::getDecision) {
                         when (it) {
                             Decision.CONCEDER -> { pide(campos[i]); vaA(e[(i + 1) % 8]) }
                             Decision.DENEGAR -> { pide { campo(Ayuda::getUrgente) }; vaA(e[(i + 3) % 8]) }
@@ -397,7 +397,7 @@ internal class MuchasVueltas : Inventado() {
 }
 
 /** Tiene los estados que se le van pidiendo, y en cada uno los eventos y el perfil que diga el guion: aquí no se prueba el XML. */
-internal abstract class Inventado(val losEstados: Estados = Estados()) : GuionConSolicitud<Ayuda>(Ayuda::class.java, losEstados, enPapel = true, enRepresentacion = false) {
+internal abstract class Inventado(val losEstados: Estados = Estados()) : TramiteConSolicitud<Ayuda>(Ayuda::class.java, losEstados, admitePapel = true, admiteRepresentacion = false) {
     protected val ver by lazy { losEstados.nuevo("VERIFICACION", "PENDIENTE_VERIFICACION") }
     protected val tutor by lazy { persona(Ayuda::getTutor, "el tutor", tipo = TipoUsuarioCodigo.PROFESOR) }
     protected val oficina = Quien.UNIDAD_TRAMITADORA
@@ -408,10 +408,10 @@ internal abstract class Inventado(val losEstados: Estados = Estados()) : GuionCo
 
     protected fun fin(codigo: String) = losEstados.nuevo("CIERRE", codigo, esFinal = true)
 
-    protected fun sol(alPresentarla: Salidas<Ayuda>.() -> Destino<Ayuda>, pide: Pide<Ayuda>.() -> Unit = {}) = entrada("solicitud.xml", nadieMasPuede = "aquí no se prueba", pide = { interesado(); campo(Ayuda::getFechaCompra); pide() }, alPresentarla = alPresentarla)
+    protected fun sol(alPresentarla: BloqueDeDestino<Ayuda>.() -> Destino<Ayuda>, pide: BloqueDeCampos<Ayuda>.() -> Unit = {}) = faseDeEntrada("solicitud.xml", puedeQuedarseAbiertoPorque = "aquí no se prueba", pide = { interesado(); campo(Ayuda::getFechaCompra); pide() }, alPresentarla = alPresentarla)
 
-    protected fun resol(espera: State, despues: Salidas<Ayuda>.() -> Destino<Ayuda>) = documentoDeSalida(ExpedienteResoluble::getPdfResolucion, "la resolución", "resolucion.xml") {
-        firmaEnBandeja(CargoCodigo.DIRECTOR, "firmaDirector", espera)
+    protected fun resol(estadoDeEspera: State, despues: BloqueDeDestino<Ayuda>.() -> Destino<Ayuda>) = documentoConRegistroDeSalida(ExpedienteResoluble::getPdfResolucion, "la resolución", "resolucion.xml") {
+        firmaEnBandeja(CargoCodigo.DIRECTOR, "firmaDirector", estadoDeEspera)
         alCompletarse(despues)
     }
 }
@@ -461,7 +461,7 @@ internal class UnEstado(private val fase: Phase, private val codigo: String, pri
 
     override fun getEvents(): Set<String> = escrito?.botones.orEmpty().map { it.evento }.toSet()
 
-    override fun getSystemEvents(): Set<String> = escrito?.botones.orEmpty().filter { it.quien == null }.map { it.evento }.toSet()
+    override fun getSystemEvents(): Set<String> = escrito?.botones.orEmpty().filter { it.loDisparaElSistema }.map { it.evento }.toSet()
 
     override fun isFinal() = esFinal
 }

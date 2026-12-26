@@ -2,7 +2,7 @@ package com.educaflow.tramites.alumnos.anulacion_matricula_ciclo_formativo.v1;
 
 import com.axelor.db.JpaRepository;
 import com.educaflow.subsystem.expedientes.db.AnulacionMatriculaCicloFormativoV1;
-import com.educaflow.tramites.marco.ReglasDePersonas;
+import com.educaflow.tramites.marco.vocabulario.ReglasDePersonas;
 
 public final class AnulacionMatriculaCicloFormativoV1Util {
 

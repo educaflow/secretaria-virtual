@@ -27,6 +27,11 @@ import com.educaflow.subsystem.security.service.PerfilesUsuarioService
 import com.educaflow.subsystem.tramitador.service.TramitadorService
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.EventContext
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.State
+import com.educaflow.tramites.marco.comprobacion.alcompilar.internal.ExpedientesInventados
+import com.educaflow.tramites.marco.ejecucion.EjecucionDelTramite
+import com.educaflow.tramites.marco.ejecucion.internal.FirmasRegistroYAvisos
+import com.educaflow.tramites.marco.guion.Documento
+import com.educaflow.tramites.marco.guion.Guion
 import com.google.inject.AbstractModule
 import com.google.inject.Guice
 import org.mockito.Mockito.mock
@@ -42,7 +47,7 @@ internal data class Alguien(val creador: Boolean = false, val perfiles: Set<Prof
     infix fun y(otro: Alguien) = Alguien(creador || otro.creador, perfiles + otro.perfiles, cargos + otro.cargos, elegido || otro.elegido, loEmitio || otro.loEmitio, delCentro && otro.delCentro, admin || otro.admin)
 }
 
-/** Las comprobaciones del motor y el marco de verdad. De mentira, lo que está fuera: la base de datos, los PDF y la [Oficina], que solo apunta qué documentos se completan. */
+/** Las comprobaciones del motor y el marco de verdad. De mentira, lo que está fuera: la base de datos, los PDF y la [FirmasRegistroYAvisos], que solo apunta qué documentos se completan. */
 internal class MundoDePrueba : AutoCloseable {
 
     val completados = mutableListOf<Documento<*>>()
@@ -54,14 +59,16 @@ internal class MundoDePrueba : AutoCloseable {
 
     private val perfiles = mock(PerfilesUsuarioService::class.java, sinApuntar { quienMira.perfiles + listOfNotNull(Profile.CREADOR.takeIf { quienMira.creador }, Profile.COLABORADOR.takeIf { quienMira.elegido }, Profile.AUDITOR.takeIf { quienMira.cargos.isNotEmpty() }) })
 
-    private val oficina = mock(Oficina::class.java, sinApuntar { llamada ->
+    private val oficina = mock(FirmasRegistroYAvisos::class.java, sinApuntar { llamada ->
         when (llamada.method.name.substringBefore('-')) {
             "registra" -> null.also { completados += llamada.arguments[1] as Documento<*> }
-            "firmante" -> User()
+            "quienTieneQueFirmar" -> User()
             "firmaConElCertificadoDelCentro" -> pdf
             "firmaEnElServidor", "copia" -> MetaFile()
             "fechaUltimaFirma" -> LocalDateTime.of(2025, 1, 1, 0, 0)
-            else -> null
+            "poneAFirmar", "avisa", "avisaDelTurno", "explicaLaDevolucion", "daElAcceso", "quitaElAcceso" -> null
+            "toString", "hashCode", "equals" -> null
+            else -> error("MundoDePrueba no sabe qué contesta FirmasRegistroYAvisos.${llamada.method.name}: hay que añadirlo al when de la propiedad oficina")
         }
     })
 
@@ -69,7 +76,7 @@ internal class MundoDePrueba : AutoCloseable {
         override fun configure() {
             bind(ModelServiceFactory::class.java).toInstance(factoria)
             bind(PerfilesUsuarioService::class.java).toInstance(perfiles)
-            bind(Oficina::class.java).toInstance(oficina)
+            bind(FirmasRegistroYAvisos::class.java).toInstance(oficina)
         }
     })
 
@@ -97,7 +104,7 @@ internal class MundoDePrueba : AutoCloseable {
     }
 
     /** Un expediente relleno, en [estado], que lo ha creado, emitido y elegido quien mira o cualquier otro. */
-    fun <T : ExpedienteResoluble> expediente(guion: Guion<T>, estado: State, valores: Map<String, Any?>, registrado: Boolean): T = Inventados(guion).relleno().also { expediente ->
+    fun <T : ExpedienteResoluble> expediente(guion: Guion<T>, estado: State, valores: Map<String, Any?>, registrado: Boolean): T = ExpedientesInventados(guion).relleno().also { expediente ->
         expediente.tipoExpediente = TipoExpediente().also {
             it.code = guion.modelo.simpleName
             it.basePackageName = guion.states.javaClass.packageName
@@ -143,7 +150,7 @@ internal class MundoDePrueba : AutoCloseable {
             return false
         }
         return try {
-            guion.atiende(expediente.codePhase, evento, expediente, copia(expediente), contexto)
+            EjecucionDelTramite(guion).atiende(expediente.codePhase, evento, expediente, copia(expediente), contexto)
             true
         } catch (ex: BusinessException) {
             false

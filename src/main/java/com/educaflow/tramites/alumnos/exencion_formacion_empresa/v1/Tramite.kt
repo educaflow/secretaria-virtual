@@ -11,32 +11,32 @@ import com.educaflow.subsystem.expedientes.db.ExencionFormacionEmpresaV1.TipoDoc
 import com.educaflow.subsystem.expedientes.db.ExpedienteResoluble
 import com.educaflow.subsystem.expedientes.db.ResultadoComprobacionExencionFormacionEmpresaV1
 import com.educaflow.subsystem.expedientes.db.TipoResolucionExencionFormacionEmpresaV1
-import com.educaflow.tramites.marco.Aviso
-import com.educaflow.tramites.marco.GuionConSolicitud
-import com.educaflow.tramites.marco.Quien
-import com.educaflow.tramites.marco.cuando
-import com.educaflow.tramites.marco.cuandoNo
+import com.educaflow.tramites.marco.vocabulario.Aviso
+import com.educaflow.tramites.marco.TramiteConSolicitud
+import com.educaflow.tramites.marco.vocabulario.Quien
+import com.educaflow.tramites.marco.vocabulario.cuando
+import com.educaflow.tramites.marco.vocabulario.cuandoNo
 import com.educaflow.subsystem.expedientes.db.ExencionFormacionEmpresaV1 as Expediente
 
-object Tramite : GuionConSolicitud<Expediente>(Expediente::class.java, States.INSTANCE, enPapel = false, enRepresentacion = false) {
+object Tramite : TramiteConSolicitud<Expediente>(Expediente::class.java, States.INSTANCE, admitePapel = false, admiteRepresentacion = false) {
 
     init {
-        datos("ciclo")
+        panelesDeDatos("ciclo")
 
         val tutor = persona(Expediente::getTutor, "el profesor que informa", tipo = TipoUsuarioCodigo.PROFESOR)
 
-        val inadmision = documentoDeSalida(Expediente::getPdfInadmision, "la inadmisión", TipoDocumentoPdf.INADMISION.fileName) {
-            firmaEnBandeja(CargoCodigo.DIRECTOR, hueco = "firmaDirector", espera = States.Verificacion.PENDIENTE_FIRMA_INADMISION)
+        val inadmision = documentoConRegistroDeSalida(Expediente::getPdfInadmision, "la inadmisión", TipoDocumentoPdf.INADMISION.fileName) {
+            firmaEnBandeja(CargoCodigo.DIRECTOR, recuadroDeFirma = "firmaDirector", estadoDeEspera = States.Verificacion.PENDIENTE_FIRMA_INADMISION)
             alCompletarse { vaA(States.Cierre.INADMITIDA) }
         }
 
         val informe = documentoInterno(Expediente::getPdfInforme, "el informe", TipoDocumentoPdf.INFORME.fileName) {
-            firmaQuienLoEmite(hueco = "firmaTutor", espera = States.Informe.PENDIENTE_FIRMA_INFORME, evento = "FIRMAR_INFORME")
+            firmaQuienPulsaElBoton(recuadroDeFirma = "firmaTutor", estadoDeEspera = States.Informe.PENDIENTE_FIRMA_INFORME, evento = "FIRMAR_INFORME")
             alCompletarse { vaA(States.Resolucion.PENDIENTE_RESOLUCION) }
         }
 
-        val resolucion = documentoDeSalida(ExpedienteResoluble::getPdfResolucion, "la resolución", TipoDocumentoPdf.RESOLUCION.fileName) {
-            firmaConCertificado(CargoCodigo.DIRECTOR, hueco = "firmaDirector")
+        val resolucion = documentoConRegistroDeSalida(ExpedienteResoluble::getPdfResolucion, "la resolución", TipoDocumentoPdf.RESOLUCION.fileName) {
+            firmaConCertificado(CargoCodigo.DIRECTOR, recuadroDeFirma = "firmaDirector")
             alCompletarse {
                 segun(Expediente::getTipoResolucion) {
                     when (it) {
@@ -48,12 +48,12 @@ object Tramite : GuionConSolicitud<Expediente>(Expediente::class.java, States.IN
             }
         }
 
-        val desistimiento = documentoDeEntrada(Expediente::getPdfDesistimiento, "el desistimiento", TipoDocumentoPdf.DESISTIMIENTO.fileName) {
-            firmaQuienLoEmite(hueco = "firmaInteresado", espera = States.Desistimiento.PENDIENTE_FIRMA_DESISTIMIENTO, evento = "FIRMAR_DESISTIMIENTO")
+        val desistimiento = documentoConRegistroDeEntrada(Expediente::getPdfDesistimiento, "el desistimiento", TipoDocumentoPdf.DESISTIMIENTO.fileName) {
+            firmaQuienPulsaElBoton(recuadroDeFirma = "firmaInteresado", estadoDeEspera = States.Desistimiento.PENDIENTE_FIRMA_DESISTIMIENTO, evento = "FIRMAR_DESISTIMIENTO")
             alCompletarse { vaA(States.Cierre.DESISTIDA) }
         }
 
-        val solicitud = entrada(
+        val solicitud = faseDeEntrada(
             plantilla = TipoDocumentoPdf.SOLICITUD.fileName,
             anexos = listOf(Expediente::getVidaLaboral, Expediente::getContrato, Expediente::getAltaAutonomos),
             pide = {
@@ -71,9 +71,9 @@ object Tramite : GuionConSolicitud<Expediente>(Expediente::class.java, States.IN
             alPresentarla = { vaA(States.Verificacion.PENDIENTE_VERIFICACION) },
         )
 
-        en(States.Verificacion.PENDIENTE_VERIFICACION, turno = Quien.UNIDAD_TRAMITADORA, mientras = "La secretaría está comprobando la documentación", aLaVista = solicitud) {
+        en(States.Verificacion.PENDIENTE_VERIFICACION, turno = Quien.UNIDAD_TRAMITADORA, losDemasLeen = "La secretaría está comprobando la documentación", aLaVista = solicitud) {
             boton("VERIFICAR", "Siguiente") {
-                decide(Expediente::getResultadoComprobacion) {
+                pideYDecide(Expediente::getResultadoComprobacion) {
                     when (it) {
                         ResultadoComprobacionExencionFormacionEmpresaV1.CORRECTA -> {
                             pide { elige(tutor) }
@@ -92,7 +92,7 @@ object Tramite : GuionConSolicitud<Expediente>(Expediente::class.java, States.IN
             }
         }
 
-        en(States.Informe.PENDIENTE_INFORME, turno = tutor, ayuda = "Informe sobre si procede la exención. En el paso siguiente lo firmará", mientras = "Un profesor está informando sobre la solicitud", aLaVista = solicitud) {
+        en(States.Informe.PENDIENTE_INFORME, turno = tutor, ayuda = "Informe sobre si procede la exención. En el paso siguiente lo firmará", losDemasLeen = "Un profesor está informando sobre la solicitud", aLaVista = solicitud) {
             boton("EMITIR_INFORME", "Siguiente") {
                 pide {
                     campo(Expediente::getSentidoInforme)
@@ -100,16 +100,16 @@ object Tramite : GuionConSolicitud<Expediente>(Expediente::class.java, States.IN
                 }
                 emite(informe)
             }
-            seLePuedeCambiar()
+            sePuedeReasignar()
         }
 
-        en(States.Resolucion.PENDIENTE_RESOLUCION, turno = Quien.DIRECTOR, mientras = "La dirección está resolviendo la solicitud", aLaVista = informe) {
+        en(States.Resolucion.PENDIENTE_RESOLUCION, turno = Quien.DIRECTOR, losDemasLeen = "La dirección está resolviendo la solicitud", aLaVista = informe) {
             boton("DEVOLVER_INFORME", "Devolver al profesor") {
                 pide { texto(Expediente::getAclaracionInforme) }
-                devuelve(States.Informe.PENDIENTE_INFORME, porque = Expediente::getAclaracionInforme)
+                devuelveA(States.Informe.PENDIENTE_INFORME, motivo = Expediente::getAclaracionInforme)
             }
             boton("RESOLVER", "Resolver", confirma = "La resolución se firmará ahora con el certificado del director y se le notificará al alumno") {
-                decide(Expediente::getTipoResolucion) {
+                pideYDecide(Expediente::getTipoResolucion) {
                     when (it) {
                         TipoResolucionExencionFormacionEmpresaV1.TOTAL -> emite(resolucion)
                         TipoResolucionExencionFormacionEmpresaV1.PARCIAL -> {
@@ -128,8 +128,8 @@ object Tramite : GuionConSolicitud<Expediente>(Expediente::class.java, States.IN
         puedeDesistir(desistimiento, States.Verificacion.PENDIENTE_VERIFICACION, States.Informe.PENDIENTE_INFORME, States.Informe.PENDIENTE_FIRMA_INFORME)
 
         listOf(States.Entrada.ENTRADA_DATOS, States.Entrada.PENDIENTE_PRESENTACION).forEach { devuelta ->
-            en(devuelta) {
-                boton("DAR_POR_DESISTIDA", "Cerrar sin corregir", confirma = "La solicitud se devolvió para corregirla y no se ha corregido: el expediente se cerrará", quien = Quien.UNIDAD_TRAMITADORA) {
+            masBotonesEn(devuelta) {
+                boton("DAR_POR_DESISTIDA", "Cerrar sin corregir", confirma = "La solicitud se devolvió para corregirla y no se ha corregido: el expediente se cerrará", loPulsa = Quien.UNIDAD_TRAMITADORA) {
                     cierraSinDocumento(States.Cierre.DESISTIDA, "no ha corregido la solicitud", avisando = Aviso("Se ha cerrado su solicitud", "Su solicitud de exención se le devolvió para que la corrigiera y no lo ha hecho, así que se ha cerrado."))
                 }
             }

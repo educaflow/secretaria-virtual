@@ -1,52 +1,64 @@
 package com.educaflow.tramites.marco
 
+import com.educaflow.tramites.marco.vocabulario.hoy
+import com.educaflow.tramites.marco.guion.Documento
 import com.axelor.auth.db.User
 import com.axelor.meta.db.MetaFile
 import com.educaflow.base.infrastructure.validation.rules.MinValue
 import com.educaflow.subsystem.common.db.CargoCodigo
 import com.educaflow.subsystem.common.db.TipoUsuarioCodigo
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.State
+import com.educaflow.tramites.marco.bloques.BloqueDeBoton
+import com.educaflow.tramites.marco.bloques.BloqueDeDocumento
+import com.educaflow.tramites.marco.bloques.BloqueDeEstado
+import com.educaflow.tramites.marco.guion.Destino
 import com.educaflow.tramites.marco.prueba.Ayuda
 import com.educaflow.tramites.marco.prueba.Ayuda.Decision
 import com.educaflow.tramites.marco.prueba.Ayuda.Forma
 import com.educaflow.tramites.marco.prueba.States
+import com.educaflow.tramites.marco.vocabulario.Aviso
+import com.educaflow.tramites.marco.vocabulario.Condicion
+import com.educaflow.tramites.marco.vocabulario.Quien
+import com.educaflow.tramites.marco.vocabulario.cuando
+import com.educaflow.tramites.marco.vocabulario.nunca
+import com.educaflow.tramites.marco.vocabulario.siempre
+import java.math.BigDecimal
+import java.time.LocalDate
+import kotlin.reflect.KFunction1
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.math.BigDecimal
-import java.time.LocalDate
-import kotlin.reflect.KFunction1
 
 /** Una solicitud que al presentarla va derecha a la jefatura de estudios. Lo demás lo pone cada caso, con los estados y los eventos del trámite de prueba. */
-internal class OtroGuion(detras: Boolean = false, demas: OtroGuion.(Documento<Ayuda>) -> Unit) : GuionConSolicitud<Ayuda>(Ayuda::class.java, States, enPapel = true, enRepresentacion = false) {
+internal class OtroGuion(detras: Boolean = false, demas: OtroGuion.(Documento<Ayuda>) -> Unit) : TramiteConSolicitud<Ayuda>(Ayuda::class.java, States, admitePapel = true, admiteRepresentacion = false) {
     val tutor = persona(Ayuda::getTutor, "el tutor", tipo = TipoUsuarioCodigo.PROFESOR)
 
     init {
-        demas(entrada("solicitud.xml", detras = if (detras) Ayuda::getPresupuesto else null, pide = { interesado(); campo(Ayuda::getFechaCompra); adjunto(Ayuda::getPresupuesto, obligatorio = nunca) }, alPresentarla = { vaA(States.RESOLUCION) }))
+        demas(faseDeEntrada("solicitud.xml", alFinalDelPdf = if (detras) Ayuda::getPresupuesto else null, pide = { interesado(); campo(Ayuda::getFechaCompra); adjunto(Ayuda::getPresupuesto, obligatorio = nunca) }, alPresentarla = { vaA(States.RESOLUCION) }))
     }
 
     /** Del centro. La plantilla lleva dentro la opinión de quien resuelve. */
-    fun conLaOpinion(interno: Boolean, circuito: Documento<Ayuda>.() -> Unit) = if (interno) documentoInterno(Ayuda::getPdfInforme, "el informe", "con-opinion.xml", circuito) else documentoDeSalida(Ayuda::getPdfCertificado, "el certificado", "con-opinion.xml", circuito = circuito)
+    fun conLaOpinion(interno: Boolean, circuito: BloqueDeDocumento<Ayuda>.() -> Unit) = if (interno) documentoInterno(Ayuda::getPdfInforme, "el informe", "con-opinion.xml", circuito) else documentoConRegistroDeSalida(Ayuda::getPdfCertificado, "el certificado", "con-opinion.xml", circuito = circuito)
 
     /** Lo que ha entregado ya firmado. */
-    fun escrito(plantilla: String? = null, fichero: KFunction1<Ayuda, MetaFile?>? = Ayuda::getFactura) = documentoDeEntrada(Ayuda::getPdfFactura, "el escrito", plantilla, fichero) {
+    fun escrito(plantilla: String? = null, fichero: KFunction1<Ayuda, MetaFile?>? = Ayuda::getFactura) = documentoConRegistroDeEntrada(Ayuda::getPdfFactura, "el escrito", plantilla, fichero) {
         noLoFirmaNadie("viene firmado en papel")
         alCompletarse { vaA(States.ORGANISMO) }
     }
 
-    fun conPanel(nombre: String) = datos(nombre)
+    fun conPanel(nombre: String) = panelesDeDatos(nombre)
 
     // Los de aquí abajo son `protected` en el guion.
-    fun enEl(estado: State, turno: Quien<Ayuda>, botones: Estado<Ayuda>.() -> Unit) = en(estado, turno, botones = botones)
+    fun enEl(estado: State, turno: Quien<Ayuda>, botones: BloqueDeEstado<Ayuda>.() -> Unit) = en(estado, turno, botones = botones)
 
-    fun resuelve(soloSi: Condicion<Ayuda> = siempre, accion: Accion<Ayuda>.() -> Destino<Ayuda>) = enEl(States.RESOLUCION, Quien.JEFATURA_ESTUDIOS) { boton("RESOLVER", "Resolver", soloSi = soloSi, accion = accion) }
+    fun resuelve(soloSi: Condicion<Ayuda> = siempre, accion: BloqueDeBoton<Ayuda>.() -> Destino<Ayuda>) = enEl(States.RESOLUCION, Quien.JEFATURA_ESTUDIOS) { boton("RESOLVER", "Resolver", soloSi = soloSi, accion = accion) }
 
-    fun resolucion(circuito: Documento<Ayuda>.() -> Unit) = documentoDeSalida(Ayuda::getPdfResolucion, "la resolución", "resolucion.xml", circuito = circuito)
+    fun resolucion(circuito: BloqueDeDocumento<Ayuda>.() -> Unit) = documentoConRegistroDeSalida(Ayuda::getPdfResolucion, "la resolución", "resolucion.xml", circuito = circuito)
 
-    fun alegacion(circuito: Documento<Ayuda>.() -> Unit) = documentoDeEntrada(Ayuda::getPdfCertificado, "la alegación", "alegacion.xml", circuito = circuito)
+    fun alegacion(circuito: BloqueDeDocumento<Ayuda>.() -> Unit) = documentoConRegistroDeEntrada(Ayuda::getPdfCertificado, "la alegación", "alegacion.xml", circuito = circuito)
 }
 
 /** Lo mismo que [ServidorTest], con lo que el trámite de prueba no tiene. Lo esperado también está escrito a mano. */
@@ -90,7 +102,7 @@ class ServidorConOtrosGuionesTest {
     fun plazoQueVenceEntreEscribirloYFirmarlo_noSePuedeFirmar() {
         presentada(OtroGuion {
             val resolucion = resolucion {
-                firmaQuienLoEmite(hueco = "firmaJefatura", espera = States.FIRMA_JEFATURA, evento = "FIRMAR_RESOLUCION")
+                firmaQuienPulsaElBoton(recuadroDeFirma = "firmaJefatura", estadoDeEspera = States.FIRMA_JEFATURA, evento = "FIRMAR_RESOLUCION")
                 alCompletarse { vaA(States.CONCEDIDA) }
             }
             resuelve(soloSi = cuando("no han pasado diez días") { it.fechaCompra >= hoy().minusDays(10) }) { emite(resolucion) }
@@ -130,7 +142,7 @@ class ServidorConOtrosGuionesTest {
     fun loQueSePideEnDosRamas_noSePierdeEnNinguna() = listOf("CONCEDER", "DENEGAR").forEach { decision ->
         presentada(OtroGuion {
             resuelve {
-                decide(Ayuda::getDecision) {
+                pideYDecide(Ayuda::getDecision) {
                     if (it != Decision.DEVOLVER) pide { texto(Ayuda::getOpinion) }
                     vaA(States.ORGANISMO)
                 }
@@ -168,7 +180,7 @@ class ServidorConOtrosGuionesTest {
     fun unaDecisionNuevaQueNoNecesitaALaPersona_leQuitaElAcceso() {
         presentada(OtroGuion {
             resuelve {
-                decide(Ayuda::getDecision) {
+                pideYDecide(Ayuda::getDecision) {
                     if (it == Decision.CONCEDER) pide { elige(tutor) }
                     if (it == Decision.CONCEDER) vaA(States.INFORME) else vaA(States.ORGANISMO)
                 }
@@ -191,7 +203,7 @@ class ServidorConOtrosGuionesTest {
     fun siSeNieganAFirmar_vuelveADondeDiceElDocumento() {
         presentada(OtroGuion {
             val resolucion = resolucion {
-                firmaEnBandeja(CargoCodigo.DIRECTOR, hueco = "firmaDirector", espera = States.FIRMA_DIRECTOR)
+                firmaEnBandeja(CargoCodigo.DIRECTOR, recuadroDeFirma = "firmaDirector", estadoDeEspera = States.FIRMA_DIRECTOR)
                 siLoRechazanVuelveA(States.ORGANISMO)
                 alCompletarse { vaA(States.CONCEDIDA) }
             }
@@ -205,8 +217,8 @@ class ServidorConOtrosGuionesTest {
 
     private fun conAlegacion() = OtroGuion {
         val alegacion = alegacion {
-            firmaQuienLoEmite(hueco = "firmaSolicitante", espera = States.FIRMA_TUTOR, evento = "FIRMAR_INFORME")
-            conDetras(Ayuda::getFactura)
+            firmaQuienPulsaElBoton(recuadroDeFirma = "firmaSolicitante", estadoDeEspera = States.FIRMA_TUTOR, evento = "FIRMAR_INFORME")
+            alFinalDelPdf(Ayuda::getFactura)
             alCompletarse { vaA(States.ORGANISMO) }
         }
         resuelve { vaA(States.INFORME) }
@@ -249,7 +261,7 @@ class ServidorConOtrosGuionesTest {
     fun alegacionEnPapel_laSegundaVezNoValeElEscaneadoDeLaPrimera() {
         presentadaEnPapel(OtroGuion {
             val alegacion = alegacion {
-                firmaQuienLoEmite(hueco = "firmaSolicitante", espera = States.FIRMA_TUTOR, evento = "FIRMAR_INFORME")
+                firmaQuienPulsaElBoton(recuadroDeFirma = "firmaSolicitante", estadoDeEspera = States.FIRMA_TUTOR, evento = "FIRMAR_INFORME")
                 alCompletarse { vaA(States.RESOLUCION) }
             }
             resuelve { vaA(States.INFORME) }
@@ -298,7 +310,7 @@ class ServidorConOtrosGuionesTest {
     private fun queAvisa(a: CargoCodigo?) = OtroGuion {
         resuelve {
             pide { texto(Ayuda::getMotivoDenegacion) }
-            cierraSinDocumento(States.DENEGADA, "x", avisando = Aviso("Ayuda denegada", "No se le concede por esto:", con = Ayuda::getMotivoDenegacion, a = a))
+            cierraSinDocumento(States.DENEGADA, "x", avisando = Aviso("Ayuda denegada", "No se le concede por esto:", motivo = Ayuda::getMotivoDenegacion, paraElCargo = a))
         }
     }
 
@@ -369,13 +381,13 @@ class ServidorConOtrosGuionesTest {
         }
         val conHuecoEntreLasFirmas = OtroGuion {
             val resolucion = resolucion {
-                firmaEnBandeja(CargoCodigo.SECRETARIO, hueco = "firmaSecretario", espera = States.FIRMA_SECRETARIO, soloSi = cuando("menos de 600") { it.importe < BigDecimal(600) })
-                firmaEnBandeja(CargoCodigo.DIRECTOR, hueco = "firmaDirector", espera = States.FIRMA_DIRECTOR, soloSi = cuando("más de 600") { it.importe > BigDecimal(600) })
+                firmaEnBandeja(CargoCodigo.SECRETARIO, recuadroDeFirma = "firmaSecretario", estadoDeEspera = States.FIRMA_SECRETARIO, soloSi = cuando("menos de 600") { it.importe < BigDecimal(600) })
+                firmaEnBandeja(CargoCodigo.DIRECTOR, recuadroDeFirma = "firmaDirector", estadoDeEspera = States.FIRMA_DIRECTOR, soloSi = cuando("más de 600") { it.importe > BigDecimal(600) })
                 alCompletarse { vaA(States.CONCEDIDA) }
             }
             resuelve { pide { campo(Ayuda::getImporte) }; emite(resolucion) }
         }
-        val conRamaImposible = OtroGuion { resuelve { prepara { it.decision = Decision.DEVOLVER }; segun(Ayuda::getDecision) { if (it == Decision.DEVOLVER) noPuedeSer() else vaA(States.ORGANISMO) } } }
+        val conRamaImposible = OtroGuion { resuelve { prepara { it.decision = Decision.DEVOLVER }; segun(Ayuda::getDecision) { if (it == Decision.DEVOLVER) aquiNoSeLlega() else vaA(States.ORGANISMO) } } }
 
         exigeQueNoSePuedaSeguir("falta por elegir el tutor", leTocaA { it.tutor = null }) { "tutor" to centro.paco }
         exigeQueNoSePuedaSeguir("no le toca a nadie firmar la resolución", conHuecoEntreLasFirmas) { "importe" to "600" }

@@ -7,7 +7,7 @@ Una carpeta puede tener solo XML (`presentadoenpapel/`), solo código (`notifica
 En la raíz quedan los paneles que no son de ningún propósito (`common-template-views.xml`, `system-template-views.xml`) y la acción `tramites-loQuePuede-action`, con la que las pantallas generadas preguntan al marco qué puede hacer quien las abre.
 
 Junto con `tramites/marco` es el único sitio de `tramites/` con código Java/Kotlin fuera de una carpeta de trámite.
-El marco es quien llama a este código: un trámite escrito con `Tramite.kt` **MUST NOT** llamarlo directamente, aunque sí nombra sus paneles (`datos("solicitanteinteresada.persona-interesada")`).
+El marco es quien llama a este código: un trámite escrito con `Tramite.kt` **MUST NOT** llamarlo directamente, aunque sí nombra sus paneles (`panelesDeDatos("solicitanteinteresada.persona-interesada")`).
 
 ## Qué puede entrar
 
@@ -36,7 +36,11 @@ Una pieza de código entra aquí **solo si cumple las siete**:
 **MUST NOT** existir ningún import de `com.educaflow.tramites..` desde `base/**`, `subsystem/**`, `system/**` ni `secretariavirtual/**`.
 La regla de arquitectura **C2** lo verifica para `base.infrastructure`.
 
-`com.educaflow.tramites..` es paquete **exento** del resto de reglas ArchUnit (tiene arquitectura propia), así que aquí casi nada se comprueba solo: las siete condiciones de arriba se sostienen por revisión, no por test.
+Dentro de `tramites/` también van en un solo sentido: `tramites/<tipo> → tramites/marco → tramites/shared`.
+El código de `tramites/shared` **MUST NOT** usar el marco: lo usan también los trámites escritos a mano, que no lo necesitan.
+Lo verifica la regla **C32**, que no mira los XML: que `system-template-views.xml` nombre `BotonesDisponiblesController` es correcto.
+
+`com.educaflow.tramites..` es paquete **exento** de las reglas ArchUnit (tiene arquitectura propia), salvo de las que dicen expresamente que se le aplican, como la C32, así que aquí casi nada se comprueba solo: las siete condiciones de arriba se sostienen por revisión, no por test.
 
 ## Contenido
 
@@ -47,7 +51,7 @@ La regla de arquitectura **C2** lo verifica para `base.infrastructure`.
   `ControlAccesoExpediente` (estática, sin estado): `exigeSerElCreador(expediente, mensaje)` lanza `BusinessException(mensaje)` si el usuario autenticado no es el `usuarioRegistrador`; y `exigeOstentarElPerfil(expediente, perfil, mensaje)`, si no tiene ese perfil en el centro del expediente (al administrador tampoco se le exime); las llama `Quien.exigeSerlo` del marco.
   Vale para cualquier `Expediente`.
 - **`expedienteresoluble/`** — la entidad `ExpedienteResoluble` (`domains.xml`), que extienden los tipos que se tramitan con solicitud, verificación y resolución firmada, y sus paneles.
-- **`registro/`** — solo para los trámites escritos a mano, sin `Tramite.kt`: en los demás registra `Oficina` del marco.
+- **`registro/`** — solo para los trámites escritos a mano, sin `Tramite.kt`: en los demás registra `FirmasRegistroYAvisos` del marco.
   Es lo que hacían igual todos los `ExpedienteResoluble` al asentar sus documentos en el registro.
   `RegistroEntradaSalidaExpedienteHelper`: asentar la solicitud firmada en el registro de entrada, guardar el resguardo, notificarlo y dar por atendida la subsanación (`registroEntradaSolicitudYNotificar`); asentar la resolución firmada en el registro de salida, guardar el documento registrado y notificarlo (`registroSalidaResolucionYNotificar`).
   Desde qué estado se dispara un evento que sale de más de uno (el `BACK`) lo pregunta cada tipo al motor: `ExpedienteUtil.getState(original) == States.<Fase>.<ESTADO>`.
@@ -64,7 +68,7 @@ La regla de arquitectura **C2** lo verifica para `base.infrastructure`.
   Depende de `subsystem/criptografia`. **MUST NOT** depender de `subsystem/firmas`, que es la bandeja de tareas de firma —lo que el usuario final ve para firmar lo que le ponen delante— y podría desaparecer.
   Sí es legítimo que un trámite use `subsystem/firmas` cuando lo que quiere es poner un documento a la firma de alguien.
 - **`notificaciones/`** — los avisos al solicitante de su expediente, por correo y por SMS. Vale para cualquier `Expediente`.
-  `NotificacionesExpedienteHelper`: de cada documento que se asienta en el registro, un correo con el documento registrado adjunto y un SMS con el número de registro (`notificarRegistroEntrada`, que llama `RegistroEntradaSalidaExpedienteHelper.registroEntradaSolicitudYNotificar`, y `notificarRegistroSalida`, que llama `RegistroEntradaSalidaExpedienteHelper.registroSalidaResolucionYNotificar` y que **MUST** llamar todo `trigger*` que use `createRegistroSalida` directamente, justo después); y de lo que tiene que subsanar tras la verificación (`notificarSubsanacion`); y un aviso cualquiera a quien intervenga en el expediente (`notificar`). Los llama `Oficina` del marco.
+  `NotificacionesExpedienteHelper`: de cada documento que se asienta en el registro, un correo con el documento registrado adjunto y un SMS con el número de registro (`notificarRegistroEntrada`, que llama `RegistroEntradaSalidaExpedienteHelper.registroEntradaSolicitudYNotificar`, y `notificarRegistroSalida`, que llama `RegistroEntradaSalidaExpedienteHelper.registroSalidaResolucionYNotificar` y que **MUST** llamar todo `trigger*` que use `createRegistroSalida` directamente, justo después); y de lo que tiene que subsanar tras la verificación (`notificarSubsanacion`); y un aviso cualquiera a quien intervenga en el expediente (`notificar`). Los llama `FirmasRegistroYAvisos` del marco.
   El aviso es una cortesía: un canal cuyo destinatario no tiene dato (sin correo o sin móvil, p. ej. en papel si no se indicaron) no se envía y el evento sigue.
   Cualquier otro fallo al insertar la notificación es un error de programación y para el evento: no se captura la validación del servicio para seguir adelante (ver `k-code-quality-disenyo`, `disenyo.md`, «La validación del servicio no es control de flujo»).
   No está en `subsystem/registroentradasalida` porque `notificaciones` depende de `expedientes`, que depende de `registroentradasalida`: sería un ciclo (regla C7).

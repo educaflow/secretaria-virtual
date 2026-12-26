@@ -6,7 +6,7 @@ allprojects { proyecto ->
             tasks.register('generaTramites', JavaExec) {
                 description = 'Escribe las clases de fase, las pantallas, el diagrama y el recorrido en frases de los trámites a partir de su Tramite.kt.'
                 group = 'build'
-                mainClass = 'com.educaflow.tramites.marco.Generador'
+                mainClass = 'com.educaflow.tramites.marco.GeneradorDeTramites'
                 // No depende de processResources: preprocesa las vistas, que son justo lo que se va a escribir.
                 dependsOn 'compileJava', 'compileKotlin', 'resolvePdfDocuments'
                 classpath = proyecto.files(sourceSets.main.output.classesDirs, 'build/src-gen/main/resources', 'src/main/java', configurations.runtimeClasspath)

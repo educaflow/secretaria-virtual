@@ -11,7 +11,7 @@ class TramitesTest {
     fun todos_encuentraUnoPorCadaTramiteKt() {
         val ficheros = File("src/main/java/com/educaflow/tramites").walk().count { it.name == "Tramite.kt" }
 
-        assertEquals(ficheros, Tramites.todos.size)
+        assertEquals(ficheros, GeneradorDeTramites.todos.size)
     }
 
     /**
@@ -20,7 +20,7 @@ class TramitesTest {
      * Lee, ejecuta con expedientes inventados y compara con lo generado cada Tramite.kt de la aplicación.
      */
     @Test
-    fun exigeQueEstenBienTodos_niHayFallosNiFicherosGeneradosDesfasados() {
-        assertDoesNotThrow { Tramites.exigeQueEstenBienTodos() }
+    fun exigeQueTodoEsteAlDia_niHayFallosNiFicherosGeneradosDesfasados() {
+        assertDoesNotThrow { GeneradorDeTramites.exigeQueTodoEsteAlDia() }
     }
 }

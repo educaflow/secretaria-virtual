@@ -1,5 +1,8 @@
 package com.educaflow.tramites.marco
 
+import com.educaflow.tramites.marco.comprobacion.ComprobacionDelGuion
+import com.educaflow.tramites.marco.comprobacion.alcompilar.internal.ComprobacionDeCamposVacios
+import com.educaflow.tramites.marco.comprobacion.alcompilar.internal.EnsayoDelCodigo
 import com.educaflow.tramites.marco.prueba.DecisionQueCalculaUnPrepara
 import com.educaflow.tramites.marco.prueba.DosRamasQueSeJuntanYSeSeparanOtraVez
 import com.educaflow.tramites.marco.prueba.ElInteresadoProponeTutorSiQuiere
@@ -30,11 +33,11 @@ import org.junit.jupiter.api.Test
 class GuionesCorrectosTest {
 
     private fun exigeQueEsteBien(guion: Inventado, vararg dudas: List<String>) {
-        guion.losEstados.states.forEach { (it as UnEstado).guion = guion }
-        val caminos = Caminos(guion)
-        val fallos = Repaso(guion).fallos() + caminos.fallos() + Ensayo(guion, caminos).fallos()
+        guion.losEstados.states.forEach { (it as UnEstado).guion = guion.guion }
+        val caminos = ComprobacionDeCamposVacios(guion.guion)
+        val fallos = ComprobacionDelGuion.fallos(guion.guion) + caminos.fallos() + EnsayoDelCodigo(guion.guion, caminos).fallos()
 
-        assertEquals(emptyList<String>(), fallos.filterNot { "hueco" in it }, "las plantillas son las del trámite de prueba, con otras firmas; lo demás tiene que estar bien")
+        assertEquals(emptyList<String>(), fallos.filterNot { "recuadro" in it }, "las plantillas son las del trámite de prueba, con otras firmas; lo demás tiene que estar bien")
         assertEquals(dudas.size, caminos.dudas().size, caminos.dudas().toString())
         dudas.forEachIndexed { i, trozos -> assertTrue(trozos.all { it in caminos.dudas()[i] }, "$trozos en ${caminos.dudas()[i]}") }
     }
@@ -76,7 +79,7 @@ class GuionesCorrectosTest {
     fun dosRamasQueSeJuntanYSeSeparanOtraVez() = exigeQueEsteBien(DosRamasQueSeJuntanYSeSeparanOtraVez())
 
     @Test
-    fun decisionQueCalculaUnPrepara() = exigeQueEsteBien(DecisionQueCalculaUnPrepara(), listOf("noPuedeSer()"))
+    fun decisionQueCalculaUnPrepara() = exigeQueEsteBien(DecisionQueCalculaUnPrepara(), listOf("aquiNoSeLlega()"))
 
     @Test
     fun plazoDesdeLaFechaQueGuardoUnPrepara() = exigeQueEsteBien(PlazoDesdeLaFechaQueGuardoUnPrepara())

@@ -1,11 +1,25 @@
 package com.educaflow.tramites.marco
 
+import com.educaflow.tramites.marco.guion.Documento
 import com.educaflow.subsystem.common.db.CargoCodigo
 import com.educaflow.subsystem.tramitador.tramitacion.eventmanager.State
+import com.educaflow.tramites.marco.comprobacion.ComprobacionDelGuion
+import com.educaflow.tramites.marco.comprobacion.MapaDelTramite
+import com.educaflow.tramites.marco.comprobacion.alcompilar.PanelesEscritosAMano
+import com.educaflow.tramites.marco.comprobacion.alcompilar.internal.ComprobacionDeCamposVacios
+import com.educaflow.tramites.marco.comprobacion.alcompilar.internal.ComprobacionDePaneles
+import com.educaflow.tramites.marco.comprobacion.alcompilar.internal.EnsayoDelCodigo
+import com.educaflow.tramites.marco.generacion.internal.PantallasDeFase
+import com.educaflow.tramites.marco.generacion.internal.RecorridoEnFrases
 import com.educaflow.tramites.marco.prueba.Ayuda
 import com.educaflow.tramites.marco.prueba.Ayuda.Forma
 import com.educaflow.tramites.marco.prueba.States
 import com.educaflow.tramites.marco.prueba.Tramite
+import com.educaflow.tramites.marco.vocabulario.Aviso
+import com.educaflow.tramites.marco.vocabulario.Condicion
+import com.educaflow.tramites.marco.vocabulario.Quien
+import com.educaflow.tramites.marco.vocabulario.cuando
+import com.educaflow.tramites.marco.vocabulario.siempre
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -17,21 +31,21 @@ import kotlin.io.path.readText
 /**
  * Lo que se ve en las pantallas del trámite de prueba y lo que cuenta su recorrido.
  *
- * Lo esperado está escrito a mano leyendo prueba/Tramite.kt y **MUST NOT** copiarse de lo que genera el marco. Que la pantalla y el servidor digan lo mismo en los trámites de verdad lo mira [PantallasTest].
+ * Lo esperado está escrito a mano leyendo prueba/Tramite.kt y **MUST NOT** copiarse de lo que genera el marco. Que la pantalla y el servidor digan lo mismo en los trámites de verdad lo mira [PantallasDeFaseTest].
  */
 class PantallaDePruebaTest {
 
-    private val paneles = PanelesDeLaRaiz(Path.of("src/test/java/com/educaflow/tramites/marco/prueba/views.xml"))
-    private val recorrido = EnFrases(Tramite, Recorrido(Tramite), "la oficina", emptyList()).todo().lines().map { it.trim() }
+    private val paneles = PanelesEscritosAMano(Path.of("src/test/java/com/educaflow/tramites/marco/prueba/views.xml"))
+    private val recorrido = RecorridoEnFrases(Tramite.guion, MapaDelTramite(Tramite.guion), "la oficina", emptyList()).todo().lines().map { it.trim() }
 
-    private fun pantalla(estado: State, vararg valores: Pair<String, Any?>) = Abierta(formularios(Pantallas(Tramite, "Ayuda", paneles).deLaFase(estado.phase)).first { it.getAttribute("state") == estado.code }, mapOf(*valores))
+    private fun pantalla(estado: State, vararg valores: Pair<String, Any?>) = Abierta(formularios(PantallasDeFase(Tramite.guion, "Ayuda", paneles).deLaFase(estado.phase)).first { it.getAttribute("state") == estado.code }, mapOf(*valores))
 
     /** Con él se prueba todo lo demás: no puede tener ninguna pega. */
     @Test
     fun repaso_elTramiteDePruebaNoTieneFallos() {
-        val caminos = Caminos(Tramite)
+        val caminos = ComprobacionDeCamposVacios(Tramite.guion)
 
-        assertEquals(emptyList<String>(), Repaso(Tramite).fallos() + caminos.fallos() + Ensayo(Tramite, caminos).fallos() + RepasoDePaneles(Tramite, paneles).fallos())
+        assertEquals(emptyList<String>(), ComprobacionDelGuion.fallos(Tramite.guion) + caminos.fallos() + EnsayoDelCodigo(Tramite.guion, caminos).fallos() + ComprobacionDePaneles(Tramite.guion, paneles).fallos())
     }
 
     /****************************************************************************/
@@ -77,7 +91,7 @@ class PantallaDePruebaTest {
     /** El preprocesador pone la cabecera en cada `<include-panels>` que no lleve `header="false"`: con varios en la pantalla, la fase y el estado salían repetidos. */
     @Test
     fun cabecera_saleUnaVezYLaPrimera() {
-        val pantallas = Tramite.estados.keys.map { it.phase }.distinct().flatMap { formularios(Pantallas(Tramite, "Ayuda", paneles).deLaFase(it)) }
+        val pantallas = Tramite.guion.estados.keys.map { it.phase }.distinct().flatMap { formularios(PantallasDeFase(Tramite.guion, "Ayuda", paneles).deLaFase(it)) }
 
         assertTrue(pantallas.isNotEmpty())
         pantallas.forEach { formulario ->
@@ -90,11 +104,11 @@ class PantallaDePruebaTest {
         }
     }
 
-    /** Lo que [LoQuePuedeController] contesta al abrir no lo ha cambiado nadie: sin `x-dirty="false"` la pestaña salía con cambios sin guardar nada más abrirla. */
+    /** Lo que [BotonesDisponiblesController] contesta al abrir no lo ha cambiado nadie: sin `x-dirty="false"` la pestaña salía con cambios sin guardar nada más abrirla. */
     @Test
     fun alAbrir_noQuedaNadaSinGuardar() {
         val delServidor = { formulario: Element -> formulario.getElementsByTagName("field").let { lista -> (0 until lista.length).map { lista.item(it) as Element } }.filter { campo -> campo.getAttribute("name").let { it.startsWith("puede") || it == "leToca" || it == "esDelCentro" } } }
-        val pantallas = Tramite.estados.keys.map { it.phase }.distinct().flatMap { formularios(Pantallas(Tramite, "Ayuda", paneles).deLaFase(it)) }
+        val pantallas = Tramite.guion.estados.keys.map { it.phase }.distinct().flatMap { formularios(PantallasDeFase(Tramite.guion, "Ayuda", paneles).deLaFase(it)) }
 
         assertTrue(pantallas.isNotEmpty())
         pantallas.forEach { formulario ->
@@ -171,7 +185,7 @@ class PantallaDePruebaTest {
     /** Lo que el interesado entrega después de la solicitud: por la web lo firma y en papel se adjunta escaneado. */
     @Test
     fun renuncia_enPapelSeAdjuntaEnVezDeFirmar() {
-        val formulario = formularios(Pantallas(ConRenuncia.deTodos.last(), "Ayuda", paneles).deLaFase(States.FIRMA_TUTOR.phase)).first { it.getAttribute("state") == States.FIRMA_TUTOR.code }
+        val formulario = formularios(PantallasDeFase(ConRenuncia.deTodos.last(), "Ayuda", paneles).deLaFase(States.FIRMA_TUTOR.phase)).first { it.getAttribute("state") == States.FIRMA_TUTOR.code }
         val pantalla = { papel: Boolean -> Abierta(formulario, mapOf("puedeFirmarInforme" to true, "presentadoEnPapel" to papel, "situacionFirma" to "SIN_CERTIFICADO", "firmaEnServidor" to false)) }
 
         assertTrue("escaneado" in pantalla(true).visibles("panel"))
@@ -251,8 +265,8 @@ class PantallaDePruebaTest {
     /** Con FORMA distinta de EFECTIVO, el director no tendría ningún botón. */
     @Test
     fun recorrido_avisaSiQuienTieneElTurnoQuizaNoPuedaHacerNada() {
-        val dudoso = { soloSi: Condicion<Ayuda> -> OtroGuion { enEl(States.RESOLUCION, Quien.JEFATURA_ESTUDIOS) { boton("RESOLVER", "Resolver", soloSi = soloSi) { cierraSinDocumento(States.DENEGADA, "x", avisando = Aviso("Denegada", "No ha podido ser.", con = Ayuda::getMotivoDenegacion, a = CargoCodigo.JEFE_ESTUDIOS)) } } } }
-        val cuenta = { soloSi: Condicion<Ayuda> -> dudoso(soloSi).let { EnFrases(it, Recorrido(it), "la oficina", listOf("ESTA DUDA")).todo() } }
+        val dudoso = { soloSi: Condicion<Ayuda> -> OtroGuion { enEl(States.RESOLUCION, Quien.JEFATURA_ESTUDIOS) { boton("RESOLVER", "Resolver", soloSi = soloSi) { cierraSinDocumento(States.DENEGADA, "x", avisando = Aviso("Denegada", "No ha podido ser.", motivo = Ayuda::getMotivoDenegacion, paraElCargo = CargoCodigo.JEFE_ESTUDIOS)) } } } }
+        val cuenta = { soloSi: Condicion<Ayuda> -> dudoso(soloSi).guion.let { RecorridoEnFrases(it, MapaDelTramite(it), "la oficina", listOf("ESTA DUDA")).todo() } }
 
         assertTrue("OJO: la jefatura de estudios solo puede hacer algo si forma es EFECTIVO" in cuenta(cuando(Ayuda::getForma, Forma.EFECTIVO)))
         assertFalse("solo puede hacer algo si" in cuenta(siempre))

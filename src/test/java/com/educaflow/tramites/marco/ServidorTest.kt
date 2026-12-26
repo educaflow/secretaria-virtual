@@ -15,11 +15,15 @@ import com.educaflow.tramites.marco.CentroDePrueba.Companion.INTERESADA
 import com.educaflow.tramites.marco.CentroDePrueba.Companion.LA_FIRMA
 import com.educaflow.tramites.marco.CentroDePrueba.Companion.LA_SUBIDA
 import com.educaflow.tramites.marco.CentroDePrueba.Companion.SOLICITANTE
+import com.educaflow.tramites.marco.ejecucion.EjecucionDelTramite
+import com.educaflow.tramites.marco.ejecucion.internal.EjecucionDelBoton
 import com.educaflow.tramites.marco.prueba.Ayuda
 import com.educaflow.tramites.marco.prueba.Ayuda.Decision
 import com.educaflow.tramites.marco.prueba.Ayuda.Forma
 import com.educaflow.tramites.marco.prueba.States
 import com.educaflow.tramites.marco.prueba.Tramite
+import com.educaflow.tramites.marco.vocabulario.PersonaElegida
+import com.educaflow.tramites.marco.vocabulario.Quien
 import jakarta.validation.ValidationException
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
@@ -376,19 +380,32 @@ class ServidorTest {
     /** Un trámite solo por la web y para uno mismo, aunque el asistente ofrezca otra cosa. */
     @Test
     fun alta_comoElTramiteNoAdmite_seRechaza() {
-        val soloWeb = object : GuionConSolicitud<Ayuda>(Ayuda::class.java, States, enPapel = false, enRepresentacion = false) {}
+        val soloWeb = object : TramiteConSolicitud<Ayuda>(Ayuda::class.java, States, admitePapel = false, admiteRepresentacion = false) {}
         val alta = { papel: Boolean, representacion: Boolean ->
             val nuevo = Ayuda().also {
                 it.tipoExpediente = centro.alta().expediente.tipoExpediente
                 it.presentadoEnPapel = papel
                 it.presentadoEnRepresentacion = representacion
             }
-            soloWeb.alta(InitialEventContext(nuevo, mock(ContextoTramitacion::class.java)))
+            EjecucionDelTramite(soloWeb.guion).empieza(InitialEventContext(nuevo, mock(ContextoTramitacion::class.java)))
         }
 
         assertThrows(BusinessException::class.java) { alta(true, false) }
         assertThrows(BusinessException::class.java) { alta(false, true) }
         assertDoesNotThrow { alta(false, false) }
+    }
+
+    @Test
+    fun alta_deUnTramiteMalEscrito_seRechazaSinPonerNingunEstado() {
+        val aMedias = object : TramiteConSolicitud<Ayuda>(Ayuda::class.java, States, admitePapel = false, admiteRepresentacion = false) {}
+        val nuevo = Ayuda().also { it.tipoExpediente = centro.alta().expediente.tipoExpediente }
+
+        val fallo = assertThrows(IllegalStateException::class.java) { aMedias.alta(InitialEventContext(nuevo, mock(ContextoTramitacion::class.java))) }
+
+        assertTrue("Hay trámites mal escritos" in fallo.message!!, fallo.message)
+        assertNull(nuevo.codePhase)
+        assertNull(nuevo.codeState)
+        assertNull(nuevo.perfilEstado)
     }
 
     /** La firma de un paso no vale para el siguiente, aunque los dos esperen la del mismo documento. */
@@ -552,7 +569,7 @@ class ServidorTest {
     fun borrar_quitaElAccesoDeLosElegidos() {
         conTutor()
         centro.hecho.clear()
-        Actuacion(Tramite, expediente, centro.copia(), EventContext(expediente, null, expediente.uidEstado, mock(ModelServiceFactory::class.java)), Quien.SOLICITANTE).borra()
+        EjecucionDelBoton(Tramite.guion, expediente, centro.copia(), EventContext(expediente, null, expediente.uidEstado, mock(ModelServiceFactory::class.java)), Quien.SOLICITANTE).quitaLosAccesos()
         assertTrue("quita acceso a Paco como COLABORADOR" in centro.hecho, centro.hecho.toString())
     }
 

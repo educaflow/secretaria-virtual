@@ -4,13 +4,13 @@ import com.educaflow.base.infrastructure.validation.rules.MinValue
 import com.educaflow.subsystem.common.db.CargoCodigo
 import com.educaflow.subsystem.common.db.Persona
 import com.educaflow.subsystem.common.db.TipoUsuarioCodigo
-import com.educaflow.tramites.marco.Aviso
-import com.educaflow.tramites.marco.GuionConSolicitud
-import com.educaflow.tramites.marco.NoHaceMasDe
-import com.educaflow.tramites.marco.Quien
-import com.educaflow.tramites.marco.cuando
-import com.educaflow.tramites.marco.hoy
-import com.educaflow.tramites.marco.nunca
+import com.educaflow.tramites.marco.vocabulario.Aviso
+import com.educaflow.tramites.marco.TramiteConSolicitud
+import com.educaflow.tramites.marco.vocabulario.NoHaceMasDe
+import com.educaflow.tramites.marco.vocabulario.Quien
+import com.educaflow.tramites.marco.vocabulario.cuando
+import com.educaflow.tramites.marco.vocabulario.hoy
+import com.educaflow.tramites.marco.vocabulario.nunca
 import com.educaflow.tramites.marco.prueba.Ayuda.Decision
 import com.educaflow.tramites.marco.prueba.Ayuda.Forma
 import java.math.BigDecimal
@@ -20,54 +20,54 @@ import java.math.BigDecimal
  *
  * Con él se prueba el marco en el servidor: lo que tiene que pasar está escrito a mano en ServidorTest y PantallaDePruebaTest, sin preguntárselo al marco.
  */
-object Tramite : GuionConSolicitud<Ayuda>(Ayuda::class.java, States, enPapel = true, enRepresentacion = true) {
+object Tramite : TramiteConSolicitud<Ayuda>(Ayuda::class.java, States, admitePapel = true, admiteRepresentacion = true) {
 
     private val tutor = persona(Ayuda::getTutor, "el tutor", tipo = TipoUsuarioCodigo.PROFESOR)
     private val instructor = persona(Ayuda::getInstructor, "el instructor", tipo = TipoUsuarioCodigo.PROFESOR)
 
     init {
-        datos("quien-es")
+        panelesDeDatos("quien-es")
 
         alCrear { it.name = "Ayuda de ${it.personaSolicitante.nombre}" }
 
         val informe = documentoInterno(Ayuda::getPdfInforme, "el informe", "informe.xml") {
-            firmaQuienLoEmite(hueco = "firmaTutor", espera = States.FIRMA_TUTOR, evento = "FIRMAR_INFORME")
-            firmaEnBandeja(instructor, hueco = "firmaInstructor", espera = States.FIRMA_INSTRUCTOR)
+            firmaQuienPulsaElBoton(recuadroDeFirma = "firmaTutor", estadoDeEspera = States.FIRMA_TUTOR, evento = "FIRMAR_INFORME")
+            firmaEnBandeja(instructor, recuadroDeFirma = "firmaInstructor", estadoDeEspera = States.FIRMA_INSTRUCTOR)
             alCompletarse { vaA(States.RESOLUCION) }
         }
 
-        val resolucion = documentoDeSalida(Ayuda::getPdfResolucion, "la resolución", "resolucion.xml") {
-            firmaQuienLoEmite(hueco = "firmaJefatura", espera = States.FIRMA_JEFATURA, evento = "FIRMAR_RESOLUCION")
-            firmaEnBandeja(CargoCodigo.SECRETARIO, hueco = "firmaSecretario", espera = States.FIRMA_SECRETARIO, soloSi = cuando(Ayuda::getDecision, Decision.CONCEDER))
-            firmaEnBandeja(CargoCodigo.DIRECTOR, hueco = "firmaDirector", espera = States.FIRMA_DIRECTOR)
+        val resolucion = documentoConRegistroDeSalida(Ayuda::getPdfResolucion, "la resolución", "resolucion.xml") {
+            firmaQuienPulsaElBoton(recuadroDeFirma = "firmaJefatura", estadoDeEspera = States.FIRMA_JEFATURA, evento = "FIRMAR_RESOLUCION")
+            firmaEnBandeja(CargoCodigo.SECRETARIO, recuadroDeFirma = "firmaSecretario", estadoDeEspera = States.FIRMA_SECRETARIO, soloSi = cuando(Ayuda::getDecision, Decision.CONCEDER))
+            firmaEnBandeja(CargoCodigo.DIRECTOR, recuadroDeFirma = "firmaDirector", estadoDeEspera = States.FIRMA_DIRECTOR)
             conAnexos(Ayuda::getPresupuesto)
             alCompletarse {
                 segun(Ayuda::getDecision) {
                     when (it) {
                         Decision.CONCEDER -> vaA(States.FACTURA)
                         Decision.DENEGAR -> vaA(States.DENEGADA)
-                        Decision.DEVOLVER -> noPuedeSer()
+                        Decision.DEVOLVER -> aquiNoSeLlega()
                     }
                 }
             }
         }
 
-        val certificado = documentoDeSalida(Ayuda::getPdfCertificado, "el certificado", "certificado.xml") {
-            firmaConCertificado(CargoCodigo.SECRETARIO, hueco = "firmaSecretario")
-            noSeLeManda("lo recoge en ventanilla")
+        val certificado = documentoConRegistroDeSalida(Ayuda::getPdfCertificado, "el certificado", "certificado.xml") {
+            firmaConCertificado(CargoCodigo.SECRETARIO, recuadroDeFirma = "firmaSecretario")
+            noSeLeMandaAlInteresado("lo recoge en ventanilla")
             alCompletarse { vaA(States.CONCEDIDA) }
         }
 
-        val respuesta = documentoRecibido(Ayuda::getRespuesta, "la respuesta del organismo") {
+        val respuesta = documentoDeOtroOrganismo(Ayuda::getRespuesta, "la respuesta del organismo") {
             alCompletarse { emite(certificado) }
         }
 
-        val factura = documentoDeEntrada(Ayuda::getPdfFactura, "la factura", fichero = Ayuda::getFactura) {
+        val factura = documentoConRegistroDeEntrada(Ayuda::getPdfFactura, "la factura", ficheroSubido = Ayuda::getFactura) {
             noLoFirmaNadie("es de la tienda")
             alCompletarse { vaA(States.ORGANISMO) }
         }
 
-        val solicitud = entrada(
+        val solicitud = faseDeEntrada(
             plantilla = "solicitud.xml",
             anexos = listOf(Ayuda::getPresupuesto),
             pide = {
@@ -81,10 +81,10 @@ object Tramite : GuionConSolicitud<Ayuda>(Ayuda::class.java, States, enPapel = t
         )
 
         listOf(States.ESCANEADO, States.DATOS, States.PRESENTACION).forEach { devuelta ->
-            en(devuelta) { boton("CERRAR_SIN_CORREGIR", "Cerrar por no corregirla", quien = Quien.UNIDAD_TRAMITADORA) { cierraSinDocumento(States.SIN_CORREGIR, "no ha corregido la solicitud") } }
+            masBotonesEn(devuelta) { boton("CERRAR_SIN_CORREGIR", "Cerrar por no corregirla", loPulsa = Quien.UNIDAD_TRAMITADORA) { cierraSinDocumento(States.SIN_CORREGIR, "no ha corregido la solicitud") } }
         }
 
-        verificacion(aLaVista = solicitud) {
+        estadoDeVerificacion(aLaVista = solicitud) {
             pide {
                 elige(tutor)
                 elige(instructor)
@@ -92,8 +92,8 @@ object Tramite : GuionConSolicitud<Ayuda>(Ayuda::class.java, States, enPapel = t
             vaA(States.INFORME)
         }
 
-        en(States.INFORME, turno = tutor, ayuda = "Escriba su opinión", mientras = "El tutor está informando", aLaVista = solicitud) {
-            boton("INFORMAR", "Siguiente", panel = "Informe") {
+        en(States.INFORME, turno = tutor, ayuda = "Escriba su opinión", losDemasLeen = "El tutor está informando", aLaVista = solicitud) {
+            boton("INFORMAR", "Siguiente", tituloDelPanel = "Informe") {
                 pide { texto(Ayuda::getOpinion) }
                 emite(informe)
             }
@@ -101,19 +101,19 @@ object Tramite : GuionConSolicitud<Ayuda>(Ayuda::class.java, States, enPapel = t
                 pide { elige(tutor) }
                 vaA(States.INFORME)
             }
-            seLePuedeCambiar()
+            sePuedeReasignar()
         }
 
-        en(States.FIRMA_TUTOR) {
-            boton("CAMBIAR_TUTOR", "Cambiar de tutor", quien = Quien.UNIDAD_TRAMITADORA) {
+        masBotonesEn(States.FIRMA_TUTOR) {
+            boton("CAMBIAR_TUTOR", "Cambiar de tutor", loPulsa = Quien.UNIDAD_TRAMITADORA) {
                 pide { elige(tutor) }
                 vaA(States.INFORME)
             }
         }
 
-        en(States.RESOLUCION, turno = Quien.JEFATURA_ESTUDIOS, ayuda = "Resuelva", mientras = "La jefatura está resolviendo", aLaVista = informe) {
+        en(States.RESOLUCION, turno = Quien.JEFATURA_ESTUDIOS, ayuda = "Resuelva", losDemasLeen = "La jefatura está resolviendo", aLaVista = informe) {
             boton("RESOLVER", "Resolver") {
-                decide(Ayuda::getDecision) { decision ->
+                pideYDecide(Ayuda::getDecision) { decision ->
                     when (decision) {
                         Decision.CONCEDER -> {
                             pide {
@@ -130,19 +130,19 @@ object Tramite : GuionConSolicitud<Ayuda>(Ayuda::class.java, States, enPapel = t
                         }
                         Decision.DEVOLVER -> {
                             pide { texto(Ayuda::getMotivoDevolucion) }
-                            devuelve(States.INFORME, porque = Ayuda::getMotivoDevolucion)
+                            devuelveA(States.INFORME, motivo = Ayuda::getMotivoDevolucion)
                         }
                     }
                 }
             }
         }
 
-        en(States.FACTURA, turno = Quien.SOLICITANTE, ayuda = "Traiga la factura", mientras = "Falta la factura", aLaVista = resolucion) {
+        en(States.FACTURA, turno = Quien.SOLICITANTE, ayuda = "Traiga la factura", losDemasLeen = "Falta la factura", aLaVista = resolucion) {
             boton("APORTAR_FACTURA", "Presentar la factura") {
                 pide { adjunto(Ayuda::getFactura) }
                 emite(factura)
             }
-            boton("CERRAR_POR_PLAZO", "Cerrar", confirma = "Se cerrará", quien = Quien.UNIDAD_TRAMITADORA, soloSi = cuando("han pasado diez días") { it.fechaConcesion < hoy().minusDays(10) }) {
+            boton("CERRAR_POR_PLAZO", "Cerrar", confirma = "Se cerrará", loPulsa = Quien.UNIDAD_TRAMITADORA, soloSi = cuando("han pasado diez días") { it.fechaConcesion < hoy().minusDays(10) }) {
                 cierraSinDocumento(States.SIN_FACTURA, "no ha traído la factura", avisando = Aviso("Ayuda cerrada", "No ha traído la factura."))
             }
         }

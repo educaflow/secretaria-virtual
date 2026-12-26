@@ -11,13 +11,13 @@ import com.educaflow.subsystem.expedientes.db.AnulacionMatriculaCicloFormativoV1
 import com.educaflow.subsystem.expedientes.db.AnulacionMatriculaCicloFormativoV1.TipoDocumentoPdf
 import com.educaflow.subsystem.expedientes.db.ExpedienteResoluble
 import com.educaflow.subsystem.expedientes.db.TipoResolucionAnulacionMatriculaCicloFormativoV1
-import com.educaflow.tramites.marco.GuionConSolicitud
-import com.educaflow.tramites.marco.Quien
+import com.educaflow.tramites.marco.TramiteConSolicitud
+import com.educaflow.tramites.marco.vocabulario.Quien
 
-object Tramite : GuionConSolicitud<Expediente>(Expediente::class.java, States.INSTANCE, enPapel = true, enRepresentacion = true) {
+object Tramite : TramiteConSolicitud<Expediente>(Expediente::class.java, States.INSTANCE, admitePapel = true, admiteRepresentacion = true) {
 
     init {
-        datos("datos-alumno", "matricula")
+        panelesDeDatos("datos-alumno", "matricula")
 
         alCrear {
             val curso = it.centro.curso ?: 0
@@ -27,9 +27,9 @@ object Tramite : GuionConSolicitud<Expediente>(Expediente::class.java, States.IN
             it.cursoAcademico = "$curso/${curso + 1}"
         }
 
-        val resolucion = documentoDeSalida(ExpedienteResoluble::getPdfResolucion, "la resolución", TipoDocumentoPdf.RESOLUCION.fileName) {
-            firmaEnBandeja(CargoCodigo.SECRETARIO, hueco = "firmaSecretario", espera = States.Firma.PENDIENTE_FIRMA_SECRETARIO)
-            firmaEnBandeja(CargoCodigo.DIRECTOR, hueco = "firmaDirector", espera = States.Firma.PENDIENTE_FIRMA_DIRECTOR)
+        val resolucion = documentoConRegistroDeSalida(ExpedienteResoluble::getPdfResolucion, "la resolución", TipoDocumentoPdf.RESOLUCION.fileName) {
+            firmaEnBandeja(CargoCodigo.SECRETARIO, recuadroDeFirma = "firmaSecretario", estadoDeEspera = States.Firma.PENDIENTE_FIRMA_SECRETARIO)
+            firmaEnBandeja(CargoCodigo.DIRECTOR, recuadroDeFirma = "firmaDirector", estadoDeEspera = States.Firma.PENDIENTE_FIRMA_DIRECTOR)
             alCompletarse {
                 segun(Expediente::getTipoResolucion) {
                     when (it) {
@@ -40,11 +40,11 @@ object Tramite : GuionConSolicitud<Expediente>(Expediente::class.java, States.IN
             }
         }
 
-        val solicitud = entrada(
+        val solicitud = faseDeEntrada(
             plantilla = TipoDocumentoPdf.SOLICITUD.fileName,
             ayuda = "Para presentar la solicitud necesitará firmarla con su certificado digital desde este mismo ordenador",
-            mientras = "La solicitud todavía no se ha presentado: está pendiente de que el alumno complete o corrija los datos",
-            nadieMasPuede = "este trámite nunca ha tenido un botón para cerrar lo que el alumno no corrige",
+            losDemasLeen = "La solicitud todavía no se ha presentado: está pendiente de que el alumno complete o corrija los datos",
+            puedeQuedarseAbiertoPorque = "este trámite nunca ha tenido un botón para cerrar lo que el alumno no corrige",
             pide = {
                 interesado {
                     campo(Persona::getNia, Nia())
@@ -53,17 +53,17 @@ object Tramite : GuionConSolicitud<Expediente>(Expediente::class.java, States.IN
                     campo(Persona::getMunicipio)
                     campo(Persona::getCp, PostalCode())
                 }
-                campo(Expediente::getCiclo).concuerda("Ya tiene una solicitud de anulación en curso para este ciclo") { _, expediente -> AnulacionMatriculaCicloFormativoV1Util.sinOtraSolicitudEnCursoParaElMismoCiclo(expediente) }
+                campo(Expediente::getCiclo).cumple("Ya tiene una solicitud de anulación en curso para este ciclo") { _, expediente -> AnulacionMatriculaCicloFormativoV1Util.sinOtraSolicitudEnCursoParaElMismoCiclo(expediente) }
             },
             alPresentarla = { vaA(States.Verificacion.PENDIENTE_VERIFICACION) },
         )
 
-        verificacion(aLaVista = solicitud, ayuda = "Compruebe los datos de la solicitud. Si hay algún error, pida al alumno que lo subsane; si está correcta, en el paso siguiente aceptará o rechazará la anulación", mientras = "La solicitud está pendiente de que la secretaría del centro la verifique", siEsCorrecta = { vaA(States.Resolucion.PENDIENTE_RESOLUCION) })
+        estadoDeVerificacion(aLaVista = solicitud, ayuda = "Compruebe los datos de la solicitud. Si hay algún error, pida al alumno que lo subsane; si está correcta, en el paso siguiente aceptará o rechazará la anulación", losDemasLeen = "La solicitud está pendiente de que la secretaría del centro la verifique", siEsCorrecta = { vaA(States.Resolucion.PENDIENTE_RESOLUCION) })
 
-        en(States.Resolucion.PENDIENTE_RESOLUCION, turno = Quien.UNIDAD_TRAMITADORA, ayuda = "Acepte o rechace la anulación. Se generará la resolución y se le pondrá a firmar al secretario y después al director del centro en su bandeja de firmas", mientras = "La solicitud está pendiente de que la secretaría del centro la resuelva", aLaVista = solicitud) {
+        en(States.Resolucion.PENDIENTE_RESOLUCION, turno = Quien.UNIDAD_TRAMITADORA, ayuda = "Acepte o rechace la anulación. Se generará la resolución y se le pondrá a firmar al secretario y después al director del centro en su bandeja de firmas", losDemasLeen = "La solicitud está pendiente de que la secretaría del centro la resuelva", aLaVista = solicitud) {
             boton("BACK", "Atrás") { vaA(States.Verificacion.PENDIENTE_VERIFICACION) }
-            boton("RESOLVER", "Enviar a la firma", confirma = "Va a generar la resolución y a enviarla a la firma del secretario y del director del centro", panel = "Resolución de la solicitud") {
-                decide(Expediente::getTipoResolucion) {
+            boton("RESOLVER", "Enviar a la firma", confirma = "Va a generar la resolución y a enviarla a la firma del secretario y del director del centro", tituloDelPanel = "Resolución de la solicitud") {
+                pideYDecide(Expediente::getTipoResolucion) {
                     when (it) {
                         TipoResolucionAnulacionMatriculaCicloFormativoV1.ACEPTAR -> emite(resolucion)
                         TipoResolucionAnulacionMatriculaCicloFormativoV1.RECHAZAR -> {
