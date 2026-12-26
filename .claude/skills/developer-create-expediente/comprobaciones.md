@@ -27,7 +27,7 @@ Cuando no lo puede saber (depende de una condición con palabras, de un `prepara
 ## Lo que no ve nadie
 
 **No** ven lo siguiente, y el expediente se puede quedar parado o salir mal:
-- una condición escrita con palabras que en la práctica no se cumple nunca, o un `concuerda` que rechaza siempre o que se contradice con otra regla;
+- una condición escrita con palabras que en la práctica no se cumple nunca, o un `.cumple` que rechaza siempre o que se contradice con otra regla;
 - dos finales o dos plantillas cambiados uno por otro, o un aviso con el motivo que no era: el recorrido los dice, pero no sabe que están mal;
 - una comparación al revés (`>` por `<`, `cuando` por `cuandoNo`);
 - un `prepara` que pisa lo que ha escrito alguien, o que deja de cumplir el `soloSi` de su propio botón;
@@ -47,6 +47,6 @@ Tampoco pueden saber lo que decía la descripción. En `recorrido.txt` mira:
 - [ ] cada `OJO`;
 - [ ] `CAMPOS QUE NO PIDE NINGÚN BOTÓN`: si no los escribe un `prepara` o un `alCrear`, se te ha olvidado pedirlos.
 
-El recorrido no dice quién ve cada dato. Lo que se pide después de la solicitud sale en el recuadro «Tramitación», que ven el centro y las personas elegidas, pero **no quien la presentó**. Él solo lo ve si está en un `final(…)`, en un documento o aviso que le llega, en el motivo de una devolución suya o en un panel de `datos(…)`: no pongas ahí nada interno.
+El recorrido no dice quién ve cada dato. Lo que se pide después de la solicitud sale en el recuadro «Tramitación», que ven el centro y las personas elegidas, pero **no quien la presentó**. Él solo lo ve si está en un `final(…)`, en un documento o aviso que le llega, en el motivo de una devolución suya o en un panel de `panelesDeDatos(…)`: no pongas ahí nada interno.
 
 El recorrido dice que hay un `.cumple`, un `cuando("en palabras")`, un `prepara` o un `alCrear`, pero no lo que hace: repásalos en `Tramite.kt`. Los textos de los PDF, en su XML.

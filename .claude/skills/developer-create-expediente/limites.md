@@ -6,12 +6,12 @@ Si la descripción pide algo de esto, escribe lo que sí se puede y **dilo en tu
 - **Que algo pase solo al vencer un plazo** (caducidad, silencio, recordatorios). Un botón que alguien pulsa y que se niega mientras no haya vencido, contando desde que el expediente llegó a ese estado, que es `fechaUltimoEstado` y la pone el motor. No hace falta otro estado para apuntar la fecha:
 
 ```kotlin
-boton("VENCER_PLAZO", "Ha vencido el plazo", quien = Quien.UNIDAD_TRAMITADORA, soloSi = cuando("han pasado diez días naturales") { it.fechaUltimoEstado != null && hoy() > it.fechaUltimoEstado.toLocalDate().plusDays(10) }) { … }
+boton("VENCER_PLAZO", "Ha vencido el plazo", loPulsa = Quien.UNIDAD_TRAMITADORA, soloSi = cuando("han pasado diez días naturales") { it.fechaUltimoEstado != null && hoy() > it.fechaUltimoEstado.toLocalDate().plusDays(10) }) { … }
 ```
 
   Vuelve a empezar con cada botón que se pulsa, también con los que lo dejan en el mismo estado (`REASIGNAR`), y si se devuelve y vuelve. Si el plazo no puede empezar de nuevo, o cuenta desde algo anterior, guarda la fecha en un `prepara` del botón que lo abre (en un `alCompletarse` no se puede).
 
-- **Un documento que firma primero el centro y después el interesado** (un contrato, un convenio, un acuerdo de préstamo). El interesado solo firma lo que emite él, y lo firma el primero. Dilo; lo más parecido son dos documentos, el del centro y la aceptación del interesado (`documentoDeEntrada`), si a quien lo pide le vale.
+- **Un documento que firma primero el centro y después el interesado** (un contrato, un convenio, un acuerdo de préstamo). El interesado solo firma lo que emite él, y lo firma el primero. Dilo; lo más parecido son dos documentos, el del centro y la aceptación del interesado (`documentoConRegistroDeEntrada`), si a quien lo pide le vale.
 - **Dos firmas a la vez**, o «cualquiera de los dos». Se firma en orden.
 - **Hacer algo mientras se firma en una bandeja.** La firma pendiente no se puede retirar. Mientras tanto nadie puede desistir, corregir ni cerrar; no se puede cambiar de firmante, aunque lo haya elegido alguien o esté de baja; y si ni firma ni se niega, el expediente se queda ahí y **nadie** lo puede desbloquear desde la aplicación. Si la descripción deja desistir «en cualquier momento», dilo.
 - **Que en papel firme el interesado** en la aplicación: se adjunta el escaneado, y lo hace el marco.

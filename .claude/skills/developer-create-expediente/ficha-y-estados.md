@@ -28,7 +28,7 @@
 
 | `tipoUsuario` | Lo pueden presentar | `Quien.UNIDAD_TRAMITADORA` |
 |---|---|---|
-| `ALUMNO` | el alumno; un familiar, solo con `enRepresentacion = true` | los administrativos |
+| `ALUMNO` | el alumno; un familiar, solo con `admiteRepresentacion = true` | los administrativos |
 | `PROFESOR` | el profesor | la jefatura de estudios |
 
 - **Exalumnos.** «El alumno» es quien lo es ahora. Si lo puede pedir quien ya ha terminado, la ficha lleva además este `<acl>`, y el resto no cambia:

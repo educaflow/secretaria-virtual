@@ -37,7 +37,7 @@
 - Un `<string>` admite 255 letras y el marco no deja pasar más; si es más largo, `large="true"`. Un importe es `<decimal name="importe" precision="10" scale="2"/>`; un número entero que pueda quedar en blanco, `<integer … nullable="true"/>`. Un número obligatorio no admite el 0, salvo que se diga que vale: `MinValue(0)` (`BigDecimal("0")` en un importe) y `nullable="true"`.
 - También hay `<boolean>`, `<time>` y referencias (`ref="com.educaflow.subsystem.sistemaeducativo.db.Ciclo"`). Una persona es `ref="com.axelor.auth.db.User"`. El `title` es lo que se lee en la pantalla.
 - **Cada documento tiene sus campos**, con este nombre: `pdfX`, `pdfXFirmado` (si alguien lo firma) y `pdfXRegistrado` (si se registra). Los que falten los dice el generador. Si existe `<datetime name="fechaHoraPdfXRegistrado"/>`, el marco le pone la fecha.
-- Un fichero que **sube** alguien es otro campo (`justificantePago`), nunca uno de los `pdf…`. Si lo sube el interesado tiene que ir en un documento: `anexos`, `detras` o `fichero` (`documentos.md`).
+- Un fichero que **sube** alguien es otro campo (`justificantePago`), nunca uno de los `pdf…`. Si lo sube el interesado tiene que ir en un documento: `anexos`, `alFinalDelPdf` o `ficheroSubido` (`documentos.md`).
 - Ya existen, no los declares: `personaSolicitante` (quien presenta), `personaInteresada` (de quien trata), `centro`, `numeroExpediente`, `resultadoVerificacion`, `textoSubsanacion`, `fechaVerificacion`, y los campos de los documentos `getPdfSolicitud` y `getPdfResolucion`.
 - Los ítems de un enum de decisión, en imperativo (`ACEPTAR`), y los estados finales, en participio (`ACEPTADA`): así se ve en el recorrido si están cruzados.
 - El `<extra-code-model>` que verás en `domains.xml` lo escribe el build: no lo pongas ni lo toques.
@@ -138,7 +138,7 @@ La solicitud es un `<documentoFormulario>`. Las filas suman 12 columnas:
 ```
 
 - Si se puede presentar en nombre de otro, la solicitud tiene que decir quién la presenta: la fila con `visible="self.presentadoEnRepresentacion == true"`.
-- `campoFirma` es el **hueco** que se nombra en `Tramite.kt`. Si esa firma lleva `soloSi`, su `<espacio>` y su rótulo llevan un `visible` con la misma condición; si no, quedaría un hueco sin firmar. El de una firma que se pone siempre no lleva `visible`: sin hueco no se puede firmar.
+- `campoFirma` es el **recuadro** que se nombra en `Tramite.kt` con `recuadroDeFirma`. Si esa firma lleva `soloSi`, su `<espacio>` y su rótulo llevan un `visible` con la misma condición; si no, quedaría un recuadro sin firmar. El de una firma que se pone siempre no lleva `visible`: sin recuadro no se puede firmar.
 - `visible="self.tipoResolucion == com.educaflow.subsystem.expedientes.db.TipoResolucionMiTramiteV1.ACEPTAR"` en un `<parrafo>` lo pone solo a veces: úsalo en vez de hacer dos documentos que solo cambian en el texto.
 - Con solo `<castellano>`, el valenciano lo pone el traductor automático: escribe `<valenciano>` donde importe. Lo que no se traduce acaba en `__!!` (`DNI__!!`).
 

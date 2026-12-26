@@ -6,11 +6,11 @@
 val tutor = persona(Expediente::getTutor, "el profesor que informa", tipo = TipoUsuarioCodigo.PROFESOR)
 
 val informe = documentoInterno(Expediente::getPdfInforme, "el informe", TipoDocumentoPdf.INFORME.fileName) {
-    firmaQuienLoEmite(hueco = "firmaTutor", espera = States.Informe.PENDIENTE_FIRMA_INFORME, evento = "FIRMAR_INFORME")
+    firmaQuienPulsaElBoton(recuadroDeFirma = "firmaTutor", estadoDeEspera = States.Informe.PENDIENTE_FIRMA_INFORME, evento = "FIRMAR_INFORME")
     alCompletarse { vaA(States.Resolucion.PENDIENTE_RESOLUCION) }
 }
 
-en(States.Informe.PENDIENTE_INFORME, turno = tutor, ayuda = "Informe sobre si procede la exención. En el paso siguiente lo firmará", mientras = "Un profesor está informando sobre la solicitud", aLaVista = solicitud) {
+en(States.Informe.PENDIENTE_INFORME, turno = tutor, ayuda = "Informe sobre si procede la exención. En el paso siguiente lo firmará", losDemasLeen = "Un profesor está informando sobre la solicitud", aLaVista = solicitud) {
     boton("EMITIR_INFORME", "Siguiente") {
         pide {
             campo(Expediente::getSentidoInforme)
@@ -18,12 +18,12 @@ en(States.Informe.PENDIENTE_INFORME, turno = tutor, ayuda = "Informe sobre si pr
         }
         emite(informe)
     }
-    seLePuedeCambiar()
+    sePuedeReasignar()
 }
 
 boton("DEVOLVER_INFORME", "Devolver al profesor") {
     pide { texto(Expediente::getAclaracionInforme) }
-    devuelve(States.Informe.PENDIENTE_INFORME, porque = Expediente::getAclaracionInforme)
+    devuelveA(States.Informe.PENDIENTE_INFORME, motivo = Expediente::getAclaracionInforme)
 }
 ```
 
@@ -33,8 +33,8 @@ Si quien informa es un cargo con turno propio en `Quien`, no hace falta elegir a
 ## Desistir
 
 ```kotlin
-val desistimiento = documentoDeEntrada(Expediente::getPdfDesistimiento, "el desistimiento", TipoDocumentoPdf.DESISTIMIENTO.fileName) {
-    firmaQuienLoEmite(hueco = "firmaInteresado", espera = States.Desistimiento.PENDIENTE_FIRMA_DESISTIMIENTO, evento = "FIRMAR_DESISTIMIENTO")
+val desistimiento = documentoConRegistroDeEntrada(Expediente::getPdfDesistimiento, "el desistimiento", TipoDocumentoPdf.DESISTIMIENTO.fileName) {
+    firmaQuienPulsaElBoton(recuadroDeFirma = "firmaInteresado", estadoDeEspera = States.Desistimiento.PENDIENTE_FIRMA_DESISTIMIENTO, evento = "FIRMAR_DESISTIMIENTO")
     alCompletarse { vaA(States.Cierre.DESISTIDA) }
 }
 
@@ -45,4 +45,4 @@ En el XML, cada uno de esos estados lleva `DESISTIR` y `profile=""`. Con «Atrá
 
 ## Al crearlo
 
-`alCrear { … }` da valores iniciales, y dentro `rechaza("motivo")` impide crearlo.
+`alCrear { … }` da valores iniciales, y dentro `rechaza("mensaje")` impide crearlo. No es un destino ni rechaza la solicitud: corta lo que se está haciendo, y quien lo ha pulsado lee el mensaje.

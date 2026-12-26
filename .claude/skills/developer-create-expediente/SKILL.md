@@ -19,7 +19,7 @@ El guion es un dato, no un programa: el marco (`com.educaflow.tramites.marco`, q
 | `limites.md` | Lo que la aplicación no permite y qué se hace en su lugar | Al leer la descripción (Fase 0) y siempre que creas que hace falta código propio |
 | `ficha-y-estados.md` | `TramiteInstance.xml` y `TipoExpedienteInstance.xml`: quién puede, estados, eventos y `profile` | Antes de escribir esos dos XML (Fase 1) |
 | `campos-y-pdf.md` | `domains.xml`, los PDF y sus expresiones Groovy | Antes de escribir los campos y los `documentospdf/` (Fase 1) |
-| `guion.md` | Un `Tramite.kt` completo y lo que se importa | Antes de escribir el guion (Fase 1) |
+| `guion.md` | Un `Tramite.kt` completo, qué se ejecuta cuándo y lo que se importa | Antes de escribir el guion (Fase 1) |
 | `documentos.md` | Documentos del guion: clases, firmas, la solicitud y la verificación | Antes de escribir el guion (Fase 1) |
 | `estados-y-botones.md` | Estados, botones, avisos, papel y destinos | Antes de escribir el guion (Fase 1) |
 | `que-se-pide.md` | Qué pide un botón, reglas, condiciones y plazos | Antes de escribir el guion (Fase 1) |
